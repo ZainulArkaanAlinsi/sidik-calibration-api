@@ -9,6 +9,7 @@ use App\Models\Standard;
 use App\Models\User;
 use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\CalibrationValidator;
+use App\Support\TataLetakSertifikat;
 use Database\Seeders\TurbidimeterCapabilitySeeder;
 use Database\Seeders\TurbidimeterSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -211,6 +212,40 @@ class ParameterMetodeTurbidimeterSesiTest extends TestCase
         $sesi = $this->simpan($this->alat(1.0), self::SESUDAH);
 
         $this->assertTrue((bool) $this->terbitkan($sesi)['hasil'][0]['tanda_nol']);
+    }
+
+    public function test_tanda_minus_nol_menentukan_teks_cetak_koreksi_yang_membulat_ke_nol(): void
+    {
+        $this->pakaiPenetapan('turbidimeter.tanda_minus_nol', 'tanpa_minus', self::BERLAKU);
+        $alat = $this->alat(1.0);
+
+        // Rata-rata 100,04 NTU terhadap standar 100: koreksi -0,04 membulat ke 0,0
+        // pada format sel `0.0` titik 100 NTU, tapi nilainya tetap negatif.
+        $kirim = function (string $tanggal) use ($alat): CalibrationSession {
+            $badan = $this->badan($alat, $tanggal);
+            $badan['measurements'][0]['pembacaan_sebelum'] = [100.0, 100.1, 100.0, 100.1, 100.0];
+            $badan['measurements'][0]['pembacaan'] = [100.0, 100.1, 100.0, 100.1, 100.0];
+
+            $this->actingAs($this->teknisi)->postJson('/api/calibrations', $badan)->assertCreated();
+
+            return CalibrationSession::latest('id')->firstOrFail();
+        };
+
+        $teksKoreksi = function (CalibrationSession $sesi): string {
+            $snapshot = $this->terbitkan($sesi);
+            $baris = $snapshot['hasil'][0];
+
+            $this->assertLessThan(0.0, (float) $baris['correction'], 'Prasyarat uji: koreksi negatif.');
+            $this->assertLessThan(0.05, abs((float) $baris['correction']), 'Prasyarat uji: membulat ke nol pada satu desimal.');
+
+            return TataLetakSertifikat::teksSel($baris, 'koreksi', $snapshot, 1);
+        };
+
+        $lama = $teksKoreksi($kirim(self::SEBELUM));
+        $baru = $teksKoreksi($kirim(self::SESUDAH));
+
+        $this->assertSame('-0.0', $lama, 'Sebelum penetapan berlaku: tanda minus dipertahankan.');
+        $this->assertSame('0.0', $baru, 'Sesudah penetapan: tanpa_minus, PDF master.');
     }
 
     /** @return array<string, mixed> snapshot sertifikat */
