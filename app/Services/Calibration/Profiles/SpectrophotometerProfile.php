@@ -10,6 +10,7 @@ use App\Models\Standard;
 use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\SpectrophotometerCalculator;
 use App\Services\Calibration\TabelStandarSpectrophotometer;
+use App\Services\GumCalculator;
 use App\Support\Regresi;
 use Illuminate\Support\Carbon;
 
@@ -378,6 +379,81 @@ class SpectrophotometerProfile extends CalibrationProfile
         $grup = $this->grupTitik($titikUkur);
 
         return $grup === null ? null : self::TITIK[$grup]['resolusi'];
+    }
+
+    /**
+     * Tiga angka MAX STDEV (Holmium, Didynium, %T) untuk lembar PERHITUNGAN — butir TM
+     * spectrophotometer#43. Memakai `SpectrophotometerCalculator::hitungTitik()` dan
+     * `stdevMaksKelompok()`, yaitu method yang sama dengan jalur budget ([hitungSatuGrup]),
+     * plus pengecualian titik dari parameter keputusan yang sama ([spekStdevMaks]); jadi tidak
+     * ada rumus kedua. Method ini TIDAK menyaring titik: yang dikirim pemanggil yang dihitung.
+     * `PerhitunganBuilder` mengirim titik tabel "After Adjustment" yang aktif saja (tahap dan
+     * penyaring titik nonaktif sama dengan masukan budget), jadi angka di layar sama dengan
+     * Type A kelompok itu hanya untuk masukan seperti itu.
+     *
+     * Titik yang pembacaannya kurang dari dua dilewati (STDEV sampel tidak ada dari satu angka;
+     * master memberi `#DIV/0!`). Kelompok tanpa titik: `max_stdev` null (layar: strip). Tanpa
+     * satu pun titik terhitung di ketiga kelompok: null (layar: tidak mencetak daftar).
+     *
+     * Dua perbedaan dari master yang diketahui, tidak mengubah angka hitung:
+     * (a) Tampilan: layar memakai presisi penuh (7 desimal), sedangkan master memformat sel
+     *     `0.00`; selisihnya di tampilan, bukan di nilai.
+     * (b) Bawaan `semua_titik` (parameter `spectrophotometer.max_stdev_holmium`) menyertakan
+     *     titik 279,6 nm. Itu berbeda dari master M36 hanya bila STDEV di 279,6 nm adalah yang
+     *     terbesar di kelompok Holmium. Opsi `tanpa_titik_pertama` sudah ada dan menunggu
+     *     keputusan Manajer Teknis (spectrophotometer#15); bawaannya tidak diubah di sini.
+     *
+     * @param  list<array<string, mixed>>  $titikTabel
+     * @return list<array{grup: string, judul: string, satuan: string, max_stdev: ?float, jumlah_titik: int, dikecualikan_nm: list<float>}>|null
+     */
+    public function maxStdevPerKelompok(array $titikTabel): ?array
+    {
+        $kalkulator = $this->kalkulator ??= new SpectrophotometerCalculator;
+
+        $perGrup = [];
+
+        foreach ($titikTabel as $t) {
+            $nominal = (float) $t['standard_nominal'];
+            $grup = $this->grupTitik($nominal);
+            $nilai = array_map(
+                static fn (array $p): float => (float) $p['nilai'],
+                (array) ($t['pembacaan'] ?? []),
+            );
+
+            if ($grup === null || count($nilai) < GumCalculator::MIN_PENGULANGAN) {
+                continue;
+            }
+
+            $perGrup[$grup][] = $kalkulator->hitungTitik((int) $t['titik_ke'], $nominal, $nilai);
+        }
+
+        // Tidak ada satu titik pun yang terhitung: tidak ada daftar, bukan tiga baris strip.
+        if ($perGrup === []) {
+            return null;
+        }
+
+        $baris = [];
+
+        foreach (self::TITIK as $grup => $blok) {
+            $hasilTitik = $perGrup[$grup] ?? [];
+            $maks = $hasilTitik === []
+                ? null
+                : $kalkulator->stdevMaksKelompok($hasilTitik, (array) ($this->spekStdevMaks($grup)['stdev_maks_kecualikan_nm'] ?? []));
+
+            $baris[] = [
+                'grup' => $grup,
+                'judul' => $blok['judul'],
+                'satuan' => $blok['satuan'],
+                'max_stdev' => $maks['maks'] ?? null,
+                'jumlah_titik' => count($hasilTitik),
+                'dikecualikan_nm' => array_map(
+                    static fn (array $t): float => (float) $t['titik_ukur'],
+                    $maks['dikecualikan'] ?? [],
+                ),
+            ];
+        }
+
+        return $baris;
     }
 
     public function desimalTitik(float $titikUkur): ?int

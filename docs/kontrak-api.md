@@ -1307,6 +1307,10 @@ Response `200`:
   ringkasan titik penentu. Satu nama dua arti itu jebakan, jadi di sini dipisah.
   Isinya dua tabel (Before/After adjustment) lengkap sama baris Average,
   Correction, STDEV, dan MAX STDEV — persis kolom yang dihitung Excel-nya lab.
+  Tiap tabel juga membawa kunci `max_stdev_kelompok`: `null` untuk semua alat selain
+  Spectrophotometer, untuk tabel Before (as-found tidak masuk budget), dan untuk tabel
+  tanpa titik aktif; selain itu tiga baris `{grup, judul, satuan, max_stdev, jumlah_titik, dikecualikan_nm}`
+  (Holmium, Didynium, %T). Klien lama boleh mengabaikannya, `max_stdev` tidak berubah.
 - **`belum_dihitung`** ngasih tahu KENAPA satu titik belum keluar angkanya. Tanpa
   ini, titik yang nggak muncul di `titik` kelihatan kayak bug. Alasannya sudah
   berupa kalimat siap tampil — jangan disusun ulang di mobile.

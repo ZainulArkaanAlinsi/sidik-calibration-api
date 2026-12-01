@@ -166,6 +166,26 @@ abstract class CalibrationProfile
     }
 
     /**
+     * MAX STDEV PER KELOMPOK untuk lembar PERHITUNGAN (butir TM spectrophotometer#43),
+     * bagi alat yang budget-nya disusun per kelompok titik (Spectrophotometer:
+     * Holmium / Didynium / %T). Kunci `max_stdev` bawaan lembar (satu angka untuk seluruh
+     * tabel) tidak cukup untuk alat itu: master punya tiga sel MAX STDEV terpisah.
+     *
+     * `$titikTabel` = baris titik tabel lembar PERHITUNGAN (`titik_ke`, `standard_nominal`,
+     * `pembacaan[].nilai`) yang SUDAH disaring pemanggil (`PerhitunganBuilder`: tabel After,
+     * titik aktif). Default `null` = alat tidak punya kelompok; lembar tidak
+     * menampilkan baris tambahan, persis perilaku sebelum hook ini ada. Profil bergrup juga
+     * memulangkan `null` bila tidak ada satu titik pun yang terhitung.
+     *
+     * @param  list<array<string, mixed>>  $titikTabel
+     * @return list<array{grup: string, judul: string, satuan: string, max_stdev: float|null, jumlah_titik: int, dikecualikan_nm: list<float>}>|null
+     */
+    public function maxStdevPerKelompok(array $titikTabel): ?array
+    {
+        return null;
+    }
+
+    /**
      * `peran_sensor` baris mentah yang BUKAN pembacaan UUT: nominal keping balok
      * ukur / slot standar yang disimpan di sumbu yang sama dengan pembacaan.
      *

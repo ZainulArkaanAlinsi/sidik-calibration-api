@@ -174,6 +174,26 @@
                 <p class="mt-1 text-xs text-gray-500">
                     MAX STDEV: <span class="font-medium">{{ $angka($tabel['max_stdev'], 7) }}</span>
                 </p>
+
+                {{-- Alat dengan budget per kelompok titik (Spectrophotometer): satu MAX STDEV per
+                     kelompok. Hanya tabel After (as-found tidak masuk budget) dan hanya titik aktif;
+                     titik dengan kurang dari 2 pembacaan dilewati. null = tidak ada daftar. --}}
+                @if (! empty($tabel['max_stdev_kelompok']))
+                    <ul class="mt-1 text-xs text-gray-500 space-y-0.5">
+                        @foreach ($tabel['max_stdev_kelompok'] as $k)
+                            <li>
+                                MAX STDEV {{ $k['judul'] }}:
+                                <span class="font-medium">{{ $angka($k['max_stdev'], 7) }}</span>
+                                {{ $k['satuan'] }}
+                                @if (! empty($k['dikecualikan_nm']))
+                                    <span class="text-gray-400">
+                                        (tanpa titik {{ collect($k['dikecualikan_nm'])->map(fn ($n) => $angka($n, 1))->implode(', ') }})
+                                    </span>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
         @endforeach
     </div>

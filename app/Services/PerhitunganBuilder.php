@@ -9,6 +9,7 @@ use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Acuan\PenentuVersiAcuan;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\CalibrationProfile;
+use App\Services\Calibration\TitikUkurSesi;
 use Illuminate\Support\Collection;
 
 /**
@@ -215,10 +216,64 @@ class PerhitunganBuilder
             'tahap' => $tahap,
             'judul' => $judul,
             'titik' => $titik->all(),
+            // MAX STDEV per kelompok titik (Spectrophotometer). `max_stdev` di bawah tetap ada dan
+            // tidak berubah. null = tidak ada daftar: tabel "Before", alat tanpa kelompok, atau tidak
+            // ada titik aktif. Lihat [maxStdevKelompok] untuk apa yang dijamin dan apa yang tidak.
+            'max_stdev_kelompok' => $this->maxStdevKelompok($sesi, $tahap, $profil, $titik->all()),
             // MAX STDEV dipakai lab sebagai penanda cepat titik mana yang
             // pembacaannya paling nggak stabil.
             'max_stdev' => $titik->pluck('stdev')->filter(fn (?float $s): bool => $s !== null)->max(),
         ];
+    }
+
+    /**
+     * MAX STDEV per kelompok titik untuk alat yang budget-nya per kelompok (Spectrophotometer).
+     *
+     * Daftar ini DITURUNKAN dengan aturan yang sama dengan masukan Type A budget, supaya angka di
+     * layar bisa dibaca sebagai angka budget:
+     * - hanya tabel "After Adjustment" (`sesudah_adjustment`); budget tidak pernah memakai as-found
+     *   (`SiapHitungSesi::dari()`), jadi tabel "Before" tidak punya daftar (null);
+     * - titik sesi yang dinonaktifkan teknisi dikeluarkan lewat `TitikUkurSesi::saringSiapHitung()`,
+     *   fungsi yang sama dengan jalur budget (`SiapHitungSesi.php` baris akhir);
+     * - dibuka di lingkup tanggal kalibrasi sesi, seperti `PenentuVersiAcuan::jalankanDengan()` di
+     *   jalur hitung: titik yang dikecualikan parameter keputusan metode harus sama dengan yang
+     *   dipakai budget.
+     *
+     * Yang TIDAK dijamin: ini bukan hasil `SiapHitungSesi` itu sendiri. Daftarnya dibangun dari baris
+     * tabel lembar ini, jadi titik yang pembacaannya kurang dari dua dilewati (master memberi
+     * `#DIV/0!`), dan angkanya tampil dengan presisi penuh sedangkan master memformat `0.00`.
+     * Tidak ada angka hitung yang ditulis atau diubah di sini.
+     *
+     * @param  list<array<string, mixed>>  $titik  baris tabel hasil `tabel()`
+     * @return list<array<string, mixed>>|null null = tidak ada daftar (Before, alat tanpa kelompok, atau tanpa titik aktif)
+     */
+    private function maxStdevKelompok(CalibrationSession $sesi, string $tahap, CalibrationProfile $profil, array $titik): ?array
+    {
+        if ($tahap !== 'sesudah_adjustment' || $titik === []) {
+            return null;
+        }
+
+        $masukan = array_map(
+            static fn (array $t): array => ['titik_ke' => $t['titik_ke'], 'titik_ukur' => $t['standard_nominal']],
+            $titik,
+        );
+        $aktif = array_flip(array_map(
+            static fn (array $t): int => (int) $t['titik_ke'],
+            TitikUkurSesi::saringSiapHitung($masukan, TitikUkurSesi::dariSesi($sesi))[0],
+        ));
+        $titikAktif = array_values(array_filter(
+            $titik,
+            static fn (array $t): bool => isset($aktif[(int) $t['titik_ke']]),
+        ));
+
+        if ($titikAktif === []) {
+            return null;
+        }
+
+        return app(ParameterKeputusanMetode::class)->untukTanggal(
+            $sesi->tanggal_kalibrasi ?? now(),
+            fn (): ?array => $profil->maxStdevPerKelompok($titikAktif),
+        );
     }
 
     /**

@@ -218,9 +218,11 @@ class SpectrophotometerCalculator
         // `spectrophotometer.max_stdev_holmium` (butir TM spectrophotometer#15) bisa
         // mengecualikan titik tertentu lewat `$spek['stdev_maks_kecualikan_nm']`:
         // workbook `PERHITUNGAN!M36 =MAX(M27:M35)` tidak membaca M26 (279,6 nm).
-        [$untukMaks, $dikecualikan] = $this->titikUntukStdevMaks($hasilTitik, (array) ($spek['stdev_maks_kecualikan_nm'] ?? []));
-
-        $stdevMaks = max(array_column($untukMaks, 'standar_deviasi'));
+        [
+            'maks' => $stdevMaks,
+            'untuk_maks' => $untukMaks,
+            'dikecualikan' => $dikecualikan,
+        ] = $this->stdevMaksKelompok($hasilTitik, (array) ($spek['stdev_maks_kecualikan_nm'] ?? []));
 
         // Jumlah pengulangan yang nentuin `vi` Type A & pembagi blok %T. Diambil
         // dari titik yang STDEV-nya paling besar, karena baris budget-nya emang
@@ -266,6 +268,29 @@ class SpectrophotometerCalculator
                 ...$this->catatanAudit($budget, $dipakai, $uHitung, $cmc, $gum),
                 ...$this->catatanStdevMaks($hasilTitik, $dikecualikan, $stdevMaks, (string) $spek['satuan']),
             ],
+        ];
+    }
+
+    /**
+     * MAX STDEV satu kelompok (sel M36 / M49 / M67 sheet `PERHITUNGAN`) dari hasil
+     * [hitungTitik] tiap titiknya.
+     *
+     * SATU-SATUNYA tempat angka itu dirumuskan: [hitungGrup] (Type A budget) dan lembar
+     * PERHITUNGAN (`PerhitunganBuilder`, tampilan tiga angka per kelompok) memanggil method
+     * ini, jadi angka yang tampil tidak bisa berbeda dari angka yang masuk budget.
+     *
+     * @param  list<array<string, mixed>>  $hasilTitik  keluaran [hitungTitik], tidak boleh kosong
+     * @param  list<float|int|string>  $kecualikanNm  nilai nominal titik yang tidak ikut MAX (kosong = semua titik)
+     * @return array{maks: float, untuk_maks: list<array<string, mixed>>, dikecualikan: list<array<string, mixed>>}
+     */
+    public function stdevMaksKelompok(array $hasilTitik, array $kecualikanNm = []): array
+    {
+        [$untukMaks, $dikecualikan] = $this->titikUntukStdevMaks($hasilTitik, $kecualikanNm);
+
+        return [
+            'maks' => max(array_column($untukMaks, 'standar_deviasi')),
+            'untuk_maks' => $untukMaks,
+            'dikecualikan' => $dikecualikan,
         ];
     }
 
