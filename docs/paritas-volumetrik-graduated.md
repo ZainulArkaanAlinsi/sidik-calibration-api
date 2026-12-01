@@ -1,0 +1,49 @@
+# Paritas aplikasi lawan Excel: Volumetric Graduated (Gelas Ukur)
+
+Dibuat 1 Des 2026 (cabang `feat/paritas-viscometer-o3-2des`, satu commit per alat). Tidak ada kode aplikasi (`app/`) yang diubah. Dokumen ini hanya melaporkan; selisih = KONFLIK untuk Manajer Teknis (TM), tidak diperbaiki dan tidak dipilih agar tes lulus. Pola dan label sama dengan `docs/paritas-volumetrik.md` (Fixed); nomor konflik di sini `GR-n`. Pertanyaan lab yang sudah ada (`docs/pertanyaan-lab-volumetric.md`) tidak diulang, hanya ditunjuk.
+
+Label: **SAMA** = aplikasi = Excel dalam toleransi bertulis, dibuktikan tes yang dijalankan. **SELISIH** = beda TERUKUR dari sel Excel (tes mengunci perilaku sekarang, penanda `SELISIH GR-n`, grup `menunggu-keputusan-tm`). **CATATAN** = kejanggalan master yang ditiru atau tidak berefek angka, sudah punya pertanyaan lab.
+
+## 1. Ringkasan
+
+Satu workbook master Graduated 2026 (Gelas Ukur 100 mL, kelas B, toleransi 0,5 mL, resolusi 1 mL, neraca Precisa), tiga titik terisi (10, 50, 100 mL), tiga ulangan massa kosong dan isi, tiga suhu air per titik. sha256 12 awal: GU-100 `b0355579c014`. Titik 4 dan 5 workbook tidak diisi (galat `#VALUE!` di `PERHITUNGAN!N53`/`P53`). Tes: `tests/Feature/Paritas/ParitasVolumetrikGraduatedTest.php`, 15 kasus (593 asersi), 1 di grup `menunggu-keputusan-tm` (GR-1).
+
+SAMA, tahap demi tahap dari nilai mentah yang sama dengan sel master: konstanta (U95 dan stdev neraca terpilih, U95 termometer dan sensor, u meniskus dari resolusi, U densitas air 5e-08 yang diketik, koefisien muai kelas B, densitas anak timbangan, nominal terindeks, CMC tabel dan CMC di `calibration_capabilities` hasil seeder produksi); per titik massa isi tiga ulangan dan rata-ratanya, suhu terkoreksi, suhu rata-rata, densitas air tiga ulangan dan rata-ratanya, V20 tiga ulangan, V20, STDEV V20, deviasi, densitas udara; masukan budget lintas titik (massa MAX `R38`, densitas air MAX `R85`, suhu MAX/MIN/rata-rata `Z47:Z49`, rentang suhu); tujuh dari delapan baris budget (U, pembagi, vi, ui, ci, ui x ci, kuadrat, pangkat empat per vi) plus u massa, u suhu, u meniskus; baris kedelapan (keterulangan) pada nama, pembagi, vi, dan ci; agregasi (jumlah, uc, v_eff, k, U) bila baris keterulangan diisi angka master; jalur produksi `hitungPerGrup()` (V20, error, koreksi tersimpan, uc, k, U cetak = MAX(U, CMC)); kondisi lingkungan Thermobarometer Lutron dan teks lingkungan yang tercetak; angka cetak dengan format sel master DAN format bawaan aplikasi (Standard Value, UUT, Correction, U95, k): kedua format sama dengan teks master, jadi tidak ada selisih cetak seperti VF-1 pada Fixed.
+
+SELISIH terukur: GR-1 (keterulangan budget, lima nol hantu). Angka cetak sampel ini tidak ikut bergeser.
+
+## 2. Menjalankan dan menghasilkan ulang
+
+- Tes: `php vendor/phpunit/phpunit/phpunit --configuration=phpunit.xml tests/Feature/Paritas/ParitasVolumetrikGraduatedTest.php` (SQLite, satu proses, sekitar 25 detik). Gate MySQL penuh BELUM dijalankan di sini; CI yang menjalankan. Perangkat bersama: `tests/Concerns/MenegakkanParitas.php` dan `MenyiapkanAlatAnalitik.php` (tidak diubah).
+- Fixture: `tests/Fixtures/paritas/volumetrik-graduated.json`. Tiap nilai Excel membawa alamat sel (`PERHITUNGAN U95%!I47`, `SERTIFIKAT!S21`, dst.); pesan galat tes menyebut sel itu. Rantai (massa, suhu terkoreksi, densitas, V20, MAX/MIN lintas titik, H55 dengan lima nol, komponen, uc, v_eff, k, U, lantai CMC) direkonstruksi dari sel dasar oleh generator dan harus cocok dengan cache workbook: selisih relatif maksimum 5,5e-16 untuk rantai dan 4,9e-16 untuk k dan U (gerbang 1e-9 hanya untuk kelompok k dan U, sisanya 1e-11).
+- Dibangun `py -3.12 -I -X utf8 docs/skrip/gen-fixture-paritas-volumetrik-graduated.py "<folder berisi workbook>"`. Sandi workbook hanya dari env `SIDIK_MASTER_SANDI`, dibuka di memori; tidak ditulis ke berkas mana pun. Sel array formula dikenali (`ArrayFormula.text`) dan tercatat `rumus: true`: `H16`, `H17`, `H19`, `H55`, `R85`, `Z47`, `Z48`, `Z49` (`PERHITUNGAN`) dan `B49` (`PERHITUNGAN U95%`). Sel isi `H38:H40`, `J38:J40`, `L38:L40` di workbook berupa rumus `10.5451+H33` (selisih massa diketik ditambah massa kosong); fixture menyimpan nilai cache-nya, bukan memecah rumus itu. Fixture tanpa nama/alamat pelanggan, merk/seri alat, nomor sertifikat, nomor order, tanggal, atau nama teknisi (dipindai).
+- Titik panggil (tanpa HTTP): `VolumetricGlasswareCalculator::hitungSesi('graduated', ...)` dengan `parameterBawaan()` untuk tahap antara; `VolumetricGlasswareProfile::hitungPerGrup()` lewat profil dari `CalibrationProfileRegistry` (`GelasUkurProfile`) untuk angka akhir dan CMC; `KondisiLingkungan::hitung()` untuk suhu, kelembaban, dan tekanan Lutron. Konstanta dibaca dari seeder produksi (`CalibrationCapabilitySeeder`, `ThermohygroSeeder`) dan `TabelStandarVolumetric`, bukan diketik ulang.
+- Angka cetak diuji lewat `TataLetakSertifikat::teksSel()`/`teksK()` dengan `Angka` yang sama dengan `CertificateSnapshotBuilder`; format sel workbook dibaca dari fixture. Bukan render PDF penuh dan bukan render Excel asli.
+- Toleransi: batas baku `MenegakkanParitas` (relatif 1e-11, lantai mutlak 1e-12; k mutlak 1e-9; U relatif 1e-9). Tidak ada toleransi yang dilebarkan untuk butir SELISIH. Kepekaan tes diperiksa dengan mengubah dua nilai di fixture (V20 titik 2 sebesar 1e-5 dan ci baris budget keempat sebesar 1e-4 relatif): tiga tes merah (tahap antara per titik, delapan komponen budget, jalur produksi), fixture dipulihkan identik (`cmp`).
+
+## 3. Konflik
+
+| # | Butir | Sel master | Master | Aplikasi | Status |
+|---|---|---|---|---|---|
+| GR-1 | Keterulangan budget Graduated | `PERHITUNGAN!H55` = `STDEV(IFERROR(H54:Q54,""))` (rumus array); baris budget `PERHITUNGAN U95%!D43` = `H55/SQRT(3)` | STDEV atas tiga STDEV titik nyata DITAMBAH lima nol dari sel kosong `I54`, `K54`, `M54`, `O54`, `Q54`: H55 = 0,03537982, u keterulangan = 0,02042655, uc (`I45`) = 0,16801586, v_eff (`I46`) = 51,3491, k (`I47`) = 2,00758, U (`I48`) = 0,33730592 | STDEV atas tiga STDEV titik nyata saja: 0,03339744, u = 0,01928, uc = 0,16788056, v_eff = 51,2431, U hitung = 0,33703429. Selisih relatif uc dan U 8,05e-4. Angka master (H55 dan U dengan lima nol) disimpan di catatan audit `volumetric_keterulangan_tanpa_nol_hantu` dan `pembanding_master` | SELISIH. Angka cetak sama di sampel ini: kedua U di bawah CMC 0,34 (U cetak = 0,34), v_eff dipotong ke 51 di kedua sisi sehingga k = 2 |
+
+GR-1, konteks. Ini pertanyaan lab no. 2 (`docs/pertanyaan-lab-volumetric.md`): sel kosong dibaca nol oleh `IFERROR(...,"")` dalam rumus array, dan `AGENTS.md` ("Master lab ditiru, bukan dibetulkan diam-diam") melarang meniru pola itu; sikap sistem sejak 21 Sep 2026 menghitung tanpa lima nol dan menyimpan angka master sebagai pembanding. Tes ini mengunci KEDUA sisi: sisi master dibuktikan (STDEV tiga nilai nyata ditambah lima nol = H55, tercocok di 1e-11) dan sisi aplikasi (STDEV tiga nilai nyata), simpangan relatif uc dan U di antara 1e-4 dan 1e-2, lalu angka cetak (U95 = CMC, k) sama, dan catatan audit memuat angka master. Yang perlu diputuskan TM: tetap hitung nyata (aplikasi sekarang) atau tiru master. Pada alat dengan U hitung di atas CMC, selisih ini tampil di sertifikat. Catatan: pertanyaan no. 2 menulis U master 0,33725 dan U tanpa nol 0,33700; nilai cache workbook yang dibaca generator ini 0,33730592 dan hitung ulang tanpa nol 0,33703429. Angka cetak 0,34 sama dengan yang ditulis di sana; dokumen pertanyaan itu tidak diubah.
+
+Catatan (tidak ada selisih angka cetak; sudah punya pertanyaan lab, tidak ditanyakan ulang):
+
+- Pertanyaan 4, `#REF!`: `SERTIFIKAT!V13`, `W13`, `Y13` (satuan dan ± baris Tekanan Udara) berisi `#REF!`. Angkanya (`U13`, `X13`) benar. Tes memastikan galatnya tercatat di fixture dan aplikasi tidak menirunya.
+- Pertanyaan 5, tanda ci muai: master Graduated negatif (`H41`), master Fixed positif; aplikasi meniru masing-masing (`TANDA_CI_MUAI`). Tes mengunci ci negatif pada baris keenam budget.
+- Pertanyaan 10, `D38` (U densitas air suling) diketik 5e-08, seribu kali lebih kecil dari Fixed (5e-05): ditiru; tes memastikan sel itu konstanta dan sama dengan `U_DENSITAS_AIR['graduated']`.
+- Pertanyaan 11, label Correction: `PERHITUNGAN U95%!D6` berlabel "Equipment Nominal - V20", sedangkan `SERTIFIKAT!S21` mencetak V20 - nominal (titik 1: 0,6248). Aplikasi mencetak tanda master (`tandaKoreksiSertifikat() = -1`); koreksi tersimpan nominal - V20.
+- Pertanyaan 12, minimal dua titik: master menyembunyikan STDEV satu angka dengan nol hantu; aplikasi menolak satu titik dengan alasan terbaca. Tes mengunci penolakannya.
+- Titik 4 dan 5 workbook tidak diisi dan galat `#VALUE!`; aplikasi hanya menghitung titik yang diisi (tes memastikan tiga baris hitungan).
+- `INPUT DATA!Y12` ("Thermohygro used") menampilkan "pilih TH" karena `E24` berisi nama alat, bukan nomor: kosmetik di master, tidak memengaruhi angka, tidak diuji.
+
+## 4. Belum diuji
+
+- Vonis PASS/FAIL terhadap toleransi: master tidak menghitungnya di lembar ini, jadi tidak ada sel pembanding.
+- Hanya satu alat sampel: satu kapasitas (100 mL), kelas B, neraca Precisa. Kelas A, kapasitas lain, neraca lain, dan dua profil Graduated lain (`BuretProfile`, `PipetUkurProfile`, keduanya turunan `GraduatedVolumetricGlasswareProfile`) tidak punya sampel master di fixture ini; tabel dibaca dari seeder.
+- Tiga titik saja. Master memberi lima kolom titik, tetapi hanya tiga yang terisi; perilaku empat dan lima titik terisi tidak diuji, dan GR-1 dengan jumlah titik berbeda (jumlah nol hantu tetap lima di master) tidak punya sampel.
+- Mode Rev.7 (enam bacaan suhu air) tidak berlaku untuk Graduated: parameter Rev.7 melempar galat di kode, dan workbook ini hanya memuat tiga suhu per titik. Tidak diuji.
+- Render PDF penuh dan Excel sertifikat, termasuk sel `#REF!` di sertifikat Excel.
+- Gate MySQL penuh: wajib sebelum modul disebut selesai.
