@@ -523,7 +523,7 @@
             "sel": "PERHITUNGAN FC!V30",
             "nilai": 9.80665,
             "teks": null,
-            "rumus": false
+            "rumus": true
           },
           "W_koreksi_standar_kn": {
             "sel": "PERHITUNGAN FC!W30",
@@ -624,7 +624,7 @@
             "sel": "PERHITUNGAN FC!V31",
             "nilai": 88.25985,
             "teks": null,
-            "rumus": false
+            "rumus": true
           },
           "W_koreksi_standar_kn": {
             "sel": "PERHITUNGAN FC!W31",
@@ -725,7 +725,7 @@
             "sel": "PERHITUNGAN FC!V32",
             "nilai": 9.80665,
             "teks": null,
-            "rumus": false
+            "rumus": true
           },
           "W_koreksi_standar_kn": {
             "sel": "PERHITUNGAN FC!W32",
@@ -826,7 +826,7 @@
             "sel": "PERHITUNGAN FC!V33",
             "nilai": 9.80665,
             "teks": null,
-            "rumus": false
+            "rumus": true
           },
           "W_koreksi_standar_kn": {
             "sel": "PERHITUNGAN FC!W33",
@@ -927,7 +927,7 @@
             "sel": "PERHITUNGAN FC!V34",
             "nilai": 9.80665,
             "teks": null,
-            "rumus": false
+            "rumus": true
           },
           "W_koreksi_standar_kn": {
             "sel": "PERHITUNGAN FC!W34",
@@ -1028,7 +1028,7 @@
             "sel": "PERHITUNGAN FC!V35",
             "nilai": 9.80665,
             "teks": null,
-            "rumus": false
+            "rumus": true
           },
           "W_koreksi_standar_kn": {
             "sel": "PERHITUNGAN FC!W35",
@@ -1129,7 +1129,7 @@
             "sel": "PERHITUNGAN FC!V36",
             "nilai": 9.80665,
             "teks": null,
-            "rumus": false
+            "rumus": true
           },
           "W_koreksi_standar_kn": {
             "sel": "PERHITUNGAN FC!W36",
@@ -1230,7 +1230,7 @@
             "sel": "PERHITUNGAN FC!V37",
             "nilai": 9.80665,
             "teks": null,
-            "rumus": false
+            "rumus": true
           },
           "W_koreksi_standar_kn": {
             "sel": "PERHITUNGAN FC!W37",
@@ -1331,7 +1331,7 @@
             "sel": "PERHITUNGAN FC!V38",
             "nilai": 9.80665,
             "teks": null,
-            "rumus": false
+            "rumus": true
           },
           "W_koreksi_standar_kn": {
             "sel": "PERHITUNGAN FC!W38",
@@ -1432,7 +1432,7 @@
             "sel": "PERHITUNGAN FC!V39",
             "nilai": 9.80665,
             "teks": null,
-            "rumus": false
+            "rumus": true
           },
           "W_koreksi_standar_kn": {
             "sel": "PERHITUNGAN FC!W39",

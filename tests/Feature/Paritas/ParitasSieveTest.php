@@ -284,8 +284,8 @@ class ParitasSieveTest extends TestCase
         foreach (self::PARAMETER as $p) {
             $k = self::excel($p)['koreksi'];
             $this->assertSamaExcel($k['nilai_standar'], (float) $h['parameter'][$p]['titik_koreksi']['nilai_standar_mm'], "{$p} titik koreksi");
-            $this->assertSamaExcel($k['indeks'], (float) $h['parameter'][$p]['titik_koreksi']['nilai_standar_mm'], "{$p} indeks master (ketikan)");
-            $this->assertFalse($k['indeks']['rumus'], "{$p}: indeks master diketik tangan, bukan hasil pencarian");
+            $this->assertSamaExcel($k['indeks'], (float) $h['parameter'][$p]['titik_koreksi']['nilai_standar_mm'], "{$p} indeks master (rumus array titik terdekat)");
+            $this->assertTrue($k['indeks']['rumus'], "{$p}: indeks master adalah rumus array titik terdekat (INDEX/MATCH), bukan ketikan");
         }
     }
 

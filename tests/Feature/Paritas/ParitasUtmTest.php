@@ -52,9 +52,10 @@ use Tests\TestCase;
  *          nol dibagi beban uji terbesar (`PERHITUNGAN FC!C44:P46`); aplikasi memakai
  *          nilai mutlak terbesar `preload_zero` dibagi kapasitas. Data contoh membuat
  *          keduanya 0, jadi data tidak membedakan. Pertanyaan lab G8.
- *  - M-2   kolom set point V di workbook ANGKA KETIKAN di semua titik (bukan rumus).
- *          Aplikasi memilih set point terdekat dari tabel standar; pada sesi ini hasilnya
- *          sama dengan ketikan, tapi itu bukan bukti rumus.
+ *  - M-2   kolom set point V di workbook adalah rumus array "titik terdekat" di semua
+ *          titik (`INDEX/MATCH(MIN(ABS(tabel - B)))` pada tabel standar bernama), bukan
+ *          ketikan. Aplikasi memilih set point terdekat dari tabel standar; pada sesi ini
+ *          hasilnya sama dengan rumus master di keenam titik.
  *  - M-3   sel status berbasis `NOW()` (`INPUT DATA!Z23:Z27`, `DATABASE!Z13:Z15`,
  *          `FORM VALIDASI` status): nilai cache bergeser tiap workbook dihitung ulang,
  *          jadi tidak dipakai sebagai acuan.

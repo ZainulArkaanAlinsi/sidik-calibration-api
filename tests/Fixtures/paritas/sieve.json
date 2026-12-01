@@ -302,7 +302,7 @@
               "sel": "PERHITUNGAN!G81",
               "nilai": 21.0,
               "teks": null,
-              "rumus": false
+              "rumus": true
             },
             "baris_tabel": 17,
             "nilai_standar": {
@@ -613,7 +613,7 @@
               "sel": "PERHITUNGAN!J81",
               "nilai": 21.0,
               "teks": null,
-              "rumus": false
+              "rumus": true
             },
             "baris_tabel": 17,
             "nilai_standar": {
@@ -924,7 +924,7 @@
               "sel": "PERHITUNGAN!L81",
               "nilai": 2.5,
               "teks": null,
-              "rumus": false
+              "rumus": true
             },
             "baris_tabel": 13,
             "nilai_standar": {

@@ -52,9 +52,10 @@ use Tests\TestCase;
  *          pita Tarik 10-88 kN untuk Load Cell, jadi lab tidak terakreditasi untuk rentang
  *          itu; tes ini hanya mengunci perilaku kedua sisi apa adanya.
  *  - M-1   sumber zero error (lihat [MenegakkanParitasGaya]); pertanyaan lab G8.
- *  - M-2   kolom V set point ketikan. Pada Load Cell 100 kN tabel standar tidak punya
- *          set point di 0-9 kN dan di atas 88,26 kN (G10); master mengetik 9,80665 dan
- *          aplikasi memilih 9,80665 sendiri dengan `di_luar_rentang_tabel`.
+ *  - M-2   kolom V set point adalah rumus array "titik terdekat" (bukan ketikan). Pada Load
+ *          Cell 100 kN tabel standar tidak punya set point di 0-9 kN dan di atas 88,26 kN
+ *          (G10); rumus master memilih 9,80665 (titik terdekat) dan aplikasi memilih
+ *          9,80665 sendiri dengan `di_luar_rentang_tabel`.
  *  - M-5   urutan beban 0, 100, 2 ... 9 kN (tidak naik). Aplikasi menghitung apa adanya
  *          dan memperingatkan di `temuan_sesi`; benar-tidaknya urutan itu data contoh
  *          (G13), bukan rumus.
@@ -239,7 +240,7 @@ class ParitasLoadCellTest extends TestCase
     /**
      * M-2: tabel standar 100 kN tidak punya set point di 0-9 kN dan di atas 88,26 kN
      * (G10). Titik-titik itu ditandai `di_luar_rentang_tabel` dan memakai set point terdekat
-     * (9,80665 untuk titik kecil, 88,25985 untuk 100 kN) — sama dengan ketikan teknisi di V.
+     * (9,80665 untuk titik kecil, 88,25985 untuk 100 kN) — sama dengan hasil rumus array V master.
      */
     #[Group('menunggu-keputusan-tm')]
     public function test_m_2_titik_di_luar_tabel_standar_ditandai_dan_set_point_terdekat_sama_dengan_ketikan(): void

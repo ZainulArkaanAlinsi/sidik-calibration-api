@@ -31,10 +31,12 @@ use PHPUnit\Framework\Attributes\Group;
  * ## Yang dipakai sebagai bukti kesetaraan rumus
  *
  * Hanya sel yang di workbook berisi RUMUS. Sel yang berisi angka ketikan (`rumus:
- * false` di fixture: kolom V set point di semua titik, kolom T di titik nol, kolom
- * AB di titik nol) bukan bukti rumus — mereka diamati terpisah di
- * `test_sel_ketikan_master_diamati_bukan_bukti_rumus`, dan tidak dihitung sebagai
- * paritas.
+ * false` di fixture: kolom T di titik nol dan kolom AB di titik nol) bukan bukti
+ * rumus — mereka diamati terpisah di `test_sel_ketikan_master_diamati_bukan_bukti_rumus`,
+ * dan tidak dihitung sebagai paritas. Kolom V (set point) BUKAN ketikan: di workbook
+ * itu rumus array "titik terdekat" (`INDEX/MATCH(MIN(ABS(tabel - B)))`, `rumus: true`
+ * di fixture), jadi tes yang sama juga mengadu pilihan set point aplikasi ke hasil
+ * rumus itu.
  *
  * ## Satuan
  *
@@ -577,9 +579,10 @@ trait MenegakkanParitasGaya
     }
 
     /**
-     * Sel ketikan master (V set point semua titik; T dan AB di titik nol) bukan bukti
-     * rumus. Diamati: set point yang dipilih aplikasi (titik terdekat di tabel standar)
-     * vs set point yang diketik teknisi di workbook, dan perlakuan titik nol.
+     * Sel ketikan master (T dan AB di titik nol) bukan bukti rumus; V set point semua
+     * titik adalah rumus array "titik terdekat" (`rumus: true`). Diamati: set point yang
+     * dipilih aplikasi (titik terdekat di tabel standar) vs hasil rumus V di workbook,
+     * dan perlakuan titik nol.
      */
     #[Group('menunggu-keputusan-tm')]
     public function test_sel_ketikan_master_diamati_bukan_bukti_rumus(): void
@@ -588,8 +591,8 @@ trait MenegakkanParitasGaya
             $rantai = $this->hitung()[$i]['type_b_components']['gaya_rantai'];
             $titik = $ex['titik_ke'];
 
-            $this->assertFalse($ex['V_set_point_kn']['rumus'], "titik {$titik}: V di workbook diketik, bukan rumus");
-            $this->assertSamaExcel($ex['V_set_point_kn'], (float) $rantai['set_point_standar_kn'], "titik {$titik} set point standar (V ketikan vs terdekat di tabel)");
+            $this->assertTrue($ex['V_set_point_kn']['rumus'], "titik {$titik}: V di workbook rumus array titik terdekat, bukan ketikan");
+            $this->assertSamaExcel($ex['V_set_point_kn'], (float) $rantai['set_point_standar_kn'], "titik {$titik} set point standar (V rumus array terdekat vs terdekat di tabel)");
         }
 
         $nol = self::wb()['excel']['titik'][0];
