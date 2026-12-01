@@ -143,13 +143,24 @@ class Sumber:
         return {'sel': [f'{sheet}!{x}' for x in sels], 'nilai': [self.n(sheet, x) for x in sels]}
 
     def rumus(self, sheet, sel):
+        """Teks rumus sel (diawali `=`), atau None bila sel berisi konstanta/kosong.
+
+        Rumus array (CSE, mis. pencarian titik terdekat `INDEX/MATCH(MIN(ABS(...)))`) dibaca
+        openpyxl sebagai objek `ArrayFormula`, bukan `str`; teks rumusnya ada di `.text`.
+        Tanpa cabang ini sel rumus-array tercatat sebagai konstanta ketikan (`rumus: false`).
+        """
+        from openpyxl.worksheet.formula import ArrayFormula
+
         v = self.wf[sheet][sel].value
+        if isinstance(v, ArrayFormula):
+            v = v.text
         return v if isinstance(v, str) and v.startswith('=') else None
 
     def opsi(self, sheet, sel):
         """Sel yang boleh berupa angka, teks (`-`, `#VALUE!`, `cek range`), atau kosong.
 
-        `rumus` = True bila sel berisi rumus, False bila KONSTANTA yang diketik di master.
+        `rumus` = True bila sel berisi rumus (termasuk rumus array), False bila KONSTANTA
+        yang diketik di master.
         """
         v = self.nilai(sheet, sel)
         return {
