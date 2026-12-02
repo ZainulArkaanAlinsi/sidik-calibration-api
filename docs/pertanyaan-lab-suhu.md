@@ -230,7 +230,14 @@ Titik 1100 pas di tengah 1000 dan 1200. Rumusnya harusnya ambil 1000
 (koreksi −0,15), tapi hasil di selnya 1200 (koreksi −0,20) — dan itu yang
 kecetak. Saya ikut hasilnya.
 
-Ini satu-satunya kasus seri di kedua workbook TITS. **Dan Enclosure kebalikannya:** set point 75 °C yang pas di tengah index 50 dan
+**Koreksi 2 Des 2026 (`docs/paritas-tits.md` TITS-4):** penjelasan seri di atas
+keliru untuk sampel Source. Titik 7 mengindeks dari **rata-rata pembacaan**
+(`PERHITUNGAN FC!J35` = 1103,85, lebih dekat ke 1200 daripada ke 1000), bukan dari
+set point 1100, jadi 1200 menang tanpa seri. Aplikasi mengindeks dari set point
+(seri ke atas); hasil sampel sama karena kebetulan. Pertanyaan tambahan: apakah
+Source memang sengaja mengindeks dari rata-rata pembacaan?
+
+Ini satu-satunya kasus yang tampak seri di kedua workbook TITS. **Dan Enclosure kebalikannya:** set point 75 °C yang pas di tengah index 50 dan
 100, master-nya ambil yang **lebih rendah** (50) — selisih koreksinya 0,0575 °C.
 Jadi dua alat suhu, dua arah, untuk keadaan yang sama persis. Ini yang paling
 enak dijawab sekalian jadi satu aturan.

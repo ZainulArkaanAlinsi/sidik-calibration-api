@@ -168,6 +168,23 @@ belum dibuat?
 Disimpan per keluarga apa adanya. **Pertanyaan:** dua sertifikat sensor yang berbeda, atau satu
 angka yang belum diseragamkan?
 
+### T6 · Sel tabel kosong dibaca nol, dan dua sel `#REF!` di tabel PRT No. 17
+
+Ditemukan 2 Des 2026 waktu fixture paritas dibangun (`docs/paritas-tids.md`, `tests/Fixtures/paritas/tids.json`).
+
+- Tabel koreksi dan U95 sensor PRT No. 17 di workbook Yokogawa: baris 300 dan 400 °C berisi `#REF!`
+  (koreksi dan U95), baris 500 sampai 1000 °C kosong. Tabel meter Yokogawa kosong di 900, 1000, 1200,
+  1400, 1700 °C. Tabel recorder: koreksi sensor kosong di −20 dan 500 sampai 1000 °C, koreksi meter kosong
+  di 1200 °C.
+- `VLOOKUP` Excel membaca sel kosong sebagai 0. Jadi set point yang indeksnya jatuh di baris kosong mendapat
+  koreksi 0 dan U95 0 tanpa tanda apa pun. Baris `#REF!` mengalirkan galat ke rantai hitung.
+- Aplikasi tidak punya nilai untuk sel itu (`TabelStandarTids` memulangkan `null`) dan MENAHAN titiknya
+  dengan alasan yang terbaca, sesuai aturan repo bahwa sel kosong tidak dibaca nol. Diuji: `ParitasTidsTest`
+  (tabel parity dan titik 300, 400).
+- **Pertanyaan:** baris kosong itu memang di luar rentang pemakaian (jadi set point di sana tidak boleh
+  terbit), atau tabelnya belum diisi? Dan dua sel `#REF!` itu rujukan yang putus waktu tabel disalin, berapa
+  nilai yang benar?
+
 ---
 
 ## Yang TERJAWAB oleh workbook ini (tidak perlu ditanyakan lagi)
