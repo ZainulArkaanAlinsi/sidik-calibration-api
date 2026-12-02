@@ -1,0 +1,900 @@
+{
+  "_digenerate_oleh": "docs/skrip/gen-fixture-paritas-piston-volume-fixed.py",
+  "_catatan": "Disalin dari nilai-cache workbook master Piston Volume Fixed (alamat sel di tiap nilai). Tanpa nama/alamat pelanggan, merk/seri alat, nomor sertifikat, nomor order, tanggal, atau nama teknisi. Jangan disunting dengan tangan.",
+  "sampel": {
+    "PF-10": {
+      "berkas_sha256_12": "228991d12034",
+      "alat": {
+        "jenis_kode": {
+          "sel": "INPUT DATA!E5",
+          "nilai": 3.0
+        },
+        "sub_jenis_kode": {
+          "sel": "INPUT DATA!E6",
+          "nilai": 1.0
+        },
+        "jenis": {
+          "sel": "INPUT DATA!Y15",
+          "nilai": "Piston pipette"
+        },
+        "pemindahan": {
+          "sel": "INPUT DATA!Y23",
+          "nilai": "Single Stroke"
+        },
+        "kapasitas_diketik_ml": {
+          "sel": "INPUT DATA!E14",
+          "nilai": 10.0
+        },
+        "kapasitas_ml": {
+          "sel": "INPUT DATA!E15",
+          "nilai": 10.0
+        },
+        "satuan": {
+          "sel": "INPUT DATA!G15",
+          "nilai": "ml"
+        },
+        "suhu_dasar_c": {
+          "sel": "INPUT DATA!E16",
+          "nilai": 20.0
+        },
+        "kelas": {
+          "sel": "INPUT DATA!I16",
+          "nilai": "- /± -"
+        },
+        "neraca": {
+          "sel": "INPUT DATA!Y19",
+          "nilai": "Analytical Balance"
+        }
+      },
+      "masukan_diketik": {
+        "suhu_ruang_awal_akhir_c": {
+          "sel": [
+            "INPUT DATA!E21",
+            "INPUT DATA!F21"
+          ],
+          "nilai": [
+            20.4,
+            20.5
+          ]
+        },
+        "kelembaban_awal_akhir_pct": {
+          "sel": [
+            "INPUT DATA!E22",
+            "INPUT DATA!F22"
+          ],
+          "nilai": [
+            56.0,
+            55.0
+          ]
+        },
+        "tekanan_awal_akhir_hpa": {
+          "sel": [
+            "INPUT DATA!E24",
+            "INPUT DATA!F24"
+          ],
+          "nilai": [
+            933.2,
+            933.1
+          ]
+        },
+        "termohigrometer": {
+          "sel": "INPUT DATA!E23",
+          "nilai": "Thermobarometer Lutron"
+        },
+        "massa_kumulatif_g": {
+          "sel": [
+            "INPUT DATA!H33",
+            "INPUT DATA!H34",
+            "INPUT DATA!H35",
+            "INPUT DATA!H36",
+            "INPUT DATA!H37",
+            "INPUT DATA!H38",
+            "INPUT DATA!H39",
+            "INPUT DATA!H40",
+            "INPUT DATA!H41",
+            "INPUT DATA!H42",
+            "INPUT DATA!H43"
+          ],
+          "nilai": [
+            0.0,
+            10.0768,
+            20.1327,
+            30.1368,
+            40.1319,
+            50.1227,
+            60.1135,
+            70.1043,
+            80.0951,
+            90.08590000000001,
+            100.07670000000002
+          ]
+        },
+        "jenis_sel_kumulatif": [
+          "konstanta",
+          "konstanta",
+          "rumus",
+          "rumus",
+          "rumus",
+          "rumus",
+          "rumus",
+          "rumus",
+          "rumus",
+          "rumus",
+          "rumus"
+        ],
+        "suhu_air_awal_akhir_c": {
+          "sel": [
+            "INPUT DATA!H49",
+            "INPUT DATA!H50"
+          ],
+          "nilai": [
+            27.1,
+            27.1
+          ]
+        }
+      },
+      "titik": {
+        "nominal": {
+          "sel": "PERHITUNGAN!F25",
+          "nilai": 10.0
+        },
+        "massa_pemindahan_g": {
+          "sel": [
+            "PERHITUNGAN!H28",
+            "PERHITUNGAN!H29",
+            "PERHITUNGAN!H30",
+            "PERHITUNGAN!H31",
+            "PERHITUNGAN!H32",
+            "PERHITUNGAN!H33",
+            "PERHITUNGAN!H34",
+            "PERHITUNGAN!H35",
+            "PERHITUNGAN!H36",
+            "PERHITUNGAN!H37"
+          ],
+          "nilai": [
+            10.0768,
+            10.0559,
+            10.004100000000001,
+            9.9951,
+            9.9908,
+            9.9908,
+            9.990799999999993,
+            9.990800000000007,
+            9.990800000000007,
+            9.990800000000007
+          ]
+        },
+        "massa_rata_rata_g": {
+          "sel": "PERHITUNGAN!H39",
+          "nilai": 10.007670000000001
+        },
+        "stdev_massa_g": {
+          "sel": "PERHITUNGAN!H40",
+          "nilai": 0.03159363684175707
+        },
+        "suhu_air_baca_rata_rata_c": {
+          "sel": "PERHITUNGAN!H48",
+          "nilai": 27.1
+        },
+        "suhu_indeks_c": {
+          "sel": "PERHITUNGAN!H49",
+          "nilai": 25.0
+        },
+        "koreksi_meter_c": {
+          "sel": "PERHITUNGAN!H50",
+          "nilai": 0.3249999999999979
+        },
+        "koreksi_sensor_c": {
+          "sel": "PERHITUNGAN!H51",
+          "nilai": 2.9007059112018396e-05
+        },
+        "suhu_air_terkoreksi_c": {
+          "sel": [
+            "PERHITUNGAN!H52",
+            "PERHITUNGAN!H53"
+          ],
+          "nilai": [
+            27.425029007059113,
+            27.425029007059113
+          ]
+        },
+        "suhu_rata_rata_c": {
+          "sel": "PERHITUNGAN!H54",
+          "nilai": 27.425029007059113
+        },
+        "rho_air_ulangan": {
+          "sel": [
+            "PERHITUNGAN!L46",
+            "PERHITUNGAN!L47"
+          ],
+          "nilai": [
+            0.9963972919890149,
+            0.9963972919890149
+          ]
+        },
+        "rho_air_rata_rata": {
+          "sel": "PERHITUNGAN!L48",
+          "nilai": 0.9963972919890149
+        },
+        "v20": {
+          "sel": "PERHITUNGAN!H63",
+          "nilai": 10.031193123295512
+        },
+        "deviasi": {
+          "sel": "SERTIFIKAT!S21",
+          "nilai": 0.031193123295512493
+        }
+      },
+      "lingkungan": {
+        "suhu": {
+          "average": {
+            "sel": "PERHITUNGAN!G15",
+            "nilai": 20.45
+          },
+          "indexed_value": {
+            "sel": "PERHITUNGAN!H15",
+            "nilai": 20.1
+          },
+          "koreksi": {
+            "sel": "PERHITUNGAN!I15",
+            "nilai": 0.1
+          },
+          "delta": {
+            "sel": "PERHITUNGAN!L15",
+            "nilai": 0.10000000000000142
+          },
+          "u95_std_th": {
+            "sel": "PERHITUNGAN!N15",
+            "nilai": 1.2
+          },
+          "u95_sertifikat": {
+            "sel": "PERHITUNGAN!P15",
+            "nilai": 1.2041594578792296
+          },
+          "rumus_u95_std_th": "=DATABASE!F32"
+        },
+        "kelembaban": {
+          "average": {
+            "sel": "PERHITUNGAN!G16",
+            "nilai": 55.5
+          },
+          "indexed_value": {
+            "sel": "PERHITUNGAN!H16",
+            "nilai": 59.2
+          },
+          "koreksi": {
+            "sel": "PERHITUNGAN!I16",
+            "nilai": -0.8
+          },
+          "delta": {
+            "sel": "PERHITUNGAN!L16",
+            "nilai": 1.0
+          },
+          "u95_std_th": {
+            "sel": "PERHITUNGAN!N16",
+            "nilai": 3.0
+          },
+          "u95_sertifikat": {
+            "sel": "PERHITUNGAN!P16",
+            "nilai": 3.1622776601683795
+          },
+          "rumus_u95_std_th": "=DATABASE!J32"
+        },
+        "tekanan": {
+          "average": {
+            "sel": "PERHITUNGAN!G18",
+            "nilai": 933.1500000000001
+          },
+          "indexed_value": {
+            "sel": "PERHITUNGAN!H18",
+            "nilai": 931.0
+          },
+          "koreksi": {
+            "sel": "PERHITUNGAN!I18",
+            "nilai": 1.0
+          },
+          "delta": {
+            "sel": "PERHITUNGAN!L18",
+            "nilai": 0.10000000000002274
+          },
+          "u95_std_th": {
+            "sel": "PERHITUNGAN!N18",
+            "nilai": 3.0
+          },
+          "u95_sertifikat": {
+            "sel": "PERHITUNGAN!P18",
+            "nilai": 3.0016662039607276
+          },
+          "rumus_u95_std_th": "=DATABASE!J32"
+        },
+        "u95_tekanan_database_n32": {
+          "sel": "DATABASE!N32",
+          "nilai": 2.0
+        }
+      },
+      "hitung": {
+        "rho_udara": {
+          "sel": "PERHITUNGAN!H60",
+          "nilai": 0.0011016523357163883
+        },
+        "rho_anak_timbangan": {
+          "sel": "PERHITUNGAN!H61",
+          "nilai": 8.0
+        },
+        "gamma": {
+          "sel": "PERHITUNGAN!H62",
+          "nilai": 0.0003
+        },
+        "suhu_maks_c": {
+          "sel": "PERHITUNGAN!J41",
+          "nilai": 27.425029007059113
+        },
+        "suhu_min_c": {
+          "sel": "PERHITUNGAN!J42",
+          "nilai": 27.425029007059113
+        },
+        "delta_rho_air": {
+          "sel": "PERHITUNGAN!L40",
+          "nilai": 0.0
+        },
+        "u_rho_air_q59": {
+          "sel": "PERHITUNGAN!Q59",
+          "nilai": 5e-07
+        },
+        "jenis_sel_rho_anak_timbangan": "konstanta",
+        "jenis_sel_gamma": "konstanta"
+      },
+      "budget": {
+        "masukan": {
+          "massa_j3": {
+            "sel": "PERHITUNGAN U95%!J3",
+            "nilai": 10.007670000000001
+          },
+          "rho_udara_j4": {
+            "sel": "PERHITUNGAN U95%!J4",
+            "nilai": 0.0011016523357163883
+          },
+          "rho_air_j5": {
+            "sel": "PERHITUNGAN U95%!J5",
+            "nilai": 0.9963972919890149
+          },
+          "rho_anak_timbangan_j6": {
+            "sel": "PERHITUNGAN U95%!J6",
+            "nilai": 8.0
+          },
+          "suhu_air_j7": {
+            "sel": "PERHITUNGAN U95%!J7",
+            "nilai": 27.425029007059113
+          },
+          "gamma_j8": {
+            "sel": "PERHITUNGAN U95%!J8",
+            "nilai": 0.0003
+          }
+        },
+        "neraca": {
+          "resolusi_g": {
+            "sel": "DATABASE!AD13",
+            "nilai": 0.0001
+          },
+          "u95_neraca_g": {
+            "sel": "DATABASE!AB13",
+            "nilai": 0.0011
+          },
+          "u_resolusi_g": {
+            "sel": "PERHITUNGAN U95%!F27",
+            "nilai": 5.7735026918962585e-05
+          },
+          "u_stdev_g": {
+            "sel": "PERHITUNGAN U95%!F28",
+            "nilai": 0.015796818420878534
+          },
+          "u_timbang_g": {
+            "sel": "PERHITUNGAN U95%!F29",
+            "nilai": 0.00055
+          },
+          "u_massa_g": {
+            "sel": "PERHITUNGAN U95%!F30",
+            "nilai": 0.01580649567600424
+          }
+        },
+        "suhu": {
+          "u95_termometer": {
+            "sel": "PERHITUNGAN U95%!H13",
+            "nilai": 0.72
+          },
+          "u_termometer": {
+            "sel": "PERHITUNGAN U95%!H15",
+            "nilai": 0.36
+          },
+          "u95_sensor": {
+            "sel": "PERHITUNGAN U95%!H17",
+            "nilai": 0.08
+          },
+          "u_sensor": {
+            "sel": "PERHITUNGAN U95%!H19",
+            "nilai": 0.04
+          },
+          "rentang_c": {
+            "sel": "PERHITUNGAN U95%!H21",
+            "nilai": 0.0
+          },
+          "u_rentang": {
+            "sel": "PERHITUNGAN U95%!H23",
+            "nilai": 0.0
+          },
+          "u_suhu_c": {
+            "sel": "PERHITUNGAN U95%!H25",
+            "nilai": 0.36221540552549664
+          }
+        },
+        "baris": [
+          {
+            "nama": {
+              "sel": "PERHITUNGAN U95%!A36",
+              "nilai": "Weight of Destillate Water"
+            },
+            "distribusi": {
+              "sel": "PERHITUNGAN U95%!C36",
+              "nilai": "Normal"
+            },
+            "u_diperluas": {
+              "sel": "PERHITUNGAN U95%!D36",
+              "nilai": 0.01580649567600424
+            },
+            "pembagi": {
+              "sel": "PERHITUNGAN U95%!E36",
+              "nilai": 2.0
+            },
+            "vi": {
+              "sel": "PERHITUNGAN U95%!F36",
+              "nilai": 18.0
+            },
+            "ui": {
+              "sel": "PERHITUNGAN U95%!G36",
+              "nilai": 0.00790324783800212
+            },
+            "ci": {
+              "sel": "PERHITUNGAN U95%!H36",
+              "nilai": 1.0023505094887732
+            },
+            "uici": {
+              "sel": "PERHITUNGAN U95%!I36",
+              "nilai": 0.00792182449703747
+            },
+            "uici_kuadrat": {
+              "sel": "PERHITUNGAN U95%!J36",
+              "nilai": 6.275530336186295e-05
+            },
+            "uici_pangkat4_per_vi": {
+              "sel": "PERHITUNGAN U95%!K36",
+              "nilai": 2.1879045000219153e-10
+            },
+            "jenis_d": "rumus",
+            "jenis_e": "konstanta",
+            "jenis_h": "rumus"
+          },
+          {
+            "nama": {
+              "sel": "PERHITUNGAN U95%!A37",
+              "nilai": "Density of Air"
+            },
+            "distribusi": {
+              "sel": "PERHITUNGAN U95%!C37",
+              "nilai": "Rectangular"
+            },
+            "u_diperluas": {
+              "sel": "PERHITUNGAN U95%!D37",
+              "nilai": 0.00011016523357163884
+            },
+            "pembagi": {
+              "sel": "PERHITUNGAN U95%!E37",
+              "nilai": 1.7320508075688772
+            },
+            "vi": {
+              "sel": "PERHITUNGAN U95%!F37",
+              "nilai": 50.0
+            },
+            "ui": {
+              "sel": "PERHITUNGAN U95%!G37",
+              "nilai": 6.360392725792368e-05
+            },
+            "ci": {
+              "sel": "PERHITUNGAN U95%!H37",
+              "nilai": 8.824534685851338
+            },
+            "uici": {
+              "sel": "PERHITUNGAN U95%!I37",
+              "nilai": 0.0005612750622439129
+            },
+            "uici_kuadrat": {
+              "sel": "PERHITUNGAN U95%!J37",
+              "nilai": 3.150296954969083e-07
+            },
+            "uici_pangkat4_per_vi": {
+              "sel": "PERHITUNGAN U95%!K37",
+              "nilai": 1.9848741808974956e-15
+            },
+            "jenis_d": "rumus",
+            "jenis_e": "rumus",
+            "jenis_h": "rumus"
+          },
+          {
+            "nama": {
+              "sel": "PERHITUNGAN U95%!A38",
+              "nilai": "Density of Destillate Water"
+            },
+            "distribusi": {
+              "sel": "PERHITUNGAN U95%!C38",
+              "nilai": "Normal"
+            },
+            "u_diperluas": {
+              "sel": "PERHITUNGAN U95%!D38",
+              "nilai": 5e-07
+            },
+            "pembagi": {
+              "sel": "PERHITUNGAN U95%!E38",
+              "nilai": 2.0
+            },
+            "vi": {
+              "sel": "PERHITUNGAN U95%!F38",
+              "nilai": 60.0
+            },
+            "ui": {
+              "sel": "PERHITUNGAN U95%!G38",
+              "nilai": 2.5e-07
+            },
+            "ci": {
+              "sel": "PERHITUNGAN U95%!H38",
+              "nilai": -9.038114513340723
+            },
+            "uici": {
+              "sel": "PERHITUNGAN U95%!I38",
+              "nilai": -2.2595286283351805e-06
+            },
+            "uici_kuadrat": {
+              "sel": "PERHITUNGAN U95%!J38",
+              "nilai": 5.105469622266262e-12
+            },
+            "uici_pangkat4_per_vi": {
+              "sel": "PERHITUNGAN U95%!K38",
+              "nilai": 4.344303343980601e-25
+            },
+            "jenis_d": "rumus",
+            "jenis_e": "konstanta",
+            "jenis_h": "rumus"
+          },
+          {
+            "nama": {
+              "sel": "PERHITUNGAN U95%!A39",
+              "nilai": "Density of Weight Standard"
+            },
+            "distribusi": {
+              "sel": "PERHITUNGAN U95%!C39",
+              "nilai": "Rectangular"
+            },
+            "u_diperluas": {
+              "sel": "PERHITUNGAN U95%!D39",
+              "nilai": 0.8
+            },
+            "pembagi": {
+              "sel": "PERHITUNGAN U95%!E39",
+              "nilai": 1.7320508075688772
+            },
+            "vi": {
+              "sel": "PERHITUNGAN U95%!F39",
+              "nilai": 50.0
+            },
+            "ui": {
+              "sel": "PERHITUNGAN U95%!G39",
+              "nilai": 0.46188021535170065
+            },
+            "ci": {
+              "sel": "PERHITUNGAN U95%!H39",
+              "nilai": 0.00017269389567764018
+            },
+            "uici": {
+              "sel": "PERHITUNGAN U95%!I39",
+              "nilai": 7.976389372551257e-05
+            },
+            "uici_kuadrat": {
+              "sel": "PERHITUNGAN U95%!J39",
+              "nilai": 6.3622787422548636e-09
+            },
+            "uici_pangkat4_per_vi": {
+              "sel": "PERHITUNGAN U95%!K39",
+              "nilai": 8.095718158829626e-19
+            },
+            "jenis_d": "rumus",
+            "jenis_e": "rumus",
+            "jenis_h": "rumus"
+          },
+          {
+            "nama": {
+              "sel": "PERHITUNGAN U95%!A40",
+              "nilai": "Temperature of Destillate Water"
+            },
+            "distribusi": {
+              "sel": "PERHITUNGAN U95%!C40",
+              "nilai": "Rectangular"
+            },
+            "u_diperluas": {
+              "sel": "PERHITUNGAN U95%!D40",
+              "nilai": 0.36221540552549664
+            },
+            "pembagi": {
+              "sel": "PERHITUNGAN U95%!E40",
+              "nilai": 1.7320508075688772
+            },
+            "vi": {
+              "sel": "PERHITUNGAN U95%!F40",
+              "nilai": 60.0
+            },
+            "ui": {
+              "sel": "PERHITUNGAN U95%!G40",
+              "nilai": 0.20912516188477495
+            },
+            "ci": {
+              "sel": "PERHITUNGAN U95%!H40",
+              "nilai": -0.02239445381551756
+            },
+            "uici": {
+              "sel": "PERHITUNGAN U95%!I40",
+              "nilai": -0.004683243779491226
+            },
+            "uici_kuadrat": {
+              "sel": "PERHITUNGAN U95%!J40",
+              "nilai": 2.1932772298143262e-05
+            },
+            "uici_pangkat4_per_vi": {
+              "sel": "PERHITUNGAN U95%!K40",
+              "nilai": 8.017441678036675e-12
+            },
+            "jenis_d": "rumus",
+            "jenis_e": "rumus",
+            "jenis_h": "rumus"
+          },
+          {
+            "nama": {
+              "sel": "PERHITUNGAN U95%!A41",
+              "nilai": "Expansion Coefficient of Material"
+            },
+            "distribusi": {
+              "sel": "PERHITUNGAN U95%!C41",
+              "nilai": "Rectangular"
+            },
+            "u_diperluas": {
+              "sel": "PERHITUNGAN U95%!D41",
+              "nilai": 2.9999999999999997e-05
+            },
+            "pembagi": {
+              "sel": "PERHITUNGAN U95%!E41",
+              "nilai": 1.7320508075688772
+            },
+            "vi": {
+              "sel": "PERHITUNGAN U95%!F41",
+              "nilai": 40.0
+            },
+            "ui": {
+              "sel": "PERHITUNGAN U95%!G41",
+              "nilai": 1.7320508075688774e-05
+            },
+            "ci": {
+              "sel": "PERHITUNGAN U95%!H41",
+              "nilai": -10.053587577111031
+            },
+            "uici": {
+              "sel": "PERHITUNGAN U95%!I41",
+              "nilai": -0.00017413324481899595
+            },
+            "uici_kuadrat": {
+              "sel": "PERHITUNGAN U95%!J41",
+              "nilai": 3.032238695119238e-08
+            },
+            "uici_pangkat4_per_vi": {
+              "sel": "PERHITUNGAN U95%!K41",
+              "nilai": 2.298617876044605e-17
+            },
+            "jenis_d": "rumus",
+            "jenis_e": "rumus",
+            "jenis_h": "rumus"
+          },
+          {
+            "nama": {
+              "sel": "PERHITUNGAN U95%!A42",
+              "nilai": "Operator"
+            },
+            "distribusi": {
+              "sel": "PERHITUNGAN U95%!C42",
+              "nilai": "Rectangular"
+            },
+            "u_diperluas": {
+              "sel": "PERHITUNGAN U95%!D42",
+              "nilai": 0.00015
+            },
+            "pembagi": {
+              "sel": "PERHITUNGAN U95%!E42",
+              "nilai": 1.7320508075688772
+            },
+            "vi": {
+              "sel": "PERHITUNGAN U95%!F42",
+              "nilai": 50.0
+            },
+            "ui": {
+              "sel": "PERHITUNGAN U95%!G42",
+              "nilai": 8.660254037844386e-05
+            },
+            "ci": {
+              "sel": "PERHITUNGAN U95%!H42",
+              "nilai": 1.0
+            },
+            "uici": {
+              "sel": "PERHITUNGAN U95%!I42",
+              "nilai": 8.660254037844386e-05
+            },
+            "uici_kuadrat": {
+              "sel": "PERHITUNGAN U95%!J42",
+              "nilai": 7.5e-09
+            },
+            "uici_pangkat4_per_vi": {
+              "sel": "PERHITUNGAN U95%!K42",
+              "nilai": 1.1249999999999998e-18
+            },
+            "jenis_d": "konstanta",
+            "jenis_e": "konstanta",
+            "jenis_h": "konstanta"
+          }
+        ],
+        "jumlah_uici": {
+          "sel": "PERHITUNGAN U95%!I43",
+          "nilai": 0.0037898294404467817
+        },
+        "jumlah_uici_kuadrat": {
+          "sel": "PERHITUNGAN U95%!J43",
+          "nilai": 8.504729512666619e-05
+        },
+        "jumlah_k": {
+          "sel": "PERHITUNGAN U95%!K43",
+          "nilai": 2.2680990147516013e-10
+        },
+        "uc": {
+          "sel": "PERHITUNGAN U95%!I44",
+          "nilai": 0.00922210903897076
+        },
+        "veff": {
+          "sel": "PERHITUNGAN U95%!I45",
+          "nilai": 31.89032913166011
+        },
+        "k": {
+          "sel": "PERHITUNGAN U95%!I46",
+          "nilai": 2.039513446396408
+        },
+        "u": {
+          "sel": "PERHITUNGAN U95%!I47",
+          "nilai": 0.018808615389114724
+        },
+        "cmc": {
+          "sel": "PERHITUNGAN U95%!J48",
+          "nilai": 0.0083
+        },
+        "u_cetak": {
+          "sel": "PERHITUNGAN U95%!J49",
+          "nilai": 0.018808615389114724
+        },
+        "label_koreksi_rumus": {
+          "sel": "PERHITUNGAN U95%!D6",
+          "nilai": "Equipment Nominal - V20"
+        }
+      },
+      "sertifikat": {
+        "nominal": {
+          "sel": "SERTIFIKAT!E21",
+          "nilai": 10.0,
+          "format": "0",
+          "teks": "10",
+          "nol_bertanda_minus": false
+        },
+        "v20": {
+          "sel": "SERTIFIKAT!N21",
+          "nilai": 10.031193123295512,
+          "format": "0.0000",
+          "teks": "10.0312",
+          "nol_bertanda_minus": false
+        },
+        "koreksi": {
+          "sel": "SERTIFIKAT!S21",
+          "nilai": 0.031193123295512493,
+          "format": "0.0000",
+          "teks": "0.0312",
+          "nol_bertanda_minus": false
+        },
+        "u95": {
+          "sel": "SERTIFIKAT!Q22",
+          "nilai": 0.018808615389114724,
+          "format": "0.000",
+          "teks": "0.019",
+          "nol_bertanda_minus": false
+        },
+        "k": {
+          "sel": "SERTIFIKAT!V23",
+          "nilai": 2.039513446396408,
+          "format": "0",
+          "teks": "2",
+          "nol_bertanda_minus": false
+        },
+        "suhu_ruang": {
+          "sel": "SERTIFIKAT!U11",
+          "nilai": 20.55,
+          "format": "0.0",
+          "teks": "20.6",
+          "nol_bertanda_minus": false
+        },
+        "kelembaban": {
+          "sel": "SERTIFIKAT!U12",
+          "nilai": 54.7,
+          "format": "0",
+          "teks": "55",
+          "nol_bertanda_minus": false
+        },
+        "tekanan": {
+          "sel": "SERTIFIKAT!U13",
+          "nilai": 933.1500000000001,
+          "format": "0",
+          "teks": "933",
+          "nol_bertanda_minus": false
+        },
+        "u95_suhu_ruang": {
+          "sel": "SERTIFIKAT!X11",
+          "nilai": 1.2041594578792296,
+          "format": "0.0",
+          "teks": "1.2",
+          "nol_bertanda_minus": false
+        },
+        "u95_kelembaban": {
+          "sel": "SERTIFIKAT!X12",
+          "nilai": 3.1622776601683795,
+          "format": "0.0",
+          "teks": "3.2",
+          "nol_bertanda_minus": false
+        },
+        "u95_tekanan": {
+          "sel": "SERTIFIKAT!X13",
+          "nilai": 3.0016662039607276,
+          "format": "0.0",
+          "teks": "3.0",
+          "nol_bertanda_minus": false
+        }
+      },
+      "mpe_tersembunyi": {
+        "mpe_ul": {
+          "sel": "SERTIFIKAT!AE10",
+          "nilai": 60.0
+        },
+        "koreksi_mutlak_ul": {
+          "sel": "SERTIFIKAT!AE11",
+          "nilai": 31.193123295512493
+        },
+        "status": {
+          "sel": "SERTIFIKAT!AD12",
+          "nilai": "PASS"
+        }
+      },
+      "rekonstruksi": {
+        "selisih_relatif_maks_terhadap_cache": 2.1962947598157314e-16,
+        "selisih_relatif_k_u_terhadap_cache": 2.1774272223344175e-16,
+        "selisih_relatif_sel_sertifikat": 0.0,
+        "catatan": "rantai dihitung ulang dari sel dasar (massa per pemindahan, ρ udara, suhu terkoreksi, ρ air Tanaka, V20, tujuh komponen, uc, v_eff, k = TINV, U, MAX(U; CMC)); k pakai scipy.stats.t.ppf(0.975, floor(v_eff))"
+      },
+      "audit_sel": {
+        "jumlah_sel_dibaca": 202,
+        "jumlah_rumus": 142,
+        "sel_rumus_array": [
+          "PERHITUNGAN!H15",
+          "PERHITUNGAN!H16",
+          "PERHITUNGAN!H18",
+          "PERHITUNGAN!H49"
+        ],
+        "jumlah_konstanta": 56
+      }
+    }
+  }
+}
