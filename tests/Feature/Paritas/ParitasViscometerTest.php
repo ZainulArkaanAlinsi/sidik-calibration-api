@@ -59,6 +59,24 @@ class ParitasViscometerTest extends TestCase
 
     private const KOMPONEN = ['ketidakpastian_standar', 'resolusi_alat', 'ketidakpastian_temperature', 'pengulangan_pembacaan'];
 
+    /**
+     * Batas simpan uc dan U di skenario selisih V-1..V-3, khusus Viscometer.
+     *
+     * MySQL membulatkan `u_temperature` (decimal(20,8)) 0,36124783736 menjadi 0,36124784: relatif δ = 7,3e-9;
+     * SQLite menyimpan float penuh. `TOL_SIMPAN_UC` milik trait (1e-10) dihitung untuk alat yang komponen
+     * suhunya hanya 4e-5..3e-4 dari jumlah kuadrat. Di sini 0,022 (3000 cP) sampai 0,059 (100 cP),
+     * dan uici sebanding dengan UTemperature kuadrat (ui dan ci keduanya sebanding):
+     * pergeseran uc = 2 x bagian x δ <= 2 x 0,059 x 7,3e-9 = 8,6e-10. Batas 3e-9 = 3,5x. U = 2 x uc, sama.
+     */
+    private const TOL_SIMPAN_UC_VISCOMETER = 3e-9;
+
+    /**
+     * Batas simpan v_eff, sumber sama dengan [TOL_SIMPAN_UC_VISCOMETER]. v_eff = uc^4 / Σ(uici^4 / vi), dan
+     * komponen suhu (vi = 50) berbobot 0,002..0,014 di penyebut: pergeseran = 8 x δ x (bagian - bobot)
+     * <= 8 x 7,3e-9 x 0,059 = 3,4e-9. Batas 1e-8 = 2,9x.
+     */
+    private const TOL_SIMPAN_VEFF_VISCOMETER = 1e-8;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -390,9 +408,9 @@ class ParitasViscometerTest extends TestCase
         $this->assertGreaterThan(5.0, self::nilai($t['komponen']['resolusi_alat']['ui']) / (float) $res['u_baku'], 'ui resolusi master 10x aplikasi (SELISIH V-1)');
 
         $this->assertNotEqualsWithDelta(self::nilai($t['agregat']['uc']), $h['ketidakpastian_gabungan'], 1e-3, 'uc aplikasi berbeda dari AC40 (SELISIH V-1)');
-        $this->assertSamaHitungUlang($sk['uc'], $h['ketidakpastian_gabungan'], 'skenario: uc master dengan resolusi 0,1 = aplikasi', rel: self::TOL_SIMPAN_UC);
-        $this->assertSamaHitungUlang($sk['veff'], (float) $h['derajat_kebebasan_efektif'], 'skenario: v_eff', rel: self::TOL_SIMPAN_VEFF);
-        $this->assertSamaHitungUlang($sk['u_cetak'], $h['ketidakpastian_diperluas'], 'skenario: U hitung = aplikasi', rel: self::TOL_SIMPAN_UC);
+        $this->assertSamaHitungUlang($sk['uc'], $h['ketidakpastian_gabungan'], 'skenario: uc master dengan resolusi 0,1 = aplikasi', rel: self::TOL_SIMPAN_UC_VISCOMETER);
+        $this->assertSamaHitungUlang($sk['veff'], (float) $h['derajat_kebebasan_efektif'], 'skenario: v_eff', rel: self::TOL_SIMPAN_VEFF_VISCOMETER);
+        $this->assertSamaHitungUlang($sk['u_cetak'], $h['ketidakpastian_diperluas'], 'skenario: U hitung = aplikasi', rel: self::TOL_SIMPAN_UC_VISCOMETER);
 
         $profil = new ViscometerProfile;
         $d = $profil->desimalSertifikatTitik($t['masukan']['titik_ukur']['nilai']);
@@ -418,8 +436,8 @@ class ParitasViscometerTest extends TestCase
         $this->assertNotEqualsWithDelta(self::nilai($t['komponen']['ketidakpastian_standar']['u_mentah']), (float) $std->ketidakpastian, 1e-2, 'U95 larutan 100 cP berbeda (SELISIH V-2)');
 
         $this->assertNotEqualsWithDelta(self::nilai($t['agregat']['uc']), $h['ketidakpastian_gabungan'], 1e-3, 'uc aplikasi berbeda dari AC21 (SELISIH V-2)');
-        $this->assertSamaHitungUlang($sk['uc'], $h['ketidakpastian_gabungan'], 'skenario: uc master dengan 0,17 % = aplikasi', rel: self::TOL_SIMPAN_UC);
-        $this->assertSamaHitungUlang($sk['veff'], (float) $h['derajat_kebebasan_efektif'], 'skenario: v_eff', rel: self::TOL_SIMPAN_VEFF);
+        $this->assertSamaHitungUlang($sk['uc'], $h['ketidakpastian_gabungan'], 'skenario: uc master dengan 0,17 % = aplikasi', rel: self::TOL_SIMPAN_UC_VISCOMETER);
+        $this->assertSamaHitungUlang($sk['veff'], (float) $h['derajat_kebebasan_efektif'], 'skenario: v_eff', rel: self::TOL_SIMPAN_VEFF_VISCOMETER);
         $this->assertSamaExcel($t['agregat']['u_cetak'], $h['ketidakpastian_diperluas'], 'U cetak sama: lantai CMC 0,2 menang di kedua sisi');
     }
 
@@ -440,15 +458,15 @@ class ParitasViscometerTest extends TestCase
         $this->assertSame('pendekatan_t', $a['mode_k']);
         $this->assertSamaExcel($t['komponen']['ketidakpastian_standar']['u_mentah'], (float) $this->standarSeeder(self::STANDAR['3000 cP'])->ketidakpastian, 'U95 larutan 3000 cP sama');
 
-        $this->assertSamaExcel($a['uc'], $h['ketidakpastian_gabungan'], '3000 cP: uc SAMA', rel: self::TOL_SIMPAN_UC);
-        $this->assertSamaExcel($a['veff'], (float) $h['derajat_kebebasan_efektif'], '3000 cP: v_eff SAMA', rel: self::TOL_SIMPAN_VEFF);
+        $this->assertSamaExcel($a['uc'], $h['ketidakpastian_gabungan'], '3000 cP: uc SAMA', rel: self::TOL_SIMPAN_UC_VISCOMETER);
+        $this->assertSamaExcel($a['veff'], (float) $h['derajat_kebebasan_efektif'], '3000 cP: v_eff SAMA', rel: self::TOL_SIMPAN_VEFF_VISCOMETER);
 
         $this->assertSame(2.0, $h['faktor_cakupan_k'], 'aplikasi: k = 2');
         // Rumus k master `AC61` ditulis ulang pada v_eff aplikasi: sama dengan nilai cache master (1,9724).
         $veff = (float) $h['derajat_kebebasan_efektif'];
         $this->assertSamaHitungUlang(self::nilai($a['k']), ((2.35746 * 1.099) + ($veff * 1.9599999)) / $veff, 'master: k = pendekatan pada v_eff aplikasi', rel: 1e-9);
         $this->assertGreaterThan(0.02, 2.0 - self::nilai($a['k']), 'k master 1,9724 < 2 (SELISIH V-3)');
-        $this->assertSamaHitungUlang($sk['u_cetak'], $h['ketidakpastian_diperluas'], 'skenario: master dengan k = 2 = aplikasi', rel: self::TOL_SIMPAN_UC);
+        $this->assertSamaHitungUlang($sk['u_cetak'], $h['ketidakpastian_diperluas'], 'skenario: master dengan k = 2 = aplikasi', rel: self::TOL_SIMPAN_UC_VISCOMETER);
         $this->assertGreaterThan(self::nilai($a['u_cetak']), $h['ketidakpastian_diperluas'], 'U aplikasi lebih besar dari AC64 (arah aman)');
 
         $profil = new ViscometerProfile;
