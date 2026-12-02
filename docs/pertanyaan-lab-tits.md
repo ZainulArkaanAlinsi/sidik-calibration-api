@@ -145,7 +145,19 @@ tersimpan di selnya **1200** (koreksi −0,20), dan itu yang tercetak di
 sertifikat 0159-CAL-626.
 
 **Yang dipakai sekarang:** hasilnya, bukan rumusnya — pada seri, titik yang
-lebih tinggi menang. Itu satu-satunya kasus seri di kedua workbook.
+lebih tinggi menang. Itu satu-satunya kasus yang tampak seri di kedua workbook.
+
+**Koreksi 2 Des 2026 (paritas TITS, `docs/paritas-tits.md` TITS-4).** Penjelasan
+seri di atas keliru untuk sampel ini. Titik 7 Source mengindeks tabel dari
+**rata-rata pembacaan** (`PERHITUNGAN FC!P35` memakai `J35` = 1103,85), bukan dari
+set point 1100. 1103,85 berjarak 103,85 ke 1000 dan 96,15 ke 1200, jadi 1200
+menang tanpa seri. Aplikasi mengindeks dari set point dan menyelesaikan seri ke
+titik tertinggi, sehingga hasil sampel ini sama karena kebetulan. Bedanya muncul
+bila rata-rata pembacaan dan set point jatuh di sisi berbeda dari titik tengah
+tabel (angka rekaan: set point 1100, rata-rata 1096 → master 1000, koreksi −0,15;
+aplikasi 1200, −0,20). Workbook Measure mengindeks dari set point (`B`).
+Tambahan untuk (a): apakah mode Source memang sengaja mengindeks dari
+rata-rata pembacaan?
 
 **Yang ditanyakan:** (a) mana yang benar untuk kasus seri, dan (b) apakah untuk
 setpoint yang jauh dari titik tabel sebaiknya **diinterpolasi** saja? Sekarang
