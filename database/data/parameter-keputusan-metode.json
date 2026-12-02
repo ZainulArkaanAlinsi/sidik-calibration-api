@@ -157,7 +157,18 @@
       "bawaan": "terbit_sistem",
       "bukti_bawaan": "FormatMasterSertifikat.php:94 @79280fc2",
       "dampak": "Hanya tanggal yang tercetak di sertifikat baru; nilai antara dan angka hasil tidak berubah. Dibekukan di snapshot (tata_letak.tanggal_master.tambah_hari), sertifikat yang sudah terbit tidak berubah.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-03",
+          "dicatat_pada": "2026-12-01",
+          "tanggal_keputusan": "2026-11-25",
+          "nilai": "tambah_4",
+          "diputuskan_oleh": "Pemilik proyek (keputusan default koordinator, bukan jawaban Manajer Teknis)",
+          "alasan": "Default tertulis untuk butir ph_meter#28: ikut master pH terbaru (revisi 17), tanggal terbit = tanggal kalibrasi + 4 hari, dibatasi hari penerbitan. Dapat diganti penetapan nomor 2 bila Manajer Teknis menjawab lain.",
+          "rujukan": "KEPUTUSAN-DEFAULT 2026-11-25 bagian 9; Master Olah Data_pH for trial.xlsm (revisi 17) SERTIFIKAT!B41 =T12+4 dan INPUT DATA!D51 =O16+4"
+        }
+      ]
     },
     {
       "kunci": "sertifikat.tambah_hari.conductivity_meter",

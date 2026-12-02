@@ -31,6 +31,9 @@ class ParameterMetodeTanggalTerbitTest extends TestCase
 {
     use PenetapanParameterUji;
 
+    /** Berlaku mulai penetapan sintetis uji; sesudah penetapan nyata ph_meter (2026-12-03). */
+    private const BERLAKU_UJI = '2026-12-10';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -95,12 +98,13 @@ class ParameterMetodeTanggalTerbitTest extends TestCase
         string $sel,
         string $terbitSel,
     ): void {
-        // Penetapan berlaku mulai 2026-12-01; sesi bertanggal kalibrasi sebelum itu (tanggal sel workbook di atas
-        // sengaja tahun lama) harus tetap bawaan, sesi baru memakai pilihan.
-        $this->pakaiPenetapan("sertifikat.tambah_hari.{$profil}", $pilihan, '2026-12-01');
+        // Penetapan sintetis berlaku mulai BERLAKU_UJI; sesi bertanggal kalibrasi sebelum itu (tanggal sel workbook
+        // di atas sengaja tahun lama) harus tetap bawaan, sesi baru memakai pilihan. Tanggalnya sengaja sesudah
+        // penetapan nyata ph_meter (2026-12-03): `berlaku_mulai` tidak boleh turun antar nomor.
+        $this->pakaiPenetapan("sertifikat.tambah_hari.{$profil}", $pilihan, self::BERLAKU_UJI);
 
         $this->assertSame($bawaan, $this->tambahHari($profil, $kalibrasi), "{$profil}: sesi lama ({$kalibrasi}) tidak boleh bergeser");
-        $this->assertSame($n, $this->tambahHari($profil, '2026-12-01'), "{$profil}: sesi baru memakai {$pilihan}");
+        $this->assertSame($n, $this->tambahHari($profil, self::BERLAKU_UJI), "{$profil}: sesi baru memakai {$pilihan}");
         $this->assertSame($n, $this->tambahHari($profil, '2027-03-15'));
 
         if ($n !== null) {
@@ -109,9 +113,28 @@ class ParameterMetodeTanggalTerbitTest extends TestCase
         }
     }
 
+    /**
+     * Penetapan NYATA nomor 1 (ph_meter#28, default koordinator): +4 hari berlaku mulai 2026-12-03.
+     * Isinya dibaca dari berkas registri, bukan disuntik tes. Sesi bertanggal kalibrasi sebelum
+     * `berlaku_mulai` tetap bentuk lama (tanggal terbit sistem); ph_meter dipertahankan terpisah dari
+     * profil lain supaya tes profil tanpa penetapan di bawah tidak ikut bergeser.
+     */
+    public function test_ph_meter_penetapan_nyata_plus_4_berlaku_mulai_3_des_2026(): void
+    {
+        $this->assertNull($this->tambahHari('ph_meter', '2024-05-26'), 'sesi lama: bentuk lama');
+        $this->assertNull($this->tambahHari('ph_meter', '2026-12-01'), 'hari penetapan dicatat belum berlaku');
+        $this->assertNull($this->tambahHari('ph_meter', '2026-12-02'), 'sehari sebelum berlaku_mulai');
+        $this->assertSame(4, $this->tambahHari('ph_meter', '2026-12-03'), 'hari berlaku_mulai sudah +4');
+        $this->assertSame(4, $this->tambahHari('ph_meter', '2026-12-05'));
+        $this->assertSame(4, $this->tambahHari('ph_meter', '2027-06-30'));
+
+        // Sama dengan SERTIFIKAT!B41 =T12+4: kalibrasi 3 Des -> terbit 7 Des (hari terbit sistem jauh di depan).
+        $this->assertSame('2026-12-07', $this->terbit('2026-12-03', 4));
+    }
+
     public function test_tanpa_penetapan_tabel_format_master_dipakai_persis(): void
     {
-        $this->assertNull($this->tambahHari('ph_meter', '2026-12-05'));
+        // ph_meter punya penetapan nyata sejak ph_meter#28: lihat tes di atas.
         $this->assertNull($this->tambahHari('conductivity_meter', '2026-12-05'));
         $this->assertSame(1, $this->tambahHari('spectrophotometer', '2026-12-05'));
         $this->assertNull($this->tambahHari('turbidimeter', '2026-12-05'));
