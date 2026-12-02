@@ -54,6 +54,8 @@ BERKAS = {
 KELUARAN = {'autoclave': 'autoclave.json', 'gas_detector': 'gas-detector.json', 'dispensett': 'dispensett.json'}
 
 I, FC, U, DB, S, SK = 'INPUT DATA', 'PERHITUNGAN FC', 'PERHITUNGAN U95%', 'DATABASE', 'SERTIFIKAT', 'STANDAR KALIBRATOR'
+# Gas Detector: lembar hitung kondisi/pembacaan bernama `PERHITUNGAN` (tanpa `FC`); budget di `PERHITUNGAN U95%` (sama dengan `U`).
+PH = 'PERHITUNGAN'
 
 
 class SandiTidakAda(Exception):
@@ -151,20 +153,25 @@ class Sumber:
 
 
 def teks_excel(nilai, fmt):
-    """Teks tampilan Excel untuk format `0`, `0.0`, `0.00`, ... (titik desimal, tanpa pemisah ribuan).
+    """Teks tampilan Excel untuk format `0`, `0.0`, `0.00`, ... dan `General` (titik desimal, tanpa pemisah ribuan).
 
     Aturan Excel: nilai dipotong ke 15 angka signifikan lebih dulu, lalu dibulatkan setengah-menjauhi-nol
     ke jumlah desimal format. Itu yang membuat 0,0449999999999946 tampil `0.04` (bukan `0.05`).
     """
     from decimal import ROUND_HALF_UP, Decimal
 
+    d = Decimal(format(nilai, '.15g'))
+    if fmt == 'General':
+        # General: angka apa adanya tanpa nol di belakang (cukup untuk sel yang dipakai; bukan tiruan penuh).
+        if len(d.normalize().as_tuple().digits) > 10:
+            raise ValueError(f'General dengan >10 angka tidak didukung: {nilai!r}')
+        return format(d.normalize(), 'f')
     if fmt == '0':
         desimal = 0
     elif fmt.startswith('0.') and set(fmt[2:]) == {'0'}:
         desimal = len(fmt) - 2
     else:
         raise ValueError(f'format angka tak dikenal: {fmt!r}')
-    d = Decimal(format(nilai, '.15g'))
     q = d.quantize(Decimal(1).scaleb(-desimal), rounding=ROUND_HALF_UP)
     return format(q, f'.{desimal}f')
 
@@ -553,7 +560,268 @@ def autoclave(path, kunci):
     }
 
 
-GENERATOR = {'autoclave': autoclave}
+# ---------------------------------------------------------------------------------------------
+# GAS DETECTOR (`Gas Detector Uli Skin (std Rigaz).xlsm`)
+# ---------------------------------------------------------------------------------------------
+
+# (kode gas, kolom data di INPUT DATA/PERHITUNGAN, baris rentang, baris resolusi). Blok budget di
+# `PERHITUNGAN U95%` berjarak 18 baris: pengulangan di baris 9 + 18*i, titik ukur di C{7 + 18*i}.
+GAS = [('CO', 'G', 14, 18), ('H2S', 'I', 15, 19), ('CH4', 'K', 16, 20), ('O2', 'M', 17, 21)]
+# Tabel Thermobarometer di DATABASE: (kolom indexed, instrumen, koreksi, U95, baris awal, baris akhir)
+TABEL_TH = {
+    'suhu': ('C', 'D', 'E', 'F', 31, 35),
+    'kelembaban': ('G', 'H', 'I', 'J', 31, 35),
+    'tekanan': ('K', 'L', 'M', 'N', 31, 39),
+}
+
+
+def terdekat(nilai, daftar):
+    """Indeks elemen `daftar` terdekat ke `nilai` (seri: yang pertama, seperti MATCH(MIN(ABS(..)),ABS(..),0))."""
+    jarak = [abs(x - nilai) for x in daftar]
+    return jarak.index(min(jarak))
+
+
+def tanggal(s, sheet, sel):
+    v = s.nilai(sheet, sel)
+    if not hasattr(v, 'date'):
+        raise ValueError(f'{sheet}!{sel} bukan tanggal')
+    return {'sel': f'{sheet}!{sel}', 'nilai': v.date().isoformat()}
+
+
+def kolom_budget_gas(s, sheet, baris):
+    """Satu baris budget Gas Detector (`PERHITUNGAN U95%`): kolom M, P, R, T, W, Y, AB, AF."""
+    return {
+        'U': s.sel(sheet, f'M{baris}'),
+        'pembagi': s.sel(sheet, f'P{baris}'),
+        'vi': s.sel(sheet, f'R{baris}'),
+        'ui': s.sel(sheet, f'T{baris}'),
+        'ci': s.sel(sheet, f'W{baris}'),
+        'uici': s.sel(sheet, f'Y{baris}'),
+        'kuadrat': s.sel(sheet, f'AB{baris}'),
+        'pangkat4_per_vi': s.sel(sheet, f'AF{baris}'),
+    }
+
+
+def harapkan(nama, sel, nilai):
+    """Konstanta ketikan master (vi, pembagi, ci tetap): berhenti bila bukan nilai yang diklaim dokumen."""
+    if abs(sel['nilai'] - nilai) > 1e-12:
+        raise SystemExit(f'BERHENTI: {nama} ({sel["sel"]}) = {sel["nilai"]!r}, diharapkan {nilai!r}.')
+    return sel
+
+
+def gas_detector(path, kunci):
+    sha, wf, wv = buka(path)
+    s = Sumber(wf, wv)
+    r = Rekonstruksi()
+
+    # ---- masukan yang diketik --------------------------------------------------------------
+    masukan = {
+        'gas': [
+            {
+                'kode': kode,
+                'label': s.teks(I, f'H{rentang}'),
+                'satuan': s.teks(I, f'I{rentang}'),
+                'rentang': s.sel(I, f'E{rentang}'),
+                'resolusi': s.sel(I, f'E{res}'),
+                'standar_nominal': s.sel(PH, f'{kol}27'),
+                'pembacaan_sebelum': s.deret(I, [f'{kol}{b}' for b in (38, 39, 40)]),
+                'pembacaan_sesudah': s.deret(I, [f'{kol}{b}' for b in (45, 46, 47)]),
+            }
+            for kode, kol, rentang, res in GAS
+        ],
+        'lingkungan': {
+            'suhu_awal_akhir_c': s.deret(I, ['E26', 'F26']),
+            'kelembaban_awal_akhir_pct': s.deret(I, ['E27', 'F27']),
+            'tekanan_awal_akhir_hpa': s.deret(I, ['E28', 'F28']),
+            'thermohygro': s.teks(I, 'E29'),
+        },
+    }
+
+    # ---- tabel thermobarometer (DATABASE) --------------------------------------------------
+    tabel_th = {}
+    for param, (k_idx, k_ins, k_kor, k_u, b0, b1) in TABEL_TH.items():
+        baris = range(b0, b1 + 1)
+        t = {
+            'indexed': s.deret(DB, [f'{k_idx}{b}' for b in baris]),
+            'instrumen': s.deret(DB, [f'{k_ins}{b}' for b in baris]),
+            'koreksi': s.deret(DB, [f'{k_kor}{b}' for b in baris]),
+            'u95': s.deret(DB, [f'{k_u}{b}' for b in baris]),
+        }
+        for idx, ins, kor in zip(t['indexed']['nilai'], t['instrumen']['nilai'], t['koreksi']['nilai']):
+            if ukur(ins + kor, idx) > TOL_REKONSTRUKSI:
+                raise SystemExit(f'BERHENTI: indexed {param} tidak sama dengan instrumen + koreksi.')
+        tabel_th[param] = t
+
+    # ---- kondisi lingkungan: PERHITUNGAN baris 19..21 --------------------------------------
+    # Master memilih titik tabel dengan "indexed value terdekat": suhu & kelembaban ke pembacaan AKHIR
+    # (F19, F20), tekanan ke RATA-RATA (G21) — dibuktikan dari teks rumus H19:H21 di bawah.
+    pemilih = {'suhu': ('F', 19), 'kelembaban': ('F', 20), 'tekanan': ('G', 21)}
+    lingk = {}
+    for param, baris in (('suhu', 19), ('kelembaban', 20), ('tekanan', 21)):
+        t = tabel_th[param]
+        kol_pilih, _ = pemilih[param]
+        rumus_h = s.rumus(PH, f'H{baris}')
+        if rumus_h is None or f'-{kol_pilih}{baris})' not in rumus_h.replace(' ', ''):
+            raise SystemExit(f'BERHENTI: {PH}!H{baris} tidak memilih titik dengan {kol_pilih}{baris}: {rumus_h!r}')
+        awal, akhir = s.sel(PH, f'E{baris}'), s.sel(PH, f'F{baris}')
+        rata = r.cek(f'lingkungan {param} rata-rata', (awal['nilai'] + akhir['nilai']) / 2, s.sel(PH, f'G{baris}'))
+        acuan_pilih = {'F': akhir, 'G': rata}[kol_pilih]['nilai']
+        idx = terdekat(acuan_pilih, t['indexed']['nilai'])
+        indexed = r.cek(f'lingkungan {param} indexed', t['indexed']['nilai'][idx], s.sel(PH, f'H{baris}'))
+        koreksi = r.cek(f'lingkungan {param} koreksi', t['koreksi']['nilai'][idx], s.sel(PH, f'I{baris}'))
+        delta = r.cek(f'lingkungan {param} delta', abs(akhir['nilai'] - awal['nilai']), s.sel(PH, f'M{baris}'))
+        u95_std = r.cek(f'lingkungan {param} U95 std TH', t['u95']['nilai'][idx], s.sel(PH, f'O{baris}'))
+        u95_sert = r.cek(f'lingkungan {param} U95 sertifikat', math.sqrt(delta['nilai'] ** 2 + u95_std['nilai'] ** 2), s.sel(PH, f'Q{baris}'))
+        lingk[param] = {
+            'awal': awal, 'akhir': akhir, 'average': rata, 'titik_dipilih_dari': kol_pilih,
+            'indeks_terpilih': idx, 'indexed_value': indexed, 'koreksi': koreksi, 'delta': delta,
+            'u95_std_th': u95_std, 'u95_sertifikat': u95_sert,
+            'rumus_indeks': s.rumus_sel(PH, f'H{baris}'),
+        }
+    lingk['sertifikat'] = {
+        'suhu': {
+            'nilai': r.cek('sertifikat suhu = rata + koreksi', lingk['suhu']['average']['nilai'] + lingk['suhu']['koreksi']['nilai'], s.sel_cetak(S, 'U14')),
+            'u95': r.cek('sertifikat suhu U95', lingk['suhu']['u95_sertifikat']['nilai'], s.sel_cetak(S, 'X14')),
+        },
+        'kelembaban': {
+            'nilai': r.cek('sertifikat RH = rata + koreksi', lingk['kelembaban']['average']['nilai'] + lingk['kelembaban']['koreksi']['nilai'], s.sel_cetak(S, 'U15')),
+            'u95': r.cek('sertifikat RH U95', lingk['kelembaban']['u95_sertifikat']['nilai'], s.sel_cetak(S, 'X15')),
+        },
+    }
+    delta_suhu, delta_tekanan = lingk['suhu']['delta'], lingk['tekanan']['delta']
+
+    # ---- per gas: rata-rata, koreksi, budget, cetak ----------------------------------------
+    botol_fraksi = s.sel(DB, 'V11')
+    hasil_gas = []
+    for i, (kode, kol, rentang, res) in enumerate(GAS):
+        g = masukan['gas'][i]
+        titik = g['standar_nominal']
+        base = 9 + 18 * i
+        # Rata-rata, koreksi (UUT - standar, tanda master), stdev: sebelum dan sesudah adjustment.
+        blok = {}
+        for tahap, baris_rata, deret in (('sebelum', 32, g['pembacaan_sebelum']), ('sesudah', 43, g['pembacaan_sesudah'])):
+            rata_t = r.cek(f'{kode} rata {tahap}', statistics.fmean(deret['nilai']), s.sel(PH, f'{kol}{baris_rata}'))
+            koreksi_t = r.cek(f'{kode} koreksi {tahap}', rata_t['nilai'] - titik['nilai'], s.sel(PH, f'{kol}{baris_rata + 1}'))
+            stdev_t = r.cek(f'{kode} stdev {tahap}', statistics.stdev(deret['nilai']), s.sel(PH, f'{kol}{baris_rata + 2}'))
+            blok[tahap] = {'rata': rata_t, 'koreksi_uut_minus_standar': koreksi_t, 'stdev': stdev_t}
+        sesudah = blok['sesudah']
+
+        # Baris budget (urutan master): pengulangan, resolusi, sertifikat botol, suhu, tekanan.
+        komp = {
+            'pengulangan': kolom_budget_gas(s, U, base),
+            'resolusi': kolom_budget_gas(s, U, base + 1),
+            'sertifikat_botol': kolom_budget_gas(s, U, base + 2),
+            'suhu': kolom_budget_gas(s, U, base + 3),
+            'tekanan': kolom_budget_gas(s, U, base + 4),
+        }
+        # Hulu tiap komponen dihitung ulang dari sel dasar.
+        r.cek(f'{kode} U pengulangan = STDEV sesudah', sesudah['stdev']['nilai'], komp['pengulangan']['U'])
+        # Resolusi: tiga gas pertama memakai $G$6 (resolusi CO, INPUT E18), O2 memakai G60 (resolusi O2).
+        res_master = s.sel(U, 'G6' if i < 3 else 'G60')
+        r.cek(f'{kode} U resolusi = res_master/2', res_master['nilai'] * 0.5, komp['resolusi']['U'])
+        r.cek(f'{kode} U botol = 5% x titik', botol_fraksi['nilai'] * titik['nilai'], komp['sertifikat_botol']['U'])
+        r.cek(f'{kode} U suhu = delta suhu', delta_suhu['nilai'], komp['suhu']['U'])
+        r.cek(f'{kode} U tekanan = delta tekanan / 10', delta_tekanan['nilai'] / 10, komp['tekanan']['U'])
+        # Konstanta ketikan master.
+        for nama, vi in (('pengulangan', 2), ('resolusi', 60), ('sertifikat_botol', 200), ('suhu', 200), ('tekanan', 200)):
+            harapkan(f'{kode} vi {nama}', komp[nama]['vi'], vi)
+        for nama in ('pengulangan', 'resolusi', 'suhu'):
+            r.cek(f'{kode} pembagi {nama} = akar 3', math.sqrt(3), komp[nama]['pembagi'])
+        harapkan(f'{kode} pembagi botol', komp['sertifikat_botol']['pembagi'], 2)
+        harapkan(f'{kode} pembagi tekanan', komp['tekanan']['pembagi'], 5)
+        for nama in ('pengulangan', 'resolusi', 'sertifikat_botol'):
+            harapkan(f'{kode} ci {nama}', komp[nama]['ci'], 1)
+        r.cek(f'{kode} ci suhu = 0,34% x titik', 0.0034 * titik['nilai'], komp['suhu']['ci'])
+        r.cek(f'{kode} ci tekanan = 0,98% x titik', 0.0098 * titik['nilai'], komp['tekanan']['ci'])
+        rumus_t = s.rumus(U, f'T{base + 4}')
+        if rumus_t is None or 'SQRT(P' not in rumus_t.replace(' ', ''):
+            raise SystemExit(f'BERHENTI: {U}!T{base + 4} bukan M/SQRT(P): {rumus_t!r}')
+        jk, jp4 = 0.0, 0.0
+        for nama, b in komp.items():
+            pembagi = math.sqrt(5) if nama == 'tekanan' else None
+            kuad, p4, _ = cek_baris_budget(r, f'{kode} {nama}', b, pembagi)
+            jk += kuad
+            jp4 += p4
+        jumlah = r.cek(f'{kode} jumlah kuadrat', jk, s.sel(U, f'AB{base + 5}'))
+        jumlah4 = r.cek(f'{kode} jumlah pangkat4/vi', jp4, s.sel(U, f'AF{base + 5}'))
+        uc = r.cek(f'{kode} uc', math.sqrt(jk), s.sel(U, f'AB{base + 6}'))
+        veff = r.cek(f'{kode} v_eff', uc['nilai'] ** 4 / jumlah4['nilai'], s.sel(U, f'AB{base + 7}'))
+        k = r.cek(f'{kode} k TINV', tinv(0.05, veff['nilai']), s.sel(U, f'AB{base + 8}'), TOL_REKONSTRUKSI_K, pakai_k=True)
+        u_hitung = r.cek(f'{kode} U', uc['nilai'] * k['nilai'], s.sel(U, f'AB{base + 9}'), TOL_REKONSTRUKSI_K, pakai_k=True)
+        # CMC: sel DATABASE!S5/S23/S41/S59 kosong, jadi baris CMC = 0 dan U cetak = U hitung.
+        cmc_sel = s.opsi(DB, f'S{5 + 18 * i}')
+        if cmc_sel['nilai'] is not None or cmc_sel['teks'] is not None:
+            raise SystemExit(f'BERHENTI: {cmc_sel["sel"]} tidak kosong; fixture memakai asumsi tanpa lantai CMC.')
+        cmc = r.cek(f'{kode} CMC (sel kosong = 0)', 0.0, s.sel(U, f'AB{base + 10}'))
+        u_cetak = r.cek(f'{kode} U cetak = MAX(U, CMC)', max(u_hitung['nilai'], cmc['nilai']), s.sel(U, f'AB{base + 11}'), TOL_REKONSTRUKSI_K, pakai_k=True)
+
+        # SERTIFIKAT: standar (J), UUT (N), koreksi = standar - UUT (R), U95 (U); satu baris per gas (24..27).
+        b_s = 24 + i
+        sert_std = r.cek(f'{kode} sertifikat standar', titik['nilai'], s.sel_cetak(S, f'J{b_s}'))
+        sert_uut = r.cek(f'{kode} sertifikat UUT = rata sesudah', sesudah['rata']['nilai'], s.sel_cetak(S, f'N{b_s}'))
+        sert_kor = r.cek(f'{kode} sertifikat koreksi = standar - UUT', sert_std['nilai'] - sert_uut['nilai'], s.sel_cetak(S, f'R{b_s}'))
+        sert_u95 = r.cek(f'{kode} sertifikat U95', u_cetak['nilai'], s.sel_cetak(S, f'U{b_s}'), TOL_REKONSTRUKSI_K, pakai_k=True)
+        hasil_gas.append({
+            'kode': kode,
+            'titik_ukur': titik,
+            'sebelum_adjustment': blok['sebelum'],
+            'sesudah_adjustment': sesudah,
+            'budget': {
+                'komponen': komp,
+                'jumlah_kuadrat': jumlah, 'jumlah_pangkat4_per_vi': jumlah4,
+                'uc': uc, 'v_eff': veff, 'k': k, 'U': u_hitung,
+                'cmc_sel_kosong': cmc_sel, 'cmc': cmc, 'U_cetak': u_cetak,
+                'rumus_k': s.rumus_sel(U, f'AB{base + 8}'),
+                'resolusi_dipakai_master': res_master,
+                'rumus_resolusi': s.rumus_sel(U, f'M{base + 1}'),
+            },
+            'sertifikat': {'standar': sert_std, 'uut': sert_uut, 'koreksi': sert_kor, 'u95': sert_u95},
+        })
+
+    # k di sertifikat: SATU sel U28 = AB71 (blok O2), dicetak dengan format `0`.
+    rumus_k = s.rumus(S, 'U28')
+    if rumus_k is None or 'AB71' not in rumus_k:
+        raise SystemExit(f'BERHENTI: {S}!U28 bukan rujukan ke AB71: {rumus_k!r}')
+    k_sert = r.cek('sertifikat k = AB71 (O2)', hasil_gas[3]['budget']['k']['nilai'], s.sel_cetak(S, 'U28'), pakai_k=True)
+
+    # ---- acuan botol standar (DATABASE) ----------------------------------------------------
+    botol = []
+    for i, (kode, _, _, _) in enumerate(GAS):
+        b = 13 + i
+        botol.append({
+            'kode': kode,
+            'u95': s.sel(DB, f'V{b}'),
+            'rumus_u95': s.rumus_sel(DB, f'V{b}'),
+            'kalibrasi': tanggal(s, DB, f'W{b}'),
+            'interval_tahun': s.sel(DB, f'X{b}'),
+            'jatuh_tempo_diketik': tanggal(s, DB, f'Y{b}'),
+        })
+
+    tidak_dipakai = {
+        'status_kedaluwarsa_standar': 'DATABASE!X11 = NOW() dan DATABASE!Z13:Z16 = Y - X11 (sisa hari): nilainya bergantung tanggal hitung terakhir berkas.',
+        'jatuh_tempo_termobarometer': {
+            'sel': f'{DB}!Q31', 'rumus': s.rumus(DB, 'Q31'),
+            'catatan': 'Rumus merujuk $AJ$4 yang kosong; tanggal cache tidak dipakai.',
+        },
+        'resolusi_G6': 'M28 dan M46 memakai $G$6 (resolusi CO) bukan resolusi gasnya sendiri; sama pada sampel (semua 1).',
+        'label_standar_INPUT_T24_T27': 'Label "pH 4/pH 7/pH 10/thermo&sensor" di INPUT DATA!T24:T27 adalah sisa salin-tempel.',
+    }
+
+    return {
+        'sha256_12': sha[:12],
+        'sheet': {'masukan': I, 'rantai': [PH, U], 'sertifikat': S, 'acuan': DB},
+        'masukan': masukan,
+        'tabel_thermobarometer': tabel_th,
+        'botol': {'fraksi_u95': botol_fraksi, 'gas': botol},
+        'lingkungan': lingk,
+        'gas': hasil_gas,
+        'sertifikat_k': k_sert,
+        'tidak_dipakai': tidak_dipakai,
+        'rekonstruksi': r.ringkas(),
+    }
+
+
+GENERATOR = {'autoclave': autoclave, 'gas_detector': gas_detector}
 
 
 def tulis(nama, kunci, isi):
