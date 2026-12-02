@@ -26,7 +26,8 @@ helper-nya sengaja disalin supaya generator ini berdiri sendiri.
     py -3.12 -I -X utf8 docs/skrip/gen-fixture-paritas-batch9a.py <folder-Downloads> [autoclave] [gas_detector] [dispensett]
 
 `<folder-Downloads>` berisi `EXEL CALIBRATION SIDIK\\` dengan
-`Master Olah Data_Autoclave.xlsm` dan `Gas Detector Uli Skin (std Rigaz).xlsm`.
+`Master Olah Data_Autoclave.xlsm`, `Gas Detector Uli Skin (std Rigaz).xlsm`, serta
+`Master Olah Data_Fixed Piston Volume.xlsm` dan `Master Olah Data_Graduated Piston Volume.xlsm` (Dispensett).
 Dependensi: msoffcrypto-tool, openpyxl, scipy.
 """
 import hashlib
@@ -50,6 +51,8 @@ TOL_REKONSTRUKSI_K = 1e-9
 BERKAS = {
     'autoclave': 'EXEL CALIBRATION SIDIK/Master Olah Data_Autoclave.xlsm',
     'gas_detector': 'EXEL CALIBRATION SIDIK/Gas Detector Uli Skin (std Rigaz).xlsm',
+    # Dispensett tidak punya workbook sendiri: fungsinya membuka dua master Piston Volume di folder yang sama.
+    'dispensett': 'EXEL CALIBRATION SIDIK/Master Olah Data_Fixed Piston Volume.xlsm',
 }
 KELUARAN = {'autoclave': 'autoclave.json', 'gas_detector': 'gas-detector.json', 'dispensett': 'dispensett.json'}
 
@@ -821,7 +824,111 @@ def gas_detector(path, kunci):
     }
 
 
-GENERATOR = {'autoclave': autoclave, 'gas_detector': gas_detector}
+def dispensett(path, kunci):
+    """Dispensett: tidak punya workbook sendiri. Profil `DispensettProfile` memakai dua master Piston Volume
+    (Fixed dan Graduated) dengan `INPUT DATA!E5 = 2` ("Dispenset"). Tak satu pun sampel yang tersimpan berisi
+    Dispensett (Fixed = Piston pipette, Graduated = Buret Digital), jadi yang disalin di sini hanya bagian
+    Dispensett yang ADA di workbook: tabel MPE ISO 8655, pita CMC, teks rumus pemilih (`J48`, `AE10`), dan daftar
+    sel yang membaca jenis alat. Tidak ada angka hasil hitung Dispensett yang dikarang.
+    """
+    import re
+
+    from openpyxl.worksheet.formula import ArrayFormula
+
+    folder = os.path.dirname(path)
+    berkas = {
+        'fixed': 'Master Olah Data_Fixed Piston Volume.xlsm',
+        'graduated': 'Master Olah Data_Graduated Piston Volume.xlsm',
+    }
+    TM = 'Tabel MPE'
+    hasil = {}
+
+    for nama, f in berkas.items():
+        sha, wf, wv = buka(os.path.join(folder, f))
+        s = Sumber(wf, wv)
+
+        # --- tabel MPE Dispenset: `Tabel MPE!B31:D47`; '-' = tidak ada MPE
+        mpe = []
+        for r in range(31, 48):
+            mpe.append({
+                'nominal_ml': s.sel(TM, f'B{r}'),
+                'single_stroke_ul': s.opsi(TM, f'C{r}'),
+                'multi_stroke_ul': s.opsi(TM, f'D{r}'),
+            })
+
+        # --- pita CMC Dispenset: `DATABASE!Z6:AA8` (label rentang + CMC dalam ml)
+        pita = [{'rentang': s.teks(DB, f'Z{r}'), 'cmc_ml': s.sel(DB, f'AA{r}')} for r in range(6, 9)]
+
+        # --- sel yang memilih per-jenis, teks rumus apa adanya
+        rumus = {
+            'cmc_J48': s.rumus_sel(U, 'J48'),
+            'mpe_AE10': s.rumus_sel(S, 'AE10'),
+            'jenis_Y15': s.rumus_sel(I, 'Y15'),
+            'sub_jenis_Y23': s.rumus_sel(I, 'Y23'),
+            'kapasitas_C33': s.rumus_sel(U, 'C33'),
+            'nominal_AE8': s.rumus_sel(S, 'AE8'),
+            'indeks_AI9': s.rumus_sel(S, 'AI9'),
+        }
+        if nama == 'graduated':
+            # blok MPE per titik: titik 2 dan 3 mencari kunci di `$AE$17` / `$AE$23` (sel indeks Piston Pipette)
+            # sementara indeks Dispenset ada di `AI17` / `AI23`.
+            for sel in ('AE18', 'AE24', 'AI17', 'AI23', 'AE17', 'AE23'):
+                rumus[f'mpe_{sel}'] = s.rumus_sel(S, sel)
+
+        # --- sampel tersimpan: jenis dan sub-jenis yang dipilih
+        sampel = {
+            'kode_jenis': s.sel(I, 'E5'),
+            'kode_sub_jenis': s.sel(I, 'E6'),
+            'jenis': s.teks(I, 'Y15'),
+            'sub_jenis': s.teks(I, 'Y23'),
+            'kapasitas_E14': s.sel(I, 'E14'),
+        }
+
+        # --- daftar sub-jenis (`sub_jenis` = `Tabel MPE!G3:H6`): kode `INPUT DATA!E6` -> nama
+        tabel_sub_jenis = [{'kode': s.sel(TM, f'G{r}'), 'nama': s.teks(TM, f'H{r}')} for r in range(3, 7)]
+
+        # --- nama rentang yang dipakai tabel
+        nama_rentang = {n: wf.defined_names[n].attr_text for n in ('Index_dispenset', 'MPE_dispenset', 'sub_jenis')
+                        if n in wf.defined_names}
+
+        # --- sel yang MEMBACA jenis alat (rujukan langsung; bukan graf dependensi penuh)
+        pola = {
+            ('PERHITUNGAN U95%', 'C4'): re.compile(r"(?<![A-Z$!])\$?C\$?4(?![0-9])"),
+            ('PERHITUNGAN', 'E2'): re.compile(r"(?<![A-Z$!])\$?E\$?2(?![0-9])"),
+            ('SERTIFIKAT', 'AE6'): re.compile(r"\$?AE\$?6(?![0-9])"),
+            ('INPUT DATA', 'Y15'): re.compile(r"\$?Y\$?15(?![0-9])"),
+            ('INPUT DATA', 'E5'): re.compile(r"(?<![A-Z$])\$?E\$?5(?![0-9])"),
+        }
+        pembaca = {f'{a}!{b}': [] for a, b in pola}
+        for ws in wf.worksheets:
+            for baris in ws.iter_rows():
+                for c in baris:
+                    v = c.value
+                    if isinstance(v, ArrayFormula):
+                        v = v.text
+                    if not (isinstance(v, str) and v.startswith('=')):
+                        continue
+                    for (sheet_ref, sel_ref), rx in pola.items():
+                        # rujukan tanpa awalan sheet hanya berarti bila sel ada di sheet yang sama
+                        lokal = ws.title == sheet_ref
+                        eksplisit = f"'{sheet_ref}'!" in v or f'{sheet_ref}!' in v
+                        if (lokal or eksplisit) and rx.search(v):
+                            pembaca[f'{sheet_ref}!{sel_ref}'].append(f'{ws.title}!{c.coordinate}')
+        hasil[nama] = {
+            'sha256_12': sha[:12],
+            'sampel_tersimpan': sampel,
+            'mpe_dispenset': mpe,
+            'pita_cmc_dispenset': pita,
+            'rumus': rumus,
+            'tabel_sub_jenis': tabel_sub_jenis,
+            'nama_rentang': nama_rentang,
+            'pembaca_sel_jenis': pembaca,
+        }
+
+    return hasil
+
+
+GENERATOR = {'autoclave': autoclave, 'gas_detector': gas_detector, 'dispensett': dispensett}
 
 
 def tulis(nama, kunci, isi):

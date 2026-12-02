@@ -1,0 +1,964 @@
+{
+  "_digenerate_oleh": "docs/skrip/gen-fixture-paritas-batch9a.py",
+  "_catatan": "Disalin dari nilai-cache workbook master (alamat sel di tiap nilai). Tanpa nama/alamat pelanggan, nomor seri, nomor sertifikat, nomor order, atau nama teknisi. Jangan disunting dengan tangan.",
+  "workbook": {
+    "fixed": {
+      "sha256_12": "228991d12034",
+      "sampel_tersimpan": {
+        "kode_jenis": {
+          "sel": "INPUT DATA!E5",
+          "nilai": 3.0
+        },
+        "kode_sub_jenis": {
+          "sel": "INPUT DATA!E6",
+          "nilai": 1.0
+        },
+        "jenis": {
+          "sel": "INPUT DATA!Y15",
+          "nilai": "Piston pipette"
+        },
+        "sub_jenis": {
+          "sel": "INPUT DATA!Y23",
+          "nilai": "Single Stroke"
+        },
+        "kapasitas_E14": {
+          "sel": "INPUT DATA!E14",
+          "nilai": 10.0
+        }
+      },
+      "mpe_dispenset": [
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B31",
+            "nilai": 0.001
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C31",
+            "nilai": null,
+            "teks": "-",
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D31",
+            "nilai": 0.05,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B32",
+            "nilai": 0.002
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C32",
+            "nilai": null,
+            "teks": "-",
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D32",
+            "nilai": 0.1,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B33",
+            "nilai": 0.003
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C33",
+            "nilai": null,
+            "teks": "-",
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D33",
+            "nilai": 0.075,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B34",
+            "nilai": 0.01
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C34",
+            "nilai": 0.2,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D34",
+            "nilai": 0.2,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B35",
+            "nilai": 0.02
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C35",
+            "nilai": 0.4,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D35",
+            "nilai": 0.3,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B36",
+            "nilai": 0.05
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C36",
+            "nilai": 0.75,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D36",
+            "nilai": 0.5,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B37",
+            "nilai": 0.1
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C37",
+            "nilai": 1.5,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D37",
+            "nilai": 1.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B38",
+            "nilai": 0.2
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C38",
+            "nilai": 2.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D38",
+            "nilai": 2.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B39",
+            "nilai": 0.5
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C39",
+            "nilai": 5.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D39",
+            "nilai": 5.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B40",
+            "nilai": 1.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C40",
+            "nilai": 6.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D40",
+            "nilai": 10.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B41",
+            "nilai": 2.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C41",
+            "nilai": 12.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D41",
+            "nilai": 16.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B42",
+            "nilai": 5.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C42",
+            "nilai": 30.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D42",
+            "nilai": 30.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B43",
+            "nilai": 10.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C43",
+            "nilai": 60.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D43",
+            "nilai": 50.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B44",
+            "nilai": 25.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C44",
+            "nilai": 150.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D44",
+            "nilai": 125.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B45",
+            "nilai": 50.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C45",
+            "nilai": 300.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D45",
+            "nilai": 250.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B46",
+            "nilai": 100.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C46",
+            "nilai": 600.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D46",
+            "nilai": 500.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B47",
+            "nilai": 200.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C47",
+            "nilai": 1200.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D47",
+            "nilai": 1000.0,
+            "teks": null,
+            "rumus": false
+          }
+        }
+      ],
+      "pita_cmc_dispenset": [
+        {
+          "rentang": {
+            "sel": "DATABASE!Z6",
+            "nilai": "1 - 10"
+          },
+          "cmc_ml": {
+            "sel": "DATABASE!AA6",
+            "nilai": 0.0082
+          }
+        },
+        {
+          "rentang": {
+            "sel": "DATABASE!Z7",
+            "nilai": "10 - 50"
+          },
+          "cmc_ml": {
+            "sel": "DATABASE!AA7",
+            "nilai": 0.042
+          }
+        },
+        {
+          "rentang": {
+            "sel": "DATABASE!Z8",
+            "nilai": "50 - 100"
+          },
+          "cmc_ml": {
+            "sel": "DATABASE!AA8",
+            "nilai": 0.083
+          }
+        }
+      ],
+      "rumus": {
+        "cmc_J48": {
+          "sel": "PERHITUNGAN U95%!J48",
+          "rumus": "=IF(AND(C4=\"Buret Digital\",'INPUT DATA'!G15=\"ml\",C33<=10),DATABASE!W6,\nIF(AND(C4=\"Buret Digital\",'INPUT DATA'!G15=\"µl\",C33<=10000),DATABASE!W6*1000,\nIF(AND(C4=\"Buret Digital\",'INPUT DATA'!G15=\"ml\",C33>=11,'INPUT DATA'!G15=\"ml\",C33<=50),DATABASE!W7,\nIF(AND(C4=\"Buret Digital\",'INPUT DATA'!G15=\"µl\",C33>=11000,'INPUT DATA'!G15=\"µl\",C33<=50000),DATABASE!W7*1000,\nIF(AND(C4=\"Piston Pipette\",'INPUT DATA'!G15=\"ml\",C33<=1),DATABASE!Y6,\nIF(AND(C4=\"Piston Pipette\",'INPUT DATA'!G15=\"µl\",C33<=1000),DATABASE!Y6*1000,\nIF(AND(C4=\"Piston Pipette\",'INPUT DATA'!G15=\"ml\",C33>=2,'INPUT DATA'!G15=\"ml\",C33<=5),DATABASE!Y7,\nIF(AND(C4=\"Piston Pipette\",'INPUT DATA'!G15=\"µl\",C33>=2000,'INPUT DATA'!G15=\"µl\",C33<=5000),DATABASE!Y7*1000,\nIF(AND(C4=\"Piston Pipette\",'INPUT DATA'!G15=\"ml\",C33>=6,'INPUT DATA'!G15=\"ml\",C33<=10),DATABASE!Y8,\nIF(AND(C4=\"Piston Pipette\",'INPUT DATA'!G15=\"µl\",C33>=6000,'INPUT DATA'!G15=\"µl\",C33<=10000),DATABASE!Y8*1000,\nIF(AND(C4=\"Dispenset\",'INPUT DATA'!G15=\"ml\",C33<=10),DATABASE!AA6,\nIF(AND(C4=\"Dispenset\",'INPUT DATA'!G15=\"µl\",C33<=10000),DATABASE!AA6*1000,\nIF(AND(C4=\"Dispenset\",'INPUT DATA'!G15=\"ml\",C33>=11,'INPUT DATA'!G15=\"ml\",C33<=50),DATABASE!AA7,\nIF(AND(C4=\"Dispenset\",'INPUT DATA'!G15=\"µl\",C33>=11000,'INPUT DATA'!G15=\"µl\",C33<=50000),DATABASE!AA7*1000,\nIF(AND(C4=\"Dispenset\",'INPUT DATA'!G15=\"ml\",C33>=51,'INPUT DATA'!G15=\"ml\",C33<=100),DATABASE!AA8,\nIF(AND(C4=\"Dispenset\",'INPUT DATA'!G15=\"µl\",C33>=51000,'INPUT DATA'!G15=\"µl\",C33<=100000),DATABASE!AA8*1000,\n\"cek range\"))))))))))))))))"
+        },
+        "mpe_AE10": {
+          "sel": "SERTIFIKAT!AE10",
+          "rumus": "=IF($AE$6=\"Piston Pipette\",VLOOKUP($AE$9,MPE_pistonpipette,2,0),IF(AND($AE$6=\"Dispenset\",$AE$7=\"Single Stroke\"),VLOOKUP($AI$9,MPE_dispenset,2,0),IF(AND($AE$6=\"Dispenset\",$AE$7=\"Multi Stroke\"),VLOOKUP($AI$9,MPE_dispenset,3,0),IF(AND($AE$6=\"Buret Digital\",$AE$7=\"Hand Driven\"),VLOOKUP($AI$9,MPE_buretdigital,2,0),IF(AND($AE$6=\"Buret Digital\",$AE$7=\"Motor Driven\"),VLOOKUP($AI$9,MPE_buretdigital,3,0),\"cek ulang\")))))"
+        },
+        "jenis_Y15": {
+          "sel": "INPUT DATA!Y15",
+          "rumus": "=IF(E5=1,\"Buret Digital\",IF(E5=2,\"Dispenset\",\"Piston pipette\"))"
+        },
+        "sub_jenis_Y23": {
+          "sel": "INPUT DATA!Y23",
+          "rumus": "=VLOOKUP(E6,sub_jenis,2,0)"
+        },
+        "kapasitas_C33": {
+          "sel": "PERHITUNGAN U95%!C33",
+          "rumus": "='INPUT DATA'!E14"
+        },
+        "nominal_AE8": {
+          "sel": "SERTIFIKAT!AE8",
+          "rumus": "=IF($G$11=\"ml\",E21,IF($G$11=\"µl\",E21/1000,\"\"))"
+        },
+        "indeks_AI9": {
+          "sel": "SERTIFIKAT!AI9",
+          "rumus": "=IF($AE$6=\"Dispenset\",INDEX(Index_dispenset,MATCH(MIN(ABS(Index_dispenset-$AE$8)),ABS(Index_dispenset-$AE$8),0)),\"\")"
+        }
+      },
+      "tabel_sub_jenis": [
+        {
+          "kode": {
+            "sel": "Tabel MPE!G3",
+            "nilai": 1.0
+          },
+          "nama": {
+            "sel": "Tabel MPE!H3",
+            "nilai": "Single Stroke"
+          }
+        },
+        {
+          "kode": {
+            "sel": "Tabel MPE!G4",
+            "nilai": 2.0
+          },
+          "nama": {
+            "sel": "Tabel MPE!H4",
+            "nilai": "Multi Stroke"
+          }
+        },
+        {
+          "kode": {
+            "sel": "Tabel MPE!G5",
+            "nilai": 3.0
+          },
+          "nama": {
+            "sel": "Tabel MPE!H5",
+            "nilai": "Motor Driven"
+          }
+        },
+        {
+          "kode": {
+            "sel": "Tabel MPE!G6",
+            "nilai": 4.0
+          },
+          "nama": {
+            "sel": "Tabel MPE!H6",
+            "nilai": "Hand Driven"
+          }
+        }
+      ],
+      "nama_rentang": {
+        "Index_dispenset": "'Tabel MPE'!$B$31:$B$47",
+        "MPE_dispenset": "'Tabel MPE'!$B$31:$D$47",
+        "sub_jenis": "'Tabel MPE'!$G$3:$H$6"
+      },
+      "pembaca_sel_jenis": {
+        "PERHITUNGAN U95%!C4": [
+          "PERHITUNGAN U95%!J48",
+          "PERHITUNGAN U95%!K48"
+        ],
+        "PERHITUNGAN!E2": [],
+        "SERTIFIKAT!AE6": [
+          "SERTIFIKAT!AE9",
+          "SERTIFIKAT!AI9",
+          "SERTIFIKAT!AM9",
+          "SERTIFIKAT!AE10"
+        ],
+        "INPUT DATA!Y15": [
+          "PERHITUNGAN!E2",
+          "PERHITUNGAN U95%!C4",
+          "SERTIFIKAT!AE6"
+        ],
+        "INPUT DATA!E5": [
+          "INPUT DATA!Y15"
+        ]
+      }
+    },
+    "graduated": {
+      "sha256_12": "8cc500b5a01d",
+      "sampel_tersimpan": {
+        "kode_jenis": {
+          "sel": "INPUT DATA!E5",
+          "nilai": 1.0
+        },
+        "kode_sub_jenis": {
+          "sel": "INPUT DATA!E6",
+          "nilai": 4.0
+        },
+        "jenis": {
+          "sel": "INPUT DATA!Y15",
+          "nilai": "Buret Digital"
+        },
+        "sub_jenis": {
+          "sel": "INPUT DATA!Y23",
+          "nilai": "Hand Driven"
+        },
+        "kapasitas_E14": {
+          "sel": "INPUT DATA!E14",
+          "nilai": 50.0
+        }
+      },
+      "mpe_dispenset": [
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B31",
+            "nilai": 0.001
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C31",
+            "nilai": null,
+            "teks": "-",
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D31",
+            "nilai": 0.05,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B32",
+            "nilai": 0.002
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C32",
+            "nilai": null,
+            "teks": "-",
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D32",
+            "nilai": 0.1,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B33",
+            "nilai": 0.003
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C33",
+            "nilai": null,
+            "teks": "-",
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D33",
+            "nilai": 0.075,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B34",
+            "nilai": 0.01
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C34",
+            "nilai": 0.2,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D34",
+            "nilai": 0.2,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B35",
+            "nilai": 0.02
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C35",
+            "nilai": 0.4,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D35",
+            "nilai": 0.3,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B36",
+            "nilai": 0.05
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C36",
+            "nilai": 0.75,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D36",
+            "nilai": 0.5,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B37",
+            "nilai": 0.1
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C37",
+            "nilai": 1.5,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D37",
+            "nilai": 1.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B38",
+            "nilai": 0.2
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C38",
+            "nilai": 2.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D38",
+            "nilai": 2.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B39",
+            "nilai": 0.5
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C39",
+            "nilai": 5.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D39",
+            "nilai": 5.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B40",
+            "nilai": 1.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C40",
+            "nilai": 6.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D40",
+            "nilai": 10.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B41",
+            "nilai": 2.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C41",
+            "nilai": 12.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D41",
+            "nilai": 16.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B42",
+            "nilai": 5.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C42",
+            "nilai": 30.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D42",
+            "nilai": 30.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B43",
+            "nilai": 10.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C43",
+            "nilai": 60.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D43",
+            "nilai": 50.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B44",
+            "nilai": 25.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C44",
+            "nilai": 150.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D44",
+            "nilai": 125.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B45",
+            "nilai": 50.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C45",
+            "nilai": 300.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D45",
+            "nilai": 250.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B46",
+            "nilai": 100.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C46",
+            "nilai": 600.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D46",
+            "nilai": 500.0,
+            "teks": null,
+            "rumus": false
+          }
+        },
+        {
+          "nominal_ml": {
+            "sel": "Tabel MPE!B47",
+            "nilai": 200.0
+          },
+          "single_stroke_ul": {
+            "sel": "Tabel MPE!C47",
+            "nilai": 1200.0,
+            "teks": null,
+            "rumus": false
+          },
+          "multi_stroke_ul": {
+            "sel": "Tabel MPE!D47",
+            "nilai": 1000.0,
+            "teks": null,
+            "rumus": false
+          }
+        }
+      ],
+      "pita_cmc_dispenset": [
+        {
+          "rentang": {
+            "sel": "DATABASE!Z6",
+            "nilai": "1 - 10"
+          },
+          "cmc_ml": {
+            "sel": "DATABASE!AA6",
+            "nilai": 0.0082
+          }
+        },
+        {
+          "rentang": {
+            "sel": "DATABASE!Z7",
+            "nilai": "10 - 50"
+          },
+          "cmc_ml": {
+            "sel": "DATABASE!AA7",
+            "nilai": 0.042
+          }
+        },
+        {
+          "rentang": {
+            "sel": "DATABASE!Z8",
+            "nilai": "50 - 100"
+          },
+          "cmc_ml": {
+            "sel": "DATABASE!AA8",
+            "nilai": 0.083
+          }
+        }
+      ],
+      "rumus": {
+        "cmc_J48": {
+          "sel": "PERHITUNGAN U95%!J48",
+          "rumus": "=IF(AND(C4=\"Buret Digital\",'INPUT DATA'!G15=\"ml\",C33<=10),DATABASE!W6,\nIF(AND(C4=\"Buret Digital\",'INPUT DATA'!G15=\"µl\",C33<=10000),DATABASE!W6*1000,\nIF(AND(C4=\"Buret Digital\",'INPUT DATA'!G15=\"ml\",C33>=11,'INPUT DATA'!G15=\"ml\",C33<=50),DATABASE!W7,\nIF(AND(C4=\"Buret Digital\",'INPUT DATA'!G15=\"µl\",C33>=11000,'INPUT DATA'!G15=\"µl\",C33<=50000),DATABASE!W7*1000,\nIF(AND(C4=\"Piston Pipette\",'INPUT DATA'!G15=\"ml\",C33<=1),DATABASE!Y6,\nIF(AND(C4=\"Piston Pipette\",'INPUT DATA'!G15=\"µl\",C33<=1000),DATABASE!Y6*1000,\nIF(AND(C4=\"Piston Pipette\",'INPUT DATA'!G15=\"ml\",C33>=2,'INPUT DATA'!G15=\"ml\",C33<=5),DATABASE!Y7,\nIF(AND(C4=\"Piston Pipette\",'INPUT DATA'!G15=\"µl\",C33>=2000,'INPUT DATA'!G15=\"µl\",C33<=5000),DATABASE!Y7*1000,\nIF(AND(C4=\"Piston Pipette\",'INPUT DATA'!G15=\"ml\",C33>=6,'INPUT DATA'!G15=\"ml\",C33<=10),DATABASE!Y8,\nIF(AND(C4=\"Piston Pipette\",'INPUT DATA'!G15=\"µl\",C33>=6000,'INPUT DATA'!G15=\"µl\",C33<=10000),DATABASE!Y8*1000,\nIF(AND(C4=\"Dispenset\",'INPUT DATA'!G15=\"ml\",C33<=10),DATABASE!AA6,\nIF(AND(C4=\"Dispenset\",'INPUT DATA'!G15=\"µl\",C33<=10000),DATABASE!AA6*1000,\nIF(AND(C4=\"Dispenset\",'INPUT DATA'!G15=\"ml\",C33>=11,'INPUT DATA'!G15=\"ml\",C33<=50),DATABASE!AA7,\nIF(AND(C4=\"Dispenset\",'INPUT DATA'!G15=\"µl\",C33>=11000,'INPUT DATA'!G15=\"µl\",C33<=50000),DATABASE!AA7*1000,\nIF(AND(C4=\"Dispenset\",'INPUT DATA'!G15=\"ml\",C33>=51,'INPUT DATA'!G15=\"ml\",C33<=100),DATABASE!AA8,\nIF(AND(C4=\"Dispenset\",'INPUT DATA'!G15=\"µl\",C33>=51000,'INPUT DATA'!G15=\"µl\",C33<=100000),DATABASE!AA8*1000,\n\"cek range\"))))))))))))))))"
+        },
+        "mpe_AE10": {
+          "sel": "SERTIFIKAT!AE10",
+          "rumus": "=IF($AE$6=\"Piston Pipette\",VLOOKUP($AE$9,MPE_pistonpipette,2,0),IF(AND($AE$6=\"Dispenset\",$AE$7=\"Single Stroke\"),VLOOKUP($AI$9,MPE_dispenset,2,0),IF(AND($AE$6=\"Dispenset\",$AE$7=\"Multi Stroke\"),VLOOKUP($AI$9,MPE_dispenset,3,0),IF(AND($AE$6=\"Buret Digital\",$AE$7=\"Hand Driven\"),VLOOKUP($AI$9,MPE_buretdigital,2,0),IF(AND($AE$6=\"Buret Digital\",$AE$7=\"Motor Driven\"),VLOOKUP($AI$9,MPE_buretdigital,3,0),\"cek ulang\")))))"
+        },
+        "jenis_Y15": {
+          "sel": "INPUT DATA!Y15",
+          "rumus": "=IF(E5=1,\"Buret Digital\",IF(E5=2,\"Dispenset\",\"Piston pipette\"))"
+        },
+        "sub_jenis_Y23": {
+          "sel": "INPUT DATA!Y23",
+          "rumus": "=VLOOKUP(E6,sub_jenis,2,0)"
+        },
+        "kapasitas_C33": {
+          "sel": "PERHITUNGAN U95%!C33",
+          "rumus": "='INPUT DATA'!E14"
+        },
+        "nominal_AE8": {
+          "sel": "SERTIFIKAT!AE8",
+          "rumus": "=IF($G$11=\"ml\",E21,IF($G$11=\"µl\",E21/1000,\"\"))"
+        },
+        "indeks_AI9": {
+          "sel": "SERTIFIKAT!AI9",
+          "rumus": "=IF($AE$6=\"Dispenset\",INDEX(Index_dispenset,MATCH(MIN(ABS(Index_dispenset-$AE$8)),ABS(Index_dispenset-$AE$8),0)),\"\")"
+        },
+        "mpe_AE18": {
+          "sel": "SERTIFIKAT!AE18",
+          "rumus": "=IF($AE$6=\"Piston Pipette\",VLOOKUP($AE$17,MPE_pistonpipette,2,0),IF(AND($AE$6=\"Dispenset\",$AE$7=\"Single Stroke\"),VLOOKUP($AE$17,MPE_dispenset,2,0),IF(AND($AE$6=\"Dispenset\",$AE$7=\"Multi Stroke\"),VLOOKUP($AE$17,MPE_dispenset,3,0),IF(AND($AE$6=\"Buret Digital\",$AE$7=\"Hand Driven\"),VLOOKUP($AE$17,MPE_buretdigital,2,0),IF(AND($AE$6=\"Buret Digital\",$AE$7=\"Motor Driven\"),VLOOKUP($AE$17,MPE_buretdigital,3,0),\"cek ulang\")))))"
+        },
+        "mpe_AE24": {
+          "sel": "SERTIFIKAT!AE24",
+          "rumus": "=IF($AE$6=\"Piston Pipette\",VLOOKUP($AE$23,MPE_pistonpipette,2,0),IF(AND($AE$6=\"Dispenset\",$AE$7=\"Single Stroke\"),VLOOKUP($AE$23,MPE_dispenset,2,0),IF(AND($AE$6=\"Dispenset\",$AE$7=\"Multi Stroke\"),VLOOKUP($AE$23,MPE_dispenset,3,0),IF(AND($AE$6=\"Buret Digital\",$AE$7=\"Hand Driven\"),VLOOKUP($AE$23,MPE_buretdigital,2,0),IF(AND($AE$6=\"Buret Digital\",$AE$7=\"Motor Driven\"),VLOOKUP($AE$23,MPE_buretdigital,3,0),\"cek ulang\")))))"
+        },
+        "mpe_AI17": {
+          "sel": "SERTIFIKAT!AI17",
+          "rumus": "=IF($AE$6=\"Dispenset\",INDEX(Index_dispenset,MATCH(MIN(ABS(Index_dispenset-$AE$16)),ABS(Index_dispenset-$AE$16),0)),\"\")"
+        },
+        "mpe_AI23": {
+          "sel": "SERTIFIKAT!AI23",
+          "rumus": "=IF($AE$6=\"Dispenset\",INDEX(Index_dispenset,MATCH(MIN(ABS(Index_dispenset-$AE$22)),ABS(Index_dispenset-$AE$22),0)),\"\")"
+        },
+        "mpe_AE17": {
+          "sel": "SERTIFIKAT!AE17",
+          "rumus": "=IF($AE$6=\"Piston Pipette\",INDEX(Index_pistonpipette,MATCH(MIN(ABS(Index_pistonpipette-$AE$16)),ABS(Index_pistonpipette-$AE$16),0)),\"\")"
+        },
+        "mpe_AE23": {
+          "sel": "SERTIFIKAT!AE23",
+          "rumus": "=IF($AE$6=\"Piston Pipette\",INDEX(Index_pistonpipette,MATCH(MIN(ABS(Index_pistonpipette-$AE$22)),ABS(Index_pistonpipette-$AE$22),0)),\"\")"
+        }
+      },
+      "tabel_sub_jenis": [
+        {
+          "kode": {
+            "sel": "Tabel MPE!G3",
+            "nilai": 1.0
+          },
+          "nama": {
+            "sel": "Tabel MPE!H3",
+            "nilai": "Single Stroke"
+          }
+        },
+        {
+          "kode": {
+            "sel": "Tabel MPE!G4",
+            "nilai": 2.0
+          },
+          "nama": {
+            "sel": "Tabel MPE!H4",
+            "nilai": "Multi Stroke"
+          }
+        },
+        {
+          "kode": {
+            "sel": "Tabel MPE!G5",
+            "nilai": 3.0
+          },
+          "nama": {
+            "sel": "Tabel MPE!H5",
+            "nilai": "Motor Driven"
+          }
+        },
+        {
+          "kode": {
+            "sel": "Tabel MPE!G6",
+            "nilai": 4.0
+          },
+          "nama": {
+            "sel": "Tabel MPE!H6",
+            "nilai": "Hand Driven"
+          }
+        }
+      ],
+      "nama_rentang": {
+        "Index_dispenset": "'Tabel MPE'!$B$31:$B$47",
+        "MPE_dispenset": "'Tabel MPE'!$B$31:$D$47",
+        "sub_jenis": "'Tabel MPE'!$G$3:$H$6"
+      },
+      "pembaca_sel_jenis": {
+        "PERHITUNGAN U95%!C4": [
+          "PERHITUNGAN U95%!J48",
+          "PERHITUNGAN U95%!K48"
+        ],
+        "PERHITUNGAN!E2": [],
+        "SERTIFIKAT!AE6": [
+          "SERTIFIKAT!AE9",
+          "SERTIFIKAT!AI9",
+          "SERTIFIKAT!AM9",
+          "SERTIFIKAT!AE10",
+          "SERTIFIKAT!AE17",
+          "SERTIFIKAT!AI17",
+          "SERTIFIKAT!AM17",
+          "SERTIFIKAT!AE18",
+          "SERTIFIKAT!AE23",
+          "SERTIFIKAT!AI23",
+          "SERTIFIKAT!AM23",
+          "SERTIFIKAT!AE24"
+        ],
+        "INPUT DATA!Y15": [
+          "PERHITUNGAN!E2",
+          "PERHITUNGAN U95%!C4",
+          "SERTIFIKAT!AE6"
+        ],
+        "INPUT DATA!E5": [
+          "INPUT DATA!Y15"
+        ]
+      }
+    }
+  }
+}
