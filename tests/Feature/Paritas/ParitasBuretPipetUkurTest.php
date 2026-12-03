@@ -49,6 +49,9 @@ class ParitasBuretPipetUkurTest extends TestCase
     use MenyiapkanAlatAnalitik;
     use RefreshDatabase;
 
+    /** U hitung aplikasi sampel GU-100 (tiga titik nyata), diukur 3 Des 2026; master `J50 = I48` = 0,3373059190207. */
+    private const U_APLIKASI_B10_1 = 0.337034289377864;
+
     private const PROFIL = ['Buret' => BuretProfile::class, 'Pipet Ukur' => PipetUkurProfile::class];
 
     protected function setUp(): void
@@ -363,6 +366,8 @@ class ParitasBuretPipetUkurTest extends TestCase
             $this->assertGreaterThan(self::cmcJejak($h)['cmc'], $u, "{$nama}: U aplikasi di atas CMC");
             $this->assertSame($u, (float) $h['ketidakpastian_diperluas'], "{$nama}: U95 aplikasi = U hitung");
 
+            // Sisi aplikasi dikunci ke nilai persis (batas presisi float), bukan hanya pita.
+            $this->assertSamaHitungUlang(self::U_APLIKASI_B10_1, $u, "{$nama}: U95 aplikasi persis", rel: 1e-12, mutlak: 0.0);
             $rel = abs($u - $s['j50']['nilai']) / $s['j50']['nilai'];
             $this->assertGreaterThan(1e-4, $rel, "{$nama}: U95 aplikasi menyimpang dari J50 master (GR-1)");
             $this->assertLessThan(1e-2, $rel, "{$nama}: selisih kecil");
@@ -375,14 +380,16 @@ class ParitasBuretPipetUkurTest extends TestCase
     }
 
     /**
-     * MENUNGGU B10-2 — kapasitas di bawah pita terkecil. Buret 10 mL: `Index_buret` (`DATABASE!Z5:Z15`) hanya berisi
-     * 25 dan 50; sel kosong `Z7:Z15` dibaca 0 oleh `ABS(Index_buret - C33)`, jadi `B49` memilih sel kosong (jarak 10
-     * lebih kecil dari 15) dan `J49` `#N/A` (EMULASI, bukan hitung Excel). Aplikasi memilih pita 25 mL terdekat
+     * MENUNGGU B10-2 — kapasitas di bawah separuh nominal terkecil. Buret 10 mL: `Index_buret` (`DATABASE!Z5:Z15`)
+     * hanya berisi 25 dan 50; sel kosong `Z7:Z15` dibaca 0 oleh `ABS(Index_buret - C33)`, jadi `B49` memilih sel kosong
+     * bila `C33 < 25/2` (di sini jarak 10 lebih kecil dari 15) dan `J49` `#N/A`; dikonfirmasi hitung ulang Excel 16
+     * (`sidik-dokumentasi/2026-12-03/olah-data/PARITAS-PR324.md` §2). Buret 12,5-25 mL memakai pita 25 di kedua
+     * sisi. Aplikasi memilih pita 25 mL terdekat
      * (CMC 0,019) dan menerbitkan U95 tanpa catatan bahwa kapasitas di luar lampiran. Butuh keputusan TM: tahan,
      * pakai pita terkecil, atau tolak.
      */
     #[Group('menunggu-keputusan-tm')]
-    public function test_menunggu_b10_2_buret_di_bawah_pita_terkecil_master_na_aplikasi_pita_25(): void
+    public function test_menunggu_b10_2_buret_di_bawah_separuh_nominal_terkecil_master_na_aplikasi_pita_25(): void
     {
         $s = collect(self::f()['skenario'])->first(static fn (array $s): bool => $s['jenis'] === 'Buret' && $s['kapasitas_ml'] === 10.0);
 

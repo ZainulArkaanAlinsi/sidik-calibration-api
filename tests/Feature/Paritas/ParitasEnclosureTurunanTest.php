@@ -48,6 +48,12 @@ class ParitasEnclosureTurunanTest extends TestCase
     use MenegakkanParitas;
     use RefreshDatabase;
 
+    /**
+     * U hitung aplikasi Bath, workbook Yokogawa SP1-SP4 (jalur A), diukur 3 Des 2026. SP3 memuat ENC-2 (U95 kalibrator
+     * 0,12, master `O75` drift 0,0175); SP1, SP2, SP4 hanya ENC-4.
+     */
+    private const U_APLIKASI_BATH_YOKOGAWA = [1.22369024061458, 1.22227916115035, 1.24483636993643, 1.22893573036353];
+
     private const STANDAR = [
         'yokogawa' => 'Temperature Calibrator Yokogawa CA 150 Handy Cal',
         'recorder' => 'Temperature Recorder Graphtech GL840',
@@ -314,6 +320,8 @@ class ParitasEnclosureTurunanTest extends TestCase
             $this->assertSame('hitung', self::konteks($h)['sumber_u95'], "{$tahap}: aplikasi juga melaporkan U hitung");
             $this->assertGreaterThan(1.2, $u);
 
+            // Sisi aplikasi dikunci ke nilai persis (batas presisi float), bukan hanya pita.
+            $this->assertSamaHitungUlang(self::U_APLIKASI_BATH_YOKOGAWA[$i], $u, "{$tahap}: U95 aplikasi persis", rel: 1e-12, mutlak: 0.0);
             $rel = abs($u - $m['dilaporkan']) / $m['dilaporkan'];
             if ($i === 2) {
                 // ENC-2: U kalibrator 0,12 lawan 0,0175 master; U aplikasi 1,8 % lebih besar.
