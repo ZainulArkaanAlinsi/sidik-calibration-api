@@ -1,0 +1,1366 @@
+{
+  "_digenerate_oleh": "docs/skrip/gen-fixture-paritas-batch11.py",
+  "_catatan": "Disalin dari nilai-cache workbook master (alamat sel di tiap nilai). Tanpa nama/alamat pelanggan, merk/seri alat pelanggan, nomor sertifikat, nomor order, tanggal, atau nama teknisi. Teks cetak = emulasi tampilan Excel untuk format 0/0.0..; format General tanpa teks. Jangan disunting dengan tangan.",
+  "workbook": {
+    "workbook": {
+      "berkas": "EXEL CALIBRATION SIDIK\\Master Olah Data_Gaya_Profing Ring.xlsm",
+      "sha256": "c346c0193fefb6cfe580d9ee9c5da387b02a1bc6c5990aeaecc6f6000278f492"
+    },
+    "masukan": {
+      "satuan_G15": {
+        "sel": "INPUT DATA!G15",
+        "nilai": "kgf"
+      },
+      "kapasitas_E15": {
+        "sel": "INPUT DATA!E15",
+        "nilai": 500.0
+      },
+      "resolusi_E16": {
+        "sel": "INPUT DATA!E16",
+        "nilai": 0.002
+      },
+      "kapasitas_dial_mm_K14": {
+        "sel": "INPUT DATA!K14",
+        "nilai": 25.0
+      },
+      "resolusi_dial_mm_K15": {
+        "sel": "INPUT DATA!K15",
+        "nilai": 0.002
+      },
+      "kode_standar_Q23": {
+        "sel": "INPUT DATA!Q23",
+        "nilai": 2.0
+      },
+      "standar_Z16": {
+        "sel": "INPUT DATA!Z16",
+        "nilai": "Load Cell 3000 kN"
+      },
+      "suhu_sertifikat_standar_G5": {
+        "sel": "INPUT DATA!G5",
+        "nilai": 28.6
+      },
+      "suhu_ruang_awal_E21": {
+        "sel": "INPUT DATA!E21",
+        "nilai": 23.1
+      },
+      "suhu_ruang_akhir_F21": {
+        "sel": "INPUT DATA!F21",
+        "nilai": 23.1
+      },
+      "preload_zero": {
+        "sel": [
+          "INPUT DATA!C30",
+          "INPUT DATA!D30",
+          "INPUT DATA!F30"
+        ],
+        "nilai": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "preload_max": {
+        "sel": [
+          "INPUT DATA!C31",
+          "INPUT DATA!D31",
+          "INPUT DATA!F31"
+        ],
+        "nilai": [
+          219.0,
+          219.0,
+          219.0
+        ]
+      },
+      "misalignment_mm": {
+        "sel": [
+          "Misalignment!C3",
+          "Misalignment!C4",
+          "Misalignment!C5",
+          "Misalignment!C6"
+        ],
+        "nilai": [
+          8.237,
+          8.234,
+          8.237,
+          8.238
+        ]
+      }
+    },
+    "dasar": {
+      "faktor_ruangan_G52": {
+        "sel": "PERHITUNGAN FC!G52",
+        "nilai": 0.999973
+      },
+      "rumus_G52": "=(1+(0.00027*(23-G14)))",
+      "kapasitas_kn_K4": {
+        "sel": "PERHITUNGAN U95%!K4",
+        "nilai": 4.904999999999999
+      },
+      "resolusi_standar_kn_K6": {
+        "sel": "PERHITUNGAN U95%!K6",
+        "nilai": 0.1
+      },
+      "kapasitas_standar_teks_Z4": {
+        "sel": "PERHITUNGAN U95%!Z4",
+        "nilai": "3000"
+      },
+      "faktor_kgf_S23": {
+        "sel": "DATABASE!S23",
+        "nilai": 0.00981
+      },
+      "pita_cmc_S5_kn": {
+        "sel": "DATABASE!S5",
+        "nilai": 0.22
+      },
+      "label_S5": {
+        "sel": "DATABASE!R5",
+        "nilai": "Proving Ring 10-88 kN"
+      },
+      "pita_cmc_S6_kn": {
+        "sel": "DATABASE!S6",
+        "nilai": 0.022562999999999996
+      },
+      "label_S6": {
+        "sel": "DATABASE!R6",
+        "nilai": "Proving Ring 0-500kgf"
+      },
+      "rumus_S6": "=2.3*S23",
+      "rsd_maks_L48": {
+        "sel": "PERHITUNGAN FC!L48",
+        "nilai": 0.23062625112148177
+      },
+      "zero_maks_C48": {
+        "sel": "PERHITUNGAN FC!C48",
+        "nilai": 0.0
+      },
+      "beban_maks_C49": {
+        "sel": "PERHITUNGAN FC!C49",
+        "nilai": 4.904999999999999
+      },
+      "rata_faktor_G53": {
+        "sel": "PERHITUNGAN FC!G53",
+        "nilai": 0.0012219563102828556
+      }
+    },
+    "titik": [
+      {
+        "titik_ke": 1,
+        "nominal_kgf": {
+          "sel": "INPUT DATA!B38",
+          "nilai": 0.0
+        },
+        "B_kn": {
+          "sel": "PERHITUNGAN FC!B30",
+          "nilai": 0.0
+        },
+        "bacaan": {
+          "sel": [
+            "INPUT DATA!C38",
+            "INPUT DATA!D38",
+            "INPUT DATA!F38",
+            "INPUT DATA!G38",
+            "INPUT DATA!H38",
+            "INPUT DATA!I38"
+          ],
+          "nilai": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "J": {
+          "sel": "PERHITUNGAN FC!J30",
+          "nilai": 0.0
+        },
+        "K": {
+          "sel": "PERHITUNGAN FC!K30",
+          "nilai": 0.0
+        },
+        "L": {
+          "sel": "PERHITUNGAN FC!L30",
+          "nilai": 0.0
+        },
+        "V": {
+          "sel": "PERHITUNGAN FC!V30",
+          "nilai": 0.0
+        },
+        "W": {
+          "sel": "PERHITUNGAN FC!W30",
+          "nilai": 0.0
+        },
+        "Y": {
+          "sel": "PERHITUNGAN FC!Y30",
+          "nilai": 0.0
+        },
+        "Z": {
+          "sel": "PERHITUNGAN FC!Z30",
+          "nilai": 0.0
+        },
+        "AA": {
+          "sel": "PERHITUNGAN FC!AA30",
+          "nilai": null,
+          "galat": "-"
+        },
+        "sertifikat": {
+          "E_standar_kgf": {
+            "sel": "SERTIFIKAT!E22",
+            "nilai": 0.0,
+            "format": "0.0",
+            "teks": "0.0",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "L_uut_div": {
+            "sel": "SERTIFIKAT!L22",
+            "nilai": 0.0,
+            "format": "0.0",
+            "teks": "0.0",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "Q_faktor": {
+            "sel": "SERTIFIKAT!Q22",
+            "nilai": null,
+            "mentah": "-"
+          },
+          "V_rsd": {
+            "sel": "SERTIFIKAT!V22",
+            "nilai": null,
+            "mentah": "-"
+          }
+        }
+      },
+      {
+        "titik_ke": 2,
+        "nominal_kgf": {
+          "sel": "INPUT DATA!B39",
+          "nilai": 30.0
+        },
+        "B_kn": {
+          "sel": "PERHITUNGAN FC!B31",
+          "nilai": 0.2943
+        },
+        "bacaan": {
+          "sel": [
+            "INPUT DATA!C39",
+            "INPUT DATA!D39",
+            "INPUT DATA!F39",
+            "INPUT DATA!G39",
+            "INPUT DATA!H39",
+            "INPUT DATA!I39"
+          ],
+          "nilai": [
+            237.0,
+            237.0,
+            238.0,
+            238.0,
+            237.0,
+            238.0
+          ]
+        },
+        "J": {
+          "sel": "PERHITUNGAN FC!J31",
+          "nilai": 237.4935875
+        },
+        "K": {
+          "sel": "PERHITUNGAN FC!K31",
+          "nilai": 0.5477225575051661
+        },
+        "L": {
+          "sel": "PERHITUNGAN FC!L31",
+          "nilai": 0.23062625112148177
+        },
+        "V": {
+          "sel": "PERHITUNGAN FC!V31",
+          "nilai": 0.0
+        },
+        "W": {
+          "sel": "PERHITUNGAN FC!W31",
+          "nilai": 0.0
+        },
+        "Y": {
+          "sel": "PERHITUNGAN FC!Y31",
+          "nilai": 0.2942920539
+        },
+        "Z": {
+          "sel": "PERHITUNGAN FC!Z31",
+          "nilai": 0.2942920539
+        },
+        "AA": {
+          "sel": "PERHITUNGAN FC!AA31",
+          "nilai": 0.0012391578947368422,
+          "galat": null
+        },
+        "sertifikat": {
+          "E_standar_kgf": {
+            "sel": "SERTIFIKAT!E23",
+            "nilai": 29.999190000000002,
+            "format": "0.00",
+            "teks": "30.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "L_uut_div": {
+            "sel": "SERTIFIKAT!L23",
+            "nilai": 237.4935875,
+            "format": "0",
+            "teks": "237",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "Q_faktor": {
+            "sel": "SERTIFIKAT!Q23",
+            "nilai": 0.12631578947368421,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "V_rsd": {
+            "sel": "SERTIFIKAT!V23",
+            "nilai": 0.23062625112148177,
+            "format": "0.0",
+            "teks": "0.2",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      },
+      {
+        "titik_ke": 3,
+        "nominal_kgf": {
+          "sel": "INPUT DATA!B40",
+          "nilai": 90.0
+        },
+        "B_kn": {
+          "sel": "PERHITUNGAN FC!B32",
+          "nilai": 0.8828999999999999
+        },
+        "bacaan": {
+          "sel": [
+            "INPUT DATA!C40",
+            "INPUT DATA!D40",
+            "INPUT DATA!F40",
+            "INPUT DATA!G40",
+            "INPUT DATA!H40",
+            "INPUT DATA!I40"
+          ],
+          "nilai": [
+            726.0,
+            726.0,
+            725.0,
+            725.0,
+            725.0,
+            724.0
+          ]
+        },
+        "J": {
+          "sel": "PERHITUNGAN FC!J32",
+          "nilai": 725.1470871666667
+        },
+        "K": {
+          "sel": "PERHITUNGAN FC!K32",
+          "nilai": 0.7527726527090811
+        },
+        "L": {
+          "sel": "PERHITUNGAN FC!L32",
+          "nilai": 0.10380964993603636
+        },
+        "V": {
+          "sel": "PERHITUNGAN FC!V32",
+          "nilai": 0.0
+        },
+        "W": {
+          "sel": "PERHITUNGAN FC!W32",
+          "nilai": 0.0
+        },
+        "Y": {
+          "sel": "PERHITUNGAN FC!Y32",
+          "nilai": 0.8828761616999999
+        },
+        "Z": {
+          "sel": "PERHITUNGAN FC!Z32",
+          "nilai": 0.8828761616999999
+        },
+        "AA": {
+          "sel": "PERHITUNGAN FC!AA32",
+          "nilai": 0.0012175132153527924,
+          "galat": null
+        },
+        "sertifikat": {
+          "E_standar_kgf": {
+            "sel": "SERTIFIKAT!E24",
+            "nilai": 89.99757,
+            "format": "0.00",
+            "teks": "90.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "L_uut_div": {
+            "sel": "SERTIFIKAT!L24",
+            "nilai": 725.1470871666667,
+            "format": "0",
+            "teks": "725",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "Q_faktor": {
+            "sel": "SERTIFIKAT!Q24",
+            "nilai": 0.12410940013789933,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "V_rsd": {
+            "sel": "SERTIFIKAT!V24",
+            "nilai": 0.10380964993603636,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      },
+      {
+        "titik_ke": 4,
+        "nominal_kgf": {
+          "sel": "INPUT DATA!B41",
+          "nilai": 120.0
+        },
+        "B_kn": {
+          "sel": "PERHITUNGAN FC!B33",
+          "nilai": 1.1772
+        },
+        "bacaan": {
+          "sel": [
+            "INPUT DATA!C41",
+            "INPUT DATA!D41",
+            "INPUT DATA!F41",
+            "INPUT DATA!G41",
+            "INPUT DATA!H41",
+            "INPUT DATA!I41"
+          ],
+          "nilai": [
+            934.0,
+            935.0,
+            935.0,
+            936.0,
+            936.0,
+            937.0
+          ]
+        },
+        "J": {
+          "sel": "PERHITUNGAN FC!J33",
+          "nilai": 935.4747415
+        },
+        "K": {
+          "sel": "PERHITUNGAN FC!K33",
+          "nilai": 1.0488088481701516
+        },
+        "L": {
+          "sel": "PERHITUNGAN FC!L33",
+          "nilai": 0.11211514342850395
+        },
+        "V": {
+          "sel": "PERHITUNGAN FC!V33",
+          "nilai": 0.0
+        },
+        "W": {
+          "sel": "PERHITUNGAN FC!W33",
+          "nilai": 0.0
+        },
+        "Y": {
+          "sel": "PERHITUNGAN FC!Y33",
+          "nilai": 1.1771682156
+        },
+        "Z": {
+          "sel": "PERHITUNGAN FC!Z33",
+          "nilai": 1.1771682156
+        },
+        "AA": {
+          "sel": "PERHITUNGAN FC!AA33",
+          "nilai": 0.0012583645109567076,
+          "galat": null
+        },
+        "sertifikat": {
+          "E_standar_kgf": {
+            "sel": "SERTIFIKAT!E25",
+            "nilai": 119.99676000000001,
+            "format": "0.00",
+            "teks": "120.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "L_uut_div": {
+            "sel": "SERTIFIKAT!L25",
+            "nilai": 935.4747415,
+            "format": "0",
+            "teks": "935",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "Q_faktor": {
+            "sel": "SERTIFIKAT!Q25",
+            "nilai": 0.1282736504543025,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "V_rsd": {
+            "sel": "SERTIFIKAT!V25",
+            "nilai": 0.11211514342850395,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      },
+      {
+        "titik_ke": 5,
+        "nominal_kgf": {
+          "sel": "INPUT DATA!B42",
+          "nilai": 150.0
+        },
+        "B_kn": {
+          "sel": "PERHITUNGAN FC!B34",
+          "nilai": 1.4714999999999998
+        },
+        "bacaan": {
+          "sel": [
+            "INPUT DATA!C42",
+            "INPUT DATA!D42",
+            "INPUT DATA!F42",
+            "INPUT DATA!G42",
+            "INPUT DATA!H42",
+            "INPUT DATA!I42"
+          ],
+          "nilai": [
+            1205.0,
+            1205.0,
+            1206.0,
+            1205.0,
+            1206.0,
+            1208.0
+          ]
+        },
+        "J": {
+          "sel": "PERHITUNGAN FC!J34",
+          "nilai": 1205.8007758333333
+        },
+        "K": {
+          "sel": "PERHITUNGAN FC!K34",
+          "nilai": 1.1690451944500122
+        },
+        "L": {
+          "sel": "PERHITUNGAN FC!L34",
+          "nilai": 0.09695176996731328
+        },
+        "V": {
+          "sel": "PERHITUNGAN FC!V34",
+          "nilai": 0.0
+        },
+        "W": {
+          "sel": "PERHITUNGAN FC!W34",
+          "nilai": 0.0
+        },
+        "Y": {
+          "sel": "PERHITUNGAN FC!Y34",
+          "nilai": 1.4714602694999999
+        },
+        "Z": {
+          "sel": "PERHITUNGAN FC!Z34",
+          "nilai": 1.4714602694999999
+        },
+        "AA": {
+          "sel": "PERHITUNGAN FC!AA34",
+          "nilai": 0.0012203178991015895,
+          "galat": null
+        },
+        "sertifikat": {
+          "E_standar_kgf": {
+            "sel": "SERTIFIKAT!E26",
+            "nilai": 149.99595,
+            "format": "0.00",
+            "teks": "150.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "L_uut_div": {
+            "sel": "SERTIFIKAT!L26",
+            "nilai": 1205.8007758333333,
+            "format": "0",
+            "teks": "1206",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "Q_faktor": {
+            "sel": "SERTIFIKAT!Q26",
+            "nilai": 0.1243953006219765,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "V_rsd": {
+            "sel": "SERTIFIKAT!V26",
+            "nilai": 0.09695176996731328,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      },
+      {
+        "titik_ke": 6,
+        "nominal_kgf": {
+          "sel": "INPUT DATA!B43",
+          "nilai": 210.0
+        },
+        "B_kn": {
+          "sel": "PERHITUNGAN FC!B35",
+          "nilai": 2.0601
+        },
+        "bacaan": {
+          "sel": [
+            "INPUT DATA!C43",
+            "INPUT DATA!D43",
+            "INPUT DATA!F43",
+            "INPUT DATA!G43",
+            "INPUT DATA!H43",
+            "INPUT DATA!I43"
+          ],
+          "nilai": [
+            1698.0,
+            1697.0,
+            1697.0,
+            1696.0,
+            1697.0,
+            1696.0
+          ]
+        },
+        "J": {
+          "sel": "PERHITUNGAN FC!J35",
+          "nilai": 1696.7875188333333
+        },
+        "K": {
+          "sel": "PERHITUNGAN FC!K35",
+          "nilai": 0.752772652709081
+        },
+        "L": {
+          "sel": "PERHITUNGAN FC!L35",
+          "nilai": 0.04436457979291761
+        },
+        "V": {
+          "sel": "PERHITUNGAN FC!V35",
+          "nilai": 0.0
+        },
+        "W": {
+          "sel": "PERHITUNGAN FC!W35",
+          "nilai": 0.0
+        },
+        "Y": {
+          "sel": "PERHITUNGAN FC!Y35",
+          "nilai": 2.0600443772999997
+        },
+        "Z": {
+          "sel": "PERHITUNGAN FC!Z35",
+          "nilai": 2.0600443772999997
+        },
+        "AA": {
+          "sel": "PERHITUNGAN FC!AA35",
+          "nilai": 0.0012140850604066397,
+          "galat": null
+        },
+        "sertifikat": {
+          "E_standar_kgf": {
+            "sel": "SERTIFIKAT!E27",
+            "nilai": 209.99433,
+            "format": "0.00",
+            "teks": "209.99",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "L_uut_div": {
+            "sel": "SERTIFIKAT!L27",
+            "nilai": 1696.7875188333333,
+            "format": "0",
+            "teks": "1697",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "Q_faktor": {
+            "sel": "SERTIFIKAT!Q27",
+            "nilai": 0.12375994499558,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "V_rsd": {
+            "sel": "SERTIFIKAT!V27",
+            "nilai": 0.04436457979291761,
+            "format": "0.0",
+            "teks": "0.0",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      },
+      {
+        "titik_ke": 7,
+        "nominal_kgf": {
+          "sel": "INPUT DATA!B44",
+          "nilai": 240.0
+        },
+        "B_kn": {
+          "sel": "PERHITUNGAN FC!B36",
+          "nilai": 2.3544
+        },
+        "bacaan": {
+          "sel": [
+            "INPUT DATA!C44",
+            "INPUT DATA!D44",
+            "INPUT DATA!F44",
+            "INPUT DATA!G44",
+            "INPUT DATA!H44",
+            "INPUT DATA!I44"
+          ],
+          "nilai": [
+            1941.0,
+            1942.0,
+            1943.0,
+            1942.0,
+            1943.0,
+            1944.0
+          ]
+        },
+        "J": {
+          "sel": "PERHITUNGAN FC!J36",
+          "nilai": 1942.4475525
+        },
+        "K": {
+          "sel": "PERHITUNGAN FC!K36",
+          "nilai": 1.0488088481701516
+        },
+        "L": {
+          "sel": "PERHITUNGAN FC!L36",
+          "nilai": 0.05399419133969907
+        },
+        "V": {
+          "sel": "PERHITUNGAN FC!V36",
+          "nilai": 0.0
+        },
+        "W": {
+          "sel": "PERHITUNGAN FC!W36",
+          "nilai": 0.0
+        },
+        "Y": {
+          "sel": "PERHITUNGAN FC!Y36",
+          "nilai": 2.3543364312
+        },
+        "Z": {
+          "sel": "PERHITUNGAN FC!Z36",
+          "nilai": 2.3543364312
+        },
+        "AA": {
+          "sel": "PERHITUNGAN FC!AA36",
+          "nilai": 0.001212046332046332,
+          "galat": null
+        },
+        "sertifikat": {
+          "E_standar_kgf": {
+            "sel": "SERTIFIKAT!E28",
+            "nilai": 239.99352000000002,
+            "format": "0.00",
+            "teks": "239.99",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "L_uut_div": {
+            "sel": "SERTIFIKAT!L28",
+            "nilai": 1942.4475525,
+            "format": "0",
+            "teks": "1942",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "Q_faktor": {
+            "sel": "SERTIFIKAT!Q28",
+            "nilai": 0.12355212355212356,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "V_rsd": {
+            "sel": "SERTIFIKAT!V28",
+            "nilai": 0.05399419133969907,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      },
+      {
+        "titik_ke": 8,
+        "nominal_kgf": {
+          "sel": "INPUT DATA!B45",
+          "nilai": 350.0
+        },
+        "B_kn": {
+          "sel": "PERHITUNGAN FC!B37",
+          "nilai": 3.4334999999999996
+        },
+        "bacaan": {
+          "sel": [
+            "INPUT DATA!C45",
+            "INPUT DATA!D45",
+            "INPUT DATA!F45",
+            "INPUT DATA!G45",
+            "INPUT DATA!H45",
+            "INPUT DATA!I45"
+          ],
+          "nilai": [
+            2832.0,
+            2833.0,
+            2832.0,
+            2833.0,
+            2833.0,
+            2834.0
+          ]
+        },
+        "J": {
+          "sel": "PERHITUNGAN FC!J37",
+          "nilai": 2832.7568468333334
+        },
+        "K": {
+          "sel": "PERHITUNGAN FC!K37",
+          "nilai": 0.752772652709081
+        },
+        "L": {
+          "sel": "PERHITUNGAN FC!L37",
+          "nilai": 0.026573853437176803
+        },
+        "V": {
+          "sel": "PERHITUNGAN FC!V37",
+          "nilai": 0.0
+        },
+        "W": {
+          "sel": "PERHITUNGAN FC!W37",
+          "nilai": 0.0
+        },
+        "Y": {
+          "sel": "PERHITUNGAN FC!Y37",
+          "nilai": 3.4334072954999995
+        },
+        "Z": {
+          "sel": "PERHITUNGAN FC!Z37",
+          "nilai": 3.4334072954999995
+        },
+        "AA": {
+          "sel": "PERHITUNGAN FC!AA37",
+          "nilai": 0.001212037418367947,
+          "galat": null
+        },
+        "sertifikat": {
+          "E_standar_kgf": {
+            "sel": "SERTIFIKAT!E29",
+            "nilai": 349.99055,
+            "format": "0.00",
+            "teks": "349.99",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "L_uut_div": {
+            "sel": "SERTIFIKAT!L29",
+            "nilai": 2832.7568468333334,
+            "format": "0",
+            "teks": "2833",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "Q_faktor": {
+            "sel": "SERTIFIKAT!Q29",
+            "nilai": 0.12355121492028004,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "V_rsd": {
+            "sel": "SERTIFIKAT!V29",
+            "nilai": 0.026573853437176803,
+            "format": "0.0",
+            "teks": "0.0",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      },
+      {
+        "titik_ke": 9,
+        "nominal_kgf": {
+          "sel": "INPUT DATA!B46",
+          "nilai": 450.0
+        },
+        "B_kn": {
+          "sel": "PERHITUNGAN FC!B38",
+          "nilai": 4.414499999999999
+        },
+        "bacaan": {
+          "sel": [
+            "INPUT DATA!C46",
+            "INPUT DATA!D46",
+            "INPUT DATA!F46",
+            "INPUT DATA!G46",
+            "INPUT DATA!H46",
+            "INPUT DATA!I46"
+          ],
+          "nilai": [
+            3642.0,
+            3641.0,
+            3644.0,
+            3643.0,
+            3644.0,
+            3644.0
+          ]
+        },
+        "J": {
+          "sel": "PERHITUNGAN FC!J38",
+          "nilai": 3642.901639
+        },
+        "K": {
+          "sel": "PERHITUNGAN FC!K38",
+          "nilai": 1.2649110640673518
+        },
+        "L": {
+          "sel": "PERHITUNGAN FC!L38",
+          "nilai": 0.03472262469361039
+        },
+        "V": {
+          "sel": "PERHITUNGAN FC!V38",
+          "nilai": 0.0
+        },
+        "W": {
+          "sel": "PERHITUNGAN FC!W38",
+          "nilai": 0.0
+        },
+        "Y": {
+          "sel": "PERHITUNGAN FC!Y38",
+          "nilai": 4.4143808085
+        },
+        "Z": {
+          "sel": "PERHITUNGAN FC!Z38",
+          "nilai": 4.4143808085
+        },
+        "AA": {
+          "sel": "PERHITUNGAN FC!AA38",
+          "nilai": 0.0012117760087839691,
+          "galat": null
+        },
+        "sertifikat": {
+          "E_standar_kgf": {
+            "sel": "SERTIFIKAT!E30",
+            "nilai": 449.98785000000004,
+            "format": "0.00",
+            "teks": "449.99",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "L_uut_div": {
+            "sel": "SERTIFIKAT!L30",
+            "nilai": 3642.901639,
+            "format": "0",
+            "teks": "3643",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "Q_faktor": {
+            "sel": "SERTIFIKAT!Q30",
+            "nilai": 0.12352456766401318,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "V_rsd": {
+            "sel": "SERTIFIKAT!V30",
+            "nilai": 0.03472262469361039,
+            "format": "0.0",
+            "teks": "0.0",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      },
+      {
+        "titik_ke": 10,
+        "nominal_kgf": {
+          "sel": "INPUT DATA!B47",
+          "nilai": 500.0
+        },
+        "B_kn": {
+          "sel": "PERHITUNGAN FC!B39",
+          "nilai": 4.904999999999999
+        },
+        "bacaan": {
+          "sel": [
+            "INPUT DATA!C47",
+            "INPUT DATA!D47",
+            "INPUT DATA!F47",
+            "INPUT DATA!G47",
+            "INPUT DATA!H47",
+            "INPUT DATA!I47"
+          ],
+          "nilai": [
+            4047.0,
+            4045.0,
+            4045.0,
+            4046.0,
+            4048.0,
+            4045.0
+          ]
+        },
+        "J": {
+          "sel": "PERHITUNGAN FC!J39",
+          "nilai": 4045.890758
+        },
+        "K": {
+          "sel": "PERHITUNGAN FC!K39",
+          "nilai": 1.2649110640673518
+        },
+        "L": {
+          "sel": "PERHITUNGAN FC!L39",
+          "nilai": 0.031264093365996705
+        },
+        "V": {
+          "sel": "PERHITUNGAN FC!V39",
+          "nilai": 0.0
+        },
+        "W": {
+          "sel": "PERHITUNGAN FC!W39",
+          "nilai": 0.0
+        },
+        "Y": {
+          "sel": "PERHITUNGAN FC!Y39",
+          "nilai": 4.904867564999999
+        },
+        "Z": {
+          "sel": "PERHITUNGAN FC!Z39",
+          "nilai": 4.904867564999999
+        },
+        "AA": {
+          "sel": "PERHITUNGAN FC!AA39",
+          "nilai": 0.0012123084527928816,
+          "galat": null
+        },
+        "sertifikat": {
+          "E_standar_kgf": {
+            "sel": "SERTIFIKAT!E31",
+            "nilai": 499.9864999999999,
+            "format": "0.00",
+            "teks": "499.99",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "L_uut_div": {
+            "sel": "SERTIFIKAT!L31",
+            "nilai": 4045.890758,
+            "format": "0",
+            "teks": "4046",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "Q_faktor": {
+            "sel": "SERTIFIKAT!Q31",
+            "nilai": 0.12357884330202668,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "V_rsd": {
+            "sel": "SERTIFIKAT!V31",
+            "nilai": 0.031264093365996705,
+            "format": "0.0",
+            "teks": "0.0",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      }
+    ],
+    "budget": {
+      "baris": [
+        {
+          "nama": "sertifikat",
+          "N": {
+            "sel": "PERHITUNGAN U95%!N9",
+            "nilai": 0.36
+          },
+          "U": {
+            "sel": "PERHITUNGAN U95%!U9",
+            "nilai": 0.18
+          },
+          "Z": {
+            "sel": "PERHITUNGAN U95%!Z9",
+            "nilai": 0.18
+          },
+          "AC": {
+            "sel": "PERHITUNGAN U95%!AC9",
+            "nilai": 0.0324
+          },
+          "S_vi": {
+            "sel": "PERHITUNGAN U95%!S9",
+            "nilai": 200.0
+          }
+        },
+        {
+          "nama": "daya_baca_uut",
+          "N": {
+            "sel": "PERHITUNGAN U95%!N10",
+            "nilai": 0.004
+          },
+          "U": {
+            "sel": "PERHITUNGAN U95%!U10",
+            "nilai": 0.002309401076758503
+          },
+          "Z": {
+            "sel": "PERHITUNGAN U95%!Z10",
+            "nilai": 0.002309401076758503
+          },
+          "AC": {
+            "sel": "PERHITUNGAN U95%!AC10",
+            "nilai": 5.333333333333334e-06
+          },
+          "S_vi": {
+            "sel": "PERHITUNGAN U95%!S10",
+            "nilai": 1000000.0
+          }
+        },
+        {
+          "nama": "daya_baca_standar",
+          "N": {
+            "sel": "PERHITUNGAN U95%!N11",
+            "nilai": 0.0016666666666666668
+          },
+          "U": {
+            "sel": "PERHITUNGAN U95%!U11",
+            "nilai": 0.0009622504486493764
+          },
+          "Z": {
+            "sel": "PERHITUNGAN U95%!Z11",
+            "nilai": 0.0009622504486493764
+          },
+          "AC": {
+            "sel": "PERHITUNGAN U95%!AC11",
+            "nilai": 9.259259259259263e-07
+          },
+          "S_vi": {
+            "sel": "PERHITUNGAN U95%!S11",
+            "nilai": 1000000.0
+          }
+        },
+        {
+          "nama": "temperature",
+          "N": {
+            "sel": "PERHITUNGAN U95%!N12",
+            "nilai": 0.027
+          },
+          "U": {
+            "sel": "PERHITUNGAN U95%!U12",
+            "nilai": 0.015588457268119896
+          },
+          "Z": {
+            "sel": "PERHITUNGAN U95%!Z12",
+            "nilai": 0.015588457268119896
+          },
+          "AC": {
+            "sel": "PERHITUNGAN U95%!AC12",
+            "nilai": 0.00024300000000000002
+          },
+          "S_vi": {
+            "sel": "PERHITUNGAN U95%!S12",
+            "nilai": 50.0
+          }
+        },
+        {
+          "nama": "drift",
+          "N": {
+            "sel": "PERHITUNGAN U95%!N13",
+            "nilai": 0.07428573463572993
+          },
+          "U": {
+            "sel": "PERHITUNGAN U95%!U13",
+            "nilai": 0.07428573463572993
+          },
+          "Z": {
+            "sel": "PERHITUNGAN U95%!Z13",
+            "nilai": 0.07428573463572993
+          },
+          "AC": {
+            "sel": "PERHITUNGAN U95%!AC13",
+            "nilai": 0.005518370370370086
+          },
+          "S_vi": {
+            "sel": "PERHITUNGAN U95%!S13",
+            "nilai": 50.0
+          }
+        },
+        {
+          "nama": "pengulangan",
+          "N": {
+            "sel": "PERHITUNGAN U95%!N14",
+            "nilai": 0.09415277275643451
+          },
+          "U": {
+            "sel": "PERHITUNGAN U95%!U14",
+            "nilai": 0.09415277275643451
+          },
+          "Z": {
+            "sel": "PERHITUNGAN U95%!Z14",
+            "nilai": 0.09415277275643451
+          },
+          "AC": {
+            "sel": "PERHITUNGAN U95%!AC14",
+            "nilai": 0.008864744617724796
+          },
+          "S_vi": {
+            "sel": "PERHITUNGAN U95%!S14",
+            "nilai": 5.0
+          }
+        },
+        {
+          "nama": "zero_error",
+          "N": {
+            "sel": "PERHITUNGAN U95%!N15",
+            "nilai": 0.0
+          },
+          "U": {
+            "sel": "PERHITUNGAN U95%!U15",
+            "nilai": 0.0
+          },
+          "Z": {
+            "sel": "PERHITUNGAN U95%!Z15",
+            "nilai": 0.0
+          },
+          "AC": {
+            "sel": "PERHITUNGAN U95%!AC15",
+            "nilai": 0.0
+          },
+          "S_vi": {
+            "sel": "PERHITUNGAN U95%!S15",
+            "nilai": 5.0
+          }
+        },
+        {
+          "nama": "misalignment",
+          "N": {
+            "sel": "PERHITUNGAN U95%!N16",
+            "nilai": 0.021028966278987093
+          },
+          "U": {
+            "sel": "PERHITUNGAN U95%!U16",
+            "nilai": 0.021028966278987093
+          },
+          "Z": {
+            "sel": "PERHITUNGAN U95%!Z16",
+            "nilai": 0.04205793255797419
+          },
+          "AC": {
+            "sel": "PERHITUNGAN U95%!AC16",
+            "nilai": 0.0017688696910511052
+          },
+          "S_vi": {
+            "sel": "PERHITUNGAN U95%!S16",
+            "nilai": 5.0
+          }
+        }
+      ],
+      "jumlah_AC17": {
+        "sel": "PERHITUNGAN U95%!AC17",
+        "nilai": 0.04703237424735414
+      },
+      "rumus_AC17": "=SUM(AC9:AC14)",
+      "uc_AC18": {
+        "sel": "PERHITUNGAN U95%!AC18",
+        "nilai": 0.2168694866673367
+      },
+      "veff_AC19": {
+        "sel": "PERHITUNGAN U95%!AC19",
+        "nilai": 102.52446920498103
+      },
+      "k_AC20": {
+        "sel": "PERHITUNGAN U95%!AC20",
+        "nilai": 1.9834952585628811
+      },
+      "U_persen_AC21": {
+        "sel": "PERHITUNGAN U95%!AC21",
+        "nilai": 0.43015959853162833
+      },
+      "U_kn_AH21": {
+        "sel": "PERHITUNGAN U95%!AH21",
+        "nilai": 0.021099328307976367
+      },
+      "cmc_kn_AC22": {
+        "sel": "PERHITUNGAN U95%!AC22",
+        "nilai": 0.22
+      },
+      "rumus_AC22": "=IF(Z3=\"Load Cell 5 kN\",DATABASE!S6,DATABASE!S5)",
+      "cmc_persen_AH22": {
+        "sel": "PERHITUNGAN U95%!AH22",
+        "nilai": 4.485219164118248
+      },
+      "U95_persen_AC23": {
+        "sel": "PERHITUNGAN U95%!AC23",
+        "nilai": 4.485219164118248
+      },
+      "U95_kn_AH23": {
+        "sel": "PERHITUNGAN U95%!AH23",
+        "nilai": 0.22
+      }
+    },
+    "sertifikat": {
+      "u95_kgf_P38": {
+        "sel": "SERTIFIKAT!P38",
+        "nilai": 22.426095820591236,
+        "format": "0.0",
+        "teks": "22.4",
+        "galat": null,
+        "nol_bertanda_minus": false
+      },
+      "k_U39": {
+        "sel": "SERTIFIKAT!U39",
+        "nilai": 1.9834952585628811,
+        "format": "0",
+        "teks": "2",
+        "galat": null,
+        "nol_bertanda_minus": false
+      },
+      "rata_faktor_L40": {
+        "sel": "SERTIFIKAT!L40",
+        "nilai": 0.1245623150135429,
+        "format": "0.00",
+        "teks": "0.12",
+        "galat": null,
+        "nol_bertanda_minus": false
+      },
+      "satuan_S38": {
+        "sel": "SERTIFIKAT!S38",
+        "nilai": "kgf"
+      }
+    },
+    "rekonstruksi": {
+      "selisih_relatif_maks": 1.4748450553160793e-16,
+      "selisih_relatif_maks_k": 3.37490694900275e-11
+    }
+  }
+}
