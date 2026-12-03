@@ -1,0 +1,825 @@
+{
+  "_digenerate_oleh": "docs/skrip/gen-fixture-paritas-batch10.py",
+  "_catatan": "Tutupan ketergantungan, tabel, dan nilai-cache dari workbook master (alamat sel di tiap nilai); nilai skenario = EMULASI rumus master yang teksnya dikunci di sini, bukan hitung ulang Excel. Tanpa nama/alamat pelanggan, nomor seri, nomor sertifikat/order, atau nama teknisi. Jangan disunting dengan tangan.",
+  "workbook": {
+    "yokogawa": {
+      "workbook": {
+        "berkas": "suhu/Master Olah Data_Suhu_Enclosure_Constant Yokogawa.xlsm",
+        "sha256": "1633940b2dd917b159d4d8f5e2000836ce062defda6c9ad5af4cae1e17626d77"
+      },
+      "jumlah_rumus": 5417,
+      "rumus_dinamis_per_lembar": {
+        "Interpolasi": 91
+      },
+      "referensi_kolom_utuh": [],
+      "akar": "INPUT DATA!E5",
+      "tutupan": [
+        {
+          "sel": "INPUT DATA!X7",
+          "rumus": "=_xlfn.IFNA(VLOOKUP(E5,Tipe_Enclosure,2,0),\"\")"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!U21",
+          "rumus": "='INPUT DATA'!X7"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!U47",
+          "rumus": "=U21"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!U73",
+          "rumus": "=U47"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!U99",
+          "rumus": "=U73"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!U125",
+          "rumus": "=U99"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!U151",
+          "rumus": "=U125"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC39",
+          "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC40",
+          "rumus": "=MAX(AC38:AI39)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC65",
+          "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC66",
+          "rumus": "=MAX(AC64:AI65)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC91",
+          "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC92",
+          "rumus": "=MAX(AC90:AI91)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC117",
+          "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC118",
+          "rumus": "=MAX(AC116:AI117)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC143",
+          "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC144",
+          "rumus": "=MAX(AC142:AI143)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC169",
+          "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC170",
+          "rumus": "=MAX(AC168:AI169)"
+        },
+        {
+          "sel": "SERTIFIKAT!U25",
+          "rumus": "='PERHITUNGAN U95%'!AC40"
+        },
+        {
+          "sel": "SERTIFIKAT!U27",
+          "rumus": "='PERHITUNGAN U95%'!AC66"
+        },
+        {
+          "sel": "SERTIFIKAT!U29",
+          "rumus": "='PERHITUNGAN U95%'!AC92"
+        },
+        {
+          "sel": "SERTIFIKAT!U31",
+          "rumus": "='PERHITUNGAN U95%'!AC118"
+        },
+        {
+          "sel": "SERTIFIKAT!U33",
+          "rumus": "='PERHITUNGAN U95%'!AC144"
+        },
+        {
+          "sel": "SERTIFIKAT!U35",
+          "rumus": "='PERHITUNGAN U95%'!AC170"
+        }
+      ],
+      "pelacak": {
+        "akar": "INPUT DATA!D40",
+        "jumlah_dependen": 126,
+        "memuat": [
+          "PERHITUNGAN U95%!AC38",
+          "PERHITUNGAN U95%!AC40",
+          "SERTIFIKAT!U25"
+        ]
+      },
+      "rumus_x7": "=_xlfn.IFNA(VLOOKUP(E5,Tipe_Enclosure,2,0),\"\")",
+      "tipe_enclosure": {
+        "rentang": "DATABASE!$Q$3:$S$10",
+        "baris": [
+          {
+            "sel_no": "DATABASE!Q5",
+            "no": 1,
+            "sel_nama": "DATABASE!R5",
+            "nama": "Oven"
+          },
+          {
+            "sel_no": "DATABASE!Q6",
+            "no": 2,
+            "sel_nama": "DATABASE!R6",
+            "nama": "Furnace"
+          },
+          {
+            "sel_no": "DATABASE!Q7",
+            "no": 3,
+            "sel_nama": "DATABASE!R7",
+            "nama": "Bath"
+          },
+          {
+            "sel_no": "DATABASE!Q8",
+            "no": 4,
+            "sel_nama": "DATABASE!R8",
+            "nama": "Inkubator"
+          },
+          {
+            "sel_no": "DATABASE!Q9",
+            "no": 5,
+            "sel_nama": "DATABASE!R9",
+            "nama": "Refrigerator"
+          }
+        ]
+      },
+      "cmc_enclosure": {
+        "rentang": "DATABASE!$R$5:$S$10",
+        "baris": [
+          {
+            "sel_nama": "DATABASE!R5",
+            "nama": "Oven",
+            "sel_cmc": "DATABASE!S5",
+            "cmc": 1.5
+          },
+          {
+            "sel_nama": "DATABASE!R6",
+            "nama": "Furnace",
+            "sel_cmc": "DATABASE!S6",
+            "cmc": 3.0
+          },
+          {
+            "sel_nama": "DATABASE!R7",
+            "nama": "Bath",
+            "sel_cmc": "DATABASE!S7",
+            "cmc": 1.2
+          },
+          {
+            "sel_nama": "DATABASE!R8",
+            "nama": "Inkubator",
+            "sel_cmc": "DATABASE!S8",
+            "cmc": 1.4
+          },
+          {
+            "sel_nama": "DATABASE!R9",
+            "nama": "Refrigerator",
+            "sel_cmc": "DATABASE!S9",
+            "cmc": 1.5
+          }
+        ]
+      },
+      "cache": {
+        "e5": {
+          "sel": "INPUT DATA!E5",
+          "nilai": 4
+        },
+        "x7": {
+          "sel": "INPUT DATA!X7",
+          "nilai": "Inkubator"
+        }
+      },
+      "set_point": [
+        {
+          "set_point_ke": 1,
+          "u": {
+            "sel": "PERHITUNGAN U95%!AC38",
+            "nilai": 1.2236883129754472
+          },
+          "cmc": {
+            "sel": "PERHITUNGAN U95%!AC39",
+            "nilai": 1.4,
+            "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+          },
+          "dilaporkan": {
+            "sel": "PERHITUNGAN U95%!AC40",
+            "nilai": 1.4,
+            "rumus": "=MAX(AC38:AI39)"
+          },
+          "cetak": {
+            "sel": "SERTIFIKAT!U25",
+            "nilai": 1.4,
+            "format": "0.0",
+            "teks": "1.4"
+          }
+        },
+        {
+          "set_point_ke": 2,
+          "u": {
+            "sel": "PERHITUNGAN U95%!AC64",
+            "nilai": 1.2222772383232525
+          },
+          "cmc": {
+            "sel": "PERHITUNGAN U95%!AC65",
+            "nilai": 1.4,
+            "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+          },
+          "dilaporkan": {
+            "sel": "PERHITUNGAN U95%!AC66",
+            "nilai": 1.4,
+            "rumus": "=MAX(AC64:AI65)"
+          },
+          "cetak": {
+            "sel": "SERTIFIKAT!U27",
+            "nilai": 1.4,
+            "format": "0.0",
+            "teks": "1.4"
+          }
+        },
+        {
+          "set_point_ke": 3,
+          "u": {
+            "sel": "PERHITUNGAN U95%!AC90",
+            "nilai": 1.22292107077176
+          },
+          "cmc": {
+            "sel": "PERHITUNGAN U95%!AC91",
+            "nilai": 1.4,
+            "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+          },
+          "dilaporkan": {
+            "sel": "PERHITUNGAN U95%!AC92",
+            "nilai": 1.4,
+            "rumus": "=MAX(AC90:AI91)"
+          },
+          "cetak": {
+            "sel": "SERTIFIKAT!U29",
+            "nilai": 1.4,
+            "format": "0.0",
+            "teks": "1.4"
+          }
+        },
+        {
+          "set_point_ke": 4,
+          "u": {
+            "sel": "PERHITUNGAN U95%!AC116",
+            "nilai": 1.2289337849147401
+          },
+          "cmc": {
+            "sel": "PERHITUNGAN U95%!AC117",
+            "nilai": 1.4,
+            "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+          },
+          "dilaporkan": {
+            "sel": "PERHITUNGAN U95%!AC118",
+            "nilai": 1.4,
+            "rumus": "=MAX(AC116:AI117)"
+          },
+          "cetak": {
+            "sel": "SERTIFIKAT!U31",
+            "nilai": 1.4,
+            "format": "0.0",
+            "teks": "1.4"
+          }
+        }
+      ],
+      "skenario": [
+        {
+          "no": 1,
+          "x7": "Oven",
+          "baris_cmc": "DATABASE!S5",
+          "cmc": 1.5,
+          "set_point": [
+            {
+              "dilaporkan": 1.5,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.5"
+            },
+            {
+              "dilaporkan": 1.5,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.5"
+            },
+            {
+              "dilaporkan": 1.5,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.5"
+            },
+            {
+              "dilaporkan": 1.5,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.5"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "x7": "Furnace",
+          "baris_cmc": "DATABASE!S6",
+          "cmc": 3.0,
+          "set_point": [
+            {
+              "dilaporkan": 3.0,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "3.0"
+            },
+            {
+              "dilaporkan": 3.0,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "3.0"
+            },
+            {
+              "dilaporkan": 3.0,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "3.0"
+            },
+            {
+              "dilaporkan": 3.0,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "3.0"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "x7": "Bath",
+          "baris_cmc": "DATABASE!S7",
+          "cmc": 1.2,
+          "set_point": [
+            {
+              "dilaporkan": 1.2236883129754472,
+              "galat": null,
+              "pemenang": "U",
+              "teks": "1.2"
+            },
+            {
+              "dilaporkan": 1.2222772383232525,
+              "galat": null,
+              "pemenang": "U",
+              "teks": "1.2"
+            },
+            {
+              "dilaporkan": 1.22292107077176,
+              "galat": null,
+              "pemenang": "U",
+              "teks": "1.2"
+            },
+            {
+              "dilaporkan": 1.2289337849147401,
+              "galat": null,
+              "pemenang": "U",
+              "teks": "1.2"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "x7": "Inkubator",
+          "baris_cmc": "DATABASE!S8",
+          "cmc": 1.4,
+          "set_point": [
+            {
+              "dilaporkan": 1.4,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.4"
+            },
+            {
+              "dilaporkan": 1.4,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.4"
+            },
+            {
+              "dilaporkan": 1.4,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.4"
+            },
+            {
+              "dilaporkan": 1.4,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.4"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "x7": "Refrigerator",
+          "baris_cmc": "DATABASE!S9",
+          "cmc": 1.5,
+          "set_point": [
+            {
+              "dilaporkan": 1.5,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.5"
+            },
+            {
+              "dilaporkan": 1.5,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.5"
+            },
+            {
+              "dilaporkan": 1.5,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.5"
+            },
+            {
+              "dilaporkan": 1.5,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.5"
+            }
+          ]
+        }
+      ]
+    },
+    "recorder": {
+      "workbook": {
+        "berkas": "suhu/Master Olah Data_Suhu_Enclosure_Recorder.xlsm",
+        "sha256": "c39a81233fe2f039bba520085ed1ebf636f28c2dfedb109c9dfef0b47935ff12"
+      },
+      "jumlah_rumus": 5260,
+      "rumus_dinamis_per_lembar": {
+        "Interpolasi": 368
+      },
+      "referensi_kolom_utuh": [],
+      "akar": "INPUT DATA!E5",
+      "tutupan": [
+        {
+          "sel": "INPUT DATA!X7",
+          "rumus": "=_xlfn.IFNA(VLOOKUP(E5,Tipe_Enclosure,2,0),\"\")"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!U21",
+          "rumus": "='INPUT DATA'!X7"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!U42",
+          "rumus": "='INPUT DATA'!X7"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!U63",
+          "rumus": "='INPUT DATA'!X7"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC38",
+          "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC39",
+          "rumus": "=MAX(AC37:AI38)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC59",
+          "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC60",
+          "rumus": "=MAX(AC58:AI59)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC80",
+          "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+        },
+        {
+          "sel": "PERHITUNGAN U95%!AC81",
+          "rumus": "=MAX(AC79:AI80)"
+        },
+        {
+          "sel": "SERTIFIKAT!U25",
+          "rumus": "='PERHITUNGAN U95%'!AC39"
+        },
+        {
+          "sel": "SERTIFIKAT!U27",
+          "rumus": "='PERHITUNGAN U95%'!AC60"
+        },
+        {
+          "sel": "SERTIFIKAT!U29",
+          "rumus": "='PERHITUNGAN U95%'!AC81"
+        }
+      ],
+      "pelacak": {
+        "akar": "INPUT DATA!D40",
+        "jumlah_dependen": 120,
+        "memuat": [
+          "PERHITUNGAN U95%!AC37",
+          "PERHITUNGAN U95%!AC39",
+          "SERTIFIKAT!U25"
+        ]
+      },
+      "rumus_x7": "=_xlfn.IFNA(VLOOKUP(E5,Tipe_Enclosure,2,0),\"\")",
+      "tipe_enclosure": {
+        "rentang": "DATABASE!$R$3:$T$10",
+        "baris": [
+          {
+            "sel_no": "DATABASE!R5",
+            "no": 1,
+            "sel_nama": "DATABASE!S5",
+            "nama": "Oven "
+          },
+          {
+            "sel_no": "DATABASE!R6",
+            "no": 2,
+            "sel_nama": "DATABASE!S6",
+            "nama": "Furnace"
+          },
+          {
+            "sel_no": "DATABASE!R7",
+            "no": 3,
+            "sel_nama": "DATABASE!S7",
+            "nama": "Bath "
+          },
+          {
+            "sel_no": "DATABASE!R8",
+            "no": 4,
+            "sel_nama": "DATABASE!S8",
+            "nama": "Inkubator "
+          },
+          {
+            "sel_no": "DATABASE!R9",
+            "no": 5,
+            "sel_nama": "DATABASE!S9",
+            "nama": "Refrigerator "
+          }
+        ]
+      },
+      "cmc_enclosure": {
+        "rentang": "DATABASE!$S$5:$T$10",
+        "baris": [
+          {
+            "sel_nama": "DATABASE!S5",
+            "nama": "Oven ",
+            "sel_cmc": "DATABASE!T5",
+            "cmc": 1.5
+          },
+          {
+            "sel_nama": "DATABASE!S6",
+            "nama": "Furnace",
+            "sel_cmc": "DATABASE!T6",
+            "cmc": 3.0
+          },
+          {
+            "sel_nama": "DATABASE!S7",
+            "nama": "Bath ",
+            "sel_cmc": "DATABASE!T7",
+            "cmc": 1.2
+          },
+          {
+            "sel_nama": "DATABASE!S8",
+            "nama": "Inkubator ",
+            "sel_cmc": "DATABASE!T8",
+            "cmc": 1.4
+          },
+          {
+            "sel_nama": "DATABASE!S9",
+            "nama": "Refrigerator ",
+            "sel_cmc": "DATABASE!T9",
+            "cmc": 1.5
+          }
+        ]
+      },
+      "cache": {
+        "e5": {
+          "sel": "INPUT DATA!E5",
+          "nilai": 1
+        },
+        "x7": {
+          "sel": "INPUT DATA!X7",
+          "nilai": "Oven "
+        }
+      },
+      "set_point": [
+        {
+          "set_point_ke": 1,
+          "u": {
+            "sel": "PERHITUNGAN U95%!AC37",
+            "nilai": 1.171786270346664
+          },
+          "cmc": {
+            "sel": "PERHITUNGAN U95%!AC38",
+            "nilai": 1.5,
+            "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+          },
+          "dilaporkan": {
+            "sel": "PERHITUNGAN U95%!AC39",
+            "nilai": 1.5,
+            "rumus": "=MAX(AC37:AI38)"
+          },
+          "cetak": {
+            "sel": "SERTIFIKAT!U25",
+            "nilai": 1.5,
+            "format": "0.0",
+            "teks": "1.5"
+          }
+        },
+        {
+          "set_point_ke": 2,
+          "u": {
+            "sel": "PERHITUNGAN U95%!AC58",
+            "nilai": 1.171786270346664
+          },
+          "cmc": {
+            "sel": "PERHITUNGAN U95%!AC59",
+            "nilai": 1.5,
+            "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+          },
+          "dilaporkan": {
+            "sel": "PERHITUNGAN U95%!AC60",
+            "nilai": 1.5,
+            "rumus": "=MAX(AC58:AI59)"
+          },
+          "cetak": {
+            "sel": "SERTIFIKAT!U27",
+            "nilai": 1.5,
+            "format": "0.0",
+            "teks": "1.5"
+          }
+        },
+        {
+          "set_point_ke": 3,
+          "u": {
+            "sel": "PERHITUNGAN U95%!AC79",
+            "nilai": 1.1679017751530059
+          },
+          "cmc": {
+            "sel": "PERHITUNGAN U95%!AC80",
+            "nilai": 1.5,
+            "rumus": "=VLOOKUP($U$21,CMC_Enclosure,2,0)"
+          },
+          "dilaporkan": {
+            "sel": "PERHITUNGAN U95%!AC81",
+            "nilai": 1.5,
+            "rumus": "=MAX(AC79:AI80)"
+          },
+          "cetak": {
+            "sel": "SERTIFIKAT!U29",
+            "nilai": 1.5,
+            "format": "0.0",
+            "teks": "1.5"
+          }
+        }
+      ],
+      "skenario": [
+        {
+          "no": 1,
+          "x7": "Oven ",
+          "baris_cmc": "DATABASE!T5",
+          "cmc": 1.5,
+          "set_point": [
+            {
+              "dilaporkan": 1.5,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.5"
+            },
+            {
+              "dilaporkan": 1.5,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.5"
+            },
+            {
+              "dilaporkan": 1.5,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.5"
+            }
+          ]
+        },
+        {
+          "no": 2,
+          "x7": "Furnace",
+          "baris_cmc": "DATABASE!T6",
+          "cmc": 3.0,
+          "set_point": [
+            {
+              "dilaporkan": 3.0,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "3.0"
+            },
+            {
+              "dilaporkan": 3.0,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "3.0"
+            },
+            {
+              "dilaporkan": 3.0,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "3.0"
+            }
+          ]
+        },
+        {
+          "no": 3,
+          "x7": "Bath ",
+          "baris_cmc": "DATABASE!T7",
+          "cmc": 1.2,
+          "set_point": [
+            {
+              "dilaporkan": 1.2,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.2"
+            },
+            {
+              "dilaporkan": 1.2,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.2"
+            },
+            {
+              "dilaporkan": 1.2,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.2"
+            }
+          ]
+        },
+        {
+          "no": 4,
+          "x7": "Inkubator ",
+          "baris_cmc": "DATABASE!T8",
+          "cmc": 1.4,
+          "set_point": [
+            {
+              "dilaporkan": 1.4,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.4"
+            },
+            {
+              "dilaporkan": 1.4,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.4"
+            },
+            {
+              "dilaporkan": 1.4,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.4"
+            }
+          ]
+        },
+        {
+          "no": 5,
+          "x7": "Refrigerator ",
+          "baris_cmc": "DATABASE!T9",
+          "cmc": 1.5,
+          "set_point": [
+            {
+              "dilaporkan": 1.5,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.5"
+            },
+            {
+              "dilaporkan": 1.5,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.5"
+            },
+            {
+              "dilaporkan": 1.5,
+              "galat": null,
+              "pemenang": "CMC",
+              "teks": "1.5"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
