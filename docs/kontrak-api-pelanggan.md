@@ -626,6 +626,10 @@ lab.
 
 Membatalkan, bukan menghapus — jejak "siapa mengundang siapa" tetap ada.
 
+Undangan yang sudah ditukar dijawab `422 undangan_sudah_dipakai`; yang sudah
+dibatalkan dijawab `422 undangan_sudah_dibatalkan` (waktu pembatalan pertama
+tidak ditimpa). Undangan perusahaan lain `404`; staf `403 bukan_pic_utama`.
+
 ### `POST /anggota/{id}/nonaktifkan` — REQ-ANG-02 · **PIC utama saja**
 
 Seluruh sesi orang itu dicabut di request yang sama, **kecuali** dia masih

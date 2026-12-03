@@ -152,6 +152,23 @@ class AnggotaController extends Controller
         // dengan seluruh modul ini.
         abort_unless((int) $undangan->customer_id === $konteks->customerId, 404);
 
+        // Undangan yang sudah ditukar atau sudah dibatalkan tidak disentuh lagi:
+        // menimpa `dibatalkan_pada` menghapus jejak kapan pembatalan pertama
+        // terjadi, dan "membatalkan" undangan yang sudah jadi anggota menyesatkan.
+        if ($undangan->dipakai_pada !== null) {
+            return response()->json([
+                'kode' => 'undangan_sudah_dipakai',
+                'message' => 'Undangan ini sudah dipakai dan tidak bisa dibatalkan.',
+            ], 422);
+        }
+
+        if ($undangan->dibatalkan_pada !== null) {
+            return response()->json([
+                'kode' => 'undangan_sudah_dibatalkan',
+                'message' => 'Undangan ini sudah dibatalkan.',
+            ], 422);
+        }
+
         $undangan->forceFill(['dibatalkan_pada' => now()])->save();
 
         return response()->json(['message' => 'Undangan dibatalkan.']);

@@ -337,6 +337,59 @@ class AnggotaDanPeranTest extends TestCase
         $this->assertNotNull($undangan->fresh()->dibatalkan_pada);
     }
 
+    /** REQ-ANG-03 — staf TIDAK boleh membatalkan undangan. */
+    public function test_REQ_ANG_03_staf_tidak_bisa_membatalkan_undangan(): void
+    {
+        ['staf' => $staf, 'perusahaan' => $perusahaan] = $this->perusahaanBerisi();
+        $undangan = UndanganPelanggan::factory()->create([
+            'organization_id' => $perusahaan->organization_id,
+            'customer_id' => $perusahaan->id,
+        ]);
+
+        $this->withHeaders($this->bearer($staf))
+            ->deleteJson("/api/pelanggan/v1/anggota/undangan/{$undangan->id}")
+            ->assertStatus(403)
+            ->assertJsonPath('kode', 'bukan_pic_utama');
+
+        $this->assertNull($undangan->fresh()->dibatalkan_pada);
+    }
+
+    /** Batal dua kali ditolak; waktu pembatalan pertama tidak tertimpa. */
+    public function test_membatalkan_undangan_yang_sudah_dibatalkan_ditolak(): void
+    {
+        ['pic' => $pic, 'perusahaan' => $perusahaan] = $this->perusahaanBerisi();
+        $pertama = now()->subDay()->startOfSecond();
+        $undangan = UndanganPelanggan::factory()->create([
+            'organization_id' => $perusahaan->organization_id,
+            'customer_id' => $perusahaan->id,
+            'dibatalkan_pada' => $pertama,
+        ]);
+
+        $this->withHeaders($this->bearer($pic))
+            ->deleteJson("/api/pelanggan/v1/anggota/undangan/{$undangan->id}")
+            ->assertStatus(422)
+            ->assertJsonPath('kode', 'undangan_sudah_dibatalkan');
+
+        $this->assertTrue($undangan->fresh()->dibatalkan_pada->equalTo($pertama));
+    }
+
+    public function test_membatalkan_undangan_yang_sudah_dipakai_ditolak(): void
+    {
+        ['pic' => $pic, 'perusahaan' => $perusahaan] = $this->perusahaanBerisi();
+        $undangan = UndanganPelanggan::factory()->create([
+            'organization_id' => $perusahaan->organization_id,
+            'customer_id' => $perusahaan->id,
+            'dipakai_pada' => now()->subHour(),
+        ]);
+
+        $this->withHeaders($this->bearer($pic))
+            ->deleteJson("/api/pelanggan/v1/anggota/undangan/{$undangan->id}")
+            ->assertStatus(422)
+            ->assertJsonPath('kode', 'undangan_sudah_dipakai');
+
+        $this->assertNull($undangan->fresh()->dibatalkan_pada);
+    }
+
     /** Undangan perusahaan LAIN → 404, bukan 403. */
     public function test_membatalkan_undangan_perusahaan_lain_dijawab_404(): void
     {
