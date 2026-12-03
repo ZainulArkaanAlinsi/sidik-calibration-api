@@ -282,6 +282,14 @@ class SertifikatTahapB2Test extends TestCase
 
         // `U13 = PERHITUNGAN!G19 = AVERAGE(E19:F19)` = (933,2 + 933,1) / 2 = 933,15 -> format `0`.
         foreach (['DEMO-VOL-003' => 'picnometer', 'DEMO-VOL-004' => 'gelas ukur', 'DEMO-VOL-005' => 'buret', 'DEMO-VOL-006' => 'pipet ukur'] as $nomor => $alat) {
+            if ($alat === 'picnometer') {
+                // DEMO-VOL-003 meminjam masukan Pipet Volume 1 mL. Picnometer 1 mL = master `#N/A` (di bawah
+                // `Index_picno` 25 / 2), ditahan keras B10-2 (PR #328), jadi sesi seeder tidak punya baris hasil.
+                // Kapasitas digeser ke 25 mL lalu dihitung ulang supaya baris tekanan udara tetap diuji.
+                $sesi = CalibrationSession::where('nomor_sesi', $nomor)->firstOrFail();
+                $sesi->update(['spesifikasi_alat' => array_replace_recursive((array) $sesi->spesifikasi_alat, ['volumetric' => ['kapasitas_ml' => 25.0]])]);
+                $this->artisan('kalibrasi:hitung-ulang', ['sesi' => [$nomor]])->assertExitCode(0);
+            }
             $sertifikat = $this->terbitkan($nomor);
             $env = $sertifikat->snapshot['header']['env_condition'];
 

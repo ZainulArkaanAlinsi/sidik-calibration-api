@@ -24,7 +24,7 @@ use Tests\TestCase;
  * Titik panggil: `TimbanganCalculator::hitung()` (dipanggil `TimbanganProfile::hitungPerGrup`) dan format cetak profil
  * (`formatCetakMaster` + `jagaFormatKetidakpastian` + `teksAngkaCetak`).
  *
- * SAMA: standar & koreksi bagian akurasi (nilai; teks kecuali B11-TB3), U95 koreksi dan U95 penimbangan gram & substitusi, LOP,
+ * SAMA: standar & koreksi bagian akurasi (nilai dan teks, termasuk B11-TB3 minus nol), U95 koreksi dan U95 penimbangan gram & substitusi, LOP,
  * k penimbangan gram (nilai) dan teks k.
  *
  * SELISIH (B11-TB-n, `docs/paritas-batch11.md`):
@@ -33,7 +33,6 @@ use Tests\TestCase;
  *            = master`; dengan parameter itu angkanya SAMA. Penetapan di registri belum ada, jadi bawaan masih SELISIH.
  *  - B11-TB2 = M-2: gram revisi 29 Mei 2026 (default A, revisi tertinggi menang). Aplikasi mengikuti gram LAMA;
  *            24 sel cetak lama lawan revisi berbeda nilainya, 12 di antaranya berbeda teksnya.
- *  - B11-TB3: minus pada nilai yang membulat ke nol dibuang (`Angka::id`); master `-0.00`. Tiga sel.
  *  - B11-TB4: substitusi `U / √3` di budget Weighing (master) lawan `U / k`; k beda, cetak sama (lantai CMC).
  *  - T6/T7 (dicatat `TimbanganMasterTest`): gram titik 9 dan substitusi titik 9 dihitung benar, master rusak.
  */
@@ -50,13 +49,6 @@ class ParitasTimbanganTest extends TestCase
 
     /** Titik yang master-nya rusak salin-tempel (T6, T7): dihitung benar, tidak diadu ke U master. */
     private const RUSAK = ['gram' => [9], 'sub' => [9]];
-
-    /** Sel bagian akurasi yang teksnya beda (B11-TB3), diisi dari jalan pertama dan dikunci. */
-    private const BEDA_TB3 = [
-        'kg minus_nol SERTIFIKAT!L29',
-        'kg minus_nol SERTIFIKAT!L30',
-        'gram minus_nol SERTIFIKAT!L33',
-    ];
 
     protected function setUp(): void
     {
@@ -115,42 +107,11 @@ class ParitasTimbanganTest extends TestCase
 
     /**
      * Teks cetak aplikasi lawan teks sel master, lewat jalur PDF bertitik desimal (`TataLetakSertifikat::angka` =
-     * `Angka::keTitik`, yang juga membuang pemisah ribuan). Sama, atau bentuk B11-TB3 `minus_nol` (master `-0.00`,
-     * aplikasi `0.00`).
+     * `Angka::keTitik`, yang juga membuang pemisah ribuan).
      */
-    private function bandingTeks(array $sel, float $v, string $kode, string $label): ?string
+    private function assertTeksSama(array $sel, float $v, string $kode, string $label): void
     {
-        $app = self::teks($v, $kode);
-
-        if ($sel['teks'] === $app) {
-            return null;
-        }
-        if ($sel['teks'] === '-'.$app && preg_match('/^0(\.0+)?$/', $app) === 1) {
-            return 'minus_nol';
-        }
-
-        $this->fail("{$label}: teks master {$sel['teks']}, aplikasi {$app} (bukan bentuk B11-TB3)");
-    }
-
-    /** @return array<string, list<string>> sel per bentuk B11-TB3, satu varian, bagian akurasi */
-    private function bedaTeksAkurasi(string $tag): array
-    {
-        $h = self::hitung($tag);
-        $f = self::format($tag, $h);
-        $beda = [];
-
-        foreach ($h['titik'] as $i => $t) {
-            $ex = self::wb($tag)['akurasi'][$i];
-            $koreksi = (float) ($t['koreksi_kumulatif'] ?? $t['koreksi']);
-            foreach ([[$ex['standar'], (float) $t['titik_ukur'], $f['nominal']], [$ex['koreksi'], $koreksi, $f['koreksi']]] as [$sel, $v, $kode]) {
-                $jenis = $this->bandingTeks($sel, $v, $kode, "{$tag} {$sel['sel']}");
-                if ($jenis !== null) {
-                    $beda[$jenis][] = $sel['sel'];
-                }
-            }
-        }
-
-        return $beda;
+        $this->assertSame($sel['teks'], self::teks($v, $kode), "{$label} ({$sel['sel']})");
     }
 
     #[DataProvider('varian')]
@@ -164,34 +125,39 @@ class ParitasTimbanganTest extends TestCase
             $ex = self::wb($tag)['akurasi'][$i];
             $koreksi = (float) ($t['koreksi_kumulatif'] ?? $t['koreksi']);
 
-            $this->assertSamaExcel($ex['standar'], (float) $t['titik_ukur'], "{$tag} t".($i + 1).' standar', mutlak: 1e-9);
-            $this->assertSamaExcel($ex['koreksi'], $koreksi, "{$tag} t".($i + 1).' koreksi', mutlak: 1e-9);
+            $this->assertSamaExcel($ex['standar'], (float) $t['titik_ukur'], "{$tag} t".($i + 1).' standar');
+            $this->assertSamaExcel($ex['koreksi'], $koreksi, "{$tag} t".($i + 1).' koreksi');
             $this->assertSame($ex['standar']['format'], $f['nominal'], "{$tag}: format standar");
             $this->assertSame($ex['koreksi']['format'], $f['koreksi'], "{$tag}: format koreksi");
+            $this->assertTeksSama($ex['standar'], (float) $t['titik_ukur'], $f['nominal'], "{$tag} t".($i + 1).' teks standar');
+            $this->assertTeksSama($ex['koreksi'], $koreksi, $f['koreksi'], "{$tag} t".($i + 1).' teks koreksi');
         }
-
-        // Teks: sama, kecuali sel yang dikunci di test B11-TB3.
-        $this->bedaTeksAkurasi($tag);
     }
 
     /**
-     * B11-TB3 SELISIH tampilan: `teksAngkaCetak` memakai `Angka::id`, yang membuang minus pada nilai negatif yang
-     * membulat ke nol (`number_format`); master mencetak `-0.00`. Nilai sama; hanya tanda. Daftar sel dikunci.
-     * (`Angka::hasil` profil lain mempertahankan minus itu; Timbangan belum.)
+     * B11-TB3 SAMA (dikoreksi putaran tinjauan PR #328): koreksi negatif yang membulat ke nol. Hitung ulang Excel 16
+     * (`Range.Text`) menampilkan `0.00` / `0.0000` tanpa minus di `L29`, `L30` (kg) dan `L33` (gram); aplikasi
+     * (`Angka::id`) juga. Fixture versi pertama memuat `-0.00` dari emulasi, bukan dari Excel.
      */
-    #[Group('menunggu-keputusan-tm')]
-    public function test_b11_tb3_teks_minus_nol_berbeda(): void
+    public function test_b11_tb3_koreksi_negatif_membulat_nol_tanpa_minus_sama(): void
     {
-        $semua = [];
+        $sel = [];
         foreach (['kg', 'gram', 'sub'] as $tag) {
-            foreach ($this->bedaTeksAkurasi($tag) as $jenis => $sel) {
-                foreach ($sel as $x) {
-                    $semua[] = "{$tag} {$jenis} {$x}";
+            $h = self::hitung($tag);
+            $f = self::format($tag, $h);
+            foreach ($h['titik'] as $i => $t) {
+                $ex = self::wb($tag)['akurasi'][$i]['koreksi'];
+                if (! $ex['nol_bertanda_minus']) {
+                    continue;
                 }
+                $sel[] = "{$tag} {$ex['sel']}";
+                $this->assertLessThan(0.0, (float) ($t['koreksi_kumulatif'] ?? $t['koreksi']));
+                $this->assertStringStartsNotWith('-', $ex['teks']);
+                $this->assertTeksSama($ex, (float) ($t['koreksi_kumulatif'] ?? $t['koreksi']), $f['koreksi'], "{$tag} minus nol");
             }
         }
 
-        $this->assertSame(self::BEDA_TB3, $semua);
+        $this->assertSame(['kg SERTIFIKAT!L29', 'kg SERTIFIKAT!L30', 'gram SERTIFIKAT!L33'], $sel);
     }
 
     #[DataProvider('varian')]
@@ -212,7 +178,7 @@ class ParitasTimbanganTest extends TestCase
             }
 
             $this->assertUSamaExcel($ex, (float) $t['u95_koreksi'], "{$tag} t{$ke} U95 koreksi");
-            $this->assertNull($this->bandingTeks($ex, (float) $t['u95_koreksi'], $f['u95'], "{$tag} t{$ke} teks U95"));
+            $this->assertTeksSama($ex, (float) $t['u95_koreksi'], $f['u95'], "{$tag} t{$ke} teks U95");
         }
     }
 
@@ -242,7 +208,7 @@ class ParitasTimbanganTest extends TestCase
             }
 
             $this->assertUSamaExcel($ex, (float) $t['u95_penimbangan'], "{$tag} t{$ke} U95 penimbangan");
-            $this->assertNull($this->bandingTeks($ex, (float) $t['u95_penimbangan'], $f['u95_penimbangan'], "{$tag} t{$ke} teks"));
+            $this->assertTeksSama($ex, (float) $t['u95_penimbangan'], $f['u95_penimbangan'], "{$tag} t{$ke} teks");
         }
 
         $k = self::wb($tag)['k_Y54'];
@@ -261,7 +227,7 @@ class ParitasTimbanganTest extends TestCase
 
         $this->assertUSamaExcel($ex, (float) $h['lop'], "{$tag} LOP");
         $this->assertSame($ex['format'], $f['lop'], "{$tag} format LOP");
-        $this->assertNull($this->bandingTeks($ex, (float) $h['lop'], $f['lop'], "{$tag} teks LOP"));
+        $this->assertTeksSama($ex, (float) $h['lop'], $f['lop'], "{$tag} teks LOP");
     }
 
     /** B11-TB1 = M-1: kg Weighing. Bawaan SELISIH; parameter `master` (default A) mengembalikan angka master. */

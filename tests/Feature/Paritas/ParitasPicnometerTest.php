@@ -7,8 +7,10 @@ use App\Models\Equipment;
 use App\Models\EquipmentCategory;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\PicnometerProfile;
+use App\Services\Calibration\Profiles\VolumetricGlasswareProfile;
 use App\Services\Calibration\TabelStandarVolumetric;
 use App\Services\Calibration\VolumetricGlasswareCalculator as V;
+use App\Services\PenahananProfil;
 use App\Support\TataLetakSertifikat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
@@ -37,8 +39,7 @@ use Tests\TestCase;
  *
  * SAMA: rantai V20 (nilai dan teks `N21`, `S21`), delapan komponen, uc, U; CMC skenario 25/50/100 mL = lampiran.
  * SELISIH: B11-PC1 = K4 veff (master `I45^4/K43` baris terakhir, aplikasi jumlah); k bergeser, teks `k` tetap `2`.
- *          B11-PC2 kapasitas 1 dan 10 mL (di bawah `Index_picno`): master `#N/A` (sel kosong terpilih, pola B10-2),
- *          aplikasi memakai pita lampiran terdekat (≤ 25 mL, 0,018 mL) dan menerbitkan U95.
+ * SAMA (diperbaiki): B11-PC2 kapasitas 1 dan 10 mL (di bawah `Index_picno`): master `#N/A`, aplikasi menahan (B10-2).
  * MENUNGGU: PK-3 (angka mati 25,5 °C, U95 termometer 0,058 atau 0,72, Rev.7 atau 2026, Fixed atau Graduated).
  */
 #[Group('paritas')]
@@ -223,9 +224,13 @@ class ParitasPicnometerTest extends TestCase
         $this->assertSame($s['koreksi_S21']['teks'], self::keTitik(TataLetakSertifikat::formatAngka((float) $h['error'], $f['koreksi'])));
     }
 
-    /** B11-PC2: kapasitas di bawah tabel Index_picno. Master #N/A, aplikasi menerbitkan dengan pita terdekat. */
-    #[Group('menunggu-keputusan-tm')]
-    public function test_b11_pc2_kapasitas_di_luar_index_master_na_aplikasi_terbit(): void
+    /**
+     * B11-PC2 (diperbaiki putaran tinjauan PR #328, pola B10-2 #326): kapasitas 1 dan 10 mL di bawah `Index_picno`
+     * (25 / 2 = 12,5 mL). Master `#N/A` (B49 memilih sel kosong `AB8`, dikonfirmasi hitung ulang Excel 16); aplikasi
+     * tidak melahirkan baris hitungan: semua titik `belum_dihitung` dengan rujukan `J49` #N/A. Tepat 12,5 mL (seri,
+     * MATCH memilih 25) tetap dihitung.
+     */
+    public function test_b11_pc2_kapasitas_di_bawah_index_master_na_aplikasi_menahan(): void
     {
         foreach ([1.0, 10.0] as $kapasitas) {
             $sk = collect(self::wb()['skenario'])->firstWhere('kapasitas_ml', $kapasitas);
@@ -234,8 +239,44 @@ class ParitasPicnometerTest extends TestCase
             $this->assertSame('#N/A', $sk['q22']['teks']);
 
             $hasil = $this->produksi($kapasitas);
-            $this->assertSame([], $hasil['belum_dihitung']);
-            $this->assertSamaHitungUlang(0.018, (float) $hasil['hitungan'][0]['ketidakpastian_diperluas'], "{$kapasitas} mL: aplikasi memakai pita <= 25 mL");
+            $this->assertSame([], $hasil['hitungan'], "{$kapasitas} mL: tidak ada baris hitungan");
+            $this->assertSame([1], array_column($hasil['belum_dihitung'], 'titik_ke'));
+            $this->assertStringContainsString('PERHITUNGAN U95%!J49', $hasil['belum_dihitung'][0]['alasan']);
+            $this->assertStringContainsString('#N/A', $hasil['belum_dihitung'][0]['alasan']);
+        }
+
+        $seri = $this->produksi(12.5);
+        $this->assertSame([], $seri['belum_dihitung'], '12,5 mL (seri) tetap pita 25');
+        $this->assertSamaHitungUlang(0.018, (float) $seri['hitungan'][0]['ketidakpastian_diperluas'], '12,5 mL CMC 0,018');
+    }
+
+    /**
+     * Penahanan keras B10-2 tidak bergantung pada TM-7: entri `picnometer` dicabut dari `profil_ditahan`, sesi lama
+     * 1 dan 10 mL tetap ditahan `PenahananProfil` (approve API, panel, job); 12,5 dan 25 mL lolos.
+     */
+    public function test_b11_pc2_tetap_ditahan_tanpa_entri_tm7(): void
+    {
+        $daftar = config('sertifikat.profil_ditahan');
+        unset($daftar['picnometer']);
+        config(['sertifikat.profil_ditahan' => $daftar]);
+        $alat = $this->alat();
+
+        foreach ([[1.0, true], [10.0, true], [12.5, false], [25.0, false]] as [$kapasitas, $ditahan]) {
+            $sesi = new CalibrationSession(['spesifikasi_alat' => ['volumetric' => self::blok($kapasitas)]]);
+            $sesi->setRelation('equipment', $alat);
+            $sesi->setRelation('uncertaintyCalculations', collect());
+
+            $vonis = app(PenahananProfil::class)->periksa($sesi);
+
+            if (! $ditahan) {
+                $this->assertNull($vonis, "{$kapasitas} mL");
+
+                continue;
+            }
+
+            $this->assertNotNull($vonis, "{$kapasitas} mL");
+            $this->assertSame([VolumetricGlasswareProfile::KODE_LUAR_JANGKAUAN], array_column($vonis['penahan'], 'penyimpangan'));
+            $this->assertStringContainsString('#N/A', $vonis['penahan'][0]['pesan']);
         }
     }
 }

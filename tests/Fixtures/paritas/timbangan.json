@@ -117,7 +117,7 @@
             "sel": "SERTIFIKAT!L29",
             "nilai": -0.0002999999999993008,
             "format": "0.00",
-            "teks": "-0.00",
+            "teks": "0.00",
             "galat": null,
             "nol_bertanda_minus": true
           },
@@ -145,7 +145,7 @@
             "sel": "SERTIFIKAT!L30",
             "nilai": -0.00029299999999921056,
             "format": "0.00",
-            "teks": "-0.00",
+            "teks": "0.00",
             "galat": null,
             "nol_bertanda_minus": true
           },
@@ -871,7 +871,7 @@
             "sel": "SERTIFIKAT!L33",
             "nilai": -2.6999999999333113e-05,
             "format": "0.0000",
-            "teks": "-0.0000",
+            "teks": "0.0000",
             "galat": null,
             "nol_bertanda_minus": true
           },
@@ -1513,7 +1513,7 @@
             "sel": "SERTIFIKAT!L33",
             "nilai": -2.6999999999333113e-05,
             "format": "0.0000",
-            "teks": "-0.0000",
+            "teks": "0.0000",
             "galat": null,
             "nol_bertanda_minus": true
           },

@@ -25,4 +25,16 @@ class PicnometerProfile extends FixedVolumetricGlasswareProfile
     {
         return ['Piknometer', 'Pycnometer'];
     }
+
+    /**
+     * `Index_picno` (`DATABASE!AB5:AB16`, master Fixed Volumetric 2026) hanya
+     * berisi 25, 50, dan 100; `AB8:AB16` kosong. Picnometer < 12,5 mL: master
+     * `#N/A` di `PERHITUNGAN U95%!J49`, `J50`, dan `SERTIFIKAT!Q22` (B10-2,
+     * dikonfirmasi hitung ulang Excel 16 di matriks PR #328). Ditahan, bukan
+     * diberi pita 25 mL diam-diam.
+     */
+    protected function indeksCmcMasterBerselKosong(): bool
+    {
+        return true;
+    }
 }

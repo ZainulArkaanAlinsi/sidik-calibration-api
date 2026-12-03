@@ -59,6 +59,21 @@ _b10 = _muat('gen_b10', 'gen-fixture-paritas-batch10.py')
 buka, Sumber, teks_excel, rel, SandiTidakAda = _g.buka, _g.Sumber, _g.teks_excel, _g.rel, _g.SandiTidakAda
 Graf, daftar_tutupan, cek_dinamis, alamat = _b10.Graf, _b10.daftar_tutupan, _b10.cek_dinamis, _b10.alamat
 
+
+def teks_excel_b11(nilai, fmt):
+    """`teks_excel` tanpa minus pada nilai negatif yang membulat ke nol.
+
+    Bukti: hitung ulang Excel 16 (build 20326, COM `Range.Text`) penjaga angka PR #328
+    (`_agents_workspace/paritas-pr328/matriks-pr328.md` §1): `SERTIFIKAT!L29`, `L30` (kg)
+    dan `L33` (gram) tampil `0.00` / `0.0000`, bukan `-0.00`; sel uji -0,0003 berformat
+    `0.00` juga tampil `0.00`. Pembantu bersama `teks_excel` tidak diubah di sini (dipakai
+    generator batch lain); temuan itu dilaporkan terpisah.
+    """
+    teks = teks_excel(nilai, fmt)
+    if teks.startswith('-') and not any(c in '123456789' for c in teks):
+        return teks[1:]
+    return teks
+
 AKAR = os.path.dirname(os.path.dirname(BASE))
 KELUAR = os.path.join(AKAR, 'tests', 'Fixtures', 'paritas')
 
@@ -90,10 +105,11 @@ def cetak(s, sheet, sel):
     mentah = s.nilai(sheet, sel)
     teks = None
     if v is not None and re.fullmatch(r'0(?:\.0+)?', fmt or ''):
-        teks = teks_excel(v, fmt)
+        teks = teks_excel_b11(v, fmt)
     return {
         'sel': f'{sheet}!{sel}', 'nilai': v, 'format': fmt, 'teks': teks,
         'galat': mentah if isinstance(mentah, str) and mentah.startswith('#') else None,
+        # Nilai negatif yang membulat ke nol: Excel 16 menampilkannya TANPA minus (lihat teks_excel_b11).
         'nol_bertanda_minus': bool(v is not None and teks is not None and v < 0
                                    and not any(c in '123456789' for c in teks)),
     }
@@ -526,7 +542,7 @@ def picnometer(folder):
         j50 = max(i48, cmc)
         hasil.update({'j49': {'sel_tabel': cocok[0]['sel_cmc'], 'nilai': cmc, 'galat': None},
                       'j50': {'nilai': j50, 'galat': None, 'pemenang': 'I48' if i48 >= cmc else 'J49'},
-                      'q22': {'nilai': j50, 'galat': None, 'teks': teks_excel(j50, fmt_q22)}})
+                      'q22': {'nilai': j50, 'galat': None, 'teks': teks_excel_b11(j50, fmt_q22)}})
         return hasil
 
     jenis_cache, kap_cache = s.teks(ID, 'Y15')['nilai'], n(ID, 'E15')
