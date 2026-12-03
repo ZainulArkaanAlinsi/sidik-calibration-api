@@ -33,9 +33,12 @@ diubah, helper-nya sengaja disalin supaya generator ini berdiri sendiri.
     py -3.12 -I -X utf8 docs/skrip/gen-fixture-paritas-batch9b.py <folder-Downloads> [flowmeter_totalizer] [flowmeter_flowrate] [anak_timbangan]
 
 `<folder-Downloads>` berisi `EXEL CALIBRATION SIDIK\\` dengan workbook Flowmeter
-Ultrasonic Totalizer dan Flowrate (nama di `BERKAS`). Dependensi: msoffcrypto-tool,
-openpyxl, scipy.
+Ultrasonic Totalizer dan Flowrate (nama di `BERKAS`), dan langsung (tanpa subfolder)
+workbook Anak Timbangan F1 yang tidak bersandi. Tanpa nama alat di argumen, skrip
+membangun ketiganya; kalau hanya satu berkas yang ada, sebutkan nama alatnya.
+Dependensi: msoffcrypto-tool, openpyxl, scipy.
 """
+import glob
 import hashlib
 import io
 import json
@@ -59,6 +62,9 @@ TOL_REKONSTRUKSI_K = 1e-9
 BERKAS = {
     'flowmeter_totalizer': 'EXEL CALIBRATION SIDIK/1.3 Master Olah Data Flowmeter_Ultrasonic Totalizer (1000-1900L) 2026.xlsm',
     'flowmeter_flowrate': 'EXEL CALIBRATION SIDIK/Master olda Ultrasonic Flowrate (100-300 lpm) 2026.xlsm',
+    # Nama berkas asli memuat nomor seri alat pelanggan, jadi di sini hanya pola glob (nomor serinya `*`); jalur hasilnya
+    # dipakai HANYA untuk membaca dan tidak pernah ditulis ke fixture. Berkasnya langsung di folder sumber, tanpa sandi.
+    'anak_timbangan': '1. 1 Anak Timbangan F1 1mg-500 g * imp.xlsx',
 }
 KELUARAN = {
     'flowmeter_totalizer': 'flowmeter-totalizer.json',
@@ -67,6 +73,7 @@ KELUARAN = {
 }
 
 IN, FC, UB, DB, SE, SK = 'INPUT DATA', 'PERHITUNGAN FC', 'PERHITUNGAN U95%', 'DATABASE', 'SERTIFIKAT', 'STANDAR KALIBRATOR'
+STD = 'STD AT'
 
 
 class SandiTidakAda(Exception):
@@ -687,9 +694,344 @@ def sert_k_format(s, peta):
     return s.format(SE, peta['k_cetak'])
 
 
+# ---------------------------------------------------------------------------------------------
+# Anak Timbangan (AT): satu workbook, 20 titik; tiap titik satu kotak `PERHITUNGAN FC` dan satu blok `PERHITUNGAN U95%`.
+
+KOMPONEN_AT = ['repeatability', 'sertifikat_calibrator_at', 'resolusi_timbangan_standard', 'instability', 'bouyancy', 'sensitivity']
+AT_JUMLAH_TITIK = 20
+AT_KOLOM_NOMINAL = ['B', 'H', 'N', 'T']
+AT_KOLOM_NILAI = ['D', 'J', 'P', 'V']
+# Cacat salin-tempel `PERHITUNGAN FC` kotak 2-4: rumus b menunjuk sel kosong di blok lain (J29/P29/V29).
+AT_RUMUS_B_SALIN = {
+    1: '=(J24-AM26)*(1/AA34-1/AG34)*AM29',
+    2: '=(P24-AS26)*(1/AA35-1/AG35)*AS29',
+    3: '=(V24-AY26)*(1/AA36-1/AG36)*AY29',
+}
+AT_SEL_ACUAN_B_SALIN = {1: ('AM26', 'AM29'), 2: ('AS26', 'AS29'), 3: ('AY26', 'AY29')}
+
+
+def peta_at(i):
+    """Alamat sel titik ke-(i+1), i = 0..19: 4 titik per baris kotak, kotak setinggi 11 baris mulai baris 22."""
+    g, k = divmod(i, 4)
+    base = 22 + 11 * g
+    kn, kv = AT_KOLOM_NOMINAL[k], AT_KOLOM_NILAI[k]
+    return {
+        'nominal': f'{kn}{base}',
+        's1': f'{kv}{base + 1}', 't1': f'{kv}{base + 2}', 't2': f'{kv}{base + 3}', 's2': f'{kv}{base + 4}',
+        'ms': f'{kv}{base + 5}', 'de': f'{kv}{base + 6}', 'b': f'{kv}{base + 7}', 'mt': f'{kv}{base + 8}',
+        'baris_densitas': 33 + i,
+        'r0': 8 + 17 * i,
+        'baris_sert': 17 + i,
+    }
+
+
+def angka_atau_teks(v):
+    return v if isinstance(v, str) or v is None else angka(v)
+
+
+def opsi_cetak(s, sheet, sel):
+    """`opsi` + format sel + teks yang akan ditampilkan Excel (angka: emulasi format; teks/galat: apa adanya)."""
+    o = s.opsi(sheet, sel)
+    fmt = s.format(sheet, sel)
+    teks = o['teks']
+    if o['nilai'] is not None:
+        try:
+            teks = teks_excel(o['nilai'], fmt)
+        except ValueError:
+            teks = None
+    return {**o, 'format': fmt, 'teks_cetak': teks}
+
+
+def anak_timbangan(path):
+    """Anak Timbangan F1, 20 titik. Semua nilai = nilai-cache workbook; rantai dihitung ulang dan diadu ke cache.
+
+    Rantai per titik (FC = `PERHITUNGAN FC`, UB = `PERHITUNGAN U95%`):
+      ms  = keping standar BERNOMINAL ANGKA pertama di `STD AT!N5:N29` (kolom O); keping kembar bernominal teks (`200*`) tak terpilih
+      de  = (T1 - S1 - S2 + T2) / 2
+      b   = (rho_udara - 1,2) * (1/rho_UUT - 1/rho_std) * ms(titik 1)      titik 1 dan titik >= 5, bila kedua densitas angka
+            (T1 - kosong) * (1/rho_UUT - 1/rho_std) * kosong = 0            titik 2 dan 3 (rujukan meleset: salin-tempel rusak)
+            galat `#VALUE!` bila salah satu densitas teks ("tdk ada di tabel")    titik 4-8
+      mT  = ms + de + b
+      budget 6 komponen: ui = U / divisor (resolusi: x 1,414), ci (bouyancy = (1/rho_UUT - 1/rho_std) * ms titik itu), (ui ci)^2, (ui ci)^4 / vi
+      uc = sqrt(jumlah), veff = uc^4 / jumlah(.../vi), k = TINV(0,05; veff), U = uc k, U95 = MAX(U, sel CMC kosong) = U
+    Dua kejanggalan master ditiru apa adanya di rekonstruksi (kotak 2-4 dan b titik >= 5 memakai ms titik 1); keduanya dikunci di test.
+    """
+    sha, wf, wv = buka(path)
+    s = Sumber(wf, wv)
+    maks = 0.0
+
+    def cek(nama, hitung, sel, batas=TOL_REKONSTRUKSI):
+        nonlocal maks
+        ref = sel['nilai']
+        if ref is None:
+            raise SystemExit(f'BERHENTI: {sel["sel"]} bukan angka, padahal rekonstruksi {nama} menghasilkan angka.')
+        maks = max(maks, galat_bila_lebih(f'{nama} {sel["sel"]}', ukur(hitung, ref), batas))
+
+    def cek_galat(nama, sel):
+        if sel['nilai'] is not None or sel['teks'] != '#VALUE!':
+            raise SystemExit(f'BERHENTI: {sel["sel"]} ({nama}) seharusnya #VALUE! menurut rekonstruksi, isinya {sel["nilai"] or sel["teks"]!r}.')
+
+    # ---- konteks (teks teknis saja: kelas, nama timbangan, nama meter lingkungan)
+    konteks = {
+        'kelas_uut': s.teks(IN, 'AB24'),
+        'kelas_standar': s.teks(IN, 'AB25'),
+        'kelas_uut_tabel_densitas': s.opsi(FC, 'E5'),
+        'timbangan': s.teks(IN, 'AB20'),
+        'meter_lingkungan': s.teks(IN, 'AB17'),
+    }
+    if konteks['kelas_uut_tabel_densitas']['teks'] != konteks['kelas_uut']['nilai']:
+        raise SystemExit('BERHENTI: FC!E5 (kelas UUT untuk tabel densitas) tidak sama dengan INPUT DATA!AB24.')
+
+    # ---- lingkungan: suhu (FC baris 14), kelembaban (15), tekanan (17)
+    lingkungan = {}
+    for nama, baris, sel_in in (('suhu', 14, 21), ('kelembaban', 15, 22), ('tekanan', 17, 24)):
+        d = {kunci: s.sel(FC, f'{kol}{baris}') for kunci, kol in (
+            ('awal', 'E'), ('akhir', 'F'), ('rata', 'G'), ('indeks', 'H'), ('koreksi', 'I'),
+            ('delta', 'L'), ('u95_meter', 'N'), ('u95_tercetak', 'P'),
+        )}
+        d['input_awal'] = s.sel(IN, f'E{sel_in}')
+        d['input_akhir'] = s.sel(IN, f'F{sel_in}')
+        cek(f'{nama}: awal = input', d['input_awal']['nilai'], d['awal'])
+        cek(f'{nama}: akhir = input', d['input_akhir']['nilai'], d['akhir'])
+        cek(f'{nama}: rata', (d['awal']['nilai'] + d['akhir']['nilai']) / 2, d['rata'])
+        cek(f'{nama}: delta', abs(d['akhir']['nilai'] - d['awal']['nilai']), d['delta'])
+        cek(f'{nama}: u95 tercetak', math.sqrt(d['delta']['nilai'] ** 2 + d['u95_meter']['nilai'] ** 2), d['u95_tercetak'])
+        lingkungan[nama] = d
+    suhu, rh, tekanan = (lingkungan[k]['rata']['nilai'] for k in ('suhu', 'kelembaban', 'tekanan'))
+
+    # Pengamatan: rata-rata di `INPUT DATA!I21:I24` memakai F:G (kolom akhir saja), bukan E:F; tidak dipakai FC.
+    observasi_rata_input = [
+        {**s.opsi(IN, f'I{r}'), 'rumus_teks': s.rumus(IN, f'I{r}')} for r in (21, 22, 24)
+    ]
+
+    # ---- kerapatan udara dan kerapatan acuan
+    udara = {
+        'rho_udara': s.sel(FC, 'AG25'),
+        'rho_acuan': s.sel(FC, 'AG26'),
+        'rho_di_atas_100g_uut': s.sel(FC, 'AG27'),
+        'rho_di_atas_100g_standar': s.sel(FC, 'AG28'),
+        'ms_titik_1': s.sel(FC, 'AG29'),
+        'rumus_rho_udara': s.rumus(FC, 'AG25'),
+        'tabel_kelas': {
+            'kelas': [s.teks(FC, f'{c}30') for c in ('AD', 'AE', 'AF', 'AG', 'AH')],
+            'rho': [s.sel(FC, f'{c}31') for c in ('AD', 'AE', 'AF', 'AG', 'AH')],
+        },
+    }
+    cek('rho udara', ((0.34848 * tekanan) - (0.009 * rh) * math.exp(0.061 * suhu)) / (suhu + 273.15), udara['rho_udara'])
+    rho_udara, rho_acuan = udara['rho_udara']['nilai'], udara['rho_acuan']['nilai']
+
+    # ---- standar: tabel keping `STD AT!N5:R29` (Tabel_E2) dan baris timbangan acuan 85-89
+    tabel_keping = [[angka_atau_teks(s.nilai(STD, f'{c}{r}')) for c in 'NOPQR'] for r in range(5, 30)]
+    timbangan_std = [
+        {
+            'nama': s.teks(STD, f'M{85 + k}'),
+            'kapasitas_g': s.sel(STD, f'O{85 + k}'),
+            'simpangan_baku_mg': s.sel(STD, f'P{85 + k}'),
+            'u_sens_mg': s.sel(STD, f'Q{85 + k}'),
+            'resolusi_g': s.sel(DB, f'AE{30 + k}'),
+            'nama_database': s.teks(DB, f'W{30 + k}'),
+        }
+        for k in range(5)
+    ]
+    for t in timbangan_std:
+        if t['nama']['nilai'] != t['nama_database']['nilai']:
+            raise SystemExit('BERHENTI: nama timbangan STD AT!M85:M89 tidak sejajar dengan DATABASE!W30:W34.')
+    idx = [k for k, t in enumerate(timbangan_std) if t['nama']['nilai'] == konteks['timbangan']['nilai']]
+    if len(idx) != 1:
+        raise SystemExit('BERHENTI: nama timbangan INPUT DATA!AB20 tidak cocok dengan tepat satu baris STD AT!M85:M89.')
+    tim = timbangan_std[idx[0]]
+
+    # ---- per titik
+    titik = []
+    nominal_semua = []
+    ms_titik_1 = udara['ms_titik_1']['nilai']
+    n_ok = n_galat = 0
+    for i in range(AT_JUMLAH_TITIK):
+        p = peta_at(i)
+        n = f'titik {i + 1}'
+        r = p['baris_densitas']
+        fc = {kunci: s.sel(FC, p[kunci]) for kunci in ('nominal', 's1', 't1', 't2', 's2', 'ms', 'de')}
+        nom = fc['nominal']['nilai']
+        nominal_semua.append(nom)
+
+        # keping standar: baris pertama yang nominalnya ANGKA dan sama dengan nominal titik (VLOOKUP FALSE, keping kembar bernominal teks)
+        baris_keping = next(
+            (rr for rr in range(5, 30) if angka(s.nilai(STD, f'N{rr}')) is not None and s.n(STD, f'N{rr}') == nom), None
+        )
+        if baris_keping is None:
+            raise SystemExit(f'BERHENTI: {n}: nominal {nom} tidak ada di STD AT!N5:N29.')
+        keping = {'baris': baris_keping, **{c: s.opsi(STD, f'{c}{baris_keping}') for c in 'NOPQR'}}
+        cek(f'{n}: ms', keping['O']['nilai'], fc['ms'])
+        cek(f'{n}: de', (fc['t1']['nilai'] - fc['s1']['nilai'] - fc['s2']['nilai'] + fc['t2']['nilai']) / 2, fc['de'])
+
+        fc['rho_uut'] = s.opsi(FC, f'AA{r}')
+        fc['rho_standar'] = s.opsi(FC, f'AG{r}')
+        fc['b'] = s.opsi(FC, p['b'])
+        fc['mt'] = s.opsi(FC, p['mt'])
+        fc['rumus_b'] = s.rumus(FC, p['b'])
+        rumus_normal = f'=(AG25-AG26)*(1/AA{r}-1/AG{r})*AG29'
+        if i in AT_RUMUS_B_SALIN:
+            pola = 'salin_tempel_rusak'
+            if fc['rumus_b'] != AT_RUMUS_B_SALIN[i]:
+                raise SystemExit(f'BERHENTI: {n}: rumus b {fc["rumus_b"]!r} bukan pola salin-tempel yang diharapkan.')
+            fc['acuan_kosong'] = [s.opsi(FC, x) for x in AT_SEL_ACUAN_B_SALIN[i]]
+            if any(a['nilai'] is not None or a['teks'] is not None for a in fc['acuan_kosong']):
+                raise SystemExit(f'BERHENTI: {n}: sel rujukan rumus b seharusnya kosong.')
+        else:
+            pola = 'ms_titik_1'
+            if fc['rumus_b'] != rumus_normal:
+                raise SystemExit(f'BERHENTI: {n}: rumus b {fc["rumus_b"]!r} bukan {rumus_normal!r}.')
+        fc['pola_b'] = pola
+
+        rho_u, rho_s = fc['rho_uut']['nilai'], fc['rho_standar']['nilai']
+        faktor_apung = None if rho_u is None or rho_s is None else (1 / rho_u - 1 / rho_s)
+        if faktor_apung is None:
+            b_rek = None
+        elif pola == 'salin_tempel_rusak':
+            b_rek = (fc['t1']['nilai'] - 0.0) * faktor_apung * 0.0
+        else:
+            b_rek = (rho_udara - rho_acuan) * faktor_apung * ms_titik_1
+
+        # ---- blok U95%
+        r0 = p['r0']
+        cmc = [s.opsi(UB, f'{c}{r0 + 13}') for c in ('AA', 'AB', 'AC', 'AD')]
+        if any(c['nilai'] is not None or c['teks'] is not None for c in cmc):
+            raise SystemExit(f'BERHENTI: {n}: sel CMC PT. SIDIK terisi; rekonstruksi U95 = U tidak berlaku.')
+        budget = []
+        for c, nama_komp in enumerate(KOMPONEN_AT):
+            rr = r0 + 2 + c
+            item = {
+                'sumber': nama_komp,
+                'U': s.opsi(UB, f'L{rr}'), 'divisor': s.opsi(UB, f'O{rr}'), 'vi': s.opsi(UB, f'Q{rr}'),
+                'ui': s.opsi(UB, f'S{rr}'), 'ci': s.opsi(UB, f'V{rr}'), 'uici': s.opsi(UB, f'X{rr}'),
+                'kuadrat': s.opsi(UB, f'AA{rr}'), 'vi_term': s.opsi(UB, f'AE{rr}'),
+            }
+            if nama_komp == 'bouyancy':
+                item['rumus_ci'] = s.rumus(UB, f'V{rr}')
+            budget.append(item)
+        agregat = {
+            'jumlah_kuadrat': s.opsi(UB, f'AA{r0 + 8}'), 'jumlah_vi_term': s.opsi(UB, f'AE{r0 + 8}'),
+            'uc': s.opsi(UB, f'AA{r0 + 9}'), 'veff': s.opsi(UB, f'AA{r0 + 10}'), 'k': s.opsi(UB, f'AA{r0 + 11}'),
+            'U': s.opsi(UB, f'AA{r0 + 12}'), 'cmc_pt_sidik': cmc, 'u95': s.opsi(UB, f'AA{r0 + 14}'),
+        }
+        sert = {
+            'nominal': opsi_cetak(s, SE, f'F{p["baris_sert"]}'),
+            'mt': opsi_cetak(s, SE, f'I{p["baris_sert"]}'),
+            'u95': opsi_cetak(s, SE, f'L{p["baris_sert"]}'),
+        }
+
+        if b_rek is None:
+            # master: b, mT dan seluruh rantai U95 jadi #VALUE! (kerapatan "tdk ada di tabel")
+            cek_galat(f'{n}: b', fc['b'])
+            cek_galat(f'{n}: mT', fc['mt'])
+            cek_galat(f'{n}: U95', agregat['u95'])
+            cek_galat(f'{n}: ci bouyancy', budget[4]['ci'])
+            n_galat += 1
+        else:
+            cek(f'{n}: b', b_rek, fc['b'])
+            mt_rek = fc['ms']['nilai'] + fc['de']['nilai'] + b_rek
+            cek(f'{n}: mT', mt_rek, fc['mt'])
+
+            ms_i = fc['ms']['nilai']
+            kolom_u = [
+                tim['simpangan_baku_mg']['nilai'], keping['Q']['nilai'], tim['resolusi_g']['nilai'] * 1000 / 2,
+                keping['R']['nilai'], 0.1 * rho_acuan, tim['u_sens_mg']['nilai'],
+            ]
+            ci = [1.0, 1.0, 1.0, 1.0, faktor_apung * ms_i, 1.0]
+            jumlah_kuad = jumlah_vi = 0.0
+            for c, item in enumerate(budget):
+                div, vi = item['divisor']['nilai'], item['vi']['nilai']
+                ui = kolom_u[c] / div
+                if item['sumber'] == 'resolusi_timbangan_standard':
+                    ui = (kolom_u[c] / div) * 1.414
+                uici = ui * ci[c]
+                kuad = uici ** 2
+                cek(f'{n} {item["sumber"]}: U', kolom_u[c], item['U'])
+                cek(f'{n} {item["sumber"]}: ui', ui, item['ui'])
+                cek(f'{n} {item["sumber"]}: ci', ci[c], item['ci'])
+                cek(f'{n} {item["sumber"]}: ui*ci', uici, item['uici'])
+                cek(f'{n} {item["sumber"]}: (ui*ci)^2', kuad, item['kuadrat'])
+                cek(f'{n} {item["sumber"]}: (ui*ci)^4/vi', kuad ** 2 / vi, item['vi_term'])
+                jumlah_kuad += kuad
+                jumlah_vi += kuad ** 2 / vi
+            uc = math.sqrt(jumlah_kuad)
+            veff = uc ** 4 / jumlah_vi
+            k = tinv(0.05, veff)
+            cek(f'{n}: jumlah kuadrat', jumlah_kuad, agregat['jumlah_kuadrat'])
+            cek(f'{n}: jumlah vi', jumlah_vi, agregat['jumlah_vi_term'])
+            cek(f'{n}: uc', uc, agregat['uc'])
+            cek(f'{n}: veff', veff, agregat['veff'])
+            cek(f'{n}: k', k, agregat['k'], TOL_REKONSTRUKSI_K)
+            cek(f'{n}: U', uc * k, agregat['U'], TOL_REKONSTRUKSI_K)
+            cek(f'{n}: U95 (CMC kosong, U95 = U)', uc * k, agregat['u95'], TOL_REKONSTRUKSI_K)
+            # angka cetak sertifikat = sel yang sama (SERTIFIKAT!I dan L memuat FC!mT dan U95%!AA{r0+14})
+            cek(f'{n}: mT cetak', mt_rek, sert['mt'])
+            cek(f'{n}: U95 cetak', uc * k, sert['u95'], TOL_REKONSTRUKSI_K)
+            n_ok += 1
+
+        titik.append({
+            'titik_ke': i + 1,
+            'fc': fc, 'keping': keping, 'budget': budget, 'agregat': agregat, 'sert': sert,
+        })
+
+    # ---- keping kembar: titik yang nominalnya sama dengan titik tepat sebelumnya (ditandai bintang oleh aplikasi)
+    kedua = []
+    for i in range(1, AT_JUMLAH_TITIK):
+        if nominal_semua[i] == nominal_semua[i - 1] and (i - 1) not in kedua:
+            kedua.append(i)
+
+    # ---- k cetak (SERTIFIKAT!N38 = k titik 1) dan blok lingkungan tercetak
+    k_cetak = cetak(s, SE, 'N38')
+    cek('k cetak = k titik 1', k_cetak['nilai'], titik[0]['agregat']['k'], TOL_REKONSTRUKSI_K)
+    cetak_lingkungan = {
+        nama: {
+            'nilai': {**opsi_cetak(s, SE, f'N{baris}'), 'rumus_teks': s.rumus(SE, f'N{baris}')},
+            'u95': {**opsi_cetak(s, SE, f'Q{baris}'), 'rumus_teks': s.rumus(SE, f'Q{baris}')},
+        }
+        for nama, baris in (('suhu', 9), ('kelembaban', 10), ('tekanan', 11))
+    }
+    cek('suhu cetak', suhu, cetak_lingkungan['suhu']['nilai'])
+    cek('kelembaban cetak', rh, cetak_lingkungan['kelembaban']['nilai'])
+    cek('tekanan cetak (nilai)', tekanan, cetak_lingkungan['tekanan']['nilai'])
+    cek('suhu u95 cetak', lingkungan['suhu']['u95_tercetak']['nilai'], cetak_lingkungan['suhu']['u95'])
+    cek('kelembaban u95 cetak', lingkungan['kelembaban']['u95_tercetak']['nilai'], cetak_lingkungan['kelembaban']['u95'])
+
+    hasil = {
+        'sumber': {
+            # Nama berkas asli memuat nomor seri alat pelanggan: tidak ditulis ke fixture.
+            'berkas': 'Master Anak Timbangan F1 (berkas asli)',
+            'sha256': sha,
+            'dibuka': 'dibaca langsung (berkas tidak bersandi)',
+        },
+        'konteks': konteks,
+        'lingkungan': lingkungan,
+        'cetak_lingkungan': cetak_lingkungan,
+        'udara': udara,
+        'standar': {'tabel_keping_N5_R29': {'sel': 'STD AT!N5:R29', 'baris_awal': 5, 'kolom': list('NOPQR'), 'nilai': tabel_keping},
+                    'timbangan': timbangan_std, 'timbangan_terpilih': idx[0]},
+        'titik': titik,
+        'kembar_kedua': [i + 1 for i in kedua],
+        'k_cetak': k_cetak,
+        'kode_metode': s.teks(SE, 'M8'),
+        'observasi_rata_input_f_saja': observasi_rata_input,
+        'rekonstruksi': {
+            'selisih_relatif_maks_terhadap_cache': maks,
+            'titik_terhitung': n_ok,
+            'titik_galat_value': n_galat,
+            'catatan': 'ms (keping bernominal angka pertama), de, b (tiga pola: titik 1 dan >= 5 memakai ms titik 1; titik 2-3 = 0 karena sel rujukan kosong; '
+                       'titik 4-8 #VALUE!), mT, tiap komponen budget (U, ui, ci, ui*ci, kuadrat, ^4/vi), uc, veff, k, U, U95 (CMC kosong = U), '
+                       'lingkungan (rata, delta, U95 tercetak) dan kerapatan udara dihitung ulang dari sel dasarnya lalu diadu ke nilai-cache '
+                       '(master apa adanya, termasuk dua kejanggalannya). Tabel kerapatan per titik (FC!AA/AG baris 33-52) dibaca dari cache, tidak dihitung ulang. k dan U dibatasi 1e-9.',
+        },
+    }
+    print(f'anak_timbangan: ok, {n_ok} titik terhitung + {n_galat} titik #VALUE!, kembar kedua {[i + 1 for i in kedua]}, rekonstruksi maks {maks:.2e}')
+    return hasil
+
+
 GENERATOR = {
     'flowmeter_totalizer': lambda path: flowmeter(path, 'totalizer'),
     'flowmeter_flowrate': lambda path: flowmeter(path, 'flowrate'),
+    'anak_timbangan': anak_timbangan,
 }
 
 
@@ -704,6 +1046,17 @@ def tulis(nama, kunci, isi):
         f.write('\n')
 
 
+def cari_berkas(sumber, pola):
+    """Jalur berkas sumber. Pola tanpa `*` dipakai apa adanya; pola ber-`*` harus cocok dengan tepat satu berkas."""
+    jalur = os.path.join(sumber, pola)
+    if '*' not in pola:
+        return jalur
+    cocok = glob.glob(glob.escape(sumber) + os.sep + pola.replace('[', '[[]'))
+    if len(cocok) != 1:
+        raise SystemExit(f'BERHENTI: pola berkas sumber cocok dengan {len(cocok)} berkas, harus tepat satu.')
+    return cocok[0]
+
+
 def main():
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
@@ -712,7 +1065,7 @@ def main():
     os.makedirs(KELUAR, exist_ok=True)
     try:
         for kunci in pilihan:
-            tulis(KELUARAN[kunci], 'workbook', GENERATOR[kunci](os.path.join(sumber, BERKAS[kunci])))
+            tulis(KELUARAN[kunci], 'workbook', GENERATOR[kunci](cari_berkas(sumber, BERKAS[kunci])))
     except SandiTidakAda as e:
         raise SystemExit(f'BERHENTI: variabel lingkungan {e} tidak ada.')
     print('selesai:', KELUAR)
