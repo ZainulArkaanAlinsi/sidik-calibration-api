@@ -18,7 +18,7 @@ use Tests\TestCase;
  * Nomor selisih (rincian di `docs/paritas-batch9b.md`):
  *  B9B-1 SELISIH: Ut-water menunjuk sel kosong di master (pertanyaan lab Flowmeter bagian 12). Dikunci di trait.
  *  B9B-2 SELISIH: rentang densitas `PERHITUNGAN FC!H64` mencaplok kolom titik 3 (`K59`) di titik 2, jadi rasio
- *        densitas master bukan 1 (selisih 8,7e-6). Aplikasi memakai rasio 1. Dikunci di berkas ini. Butir BARU, belum ada
+ *        densitas master bukan 1 (selisih 8,78e-6). Aplikasi memakai rasio 1. Dikunci di berkas ini. Butir BARU, belum ada
  *        di `docs/pertanyaan-lab-flowmeter.md`.
  *  B9B-3 SELISIH: lantai CMC (bagian 2). Dikunci di trait; di workbook ini lantai tidak pernah dipakai.
  *  M-kode-metode MENUNGGU: Rev.6 (master) lawan Rev.4 (aplikasi). Dikunci di trait.

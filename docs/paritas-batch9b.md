@@ -12,7 +12,7 @@ Hitungan di tabel adalah jumlah KASUS TES per label (satu tes = satu `test_*`), 
 |---|---|---|---|---|---|
 | Flowmeter Ultrasonic Totalizer (2 titik, 1000-1900 L) | geometri, pita CMC, hulu, budget (kecuali suhu fluida), agregat GUM dari komponen master, jalur produksi, format sel dan angka cetak SAMA; 3 selisih | 14 / 646 | 10 | 3 (B9B-1, B9B-2, B9B-3) | 1 (kode metode) |
 | Flowmeter Ultrasonic Flowrate (2 titik, 100-300 Lpm) | idem; B9B-2 tidak berlaku; satu titik tercetak beda karena lantai CMC | 15 / 694 | 11 | 2 (B9B-1, B9B-3) | 2 (kode metode, pembagi `cross_sectional_area`) |
-| Anak Timbangan F1, 1 mg sampai 500 g (20 keping, 1 lembar) | 14 dari 20 titik dihitung master dan aplikasi, semuanya SAMA (lingkungan, kerapatan udara, neraca, keping, rantai, enam komponen budget, uc, veff, k, U95, angka cetak); 6 titik dihentikan aplikasi; 4 selisih | 17 / 2384 | 11 | 4 (B9B-4, B9B-5, B9B-6, B9B-7) | 2 (rumus `b` titik 2-3 dan 4; `b` titik >= 5) |
+| Anak Timbangan, UUT kelas F1 dan standar kelas E2 (set "1 mg-500 g" menurut nama workbook; sesi contoh 20 titik, 5 mg sampai 200 g, 15 nominal unik, 1 lembar) | 14 dari 20 titik dihitung master dan aplikasi, semuanya SAMA (lingkungan, kerapatan udara, neraca, keping, rantai, enam komponen budget, uc, veff, k, U95, angka cetak); 6 titik dihentikan aplikasi; 4 selisih | 17 / 2384 | 11 | 4 (B9B-4, B9B-5, B9B-6, B9B-7) | 2 (rumus `b` titik 2-3 dan 4; `b` titik >= 5) |
 
 Angka CETAK:
 
@@ -54,7 +54,7 @@ Berlaku untuk Totalizer dan Flowrate (trait bersama): `test_profil_terpilih_dari
 | # | Butir | Sel Excel | Status | Bukti dan catatan |
 |---|---|---|---|---|
 | **B9B-1** | `Ut-water` (komponen suhu fluida): master menunjuk sel kosong di luar blok suhu, jadi selalu 0 walau berlabel `(Tmax-Tmin)Water`; aplikasi menghitung `(Tmax-Tmin)/(2 sqrt 3)` dari suhu air sesi | `PERHITUNGAN U95%!I24` (merujuk `PERHITUNGAN FC!Q52-Q54` Totalizer, `P53-P55` Flowrate) | SELISIH | `u_temperature` master 0,2780287755, aplikasi 0,2795234039 (+0,54 %; Ut-water 0,0288675). uc dan U bergeser 1,0e-7 relatif (Totalizer) dan 5,6e-8 sampai 1,6e-7 (Flowrate); veff 2,2e-7 sampai 6,6e-7. Arah aman (u membesar). Angka cetak tidak bergeser. Dihitung benar, selisih ditulis. Pertanyaan lab Flowmeter bagian 12. `test_selisih_b9b1_*` |
-| **B9B-2** | Rasio densitas Totalizer titik 2: `H64 = AVERAGE(H59:K59)` mencaplok `K59` (kolom titik 3), sedangkan `H65 = AVERAGE(H59:J59)`; rasio master berbeda dari 1 sebesar 8,7e-6 (relatif), aplikasi 1 | `PERHITUNGAN FC!H64`, `H65`, `K59` | SELISIH | standar terkoreksi master 1883,8594625886044, aplikasi 1883,8759999999997; deviasi master -18,907204 lawan -18,890667. Tercetak: standar `1883.86` lawan `1883.88`, koreksi `-18.91` lawan `-18.89`. Efek pada budget tidak diukur terpisah dari B9B-1. Flowrate tidak punya rentang yang mencaplok (`test_tidak_ada_selisih_b9b2_di_flowrate`). BUTIR BARU: belum ada di `docs/pertanyaan-lab-flowmeter.md`; usulannya di bagian 7. `test_selisih_b9b2_*` |
+| **B9B-2** | Rasio densitas Totalizer titik 2: `H64 = AVERAGE(H59:K59)` mencaplok `K59` (kolom titik 3), sedangkan `H65 = AVERAGE(H59:J59)`; rasio master berbeda dari 1 sebesar 8,78e-6 (relatif), aplikasi 1 | `PERHITUNGAN FC!H64`, `H65`, `K59` | SELISIH | standar terkoreksi master 1883,8594625886044, aplikasi 1883,8759999999997; deviasi master -18,907204 lawan -18,890667. Tercetak: standar `1883.86` lawan `1883.88`, koreksi `-18.91` lawan `-18.89`. Efek pada budget, diukur terpisah oleh penjaga angka (bagian 10): B9B-2 sendiri menggeser uc dan U 1,63e-10 relatif dan veff 6,5e-10, tetapi `std_terk` dan ci suhu titik 2 bergeser 8,78e-6. Master juga mencampur dua nilai standar: `H66` (1883,8594626) dipakai di `I69`, sedangkan `H36` (1883,876) dipakai di sel lain. Flowrate tidak punya rentang yang mencaplok (`test_tidak_ada_selisih_b9b2_di_flowrate`). BUTIR BARU: belum ada di `docs/pertanyaan-lab-flowmeter.md`; usulannya di bagian 7. `test_selisih_b9b2_*` |
 | **B9B-3** | Lantai CMC: sel CMC di blok titik master kosong atau teks, jadi `U95 = U`; aplikasi memasang `U95 = max(U, CMC% x UUT / 100)` dari pita `DATABASE!S5:S6` | blok CMC di `PERHITUNGAN U95%` (sel di fixture, `sel_cmc_kosong`) | SELISIH | Totalizer: lantai tidak pernah dipakai (U 13,57 dan 25,62 di atas lantai 12,05 dan 22,83). Flowrate titik 2: U master 3,2512388, lantai 1,2 % x UUT 310,6 = 3,7277107, U95 aplikasi = lantai; tercetak U95 relatif `1.0` (master) lawan `1.2` (aplikasi). Arah aman. Pertanyaan lab Flowmeter bagian 2, dikunci juga `FlowmeterLantaiCmcTest`. `test_selisih_b9b3_*` |
 | M-kode-metode | Kode Instruksi Kerja: master `SIDIK-IK-CAL-0528_Rev.6`, aplikasi `Rev.4` (revisi di lampiran akreditasi) | `SERTIFIKAT!O12` | MENUNGGU | pertanyaan lab Flowmeter-Gravimetri (butir kecil). `test_menunggu_kode_metode_*` |
 | M-pembagi | Pembagi `cross_sectional_area`: Totalizer 2 (`F52`), Flowrate 1,73 (`F52`). Tiap profil sama dengan masternya sendiri, tetapi dua master metode yang sama tidak sepakat | `PERHITUNGAN U95%!F52` di kedua workbook | MENUNGGU | `test_menunggu_pembagi_cross_sectional_flowrate_lawan_totalizer` |
@@ -63,7 +63,7 @@ Yang tidak dibuktikan: lebih dari 2 titik, satuan selain L dan Lpm, jalur gravim
 
 ## 5. Anak Timbangan: rincian per butir
 
-Sesi contoh: kelas UUT F1, standar kelas F1, 20 keping (1 mg sampai 500 g), neraca "Analytical Balance" (resolusi 0,0001 g), meter lingkungan satu set, keping kembar ber-bintang di titik 3, 7, 11, 15, 19. Master menghitung 15 titik (titik 4-8 `#VALUE!`); aplikasi menghitung 14 titik (menahan juga titik 17).
+Sesi contoh: kelas UUT F1 (`INPUT DATA!AB24`), standar kelas E2 (`INPUT DATA!AB25`; soal kelas standar E2 lawan F1 dibahas di lab §29 untuk set F2), 20 titik dengan nominal 100, 200, 200*, 0,005, 0,01, 0,02, 0,02, 0,05, 0,1, 0,2, 0,2, 0,5, 1, 2, 2, 5, 10, 20, 20, 50 g (5 mg sampai 200 g, 15 nominal unik; "1 mg-500 g" di nama workbook adalah nama set, bukan isi sesi), neraca "Analytical Balance" (resolusi 0,0001 g), meter lingkungan satu set, keping kembar ber-bintang di titik 3, 7, 11, 15, 19. Master menghitung 15 titik (titik 4-8 `#VALUE!`); aplikasi menghitung 14 titik (menahan juga titik 17).
 
 | # | Butir | Sel Excel | Status | Bukti dan catatan |
 |---|---|---|---|---|
@@ -83,7 +83,7 @@ Sesi contoh: kelas UUT F1, standar kelas F1, 20 keping (1 mg sampai 500 g), nera
 | **B9B-7** | Bintang keping kembar: tabel standar punya `0,02` dan `0,02*` dan seterusnya. Master memilih baris angka pertama untuk semua titik kembar tetapi mencetak bintang hanya di nominal titik 3 (`200*`, teks ketikan); titik lain tercetak tanpa bintang. Aplikasi meniru pemilihan baris dan tidak mencetak bintang | `SERTIFIKAT` nominal titik 3 (teks), `STD AT!N5:R29` (baris kembar) | SELISIH | baris ber-bintang tidak pernah dipakai di master maupun aplikasi, dan massa konvensionalnya berbeda, jadi pilihan baris menentukan angka. Titik 7 kembar tetapi `#VALUE!` (B9B-4). Lab §8. `test_selisih_b9b7_*` |
 | M-b | Koreksi apung `b = (rho_udara - 1,2)(1/rho_UUT - 1/rho_std) ms`: titik 1 benar; titik 2-3 merujuk sel kosong (`AM26/AM29`, `AS26/AS29`) jadi `b = 0`; titik 4 `#VALUE!`; titik >= 5 memakai `ms` titik 1 (`AG29`, 100,000144 g) untuk SEMUA keping | kolom `b` di `PERHITUNGAN FC` | MENUNGGU | aplikasi meniru master (keputusan pemilik 8 Okt 2026, `pertanyaan-lab-anak-timbangan.md` bagian akhir). Tes menurunkan nilai dengan `ms` keping sendiri dari sel master (bukan dari kode aplikasi) dan memastikan keluaran informasi `b_oiml_g` aplikasi sama dengannya. Pertanyaan lab §2 dan §5. `test_menunggu_rumus_b_*` (dua tes) |
 
-Efek M-b pada angka tercetak (dihitung ulang dari sel fixture, mg): titik 9 `mT - nominal` = -1,1503 dengan `b` master -1,1563 lawan -0,0012 bila `ms` keping sendiri; titik 10 dan 11 +1,1596 (b +1,1563 lawan +0,0023); titik 12 -2,4788 (b -2,4779 lawan -0,0124); titik 13 -2,5469 (b -2,6105 lawan -0,0261); titik 14 -1,2951 dan titik 15 -1,2451 (b -1,5143 lawan -0,0303). Angka ini sama dengan tabel di lab §2, yang berarti pertanyaan itu sudah mencatat efeknya; batch ini hanya mengonfirmasinya dari sel cache secara terpisah. Karena aplikasi meniru master, sertifikat Anak Timbangan mencetak massa konvensional keping kecil yang menyimpang 1 sampai 2,6 mg dari nominalnya, padahal MPE F1 di titik itu 0,05 sampai 0,10 mg.
+Efek M-b pada angka tercetak (dihitung ulang dari sel fixture, mg): titik 9 `mT - nominal` = -1,1503 dengan `b` master -1,1563 lawan -0,0012 bila `ms` keping sendiri; titik 10 dan 11 +1,1596 (b +1,1563 lawan +0,0023); titik 12 -2,4788 (b -2,4779 lawan -0,0124); titik 13 -2,5469 (b -2,6105 lawan -0,0261); titik 14 -1,2951 dan titik 15 -1,2451 (b -1,5143 lawan -0,0303). Angka ini sama dengan tabel di lab §2, yang berarti pertanyaan itu sudah mencatat efeknya; batch ini hanya mengonfirmasinya dari sel cache secara terpisah. Karena aplikasi meniru master, sertifikat Anak Timbangan mencetak massa konvensional keping 0,1 g sampai 2 g (titik 9-15) yang menyimpang 1,15 sampai 2,55 mg dari nominalnya (`|mT - nominal|`; angka 2,61 adalah `b` titik 13, bukan penyimpangan massa), padahal MPE F1 di titik itu 0,05 sampai 0,12 mg (sheet tersembunyi `MPE AT` di master: 0,1 g = 0,05; 0,2 g = 0,06; 0,5 g = 0,08; 1 g = 0,10; 2 g = 0,12 mg; kecocokan dengan OIML R111 resmi perlu konfirmasi ahli).
 
 Keanehan master yang ditiru dan SUDAH ada sebagai pertanyaan lab bernomor (tidak ada pertanyaan baru dari Anak Timbangan): repeatability berlabel "Rata-rata" berisi simpangan baku (§1), `b` (§2, §5), titik 17 (§3), `#VALUE!` (§4), tekanan (§7), keping kembar (§8), ID Number kosong (§11), koreksi lingkungan dihitung lalu tidak dipakai (§13), rumus kerapatan udara pendekatan (§14), k dicetak sekali (§18), dimensi sensitivitas apung (§20). Yang angkanya diadu di tes ini: §1, §13, §14, §18, dan nilai `ci` apung (§20) lewat tes SAMA; §2 dan §5 lewat M-b; §3, §4, §7, §8 lewat B9B-5, B9B-4, B9B-6, B9B-7. §11 tidak diadu, dan hal yang dipertanyakan di §1, §13, §14, §20 (apakah rumusnya benar) DITIRU, tidak dibuktikan benar atau salah di sini.
 
@@ -107,7 +107,7 @@ Dokumen ini tidak memutuskan mana yang benar.
 
 `docs/pertanyaan-lab-flowmeter.md` TIDAK diubah di batch ini. Usulan teks butir baru:
 
-> Master Totalizer, sheet `PERHITUNGAN FC`, titik 2: rasio densitas `H64` memakai `AVERAGE(H59:K59)`, sedangkan `H65` memakai `AVERAGE(H59:J59)`. Rentang `H64` mencaplok `K59`, kolom milik titik 3, jadi rasio titik 2 berbeda dari 1 sebesar 8,7e-6 (relatif) dan standar terkoreksi titik 2 di master 1883,859, sedangkan rentang `H59:J59` memberi 1883,876 (tercetak `1883.86` lawan `1883.88`; koreksi `-18.91` lawan `-18.89`). Apakah rentang `H64` seharusnya `H59:J59` (kerusakan salin-tempel), dan apakah sertifikat Totalizer yang sudah terbit dengan sel itu perlu ditinjau?
+> Master Totalizer, sheet `PERHITUNGAN FC`, titik 2: rasio densitas `H64` memakai `AVERAGE(H59:K59)`, sedangkan `H65` memakai `AVERAGE(H59:J59)`. Rentang `H64` mencaplok `K59`, kolom milik titik 3, jadi rasio titik 2 berbeda dari 1 sebesar 8,78e-6 (relatif) dan standar terkoreksi titik 2 di master 1883,859, sedangkan rentang `H59:J59` memberi 1883,876 (tercetak `1883.86` lawan `1883.88`; koreksi `-18.91` lawan `-18.89`). Master juga mencampur `H66` (1883,8594626, dipakai `I69`) dan `H36` (1883,876) di sel yang berbeda. Apakah rentang `H64` seharusnya `H59:J59` (kerusakan salin-tempel), dan apakah sertifikat Totalizer yang sudah terbit dengan sel itu perlu ditinjau?
 
 ## 8. Yang tidak dikerjakan dan batas bukti
 
@@ -122,7 +122,45 @@ Dokumen ini tidak memutuskan mana yang benar.
 - Fixture dan tes sama-sama memakai nilai cache workbook; workbook yang dihitung ulang pada hari lain bisa menggeser sel berbasis waktu. Sel itu tidak dipakai.
 - Sisi aplikasi untuk SELISIH Flowmeter diadu ke rantai `hitung_ulang` yang dibangun generator di Python dari sel master (dengan bukti rekonstruksi); peninjau perlu menilai apakah rantai itu cukup mewakili "perilaku yang dimaksud aplikasi".
 - `AnakTimbanganProfile::hitungPerGrup()` memanggil `kemampuanSesi()` (kueri database); di tes dengan `RefreshDatabase` dan tanpa kemampuan yang di-seed, kode metode jatuh ke `KODE_METODE`. Hasil produksi bisa memakai metode dari baris kemampuan.
-- Anak Timbangan: aplikasi meniru master di titik >= 5 (`b` memakai `ms` titik 1). Itu keputusan pemilik 8 Okt 2026, tetapi mencetak massa konvensional keping kecil yang menyimpang 1 sampai 2,6 mg dari nominal (lihat M-b); risiko sertifikat terbit dengan angka yang pelanggan bisa pertanyakan sampai lab menjawab §2.
+- Anak Timbangan: aplikasi meniru master di titik >= 5 (`b` memakai `ms` titik 1). Itu keputusan pemilik 8 Okt 2026, tetapi mencetak massa konvensional keping 0,1 g sampai 2 g yang menyimpang 1,15 sampai 2,55 mg dari nominal (lihat M-b); risiko sertifikat terbit dengan angka yang pelanggan bisa pertanyakan sampai lab menjawab §2.
 - Trait `MenegakkanParitasFlowmeter` dipakai bersama oleh dua kelas tes; perubahan padanya menggeser kedua.
 - Vendor di worktree ini disalin dari worktree lain (`phpoffice` 5.10.0, tidak ikut git, hanya lokal) supaya tes jalan; CI memakai `composer install` sendiri.
-- Gate MySQL penuh (3 jam) belum dijalankan. `sidik-code-reviewer` belum dijalankan oleh pembangun; diserahkan ke orkestrator.
+- Gate MySQL penuh (3 jam) belum dijalankan. Tinjauan kode independen (`sidik-peninjau`) sudah dijalankan orkestrator dengan vonis LULUS; tinjauan angka di bagian 10.
+
+## 10. Tinjauan independen penjaga angka (3 Des 2026)
+
+Penjaga angka menghitung ulang dari workbook (bukan dari kode aplikasi) dan menjalankan ketiga berkas tes dua kali, satu di HEAD `3ea5ce9d` (Totalizer 14 lulus / 646, Flowrate 15 / 694, Anak Timbangan 17 / 2384). Vonis: **ADA SELISIH, semuanya sudah tercatat di dokumen ini; tidak ada selisih angka cetak yang baru.** Jumlah kasus tes per label cocok dengan tabel bagian 1. Koreksi fakta dari tinjauan itu sudah dimasukkan ke bagian 1, 4, 5, 7, dan 9 (kelas standar E2, rentang nominal sesi, rentang MPE 0,05 sampai 0,12 mg, penyimpangan 1,15 sampai 2,55 mg, rasio 8,78e-6 dan efek budget B9B-2).
+
+Tautan luar dan sheet tersembunyi (rujuk silang ke lab, tidak diadu di batch ini): Anak Timbangan memakai nama terdefinisi `Barometer_Tekanan` ke `[1]DATABASE!$K$32:$N$40` dan `CMC_AT` ke `[2]DATABASE!$R$5:$T$21` (salinan lokal rentang itu kosong, jadi CMC Anak Timbangan kosong; lihat A-8 dan lab AT §16), dengan sheet tersembunyi `MPE AT` dan `7 Drift AT`. Flowmeter: Totalizer 2 tautan luar, Flowrate 3 (butir "Tautan luar" di `docs/pertanyaan-lab-flowmeter.md`); sheet drift tersembunyi di lab Flowmeter §11.
+
+Temuan baru (belum ada di dokumen ini atau di pertanyaan lab; tidak satu pun mengubah angka cetak sesi contoh):
+
+| # | Sel | Temuan | Status |
+|---|---|---|---|
+| N-1 | Anak Timbangan `SERTIFIKAT!F20` (nominal titik 4), format `0.00` | nominal 0,005 g tercetak `0.01`, sama dengan titik 5 (0,01 g): dua keping berbeda bernominal sama di sertifikat master | aplikasi menahan titik 4 (B9B-4); format cetak nominal keping 5 mg perlu diputuskan sebelum B9B-4 dibuka |
+| N-2 | Anak Timbangan `SERTIFIKAT!N11` | tekanan di kepala sertifikat diketik tangan 933,1500000000001 (sama dengan `PERHITUNGAN FC!G17` sekarang, cetak `933`); jenis yang sama dengan `Q11` (B9B-6) | tidak ada beda cetak hari ini; basi bila tekanan sesi lain berbeda |
+| N-3 | pengandaian ci apung per mg (lab AT §20) | bila `ci` apung dibaca per mg, U95 titik 1 naik 0,34 % (lab §20 menulis 0,35 %; selisih kecil ini belum ditelusuri), titik 13 naik 3,42 %, titik 14-15 naik 4,58 % dan cetak `0.12` menjadi `0.13` | pengandaian; master dan aplikasi sekarang sama. Masukan untuk jawaban lab §20 |
+| N-4 | Flowrate `PERHITUNGAN U95%!E67` | merujuk langsung `'STANDAR KALIBRATOR'!U11`, sedangkan Totalizer memakai `VLOOKUP`; `I70` memakai `I66:K66^2` | catatan struktur; sesi dengan standar lain tidak diadu |
+| N-5 | Totalizer `SERTIFIKAT!O23..O25` | uji satuan terhadap `G16/G17/G18` (kolom kosong), dengan cabang L terhadap `$G$15` | catatan; belum ditelusuri sampai cetak |
+
+### Sesi yang disarankan DITAHAN (rekomendasi; keputusan pada TM)
+
+Menurut catatan repo 23 Sep 2026 belum ada sertifikat terbit untuk ketiga alat ini di produksi, jadi yang dimaksud adalah sesi baru.
+
+1. Anak Timbangan dengan titik 5 mg sampai 50 mg (B9B-4): tahan sampai densitas UUT F1 untuk rentang itu diputuskan (lab AT §4, §6).
+2. Anak Timbangan dengan keping 0,1 g sampai 5 g (M-b): penyimpangan 1,15 sampai 2,55 mg terukur di titik 9-15 (0,1 g sampai 2 g) lawan MPE F1 0,05 sampai 0,12 mg. Tahan sampai TM memutuskan `b`.
+3. Anak Timbangan dengan T1 salah ketik seperti titik 17 (B9B-5): aplikasi menahan; lepas hanya setelah lembar kerja dikoreksi.
+4. Anak Timbangan dengan keping kembar (B9B-7): tahan bila lab mengharuskan bintang (lab AT §8).
+5. Flowmeter Totalizer yang titik 2-nya memakai `H64` (B9B-2): tahan sampai TM menjawab bagian 7. Apakah sesi lain terkena bergantung isi `K59`; itu tidak diuji.
+6. Flowmeter Flowrate yang U-nya di bawah lantai CMC (B9B-3): tahan sampai lab Flowmeter §2 dijawab.
+
+### Pertanyaan untuk pemilik metode
+
+1. B9B-2: apakah `H64 = AVERAGE(H59:K59)` kesalahan salin-tempel, dan apakah rasio densitas titik 2 seharusnya 1? (bagian 7, termasuk campuran `H66`/`H36`)
+2. M-kode-metode: revisi IK Flowmeter yang berlaku `Rev.6` (master) atau `Rev.4` (aplikasi)?
+3. M-pembagi: pembagi `cross_sectional_area` 2 (Totalizer) atau 1,73 (Flowrate), atau memang berbeda per alat?
+4. Kelas standar Anak Timbangan sesi contoh E2, bukan F1: apakah templat sertifikat mengikuti E2 (lab AT §29)?
+5. Format cetak nominal Anak Timbangan: berapa desimal untuk keping 5 mg, 2 mg, 1 mg (N-1)?
+6. Lab AT §20: jawaban "per mg" menggeser U95 tercetak titik 1 g dan 2 g dari `0.12` ke `0.13` (N-3).
+7. M-b: apakah penyimpangan 1,15 sampai 2,55 mg untuk keping 0,1 g sampai 2 g diterima untuk diterbitkan, atau titik itu diblokir sampai master dibetulkan?
+8. `SERTIFIKAT!N11` dan `Q11` diketik tangan: apakah sertifikat final mengikuti sel itu atau `PERHITUNGAN FC!G17`/`P17`?
