@@ -341,4 +341,85 @@ class ParitasEnclosureTurunanTest extends TestCase
             $this->assertSame('CMC', $m['pemenang'], 'recorder SP'.($i + 1).': lantai 1,2 menang');
         }
     }
+
+    // ------------------------------------------------------------------ batas rentang (3 Des 2026)
+
+    /**
+     * SP1 sampel `$kode` digeser utuh ke `$target` °C (pembacaan sensor dan Indikator ditambah selisih yang sama,
+     * sebaran tidak berubah), tipe sensor `$tipe`, lewat `hitungPerGrup()` profil `$nama`.
+     *
+     * @return array{hitungan: list<array<string, mixed>>, belum_dihitung: list<array{titik_ke: int, alasan: string}>}
+     */
+    private function hasilDigeser(string $nama, string $kode, string $tipe, float $target): array
+    {
+        $w = self::sampel($kode);
+        $t = $w['titik'][0];
+        $geser = $target - self::nilai($t['setpoint']);
+        $alat = $this->alat($nama, $kode);
+        $profil = app(CalibrationProfileRegistry::class)->untukAlat($alat);
+        $standar = Standard::where('organization_id', 1)->where('nama', self::STANDAR[$kode])->firstOrFail();
+
+        return $profil->hitungPerGrup([[
+            'titik_ke' => 1,
+            'titik_ukur' => $target,
+            'pembacaan' => [],
+            'standard' => $standar,
+            'konteks' => [
+                'tipe_sensor' => $tipe,
+                'sensor_grid' => array_map(static function (array $s) use ($geser): array {
+                    $e = ['no' => (int) self::nilai($s['no']), 'pembacaan' => array_map(static fn ($v): float => (float) $v + $geser, $s['pembacaan_fc']['nilai'])];
+                    if (isset($s['kanal_input'])) {
+                        $e['channel'] = (int) self::nilai($s['kanal_input']);
+                    }
+
+                    return $e;
+                }, $t['sensor']),
+                'indikator' => array_map(static fn ($v): float => (float) $v + $geser, $t['indikator']['pembacaan']['nilai']),
+            ],
+        ]], $alat);
+    }
+
+    /**
+     * Titik di luar rentang tabel sensor/kalibrator (`database/data/tabel-kalibrator-enclosure.json`) tidak lagi
+     * memakai nilai titik tepi diam-diam, dan Furnace di atas 500 °C serta Refrigerator di bawah 0 °C ditahan
+     * (keputusan pemilik 3 Des 2026). Rentang dari JSON: sensor Yokogawa Type K koreksi 0-500 / U95 0-400 °C,
+     * Type N -20-1000 °C; sensor Recorder Type K 0-400 °C. Kasus "dihitung" adalah batas yang masih di dalam rentang.
+     */
+    public function test_batas_rentang_furnace_refrigerator_dan_tabel_sensor(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $kasus = [
+            // nama, workbook, tipe, set point, null = dihitung | potongan alasan
+            ['Furnace', 'yokogawa', 'Type N', 500.0, null],
+            ['Furnace', 'yokogawa', 'Type N', 600.0, 'di atas 500 °C'],
+            ['Furnace', 'yokogawa', 'Type N', 1000.0, 'di atas 500 °C'],
+            ['Furnace', 'yokogawa', 'Type K', 400.0, null],
+            ['Furnace', 'yokogawa', 'Type K', 500.0, 'U95 sensor di luar tabel (titik 500 °C; tabel 0 sampai 400 °C)'],
+            ['Furnace', 'recorder', 'Type K', 400.0, null],
+            ['Furnace', 'recorder', 'Type K', 500.0, 'koreksi sensor di luar tabel (titik 500 °C; tabel 0 sampai 400 °C)'],
+            ['Refrigerator', 'recorder', 'Type K', 0.0, null],
+            ['Refrigerator', 'yokogawa', 'Type N', 0.0, null],
+            ['Refrigerator', 'recorder', 'Type K', -20.0, 'di bawah 0 °C'],
+            ['Refrigerator', 'yokogawa', 'Type N', -20.0, 'di bawah 0 °C'],
+            // Aturan tabel berdiri sendiri (bukan hanya aturan tahan profil): Inkubator Recorder di -20 °C.
+            ['Inkubator', 'recorder', 'Type K', -20.0, 'koreksi sensor di luar tabel (titik -20 °C; tabel 0 sampai 400 °C)'],
+        ];
+
+        foreach ($kasus as [$nama, $kode, $tipe, $sp, $alasan]) {
+            $label = "{$nama} {$kode} {$tipe} {$sp} °C";
+            $hasil = $this->hasilDigeser($nama, $kode, $tipe, $sp);
+
+            if ($alasan === null) {
+                $this->assertSame([], $hasil['belum_dihitung'], "{$label}: dihitung");
+                $this->assertCount(1, $hasil['hitungan'], $label);
+
+                continue;
+            }
+
+            $this->assertSame([], $hasil['hitungan'], "{$label}: tidak ada baris hitungan");
+            $this->assertCount(1, $hasil['belum_dihitung'], $label);
+            $this->assertStringContainsString($alasan, $hasil['belum_dihitung'][0]['alasan'], $label);
+        }
+    }
 }

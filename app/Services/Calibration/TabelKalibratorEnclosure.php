@@ -151,6 +151,45 @@ class TabelKalibratorEnclosure
      */
     private function nilaiMeter(string $merk, string $kolom, string $tipeSensor, float $index, ?int $kanal): ?float
     {
+        $tabel = $this->tabelMeter($merk, $kolom, $tipeSensor, $kanal);
+
+        return $tabel === null ? null : $this->nilaiTitikTerdekat($tabel, $index);
+    }
+
+    /** Nilai kolom `$kolom` tabel SENSOR untuk nomor sensor `$sensorNo`. */
+    private function nilaiSensor(string $merk, string $kolom, string $tipeSensor, int $sensorNo, float $index): ?float
+    {
+        $tabel = $this->tabelSensor($merk, $kolom, $tipeSensor, $sensorNo);
+
+        return $tabel === null ? null : $this->nilaiTitikTerdekat($tabel, $index);
+    }
+
+    /**
+     * Rentang titik (terkecil, terbesar) tabel METER kolom `$kolom` (koreksi/u95),
+     * atau `null` bila tabelnya tidak ada (mis. Recorder tanpa kanal). Titik di
+     * luar rentang ini tidak punya nilai — lihat [nilaiTitikTerdekat].
+     *
+     * @return array{0: float, 1: float}|null
+     */
+    public function rentangMeter(string $merk, string $kolom, string $tipeSensor, ?int $kanal = null): ?array
+    {
+        return self::rentang($this->tabelMeter($merk, $kolom, $tipeSensor, $kanal));
+    }
+
+    /**
+     * Rentang titik tabel SENSOR nomor `$sensorNo` kolom `$kolom`, atau `null`
+     * bila nomor itu tidak punya tabel.
+     *
+     * @return array{0: float, 1: float}|null
+     */
+    public function rentangSensor(string $merk, string $kolom, string $tipeSensor, int $sensorNo): ?array
+    {
+        return self::rentang($this->tabelSensor($merk, $kolom, $tipeSensor, $sensorNo));
+    }
+
+    /** @return array<string, float|null>|null */
+    private function tabelMeter(string $merk, string $kolom, string $tipeSensor, ?int $kanal): ?array
+    {
         $tabel = self::muat()['meter'][$merk][$kolom][$tipeSensor] ?? null;
 
         if (! is_array($tabel)) {
@@ -169,16 +208,32 @@ class TabelKalibratorEnclosure
             }
         }
 
-        return $this->nilaiTitikTerdekat($tabel, $index);
+        return $tabel;
     }
 
-    /** Nilai kolom `$kolom` tabel SENSOR untuk nomor sensor `$sensorNo`. */
-    private function nilaiSensor(string $merk, string $kolom, string $tipeSensor, int $sensorNo, float $index): ?float
+    /** @return array<string, float|null>|null */
+    private function tabelSensor(string $merk, string $kolom, string $tipeSensor, int $sensorNo): ?array
     {
-        $wb = $this->workbook($merk);
-        $tabel = self::muat()['sensor'][$wb][$kolom][$tipeSensor][(string) $sensorNo] ?? null;
+        $tabel = self::muat()['sensor'][$this->workbook($merk)][$kolom][$tipeSensor][(string) $sensorNo] ?? null;
 
-        return is_array($tabel) ? $this->nilaiTitikTerdekat($tabel, $index) : null;
+        return is_array($tabel) ? $tabel : null;
+    }
+
+    /**
+     * @param  array<string, float|null>|null  $peta
+     * @return array{0: float, 1: float}|null
+     */
+    private static function rentang(?array $peta): ?array
+    {
+        $titik = [];
+
+        foreach ($peta ?? [] as $t => $v) {
+            if ($v !== null) {
+                $titik[] = (float) $t;
+            }
+        }
+
+        return $titik === [] ? null : [min($titik), max($titik)];
     }
 
     /**
@@ -208,6 +263,16 @@ class TabelKalibratorEnclosure
         }
 
         if ($titik === []) {
+            return null;
+        }
+
+        // Di LUAR rentang tabel tidak ada nilai. Dulu titik tepi terdekat yang
+        // dipakai diam-diam (Type K 600 °C membaca baris 500/400 °C, sensor
+        // Recorder -20 °C membaca baris 0 °C) — padahal sertifikat sensornya
+        // tidak pernah menyatakan apa pun di suhu itu. `null` di sini dibaca
+        // pemanggil sebagai set point yang tidak boleh terbit. Di DALAM
+        // rentang tidak ada yang berubah: titik terdekat tetap dipakai.
+        if ($target < min($titik) || $target > max($titik)) {
             return null;
         }
 

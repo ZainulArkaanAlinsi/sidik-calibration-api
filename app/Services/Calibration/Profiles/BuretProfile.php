@@ -31,4 +31,13 @@ class BuretProfile extends GraduatedVolumetricGlasswareProfile
     {
         return ['Buret Digital', 'Digital Buret', 'Burette Digital', 'Digital Burette'];
     }
+
+    /**
+     * `Index_buret` (`DATABASE!Z5:Z15`) hanya berisi 25 dan 50; `Z7:Z15`
+     * kosong. Buret < 12,5 mL: master `#N/A` (B10-2).
+     */
+    protected function indeksCmcMasterBerselKosong(): bool
+    {
+        return true;
+    }
 }

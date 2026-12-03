@@ -6,6 +6,7 @@ use App\Models\CalibrationCapability;
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\Formula;
+use App\Models\RawMeasurement;
 use App\Models\Standard;
 use App\Services\Calibration\EnclosureCalculator;
 use App\Services\Calibration\Profiles\BentukSertifikatSuhu;
@@ -13,6 +14,7 @@ use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Services\Calibration\TabelKalibratorEnclosure;
 use App\Support\FormatMasterSertifikat;
 use App\Support\GambarKhasSertifikat;
+use App\Support\GridSensorMentah;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -202,6 +204,9 @@ abstract class EnclosureProfileBase extends CalibrationProfile
      * teliti: nggak ada selisih antar-posisi buat diukur sama sekali.
      */
     public const MIN_SENSOR = 2;
+
+    /** Kode `penyimpangan` butir [penahanTerbit] untuk set point di luar jangkauan. */
+    public const KODE_LUAR_JANGKAUAN = 'enclosure_luar_jangkauan';
 
     /**
      * Tiga baris "Standar used" yang TERCETAK di formulir
@@ -611,6 +616,14 @@ abstract class EnclosureProfileBase extends CalibrationProfile
         $belumDihitung = [];
 
         foreach ($titik as $t) {
+            $ditahan = $this->alasanSetpointDitahan((float) $t['titik_ukur']);
+
+            if ($ditahan !== null) {
+                $belumDihitung[] = ['titik_ke' => (int) $t['titik_ke'], 'alasan' => $ditahan];
+
+                continue;
+            }
+
             $grid = $t['konteks']['sensor_grid'] ?? null;
             $indikator = $t['konteks']['indikator'] ?? null;
 
@@ -673,12 +686,20 @@ abstract class EnclosureProfileBase extends CalibrationProfile
                 // benar, yang kosong kolom Channel-nya. Teknisi disuruh
                 // membongkar penomoran yang nggak ada masalahnya.
                 $kanalKosong = false;
+                $luarTabel = false;
 
                 $rincian = array_map(
-                    static function (array $h) use (&$kanalKosong): string {
+                    static function (array $h) use (&$kanalKosong, &$luarTabel): string {
                         $sebab = [];
 
                         foreach ($h['hilang'] as $apa) {
+                            if (str_contains($apa, ' di luar tabel ')) {
+                                $luarTabel = true;
+                                $sebab[] = $apa;
+
+                                continue;
+                            }
+
                             if ($apa === 'meter (kanal kosong)') {
                                 $kanalKosong = true;
                                 $sebab[] = 'nomor Channel belum diisi';
@@ -705,10 +726,13 @@ abstract class EnclosureProfileBase extends CalibrationProfile
                         implode(', ', $rincian),
                         TabelKalibratorEnclosure::MERK_TERCETAK[$merk] ?? $merk,
                         $tipe,
-                        $kanalKosong
-                            ? 'Isi kolom Channel (CH1..CH20) tiap termokopel — koreksi meter Recorder dibaca per kanal.'
-                            : 'Cek nomor termokopelnya'
+                        match (true) {
+                            $kanalKosong => 'Isi kolom Channel (CH1..CH20) tiap termokopel — koreksi meter Recorder dibaca per kanal.',
+                            $luarTabel => 'Suhu ini di luar rentang tabel sertifikat kalibrator/sensor; nilai titik tepi tabel '
+                                .'tidak dipakai. Set point ini ditahan sampai tabelnya mencakup suhu ini.',
+                            default => 'Cek nomor termokopelnya'
                                 .($tipe === 'Type N' ? ' — sertifikat sensor Type N lab mulai dari no. 3.' : '.'),
+                        },
                     ),
                 ];
 
@@ -744,6 +768,85 @@ abstract class EnclosureProfileBase extends CalibrationProfile
         usort($belumDihitung, static fn (array $a, array $b): int => $a['titik_ke'] <=> $b['titik_ke']);
 
         return ['hitungan' => $hitungan, 'belum_dihitung' => $belumDihitung];
+    }
+
+    /**
+     * Alasan set point `$setpoint` (°C) DITAHAN oleh jenis enclosure ini, atau
+     * `null`. Bawaan tidak menahan; Furnace dan Refrigerator menimpanya
+     * (keputusan pemilik 3 Des 2026). Dipanggil di [hitungPerGrup], pintu yang
+     * sama untuk pratinjau, simpan, `CalibrationValidator`, dan `HitungUlangSesi`.
+     */
+    protected function alasanSetpointDitahan(float $setpoint): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Penahanan KERAS untuk set point di luar jangkauan (keputusan pemilik
+     * 3 Des 2026): Furnace di atas 500 °C, Refrigerator di bawah 0 °C, dan set
+     * point di luar rentang tabel kalibrator/termokopel. Peringatan yang bisa
+     * dilewati `abaikan_peringatan` tidak cukup — sesi seperti ini tidak boleh
+     * terbit sebagian.
+     *
+     * Dibaca dari pembacaan MENTAH lewat [hitungPerGrup] — pintu yang sama
+     * dengan pratinjau, simpan, validator, dan `HitungUlangSesi` — bukan dari
+     * hasil tersimpan. Sesi lama yang dulu dihitung dengan nilai tepi tabel
+     * ikut tertahan di approve API, panel, dan job `GenerateCertificate`.
+     */
+    public function penahanTerbit(CalibrationSession $sesi): array
+    {
+        $butir = parent::penahanTerbit($sesi);
+
+        if (! $sesi->exists || $sesi->equipment === null) {
+            return $butir;
+        }
+
+        $perTitik = $sesi->rawMeasurements
+            ->where('tahap', 'sesudah_adjustment')
+            ->filter(static fn (RawMeasurement $m): bool => $m->titik_ukur !== null)
+            ->groupBy('titik_ke');
+
+        if ($perTitik->isEmpty()) {
+            return $butir;
+        }
+
+        $titik = $perTitik->map(fn ($baris, $ke): array => [
+            'titik_ke' => (int) $ke,
+            'titik_ukur' => (float) $baris->first()->titik_ukur,
+            'pembacaan' => [],
+            'standard' => $baris->first()->standard ?? $sesi->standard,
+            'suhu_larutan' => null,
+            'konteks' => ['tipe_sensor' => $sesi->tipe_sensor, ...GridSensorMentah::dari($baris)],
+        ])->sortKeys()->values()->all();
+
+        $hasil = $this->hitungPerGrup($titik, $sesi->equipment);
+
+        foreach ($hasil['belum_dihitung'] ?? [] as $b) {
+            $setpoint = collect($titik)->firstWhere('titik_ke', $b['titik_ke'])['titik_ukur'] ?? null;
+            $olehPemilik = $setpoint !== null && $this->alasanSetpointDitahan((float) $setpoint) !== null;
+
+            if (! $olehPemilik && ! str_contains($b['alasan'], ' di luar tabel ')) {
+                continue;
+            }
+
+            $butir[] = [
+                'penyimpangan' => self::KODE_LUAR_JANGKAUAN,
+                'pesan' => sprintf(
+                    'Titik ke-%d ditahan, di luar jangkauan: %s Sertifikat tidak terbit selama set point ini ada di sesi.',
+                    $b['titik_ke'],
+                    $b['alasan'],
+                ),
+                'konteks' => [
+                    'profil' => $this->kode(),
+                    'titik_ke' => (int) $b['titik_ke'],
+                    'set_point' => $setpoint,
+                    'alasan' => sprintf('titik ke-%d di luar jangkauan (%s)', $b['titik_ke'], rtrim($b['alasan'], '. ')),
+                    'rujukan_tm' => null,
+                ],
+            ];
+        }
+
+        return $butir;
     }
 
     /**
