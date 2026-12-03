@@ -1,0 +1,901 @@
+{
+  "_digenerate_oleh": "docs/skrip/gen-fixture-paritas-batch10.py",
+  "_catatan": "Tutupan ketergantungan, tabel, dan nilai-cache dari workbook master (alamat sel di tiap nilai); nilai skenario = EMULASI rumus master yang teksnya dikunci di sini, bukan hitung ulang Excel. Tanpa nama/alamat pelanggan, nomor seri, nomor sertifikat/order, atau nama teknisi. Jangan disunting dengan tangan.",
+  "workbook": {
+    "berkas": "(New) Master Olah Data_Graduated Volumetric Glassware _ 2026.xlsm",
+    "sha256": "b0355579c0147f4cd1721b98b0f88869fcd4b80506e571619f6513e55425bfa1"
+  },
+  "jumlah_rumus": 1359,
+  "rumus_dinamis_per_lembar": {},
+  "referensi_kolom_utuh": [],
+  "akar": {
+    "jenis": "INPUT DATA!E6",
+    "kapasitas": "INPUT DATA!E15"
+  },
+  "tutupan": {
+    "jenis": [
+      {
+        "sel": "INPUT DATA!Y15",
+        "rumus": "=VLOOKUP(E6,Type_Alat,2,0)"
+      },
+      {
+        "sel": "PERHITUNGAN U95%!B49",
+        "rumus": "=IF(F33=\"Gelas Ukur\",INDEX(Index_gelasukur,MATCH(MIN(ABS(Index_gelasukur-C33)),ABS(Index_gelasukur-C33),0)),\nIF(F33=\"Labu Ukur\",INDEX(Index_labuukur,MATCH(MIN(ABS(Index_labuukur-C33)),ABS(Index_labuukur-C33),0)),\nIF(F33=\"Buret\",INDEX(Index_buret,MATCH(MIN(ABS(Index_buret-C33)),ABS(Index_buret-C33),0)),\nIF(F33=\"Picnometer\",INDEX(Index_picno,MATCH(MIN(ABS(Index_picno-C33)),ABS(Index_picno-C33),0)),\nIF(F33=\"Pipet Volume\",INDEX(Index_pipetvolume,MATCH(MIN(ABS(Index_pipetvolume-C33)),ABS(Index_pipetvolume-C33),0)),\nIF(F33=\"Pipet Ukur\",INDEX(Index_pipetukur,MATCH(MIN(ABS(Index_pipetukur-C33)),ABS(Index_pipetukur-C33),0)),\"cek range\"))))))"
+      },
+      {
+        "sel": "PERHITUNGAN U95%!F33",
+        "rumus": "='INPUT DATA'!Y15"
+      },
+      {
+        "sel": "PERHITUNGAN U95%!J49",
+        "rumus": "=IF(F33=\"Gelas Ukur\",VLOOKUP(B49,CMC_gelasukur,2,0),\nIF(F33=\"Labu Ukur\",VLOOKUP(B49,CMC_labuukur,2,0),\nIF(F33=\"Buret\",VLOOKUP(B49,CMC_buret,2,0),\nIF(F33=\"Picnometer\",VLOOKUP(B49,CMC_picno,2,0),\nIF(F33=\"Pipet Volume\",VLOOKUP(B49,CMC_pipetvolume,2,0),\nIF(F33=\"Pipet Ukur\",VLOOKUP(B49,CMC_pipetukur,2,0),\"cek range\"))))))"
+      },
+      {
+        "sel": "PERHITUNGAN U95%!J50",
+        "rumus": "=MAX(I48,J49)"
+      },
+      {
+        "sel": "SERTIFIKAT!Q26",
+        "rumus": "='PERHITUNGAN U95%'!J50"
+      }
+    ],
+    "kapasitas": [
+      {
+        "sel": "PERHITUNGAN!E8",
+        "rumus": "='INPUT DATA'!$E$15"
+      },
+      {
+        "sel": "PERHITUNGAN U95%!B49",
+        "rumus": "=IF(F33=\"Gelas Ukur\",INDEX(Index_gelasukur,MATCH(MIN(ABS(Index_gelasukur-C33)),ABS(Index_gelasukur-C33),0)),\nIF(F33=\"Labu Ukur\",INDEX(Index_labuukur,MATCH(MIN(ABS(Index_labuukur-C33)),ABS(Index_labuukur-C33),0)),\nIF(F33=\"Buret\",INDEX(Index_buret,MATCH(MIN(ABS(Index_buret-C33)),ABS(Index_buret-C33),0)),\nIF(F33=\"Picnometer\",INDEX(Index_picno,MATCH(MIN(ABS(Index_picno-C33)),ABS(Index_picno-C33),0)),\nIF(F33=\"Pipet Volume\",INDEX(Index_pipetvolume,MATCH(MIN(ABS(Index_pipetvolume-C33)),ABS(Index_pipetvolume-C33),0)),\nIF(F33=\"Pipet Ukur\",INDEX(Index_pipetukur,MATCH(MIN(ABS(Index_pipetukur-C33)),ABS(Index_pipetukur-C33),0)),\"cek range\"))))))"
+      },
+      {
+        "sel": "PERHITUNGAN U95%!C33",
+        "rumus": "='INPUT DATA'!E15"
+      },
+      {
+        "sel": "PERHITUNGAN U95%!J49",
+        "rumus": "=IF(F33=\"Gelas Ukur\",VLOOKUP(B49,CMC_gelasukur,2,0),\nIF(F33=\"Labu Ukur\",VLOOKUP(B49,CMC_labuukur,2,0),\nIF(F33=\"Buret\",VLOOKUP(B49,CMC_buret,2,0),\nIF(F33=\"Picnometer\",VLOOKUP(B49,CMC_picno,2,0),\nIF(F33=\"Pipet Volume\",VLOOKUP(B49,CMC_pipetvolume,2,0),\nIF(F33=\"Pipet Ukur\",VLOOKUP(B49,CMC_pipetukur,2,0),\"cek range\"))))))"
+      },
+      {
+        "sel": "PERHITUNGAN U95%!J50",
+        "rumus": "=MAX(I48,J49)"
+      },
+      {
+        "sel": "SERTIFIKAT!F11",
+        "rumus": "='INPUT DATA'!E15"
+      },
+      {
+        "sel": "SERTIFIKAT!Q26",
+        "rumus": "='PERHITUNGAN U95%'!J50"
+      }
+    ]
+  },
+  "pelacak": {
+    "akar": "INPUT DATA!H38",
+    "jumlah_dependen": 52,
+    "memuat": [
+      "PERHITUNGAN U95%!I48",
+      "PERHITUNGAN U95%!J50",
+      "SERTIFIKAT!Q26"
+    ]
+  },
+  "type_alat": [
+    {
+      "sel_no": "DATABASE!U35",
+      "no": 1,
+      "sel_nama": "DATABASE!V35",
+      "nama": "Gelas Ukur"
+    },
+    {
+      "sel_no": "DATABASE!U36",
+      "no": 2,
+      "sel_nama": "DATABASE!V36",
+      "nama": "Labu Ukur"
+    },
+    {
+      "sel_no": "DATABASE!U37",
+      "no": 3,
+      "sel_nama": "DATABASE!V37",
+      "nama": "Buret"
+    },
+    {
+      "sel_no": "DATABASE!U38",
+      "no": 4,
+      "sel_nama": "DATABASE!V38",
+      "nama": "Picnometer"
+    },
+    {
+      "sel_no": "DATABASE!U39",
+      "no": 5,
+      "sel_nama": "DATABASE!V39",
+      "nama": "Pipet Volume"
+    },
+    {
+      "sel_no": "DATABASE!U40",
+      "no": 6,
+      "sel_nama": "DATABASE!V40",
+      "nama": "Pipet Ukur"
+    }
+  ],
+  "rumus": {
+    "B49": "=IF(F33=\"Gelas Ukur\",INDEX(Index_gelasukur,MATCH(MIN(ABS(Index_gelasukur-C33)),ABS(Index_gelasukur-C33),0)),\nIF(F33=\"Labu Ukur\",INDEX(Index_labuukur,MATCH(MIN(ABS(Index_labuukur-C33)),ABS(Index_labuukur-C33),0)),\nIF(F33=\"Buret\",INDEX(Index_buret,MATCH(MIN(ABS(Index_buret-C33)),ABS(Index_buret-C33),0)),\nIF(F33=\"Picnometer\",INDEX(Index_picno,MATCH(MIN(ABS(Index_picno-C33)),ABS(Index_picno-C33),0)),\nIF(F33=\"Pipet Volume\",INDEX(Index_pipetvolume,MATCH(MIN(ABS(Index_pipetvolume-C33)),ABS(Index_pipetvolume-C33),0)),\nIF(F33=\"Pipet Ukur\",INDEX(Index_pipetukur,MATCH(MIN(ABS(Index_pipetukur-C33)),ABS(Index_pipetukur-C33),0)),\"cek range\"))))))",
+    "J49": "=IF(F33=\"Gelas Ukur\",VLOOKUP(B49,CMC_gelasukur,2,0),\nIF(F33=\"Labu Ukur\",VLOOKUP(B49,CMC_labuukur,2,0),\nIF(F33=\"Buret\",VLOOKUP(B49,CMC_buret,2,0),\nIF(F33=\"Picnometer\",VLOOKUP(B49,CMC_picno,2,0),\nIF(F33=\"Pipet Volume\",VLOOKUP(B49,CMC_pipetvolume,2,0),\nIF(F33=\"Pipet Ukur\",VLOOKUP(B49,CMC_pipetukur,2,0),\"cek range\"))))))",
+    "J50": "=MAX(I48,J49)",
+    "Q26": "='PERHITUNGAN U95%'!J50",
+    "Y15": "=VLOOKUP(E6,Type_Alat,2,0)"
+  },
+  "tabel": {
+    "Gelas Ukur": {
+      "nama_index": "Index_gelasukur",
+      "rentang_index": "DATABASE!$V$5:$V$15",
+      "nama_cmc": "CMC_gelasukur",
+      "rentang_cmc": "DATABASE!$V$5:$W$15",
+      "index": [
+        {
+          "sel": "DATABASE!V5",
+          "nilai": 10.0
+        },
+        {
+          "sel": "DATABASE!V6",
+          "nilai": 25.0
+        },
+        {
+          "sel": "DATABASE!V7",
+          "nilai": 50.0
+        },
+        {
+          "sel": "DATABASE!V8",
+          "nilai": 100.0
+        },
+        {
+          "sel": "DATABASE!V9",
+          "nilai": 250.0
+        },
+        {
+          "sel": "DATABASE!V10",
+          "nilai": 500.0
+        },
+        {
+          "sel": "DATABASE!V11",
+          "nilai": 1000.0
+        },
+        {
+          "sel": "DATABASE!V12",
+          "nilai": 2000.0
+        },
+        {
+          "sel": "DATABASE!V13",
+          "nilai": null
+        },
+        {
+          "sel": "DATABASE!V14",
+          "nilai": null
+        },
+        {
+          "sel": "DATABASE!V15",
+          "nilai": null
+        }
+      ],
+      "cmc": [
+        {
+          "sel_nominal": "DATABASE!V5",
+          "nominal": 10.0,
+          "sel_cmc": "DATABASE!W5",
+          "cmc": 0.067
+        },
+        {
+          "sel_nominal": "DATABASE!V6",
+          "nominal": 25.0,
+          "sel_cmc": "DATABASE!W6",
+          "cmc": 0.17
+        },
+        {
+          "sel_nominal": "DATABASE!V7",
+          "nominal": 50.0,
+          "sel_cmc": "DATABASE!W7",
+          "cmc": 0.17
+        },
+        {
+          "sel_nominal": "DATABASE!V8",
+          "nominal": 100.0,
+          "sel_cmc": "DATABASE!W8",
+          "cmc": 0.34
+        },
+        {
+          "sel_nominal": "DATABASE!V9",
+          "nominal": 250.0,
+          "sel_cmc": "DATABASE!W9",
+          "cmc": 0.34
+        },
+        {
+          "sel_nominal": "DATABASE!V10",
+          "nominal": 500.0,
+          "sel_cmc": "DATABASE!W10",
+          "cmc": 1.7
+        },
+        {
+          "sel_nominal": "DATABASE!V11",
+          "nominal": 1000.0,
+          "sel_cmc": "DATABASE!W11",
+          "cmc": 3.3
+        },
+        {
+          "sel_nominal": "DATABASE!V12",
+          "nominal": 2000.0,
+          "sel_cmc": "DATABASE!W12",
+          "cmc": 6.7
+        },
+        {
+          "sel_nominal": "DATABASE!V13",
+          "nominal": null,
+          "sel_cmc": "DATABASE!W13",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!V14",
+          "nominal": null,
+          "sel_cmc": "DATABASE!W14",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!V15",
+          "nominal": null,
+          "sel_cmc": "DATABASE!W15",
+          "cmc": null
+        }
+      ]
+    },
+    "Buret": {
+      "nama_index": "Index_buret",
+      "rentang_index": "DATABASE!$Z$5:$Z$15",
+      "nama_cmc": "CMC_buret",
+      "rentang_cmc": "DATABASE!$Z$5:$AA$15",
+      "index": [
+        {
+          "sel": "DATABASE!Z5",
+          "nilai": 25.0
+        },
+        {
+          "sel": "DATABASE!Z6",
+          "nilai": 50.0
+        },
+        {
+          "sel": "DATABASE!Z7",
+          "nilai": null
+        },
+        {
+          "sel": "DATABASE!Z8",
+          "nilai": null
+        },
+        {
+          "sel": "DATABASE!Z9",
+          "nilai": null
+        },
+        {
+          "sel": "DATABASE!Z10",
+          "nilai": null
+        },
+        {
+          "sel": "DATABASE!Z11",
+          "nilai": null
+        },
+        {
+          "sel": "DATABASE!Z12",
+          "nilai": null
+        },
+        {
+          "sel": "DATABASE!Z13",
+          "nilai": null
+        },
+        {
+          "sel": "DATABASE!Z14",
+          "nilai": null
+        },
+        {
+          "sel": "DATABASE!Z15",
+          "nilai": null
+        }
+      ],
+      "cmc": [
+        {
+          "sel_nominal": "DATABASE!Z5",
+          "nominal": 25.0,
+          "sel_cmc": "DATABASE!AA5",
+          "cmc": 0.019
+        },
+        {
+          "sel_nominal": "DATABASE!Z6",
+          "nominal": 50.0,
+          "sel_cmc": "DATABASE!AA6",
+          "cmc": 0.035
+        },
+        {
+          "sel_nominal": "DATABASE!Z7",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AA7",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!Z8",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AA8",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!Z9",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AA9",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!Z10",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AA10",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!Z11",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AA11",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!Z12",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AA12",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!Z13",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AA13",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!Z14",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AA14",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!Z15",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AA15",
+          "cmc": null
+        }
+      ]
+    },
+    "Pipet Ukur": {
+      "nama_index": "Index_pipetukur",
+      "rentang_index": "DATABASE!$AF$5:$AF$9",
+      "nama_cmc": "CMC_pipetukur",
+      "rentang_cmc": "DATABASE!$AF$5:$AG$15",
+      "index": [
+        {
+          "sel": "DATABASE!AF5",
+          "nilai": 1.0
+        },
+        {
+          "sel": "DATABASE!AF6",
+          "nilai": 2.0
+        },
+        {
+          "sel": "DATABASE!AF7",
+          "nilai": 5.0
+        },
+        {
+          "sel": "DATABASE!AF8",
+          "nilai": 10.0
+        },
+        {
+          "sel": "DATABASE!AF9",
+          "nilai": 25.0
+        }
+      ],
+      "cmc": [
+        {
+          "sel_nominal": "DATABASE!AF5",
+          "nominal": 1.0,
+          "sel_cmc": "DATABASE!AG5",
+          "cmc": 0.0033
+        },
+        {
+          "sel_nominal": "DATABASE!AF6",
+          "nominal": 2.0,
+          "sel_cmc": "DATABASE!AG6",
+          "cmc": 0.0067
+        },
+        {
+          "sel_nominal": "DATABASE!AF7",
+          "nominal": 5.0,
+          "sel_cmc": "DATABASE!AG7",
+          "cmc": 0.017
+        },
+        {
+          "sel_nominal": "DATABASE!AF8",
+          "nominal": 10.0,
+          "sel_cmc": "DATABASE!AG8",
+          "cmc": 0.033
+        },
+        {
+          "sel_nominal": "DATABASE!AF9",
+          "nominal": 25.0,
+          "sel_cmc": "DATABASE!AG9",
+          "cmc": 0.034
+        },
+        {
+          "sel_nominal": "DATABASE!AF10",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AG10",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!AF11",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AG11",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!AF12",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AG12",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!AF13",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AG13",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!AF14",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AG14",
+          "cmc": null
+        },
+        {
+          "sel_nominal": "DATABASE!AF15",
+          "nominal": null,
+          "sel_cmc": "DATABASE!AG15",
+          "cmc": null
+        }
+      ]
+    }
+  },
+  "cache": {
+    "jenis": {
+      "sel": "INPUT DATA!Y15",
+      "nilai": "Gelas Ukur"
+    },
+    "no_type_alat": {
+      "sel": "INPUT DATA!E6",
+      "nilai": 1.0
+    },
+    "kapasitas_ml": {
+      "sel": "INPUT DATA!E15",
+      "nilai": 100.0
+    },
+    "b49": {
+      "sel": "PERHITUNGAN U95%!B49",
+      "nilai": 100.0
+    },
+    "i48": {
+      "sel": "PERHITUNGAN U95%!I48",
+      "nilai": 0.33730591902069956
+    },
+    "j49": {
+      "sel": "PERHITUNGAN U95%!J49",
+      "nilai": 0.34
+    },
+    "j50": {
+      "sel": "PERHITUNGAN U95%!J50",
+      "nilai": 0.34
+    },
+    "q26": {
+      "sel": "SERTIFIKAT!Q26",
+      "nilai": 0.34,
+      "format": "0.00",
+      "teks": "0.34"
+    }
+  },
+  "skenario": [
+    {
+      "jenis": "Buret",
+      "no_type_alat": 3,
+      "kapasitas_ml": 25.0,
+      "b49": {
+        "sel_terpilih": "DATABASE!Z5",
+        "nilai": 25.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AA5",
+        "nilai": 0.019,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    },
+    {
+      "jenis": "Buret",
+      "no_type_alat": 3,
+      "kapasitas_ml": 50.0,
+      "b49": {
+        "sel_terpilih": "DATABASE!Z6",
+        "nilai": 50.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AA6",
+        "nilai": 0.035,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    },
+    {
+      "jenis": "Buret",
+      "no_type_alat": 3,
+      "kapasitas_ml": 30.0,
+      "b49": {
+        "sel_terpilih": "DATABASE!Z5",
+        "nilai": 25.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AA5",
+        "nilai": 0.019,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    },
+    {
+      "jenis": "Buret",
+      "no_type_alat": 3,
+      "kapasitas_ml": 37.5,
+      "b49": {
+        "sel_terpilih": "DATABASE!Z5",
+        "nilai": 25.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AA5",
+        "nilai": 0.019,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    },
+    {
+      "jenis": "Buret",
+      "no_type_alat": 3,
+      "kapasitas_ml": 40.0,
+      "b49": {
+        "sel_terpilih": "DATABASE!Z6",
+        "nilai": 50.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AA6",
+        "nilai": 0.035,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    },
+    {
+      "jenis": "Buret",
+      "no_type_alat": 3,
+      "kapasitas_ml": 100.0,
+      "b49": {
+        "sel_terpilih": "DATABASE!Z6",
+        "nilai": 50.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AA6",
+        "nilai": 0.035,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    },
+    {
+      "jenis": "Buret",
+      "no_type_alat": 3,
+      "kapasitas_ml": 10.0,
+      "b49": {
+        "sel_terpilih": "DATABASE!Z7",
+        "nilai": null,
+        "kosong": true
+      },
+      "j49": {
+        "nilai": null,
+        "galat": "#N/A"
+      },
+      "j50": {
+        "nilai": null,
+        "galat": "#N/A"
+      },
+      "q26": {
+        "nilai": null,
+        "galat": "#N/A",
+        "teks": "#N/A"
+      }
+    },
+    {
+      "jenis": "Pipet Ukur",
+      "no_type_alat": 6,
+      "kapasitas_ml": 1.0,
+      "b49": {
+        "sel_terpilih": "DATABASE!AF5",
+        "nilai": 1.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AG5",
+        "nilai": 0.0033,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    },
+    {
+      "jenis": "Pipet Ukur",
+      "no_type_alat": 6,
+      "kapasitas_ml": 2.0,
+      "b49": {
+        "sel_terpilih": "DATABASE!AF6",
+        "nilai": 2.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AG6",
+        "nilai": 0.0067,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    },
+    {
+      "jenis": "Pipet Ukur",
+      "no_type_alat": 6,
+      "kapasitas_ml": 5.0,
+      "b49": {
+        "sel_terpilih": "DATABASE!AF7",
+        "nilai": 5.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AG7",
+        "nilai": 0.017,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    },
+    {
+      "jenis": "Pipet Ukur",
+      "no_type_alat": 6,
+      "kapasitas_ml": 10.0,
+      "b49": {
+        "sel_terpilih": "DATABASE!AF8",
+        "nilai": 10.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AG8",
+        "nilai": 0.033,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    },
+    {
+      "jenis": "Pipet Ukur",
+      "no_type_alat": 6,
+      "kapasitas_ml": 25.0,
+      "b49": {
+        "sel_terpilih": "DATABASE!AF9",
+        "nilai": 25.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AG9",
+        "nilai": 0.034,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    },
+    {
+      "jenis": "Pipet Ukur",
+      "no_type_alat": 6,
+      "kapasitas_ml": 1.5,
+      "b49": {
+        "sel_terpilih": "DATABASE!AF5",
+        "nilai": 1.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AG5",
+        "nilai": 0.0033,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    },
+    {
+      "jenis": "Pipet Ukur",
+      "no_type_alat": 6,
+      "kapasitas_ml": 3.5,
+      "b49": {
+        "sel_terpilih": "DATABASE!AF6",
+        "nilai": 2.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AG6",
+        "nilai": 0.0067,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    },
+    {
+      "jenis": "Pipet Ukur",
+      "no_type_alat": 6,
+      "kapasitas_ml": 7.5,
+      "b49": {
+        "sel_terpilih": "DATABASE!AF7",
+        "nilai": 5.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AG7",
+        "nilai": 0.017,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    },
+    {
+      "jenis": "Pipet Ukur",
+      "no_type_alat": 6,
+      "kapasitas_ml": 50.0,
+      "b49": {
+        "sel_terpilih": "DATABASE!AF9",
+        "nilai": 25.0,
+        "kosong": false
+      },
+      "j49": {
+        "sel_tabel": "DATABASE!AG9",
+        "nilai": 0.034,
+        "galat": null
+      },
+      "j50": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "pemenang": "I48"
+      },
+      "q26": {
+        "nilai": 0.33730591902069956,
+        "galat": null,
+        "teks": "0.34"
+      }
+    }
+  ]
+}
