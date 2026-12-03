@@ -100,6 +100,7 @@ class RevisiSertifikat
         User $oleh,
     ): Certificate {
         $this->tolakKunciAsing($perubahan);
+        $this->tolakBilaDitahan($asal, $oleh);
 
         $revisi = DB::transaction(function () use ($asal, $perubahan, $alasan, $catatanPelanggan, $oleh): Certificate {
             // Dikunci & dibaca ulang: dua admin yang menekan Revisi bersamaan
@@ -285,6 +286,37 @@ class RevisiSertifikat
         }
 
         return $snapshot;
+    }
+
+    /**
+     * Revisi tidak boleh menerbitkan ulang sertifikat yang sesinya kini
+     * DITAHAN (`CalibrationProfile::penahanTerbit()`: daftar config TM, log
+     * metode, atau set point/kapasitas di luar jangkauan). Revisi menyalin
+     * angka lama apa adanya, jadi tanpa gerbang ini sertifikat yang terbit
+     * sebelum penahanan bisa lahir kembali sebagai `-R1` (temuan tinjauan
+     * PR #326 butir 5). Dicatat di jejak seperti tiga pintu lainnya; dicatat
+     * di luar transaksi supaya jejaknya tidak ikut dibatalkan.
+     *
+     * @throws ValidationException
+     */
+    private function tolakBilaDitahan(Certificate $asal, User $oleh): void
+    {
+        $sesi = $asal->session;
+
+        if ($sesi === null) {
+            return;
+        }
+
+        $penahanan = app(PenahananProfil::class);
+        $vonis = $penahanan->periksa($sesi);
+
+        if ($vonis === null) {
+            return;
+        }
+
+        $penahanan->catat($sesi, $oleh, $vonis, PenahananProfil::PINTU_REVISI);
+
+        throw ValidationException::withMessages(['sertifikat' => $vonis['message']]);
     }
 
     private function alasanTidakBisa(Certificate $asal): string

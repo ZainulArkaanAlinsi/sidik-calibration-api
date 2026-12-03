@@ -159,6 +159,10 @@ class CalibrationController extends Controller
         // tiap sesi. Tanpa dimuat di sini, satu halaman daftar = 16 query
         // `organizations` (diukur di produksi 15 Sep 2026) di server 0,1 CPU.
         'organization',
+        // Gerbang terbit Enclosure (`penerbitan_ditahan` di resource) membaca
+        // baris termokopel mentah. Tanpa dimuat di sini, tiap sesi Enclosure di
+        // daftar = query sendiri (temuan tinjauan PR #326).
+        'pembacaanTahanTerbit.standard',
     ];
 
     /**
