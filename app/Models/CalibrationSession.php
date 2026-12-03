@@ -598,6 +598,27 @@ class CalibrationSession extends Model
      * `rawMeasurements->first()?->satuan`: tanpa urutan pasti, "baris pertama"
      * itu baris mana pun yang kebetulan dikembalikan database.
      */
+    /**
+     * Baris termokopel (`sesudah_adjustment`) yang dibaca gerbang terbit
+     * Enclosure (`EnclosureProfileBase::penahanTerbit()`).
+     *
+     * Relasi TERPISAH dari [rawMeasurements] karena dua alasan: (1)
+     * `CalibrationResource` menampilkan `pembacaan_mentah` begitu
+     * `rawMeasurements` termuat, jadi memuatnya demi gerbang menggembungkan
+     * respons daftar; (2) relasi ini di-eager-load bersama daftar sesi (satu
+     * query untuk satu halaman, bukan satu per sesi) dan cuma memuat baris
+     * termokopel, bukan seluruh pembacaan semua alat.
+     */
+    public function pembacaanTahanTerbit(): HasMany
+    {
+        return $this->hasMany(RawMeasurement::class)
+            ->where('tahap', 'sesudah_adjustment')
+            ->where('peran_sensor', 'termokopel')
+            ->orderBy('titik_ke')
+            ->orderBy('pembacaan_ke')
+            ->orderBy('id');
+    }
+
     public function rawMeasurements(): HasMany
     {
         return $this->hasMany(RawMeasurement::class)

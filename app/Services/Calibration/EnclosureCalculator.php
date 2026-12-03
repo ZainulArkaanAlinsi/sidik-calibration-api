@@ -562,6 +562,46 @@ class EnclosureCalculator
     }
 
     /**
+     * Pemeriksaan jangkauan SATU termokopel tanpa menghitung apa pun — untuk
+     * gerbang terbit (`EnclosureProfileBase::penahanTerbit()`), yang dipanggil
+     * di tiap baris daftar sesi dan tidak boleh menjalankan [hitungSetpoint].
+     *
+     * Index dipilih PERSIS seperti [hitungSensor] (rata-rata pembacaan mentah →
+     * [TabelKalibratorEnclosure::index]). `luar` = sebab dari [luarTabel] (sama
+     * dengan yang menahan set point di [hitungSetpoint]); `tanpa_baris` = tabel
+     * yang rentangnya mencakup index tetapi tidak punya baris TEPAT di index itu
+     * (master `VLOOKUP(…,0)` → #N/A, aplikasi memakai baris terdekat; E26-1).
+     * Angka hitungan tidak disentuh: ini hanya bahan penahanan.
+     *
+     * @param  array{no: int|string, channel?: int|string|null, pembacaan: list<float|int|string>}  $s
+     * @return array{index: float, luar: list<string>, tanpa_baris: list<string>}
+     */
+    public function periksaJangkauanSensor(array $s, string $merk, string $tipe): array
+    {
+        $no = (int) $s['no'];
+        $kanal = $merk === TabelKalibratorEnclosure::MERK_BERKANAL && isset($s['channel']) ? (int) $s['channel'] : null;
+        $rata = $this->rataRata(array_values(array_map('floatval', $s['pembacaan'])));
+        $index = $this->tabel->index($merk, $rata) ?? $rata;
+        $luar = $this->luarTabel($merk, $tipe, $no, $index, $kanal);
+
+        $ada = [
+            'koreksi meter' => $this->tabel->adaBarisMeter($merk, 'koreksi', $tipe, $index, $kanal),
+            'U95 meter' => $this->tabel->adaBarisMeter($merk, 'u95', $tipe, $index, $kanal),
+            'koreksi sensor' => $this->tabel->adaBarisSensor($merk, 'koreksi', $tipe, $no, $index),
+            'U95 sensor' => $this->tabel->adaBarisSensor($merk, 'u95', $tipe, $no, $index),
+        ];
+        $tanpaBaris = [];
+
+        foreach ($ada as $nama => $punya) {
+            if ($punya === false && ! isset($luar[$nama])) {
+                $tanpaBaris[] = sprintf('%s tidak punya baris index %s °C', $nama, $this->angka($index));
+            }
+        }
+
+        return ['index' => $index, 'luar' => array_values($luar), 'tanpa_baris' => $tanpaBaris];
+    }
+
+    /**
      * Tabel mana saja (koreksi/U95 meter, koreksi/U95 sensor) yang rentangnya
      * TIDAK mencakup titik `$index` — kunci = nama tabel, nilai = sebab yang
      * dicetak di `belum_dihitung`. Tabel yang tidak ada sama sekali (nomor

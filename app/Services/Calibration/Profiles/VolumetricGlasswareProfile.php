@@ -789,7 +789,9 @@ abstract class VolumetricGlasswareProfile extends CalibrationProfile
         $butir = parent::penahanTerbit($sesi);
         $kapasitas = (M::blokSesi($sesi->spesifikasi_alat) ?? [])['kapasitas_ml'] ?? null;
 
-        if ($sesi->equipment === null || ! is_numeric($kapasitas)) {
+        // Hook jenis dulu: `pitaKemampuan()` itu query, dan hook ini dipanggil di
+        // tiap baris daftar sesi. Pipet Ukur & keluarga Fixed tidak pernah #N/A.
+        if (! $this->indeksCmcMasterBerselKosong() || $sesi->equipment === null || ! is_numeric($kapasitas)) {
             return $butir;
         }
 

@@ -187,6 +187,42 @@ class TabelKalibratorEnclosure
         return self::rentang($this->tabelSensor($merk, $kolom, $tipeSensor, $sensorNo));
     }
 
+    /**
+     * Apakah tabel METER kolom `$kolom` punya baris berisi TEPAT di titik
+     * `$index`? `null` bila tabelnya tidak ada.
+     *
+     * Master membaca tabel ini dengan `VLOOKUP(index, …, 0)` (cocok persis):
+     * index yang ada di `Index_Kalibrator` tetapi tidak punya baris di tabel
+     * memberi `#N/A` → `IFNA(…,"")` → sel kosong, sementara [nilaiTitikTerdekat]
+     * memakai baris terdekat. Temuan E26-1 (3 Des 2026): index Recorder 10 °C.
+     */
+    public function adaBarisMeter(string $merk, string $kolom, string $tipeSensor, float $index, ?int $kanal = null): ?bool
+    {
+        return self::adaBaris($this->tabelMeter($merk, $kolom, $tipeSensor, $kanal), $index);
+    }
+
+    /** Sama dengan [adaBarisMeter] untuk tabel SENSOR nomor `$sensorNo`. */
+    public function adaBarisSensor(string $merk, string $kolom, string $tipeSensor, int $sensorNo, float $index): ?bool
+    {
+        return self::adaBaris($this->tabelSensor($merk, $kolom, $tipeSensor, $sensorNo), $index);
+    }
+
+    /** @param  array<string, float|null>|null  $peta */
+    private static function adaBaris(?array $peta, float $index): ?bool
+    {
+        if ($peta === null) {
+            return null;
+        }
+
+        foreach ($peta as $t => $v) {
+            if ($v !== null && (float) $t === $index) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** @return array<string, float|null>|null */
     private function tabelMeter(string $merk, string $kolom, string $tipeSensor, ?int $kanal): ?array
     {

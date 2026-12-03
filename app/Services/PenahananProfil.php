@@ -55,6 +55,9 @@ class PenahananProfil
 
     public const PINTU_JOB_TERBIT = 'job_terbit';
 
+    /** Revisi D2 sertifikat yang sudah terbit (`RevisiSertifikat`). */
+    public const PINTU_REVISI = 'revisi';
+
     private const ALASAN_KOSONG = 'Alasan penahanan belum ditulis di config/sertifikat.php; hubungi pemilik proyek sebelum melepasnya.';
 
     /**
