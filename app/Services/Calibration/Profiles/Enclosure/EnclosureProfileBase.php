@@ -611,6 +611,14 @@ abstract class EnclosureProfileBase extends CalibrationProfile
         $belumDihitung = [];
 
         foreach ($titik as $t) {
+            $ditahan = $this->alasanSetpointDitahan((float) $t['titik_ukur']);
+
+            if ($ditahan !== null) {
+                $belumDihitung[] = ['titik_ke' => (int) $t['titik_ke'], 'alasan' => $ditahan];
+
+                continue;
+            }
+
             $grid = $t['konteks']['sensor_grid'] ?? null;
             $indikator = $t['konteks']['indikator'] ?? null;
 
@@ -673,12 +681,20 @@ abstract class EnclosureProfileBase extends CalibrationProfile
                 // benar, yang kosong kolom Channel-nya. Teknisi disuruh
                 // membongkar penomoran yang nggak ada masalahnya.
                 $kanalKosong = false;
+                $luarTabel = false;
 
                 $rincian = array_map(
-                    static function (array $h) use (&$kanalKosong): string {
+                    static function (array $h) use (&$kanalKosong, &$luarTabel): string {
                         $sebab = [];
 
                         foreach ($h['hilang'] as $apa) {
+                            if (str_contains($apa, ' di luar tabel ')) {
+                                $luarTabel = true;
+                                $sebab[] = $apa;
+
+                                continue;
+                            }
+
                             if ($apa === 'meter (kanal kosong)') {
                                 $kanalKosong = true;
                                 $sebab[] = 'nomor Channel belum diisi';
@@ -705,10 +721,13 @@ abstract class EnclosureProfileBase extends CalibrationProfile
                         implode(', ', $rincian),
                         TabelKalibratorEnclosure::MERK_TERCETAK[$merk] ?? $merk,
                         $tipe,
-                        $kanalKosong
-                            ? 'Isi kolom Channel (CH1..CH20) tiap termokopel — koreksi meter Recorder dibaca per kanal.'
-                            : 'Cek nomor termokopelnya'
+                        match (true) {
+                            $kanalKosong => 'Isi kolom Channel (CH1..CH20) tiap termokopel — koreksi meter Recorder dibaca per kanal.',
+                            $luarTabel => 'Suhu ini di luar rentang tabel sertifikat kalibrator/sensor; nilai titik tepi tabel '
+                                .'tidak dipakai. Set point ini ditahan sampai tabelnya mencakup suhu ini.',
+                            default => 'Cek nomor termokopelnya'
                                 .($tipe === 'Type N' ? ' — sertifikat sensor Type N lab mulai dari no. 3.' : '.'),
+                        },
                     ),
                 ];
 
@@ -744,6 +763,17 @@ abstract class EnclosureProfileBase extends CalibrationProfile
         usort($belumDihitung, static fn (array $a, array $b): int => $a['titik_ke'] <=> $b['titik_ke']);
 
         return ['hitungan' => $hitungan, 'belum_dihitung' => $belumDihitung];
+    }
+
+    /**
+     * Alasan set point `$setpoint` (°C) DITAHAN oleh jenis enclosure ini, atau
+     * `null`. Bawaan tidak menahan; Furnace dan Refrigerator menimpanya
+     * (keputusan pemilik 3 Des 2026). Dipanggil di [hitungPerGrup], pintu yang
+     * sama untuk pratinjau, simpan, `CalibrationValidator`, dan `HitungUlangSesi`.
+     */
+    protected function alasanSetpointDitahan(float $setpoint): ?string
+    {
+        return null;
     }
 
     /**

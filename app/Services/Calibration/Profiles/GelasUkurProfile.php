@@ -20,4 +20,14 @@ class GelasUkurProfile extends GraduatedVolumetricGlasswareProfile
     {
         return ['Measuring Cylinder', 'Graduated Cylinder'];
     }
+
+    /**
+     * Indeks Gelas Ukur di workbook Graduated punya 3 sel kosong (`V13:V15`)
+     * di bawah delapan nominal (10 sampai 2000 mL). Gelas Ukur < 5 mL: master
+     * `#N/A` (B10-2; 3 mL terbukti hitung ulang Excel 16).
+     */
+    protected function indeksCmcMasterBerselKosong(): bool
+    {
+        return true;
+    }
 }

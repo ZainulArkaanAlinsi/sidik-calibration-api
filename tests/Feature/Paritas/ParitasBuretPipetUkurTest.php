@@ -115,6 +115,23 @@ class ParitasBuretPipetUkurTest extends TestCase
     private function hitungProduksi(string $jenis, float $kapasitas): array
     {
         $s = self::gu();
+        $hasil = $this->hasilProduksi($jenis, $kapasitas);
+
+        $this->assertNotNull($hasil, "{$jenis}: profil harus menghitung");
+        $this->assertSame([], $hasil['belum_dihitung'], "{$jenis}: tidak ada titik ditahan");
+        $this->assertCount(count($s['titik']), $hasil['hitungan']);
+
+        return $hasil['hitungan'];
+    }
+
+    /**
+     * Keluaran utuh `hitungPerGrup()` (hitungan + belum_dihitung) sampel GU-100 lewat profil `$jenis`, kapasitas diganti.
+     *
+     * @return array{hitungan: list<array<string, mixed>>, belum_dihitung: list<array{titik_ke: int, alasan: string}>}|null
+     */
+    private function hasilProduksi(string $jenis, float $kapasitas): ?array
+    {
+        $s = self::gu();
         $a = $s['alat'];
         $m = $s['masukan_diketik'];
         $alat = $this->alat($jenis);
@@ -142,13 +159,7 @@ class ParitasBuretPipetUkurTest extends TestCase
             ],
         ], $s['titik']);
 
-        $hasil = $profil->hitungPerGrup($titik, $alat);
-
-        $this->assertNotNull($hasil, "{$jenis}: profil harus menghitung");
-        $this->assertSame([], $hasil['belum_dihitung'], "{$jenis}: tidak ada titik ditahan");
-        $this->assertCount(count($s['titik']), $hasil['hitungan']);
-
-        return $hasil['hitungan'];
+        return $profil->hitungPerGrup($titik, $alat);
     }
 
     /** @return array{cmc: float, u_hitung: float} dari baris `perbandingan_cmc` jejak */
@@ -380,16 +391,14 @@ class ParitasBuretPipetUkurTest extends TestCase
     }
 
     /**
-     * MENUNGGU B10-2 — kapasitas di bawah separuh nominal terkecil. Buret 10 mL: `Index_buret` (`DATABASE!Z5:Z15`)
-     * hanya berisi 25 dan 50; sel kosong `Z7:Z15` dibaca 0 oleh `ABS(Index_buret - C33)`, jadi `B49` memilih sel kosong
-     * bila `C33 < 25/2` (di sini jarak 10 lebih kecil dari 15) dan `J49` `#N/A`; dikonfirmasi hitung ulang Excel 16
-     * (`sidik-dokumentasi/2026-12-03/olah-data/PARITAS-PR324.md` §2). Buret 12,5-25 mL memakai pita 25 di kedua
-     * sisi. Aplikasi memilih pita 25 mL terdekat
-     * (CMC 0,019) dan menerbitkan U95 tanpa catatan bahwa kapasitas di luar lampiran. Butuh keputusan TM: tahan,
-     * pakai pita terkecil, atau tolak.
+     * B10-2 (diperbaiki 3 Des 2026, izin pemilik) — kapasitas di bawah separuh nominal terkecil. Buret 10 mL:
+     * `Index_buret` (`DATABASE!Z5:Z15`) hanya berisi 25 dan 50; sel kosong `Z7:Z15` dibaca 0 oleh
+     * `ABS(Index_buret - C33)`, jadi `B49` memilih sel kosong bila `C33 < 25/2` dan `J49` `#N/A`; dikonfirmasi hitung
+     * ulang Excel 16 (`sidik-dokumentasi/2026-12-03/olah-data/PARITAS-PR324.md` §2). Dulu aplikasi memakai pita 25 mL
+     * (CMC 0,019) dan menerbitkan U95. Sekarang SEMUA titik masuk `belum_dihitung` dengan rujukan `J49` #N/A, dan
+     * tidak ada satu pun baris hitungan (yang menahan sertifikat: `titik_kosong` di `CalibrationValidator`).
      */
-    #[Group('menunggu-keputusan-tm')]
-    public function test_menunggu_b10_2_buret_di_bawah_separuh_nominal_terkecil_master_na_aplikasi_pita_25(): void
+    public function test_b10_2_buret_di_bawah_separuh_nominal_terkecil_master_na_aplikasi_menahan(): void
     {
         $s = collect(self::f()['skenario'])->first(static fn (array $s): bool => $s['jenis'] === 'Buret' && $s['kapasitas_ml'] === 10.0);
 
@@ -398,10 +407,81 @@ class ParitasBuretPipetUkurTest extends TestCase
         $this->assertSame('#N/A', $s['j49']['galat']);
         $this->assertSame('#N/A', $s['q26']['teks'], 'master: U95 tercetak #N/A');
 
-        $hitungan = $this->hitungProduksi('Buret', 10.0);
+        $this->assertDitahanNaMaster('Buret', 10.0, 25.0);
+    }
+
+    /**
+     * Batas B10-2 per jenis. Syarat #N/A master: kapasitas < nominal terkecil / 2 (seri di tepat separuh → MATCH memilih
+     * baris terisi yang lebih dulu). Buret: terkecil 25 → 12,5 dan 15 mL tetap pita 25 (CMC 0,019), 10 mL ditahan.
+     * Gelas Ukur: terkecil 10 (`Index` punya 3 sel kosong `V13:V15`) → 5 mL tetap pita 10 (CMC 0,067), 4 mL ditahan.
+     * Pipet Ukur tidak punya sel kosong di `Index_pipetukur` (`AF5:AF9`): 0,4 mL TIDAK ditahan, pita 1 mL.
+     *
+     * @return array<string, array{string, float, ?float, float}> jenis, kapasitas, CMC terpilih (null = ditahan), nominal terkecil
+     */
+    public static function batasB102(): array
+    {
+        return [
+            'Buret 12,5 mL (seri, pita 25)' => ['Buret', 12.5, 0.019, 25.0],
+            'Buret 15 mL (pita 25)' => ['Buret', 15.0, 0.019, 25.0],
+            'Buret 12,49 mL (ditahan)' => ['Buret', 12.49, null, 25.0],
+            'Buret 10 mL (ditahan)' => ['Buret', 10.0, null, 25.0],
+            'Gelas Ukur 5 mL (seri, pita 10)' => ['Gelas Ukur', 5.0, 0.067, 10.0],
+            'Gelas Ukur 4 mL (ditahan)' => ['Gelas Ukur', 4.0, null, 10.0],
+            'Pipet Ukur 0,4 mL (tanpa sel kosong, pita 1)' => ['Pipet Ukur', 0.4, 0.0033, 1.0],
+        ];
+    }
+
+    #[DataProvider('batasB102')]
+    public function test_batas_b10_2_separuh_nominal_terkecil(string $jenis, float $kapasitas, ?float $cmc, float $terkecil): void
+    {
+        if ($cmc === null) {
+            $this->assertDitahanNaMaster($jenis, $kapasitas, $terkecil);
+
+            return;
+        }
+
+        $hitungan = $this->hitungProduksi($jenis, $kapasitas);
         foreach ($hitungan as $h) {
-            $this->assertSame(0.019, self::cmcJejak($h)['cmc'], 'aplikasi: pita 25 mL');
-            $this->assertNotNull($h['ketidakpastian_diperluas'], 'aplikasi: U95 tetap terbit');
+            $this->assertSame($cmc, self::cmcJejak($h)['cmc'], "{$jenis} {$kapasitas} mL: pita terdekat dipakai seperti master");
+            $this->assertSame(max($cmc, $this->uHitung($h)), (float) $h['ketidakpastian_diperluas']);
+        }
+    }
+
+    /**
+     * Kapasitas di luar nominal lampiran yang master tetap hitung (Buret 15 mL, Pipet Ukur 0,4 mL, Buret 100 mL): angka
+     * tetap, hanya PERINGATAN `volumetric_kapasitas_di_luar_lampiran`. Kapasitas di dalam lampiran tanpa peringatan itu.
+     */
+    public function test_kapasitas_di_luar_nominal_lampiran_diberi_peringatan_tanpa_mengubah_angka(): void
+    {
+        $kode = 'volumetric_kapasitas_di_luar_lampiran';
+
+        foreach ([['Buret', 15.0, true], ['Buret', 100.0, true], ['Pipet Ukur', 0.4, true], ['Buret', 25.0, false], ['Buret', 37.5, false], ['Gelas Ukur', 100.0, false]] as [$jenis, $kapasitas, $peringatan]) {
+            $alat = $this->alat($jenis);
+            $sesi = new CalibrationSession([
+                'spesifikasi_alat' => ['volumetric' => ['kelas' => 'B', 'toleransi_ml' => 0.5, 'resolusi_ml' => 1.0, 'kapasitas_ml' => $kapasitas, 'neraca' => 'x']],
+                'tekanan_awal' => 1000, 'tekanan_akhir' => 1000,
+            ]);
+            $sesi->setRelation('equipment', $alat);
+            $sesi->setRelation('uncertaintyCalculations', collect());
+            $sesi->setRelation('rawMeasurements', collect());
+
+            $profil = app(CalibrationProfileRegistry::class)->untukAlat($alat);
+            $kodeMuncul = array_column($profil->peringatanSesi($sesi), 'kode');
+            $this->assertSame($peringatan, in_array($kode, $kodeMuncul, true), "{$jenis} {$kapasitas} mL");
+        }
+    }
+
+    private function assertDitahanNaMaster(string $jenis, float $kapasitas, float $terkecil): void
+    {
+        $hasil = $this->hasilProduksi($jenis, $kapasitas);
+
+        $this->assertNotNull($hasil);
+        $this->assertSame([], $hasil['hitungan'], "{$jenis} {$kapasitas} mL: tidak ada satu pun baris hitungan");
+        $this->assertSame(array_column(self::gu()['titik'], 'titik_ke'), array_column($hasil['belum_dihitung'], 'titik_ke'), 'semua titik ditahan');
+        foreach ($hasil['belum_dihitung'] as $b) {
+            $this->assertStringContainsString('PERHITUNGAN U95%!J49', $b['alasan']);
+            $this->assertStringContainsString('#N/A', $b['alasan']);
+            $this->assertStringContainsString(sprintf('%.12g mL', $terkecil), $b['alasan']);
         }
     }
 }

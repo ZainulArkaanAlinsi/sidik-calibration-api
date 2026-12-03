@@ -663,6 +663,23 @@ abstract class VolumetricGlasswareProfile extends CalibrationProfile
             $hasil['titik'] = [];
         }
 
+        // B10-2: kapasitas yang membuat master `#N/A` tidak boleh diam-diam
+        // mendapat pita terdekat. Sama dengan blok kapasitas kosong di atas:
+        // yang menahan sertifikatnya ketiadaan baris hitungan.
+        $pita = null;
+
+        if ($hasil['boleh_terbit'] && $kapasitas !== null && $hasil['titik'] !== []) {
+            $pita = $this->pitaKemampuan($equipment);
+            $alasanNa = $this->alasanKapasitasNaMaster($pita, (float) $kapasitas);
+
+            if ($alasanNa !== null) {
+                foreach ($hasil['titik'] as $h) {
+                    $belumDihitung[] = ['titik_ke' => $h['titik_ke'], 'alasan' => $alasanNa];
+                }
+                $hasil['titik'] = [];
+            }
+        }
+
         usort($belumDihitung, static fn (array $a, array $b): int => $a['titik_ke'] <=> $b['titik_ke']);
 
         // Budget yang tidak utuh tidak melahirkan satu pun baris hitungan —
@@ -672,7 +689,7 @@ abstract class VolumetricGlasswareProfile extends CalibrationProfile
             return ['hitungan' => [], 'belum_dihitung' => $belumDihitung];
         }
 
-        $cmc = $this->cmcTerdekat($this->pitaKemampuan($equipment), (float) $kapasitas);
+        $cmc = $this->cmcTerdekat($pita ?? $this->pitaKemampuan($equipment), (float) $kapasitas);
         $sekarang = Carbon::now();
         $hitungan = [];
 
@@ -747,7 +764,127 @@ abstract class VolumetricGlasswareProfile extends CalibrationProfile
             ];
         }
 
+        $diLuarLampiran = $this->peringatanKapasitasDiLuarLampiran($sesi, $blok);
+
+        if ($diLuarLampiran !== null) {
+            $peringatan[] = $diLuarLampiran;
+        }
+
         return [...$peringatan, ...$this->peringatanTitikBelumDihitung($sesi)];
+    }
+
+    /**
+     * Kapasitas di luar nominal lampiran yang master TETAP hitung (mis. Buret
+     * 12,5-25 atau > 50 mL, Pipet Ukur < 1 atau > 25 mL): angkanya tidak
+     * diubah, pita terdekat tetap dipakai seperti master — hanya diberi tahu,
+     * karena boleh tidaknya terbit berlogo akreditasi keputusan Manajer
+     * Teknis. Kapasitas yang membuat master `#N/A` tidak lewat sini; titiknya
+     * sudah ditahan [hitungPerGrup] dan alasannya muncul per titik.
+     *
+     * @param  array<string, mixed>  $blok
+     * @return array{kode: string, pesan: string}|null
+     */
+    private function peringatanKapasitasDiLuarLampiran(CalibrationSession $sesi, array $blok): ?array
+    {
+        $kapasitas = $blok['kapasitas_ml'] ?? null;
+
+        if ($sesi->equipment === null || ! is_numeric($kapasitas)) {
+            return null;
+        }
+
+        $kapasitas = (float) $kapasitas;
+        $pita = $this->pitaKemampuan($sesi->equipment);
+        $nominal = self::nominalPita($pita);
+
+        if ($nominal === [] || $this->alasanKapasitasNaMaster($pita, $kapasitas) !== null) {
+            return null;
+        }
+
+        $terkecil = min($nominal);
+        $terbesar = max($nominal);
+
+        if ($kapasitas >= $terkecil && $kapasitas <= $terbesar) {
+            return null;
+        }
+
+        return [
+            'kode' => 'volumetric_kapasitas_di_luar_lampiran',
+            'pesan' => sprintf(
+                'Kapasitas %.12g mL di luar nominal lampiran akreditasi %s (%.12g sampai %.12g mL). Lantai CMC '
+                .'tetap memakai pita terdekat seperti workbook master; boleh tidaknya terbit berlogo akreditasi '
+                .'diputuskan Manajer Teknis.',
+                $kapasitas, $this->namaAlatKemampuan(), $terkecil, $terbesar,
+            ),
+        ];
+    }
+
+    /**
+     * `true` bila indeks CMC jenis ini di workbook master punya sel KOSONG di
+     * bawah baris terisi. Sel kosong dibaca 0 oleh `ABS(Index - kapasitas)`,
+     * jadi kapasitas di bawah separuh nominal terkecil memilih sel kosong dan
+     * `PERHITUNGAN U95%!J49` jadi `#N/A` (B10-2). Bawaan `false`: hanya jenis
+     * yang dibuktikan dari workbook yang menimpanya.
+     */
+    protected function indeksCmcMasterBerselKosong(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Alasan penahanan B10-2, atau `null` bila master tetap berangka.
+     *
+     * Syarat `#N/A` master: kapasitas < nominal terkecil / 2. Tepat di separuh
+     * jaraknya seri, dan `MATCH(..., 0)` mengambil baris terisi yang lebih dulu
+     * (Buret 12,5 mL tetap pita 25). Terbukti hitung ulang Excel 16
+     * (`sidik-dokumentasi/2026-12-03/olah-data/PARITAS-PR324.md` §2).
+     *
+     * @param  Collection<int, CalibrationCapability>  $pita
+     */
+    private function alasanKapasitasNaMaster(Collection $pita, float $kapasitas): ?string
+    {
+        if (! $this->indeksCmcMasterBerselKosong()) {
+            return null;
+        }
+
+        $nominal = self::nominalPita($pita);
+
+        if ($nominal === []) {
+            return null;
+        }
+
+        $terkecil = min($nominal);
+
+        if ($kapasitas >= $terkecil / 2) {
+            return null;
+        }
+
+        return sprintf(
+            'Kapasitas %.12g mL di bawah separuh nominal CMC terkecil %s (%.12g mL / 2 = %.12g mL). Di workbook '
+            .'master kapasitas ini memilih sel indeks kosong, sehingga `PERHITUNGAN U95%%!J49` (CMC), `J50`, dan '
+            .'`SERTIFIKAT!Q26` bernilai #N/A. U95 tidak diterbitkan dan pita %.12g mL tidak dipakai diam-diam; '
+            .'keputusan pita atau penolakan ada di Manajer Teknis (B10-2).',
+            $kapasitas, $this->namaAlatKemampuan(), $terkecil, $terkecil / 2, $terkecil,
+        );
+    }
+
+    /**
+     * Nominal (`range_max`) baris CMC yang dipakai [cmcTerdekat] — baris tanpa
+     * nominal atau tanpa CMC dilewati di sana, jadi di sini juga.
+     *
+     * @param  Collection<int, CalibrationCapability>  $pita
+     * @return list<float>
+     */
+    private static function nominalPita(Collection $pita): array
+    {
+        $nominal = [];
+
+        foreach ($pita as $p) {
+            if ($p->range_max !== null && $p->ketidakpastian_terbaik !== null) {
+                $nominal[] = (float) $p->range_max;
+            }
+        }
+
+        return $nominal;
     }
 
     /**

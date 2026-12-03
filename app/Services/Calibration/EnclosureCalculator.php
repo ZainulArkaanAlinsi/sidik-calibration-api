@@ -532,6 +532,7 @@ class EnclosureCalculator
         $koreksiMeter = $this->tabel->koreksiMeter($merk, $tipe, $index, $berkanal ? $kanal : null);
         $koreksiSensor = $this->tabel->koreksiSensor($merk, $tipe, $no, $index);
         $koreksi = ($koreksiMeter ?? 0.0) + ($koreksiSensor ?? 0.0);
+        $luarTabel = $this->luarTabel($merk, $tipe, $no, $index, $berkanal ? $kanal : null);
 
         $terkoreksi = array_map(static fn (float $x): float => $x + $koreksi, $dipetakan);
 
@@ -546,12 +547,48 @@ class EnclosureCalculator
             // ditolak lewat `pembacaan_kurang` sebelum angkanya kepakai.
             'spread' => $terkoreksi === [] ? 0.0 : max($terkoreksi) - min($terkoreksi),
             'u95_sensor' => $this->tabel->u95Sensor($merk, $tipe, $no, $index),
+            // Titik di luar rentang tabel ikut di sini, dengan sebabnya sendiri,
+            // supaya setiap pemanggil yang sudah menahan `koreksi_hilang` juga
+            // menahannya — termasuk U95 yang di luar rentang (U95 `null` akan
+            // jadi 0 di budget, sama berbahayanya dengan koreksi 0).
             'koreksi_hilang' => array_values(array_filter([
-                $koreksiMeter === null ? ($berkanal && $kanal === null ? 'meter (kanal kosong)' : 'meter') : null,
-                $koreksiSensor === null ? 'sensor' : null,
+                $koreksiMeter === null && ! isset($luarTabel['koreksi meter'])
+                    ? ($berkanal && $kanal === null ? 'meter (kanal kosong)' : 'meter') : null,
+                $koreksiSensor === null && ! isset($luarTabel['koreksi sensor']) ? 'sensor' : null,
+                ...array_values($luarTabel),
             ])),
             'pembacaan_kurang' => $cukup ? null : count($mentah),
         ];
+    }
+
+    /**
+     * Tabel mana saja (koreksi/U95 meter, koreksi/U95 sensor) yang rentangnya
+     * TIDAK mencakup titik `$index` — kunci = nama tabel, nilai = sebab yang
+     * dicetak di `belum_dihitung`. Tabel yang tidak ada sama sekali (nomor
+     * termokopel salah, kanal kosong) bukan urusan di sini.
+     *
+     * @return array<string, string>
+     */
+    private function luarTabel(string $merk, string $tipe, int $no, float $index, ?int $kanal): array
+    {
+        $rentang = [
+            'koreksi meter' => $this->tabel->rentangMeter($merk, 'koreksi', $tipe, $kanal),
+            'U95 meter' => $this->tabel->rentangMeter($merk, 'u95', $tipe, $kanal),
+            'koreksi sensor' => $this->tabel->rentangSensor($merk, 'koreksi', $tipe, $no),
+            'U95 sensor' => $this->tabel->rentangSensor($merk, 'u95', $tipe, $no),
+        ];
+        $luar = [];
+
+        foreach ($rentang as $nama => $r) {
+            if ($r !== null && ($index < $r[0] || $index > $r[1])) {
+                $luar[$nama] = sprintf(
+                    '%s di luar tabel (titik %s °C; tabel %s sampai %s °C)',
+                    $nama, $this->angka($index), $this->angka($r[0]), $this->angka($r[1]),
+                );
+            }
+        }
+
+        return $luar;
     }
 
     /**
