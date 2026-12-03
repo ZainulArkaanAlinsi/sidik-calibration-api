@@ -10,8 +10,10 @@ use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\BuretProfile;
 use App\Services\Calibration\Profiles\GelasUkurProfile;
 use App\Services\Calibration\Profiles\PipetUkurProfile;
+use App\Services\Calibration\Profiles\VolumetricGlasswareProfile;
 use App\Services\Calibration\TabelStandarVolumetric;
 use App\Services\Calibration\VolumetricGlasswareCalculator as V;
+use App\Services\PenahananProfil;
 use App\Support\TataLetakSertifikat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -468,6 +470,37 @@ class ParitasBuretPipetUkurTest extends TestCase
             $profil = app(CalibrationProfileRegistry::class)->untukAlat($alat);
             $kodeMuncul = array_column($profil->peringatanSesi($sesi), 'kode');
             $this->assertSame($peringatan, in_array($kode, $kodeMuncul, true), "{$jenis} {$kapasitas} mL");
+        }
+    }
+
+    /**
+     * Sesi LAMA dengan kapasitas B10-2 (tersimpan sebelum 3 Des 2026, masih punya baris pita terdekat) ditahan
+     * keras lewat `penahanTerbit()` — hook yang dibaca approve API, panel, dan job lewat `PenahananProfil::periksa()`.
+     * Syaratnya sama dengan [hitungPerGrup]: tepat separuh nominal terkecil (12,5 mL Buret) tidak ditahan.
+     */
+    public function test_sesi_lama_kapasitas_b10_2_ditahan_keras_di_gerbang_terbit(): void
+    {
+        foreach ([['Buret', 10.0, true], ['Buret', 12.4999, true], ['Buret', 12.5, false], ['Buret', 25.0, false], ['Pipet Ukur', 0.4, false]] as [$jenis, $kapasitas, $ditahan]) {
+            $alat = $this->alat($jenis);
+            $sesi = new CalibrationSession([
+                'spesifikasi_alat' => ['volumetric' => ['kelas' => 'B', 'toleransi_ml' => 0.5, 'resolusi_ml' => 1.0, 'kapasitas_ml' => $kapasitas, 'neraca' => 'x']],
+            ]);
+            $sesi->setRelation('equipment', $alat);
+            $sesi->setRelation('uncertaintyCalculations', collect());
+
+            $vonis = app(PenahananProfil::class)->periksa($sesi);
+            $label = "{$jenis} {$kapasitas} mL";
+
+            if (! $ditahan) {
+                $this->assertNull($vonis, $label);
+
+                continue;
+            }
+
+            $this->assertNotNull($vonis, $label);
+            $this->assertSame(PenahananProfil::KODE, $vonis['kode']);
+            $this->assertSame([VolumetricGlasswareProfile::KODE_LUAR_JANGKAUAN], array_column($vonis['penahan'], 'penyimpangan'), $label);
+            $this->assertStringContainsString('#N/A', $vonis['penahan'][0]['pesan']);
         }
     }
 

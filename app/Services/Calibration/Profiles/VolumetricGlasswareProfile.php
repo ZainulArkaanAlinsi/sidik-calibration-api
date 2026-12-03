@@ -64,6 +64,9 @@ abstract class VolumetricGlasswareProfile extends CalibrationProfile
      */
     public const KODE_METODE = 'SIDIK-IK-CAL-0510_Rev.7';
 
+    /** Kode `penyimpangan` butir [penahanTerbit] untuk kapasitas B10-2 (master `#N/A`). */
+    public const KODE_LUAR_JANGKAUAN = 'volumetric_luar_jangkauan';
+
     public const SATUAN = 'ml';
 
     public const PENGULANGAN = VolumetricGlasswareCalculator::PENGULANGAN;
@@ -771,6 +774,41 @@ abstract class VolumetricGlasswareProfile extends CalibrationProfile
         }
 
         return [...$peringatan, ...$this->peringatanTitikBelumDihitung($sesi)];
+    }
+
+    /**
+     * B10-2 sebagai penahanan KERAS (keputusan pemilik 3 Des 2026). Sesi baru
+     * sudah tertahan karena [hitungPerGrup] tidak melahirkan baris hitungan;
+     * sesi LAMA yang tersimpan sebelum aturan ini masih punya baris dengan pita
+     * terdekat, dan hitung ulangnya cuma memberi peringatan yang bisa dilewati.
+     * Hook ini menutupnya di approve API, panel, dan job dengan syarat yang sama
+     * persis ([alasanKapasitasNaMaster]), dibaca dari blok sesi.
+     */
+    public function penahanTerbit(CalibrationSession $sesi): array
+    {
+        $butir = parent::penahanTerbit($sesi);
+        $kapasitas = (M::blokSesi($sesi->spesifikasi_alat) ?? [])['kapasitas_ml'] ?? null;
+
+        if ($sesi->equipment === null || ! is_numeric($kapasitas)) {
+            return $butir;
+        }
+
+        $alasan = $this->alasanKapasitasNaMaster($this->pitaKemampuan($sesi->equipment), (float) $kapasitas);
+
+        if ($alasan !== null) {
+            $butir[] = [
+                'penyimpangan' => self::KODE_LUAR_JANGKAUAN,
+                'pesan' => $alasan,
+                'konteks' => [
+                    'profil' => $this->kode(),
+                    'kapasitas_ml' => (float) $kapasitas,
+                    'alasan' => sprintf('kapasitas %.12g mL di luar jangkauan master (B10-2)', (float) $kapasitas),
+                    'rujukan_tm' => 'B10-2',
+                ],
+            ];
+        }
+
+        return $butir;
     }
 
     /**
