@@ -2139,6 +2139,75 @@ abstract class CalibrationProfile
         return app(ParameterKeputusanMetode::class)->barisJejakProfil($this->kode());
     }
 
+    /** Kode `penyimpangan` butir [butirHasilBasiSaklar]. */
+    public const KODE_HASIL_BASI_SAKLAR = 'hasil_tersimpan_basi_saklar';
+
+    /**
+     * Butir `penahanTerbit()` untuk hasil TERSIMPAN yang dihitung dengan pilihan saklar `$kunci` yang berbeda dari
+     * pilihan yang berlaku sekarang pada tanggal kalibrasi sesi (lepas tahan 4 Des 2026, temuan 1 TINJAU-PR329).
+     *
+     * Contoh: Proving Ring yang dihitung sebelum 4 Des menyimpan U95 pita `lampiran` (2,3 kgf); bawaan sekarang
+     * `master` (22,4 kgf). Tanpa butir ini hasil lama bisa terbit lewat `abaikan_peringatan` (selisih hitung ulang
+     * hanya PERINGATAN) atau lewat retry job. Hook ini dipanggil tiap baris daftar sesi, jadi TIDAK menghitung ulang:
+     * pilihan yang dipakai dibaca dari jejak baris tersimpan (`$pilihanBaris`, `null` = baris tidak terkait saklar).
+     * Penahanan lepas begitu sesi dihitung ulang (simpan ulang di aplikasi atau `kalibrasi:hitung-ulang`).
+     *
+     * @param  callable(array<mixed>): ?string  $pilihanBaris  jejak `type_b_components` baris -> pilihan yang dipakai
+     * @return list<array{penyimpangan: string, pesan: string, konteks: array<string, mixed>}>
+     */
+    protected function butirHasilBasiSaklar(CalibrationSession $sesi, string $kunci, callable $pilihanBaris): array
+    {
+        if (! $sesi->exists) {
+            return [];
+        }
+
+        $sekarang = app(ParameterKeputusanMetode::class)->nilai($kunci, $sesi->tanggal_kalibrasi ?? now());
+        $basi = [];
+
+        foreach ($sesi->uncertaintyCalculations as $baris) {
+            $dipakai = $pilihanBaris((array) ($baris->type_b_components ?? []));
+
+            if ($dipakai !== null && $dipakai !== $sekarang) {
+                $basi[(int) $baris->titik_ke] = $dipakai;
+            }
+        }
+
+        if ($basi === []) {
+            return [];
+        }
+
+        ksort($basi);
+        $titik = implode(', ', array_keys($basi));
+        $lama = implode(', ', array_values(array_unique($basi)));
+        $alasan = sprintf(
+            'hasil tersimpan titik %s dihitung dengan saklar `%s` = `%s`, padahal yang berlaku sekarang `%s`; '
+            .'jalankan hitung ulang sesi (simpan ulang lembar atau `kalibrasi:hitung-ulang`) supaya sertifikat memakai angka baru',
+            $titik,
+            $kunci,
+            $lama,
+            $sekarang,
+        );
+
+        return [[
+            'penyimpangan' => self::KODE_HASIL_BASI_SAKLAR,
+            'pesan' => sprintf(
+                'Hasil tersimpan titik %s basi: dihitung dengan saklar %s = %s, sekarang %s. Jalankan hitung ulang sesi '
+                .'(simpan ulang lembar atau kalibrasi:hitung-ulang); sertifikat tidak terbit dengan angka lama.',
+                $titik,
+                $kunci,
+                $lama,
+                $sekarang,
+            ),
+            'konteks' => [
+                'alasan' => $alasan,
+                'parameter' => $kunci,
+                'pilihan_tersimpan' => $lama,
+                'pilihan_sekarang' => $sekarang,
+                'titik' => array_keys($basi),
+            ],
+        ]];
+    }
+
     /**
      * Nilai acuan standar pada suhu larutan, dalam satuan kerja titik (setelah
      * `faktorKanonik`). Bawaan = persamaan di `standards.koefisien_suhu`

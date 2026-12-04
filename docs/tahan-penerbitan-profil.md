@@ -28,6 +28,20 @@ Bath tetap ditahan karena dua butirnya tidak punya bawaan aman yang bisa dibukti
 master; (2) tanpa data standar enclosure 2026 U95 tercetak di bawah master pada 7 dari 16 baris. Butir (2)
 data lapis 1 (tabel kalibrator), bukan pilihan rumus, dan saklar tidak menutupnya.
 
+**Mengganti saklar (atau bawaannya) tidak mengubah hasil yang sudah tersimpan.** Pilihan baru berlaku saat sesi
+dihitung (simpan/preview) atau dihitung ulang (simpan ulang lembar, `kalibrasi:hitung-ulang`); pada tanggal kalibrasi
+sesi itu. Bawaan registri tidak berlingkup tanggal, jadi hitung ulang sesi LAMA pun memakai bawaan yang baru (untuk
+`proving_ring.pita_cmc` dan `timbangan.sumber_ui_koreksi_kg` sejak 4 Des: `master`). Sertifikat yang sudah terbit tetap
+beku (snapshot); mengubahnya hanya lewat revisi.
+
+**Hasil tersimpan basi ditahan, bukan diterbitkan** (temuan 1 TINJAU-PR329). Sesi Proving Ring dan Timbangan kg yang
+baris tersimpannya dihitung dengan pilihan saklar selain yang berlaku sekarang ditahan di ketiga pintu (approve API,
+panel, job) dengan butir `hasil_tersimpan_basi_saklar` ("jalankan hitung ulang"). Pilihan yang dipakai dibaca dari jejak
+baris (`gaya_budget.pita_cmc`, baris lama tanpa kunci = `lampiran`; keterangan "U mentah" di budget Weighing kg).
+Hitung ulang otomatis di pintu sengaja tidak dipakai: hook dipanggil tiap baris daftar sesi, dan angka yang berubah di
+approve/job bukan angka yang dilihat penyetuju. Sebelum deploy, pemilik sebaiknya menghitung (baca saja) sesi
+`proving_ring`/`timbangan` kg yang `menunggu_approval` atau `disetujui` tanpa sertifikat terbit.
+
 Daftar `profil_ditahan` masih di `config/sertifikat.php` (hook `penahanTerbit()` tetap); pindah ke data yang
 bisa disunting Studio dengan audit adalah PR berikutnya.
 

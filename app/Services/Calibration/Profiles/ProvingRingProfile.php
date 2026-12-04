@@ -91,6 +91,27 @@ class ProvingRingProfile extends GayaProfile
      */
     public const PARAMETER_PITA_CMC = 'proving_ring.pita_cmc';
 
+    /**
+     * Hasil tersimpan basi (temuan 1 TINJAU-PR329): baris yang dihitung dengan pita CMC selain pilihan yang berlaku
+     * sekarang ditahan sampai sesi dihitung ulang. Baris sebelum 4 Des 2026 tidak punya `gaya_budget.pita_cmc` dan
+     * selalu memakai pita lampiran (perilaku kode lama), jadi dibaca `lampiran`.
+     */
+    public function penahanTerbit(CalibrationSession $sesi): array
+    {
+        return [
+            ...parent::penahanTerbit($sesi),
+            ...$this->butirHasilBasiSaklar(
+                $sesi,
+                self::PARAMETER_PITA_CMC,
+                static function (array $jejak): ?string {
+                    $budget = $jejak['gaya_budget'] ?? null;
+
+                    return is_array($budget) ? (string) ($budget['pita_cmc'] ?? 'lampiran') : null;
+                },
+            ),
+        ];
+    }
+
     /** Sama dengan dua alat gaya lain: tiga load cell standar lab. */
     public const STANDARD_TERCETAK = UtmProfile::STANDARD_TERCETAK;
 
