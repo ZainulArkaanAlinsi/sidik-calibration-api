@@ -446,7 +446,151 @@ class PindaiLembarGeminiTest extends TestCase
             ['nama_alat' => null, 'judul' => null, 'identitas' => [], 'tabel' => [['judul' => null, 'kolom' => [], 'baris' => [[PembacaLembarGemini::sel('')]]]]],
             ['nama_alat' => null, 'judul' => null, 'identitas' => [], 'tabel' => []],
         );
-        $this->assertSame(['teks' => null, 'kosong' => true, 'dicoret' => false, 'ragu' => true], $gabung['tabel'][0]['baris'][0][0]);
+        // Sel kosong tanpa pasangan tetap kosong apa adanya (hanya sel berisi yang ditandai).
+        $this->assertSame(['teks' => null, 'kosong' => true, 'dicoret' => false, 'ragu' => false], $gabung['tabel'][0]['baris'][0][0]);
+    }
+
+    /**
+     * Kontrak `rapikan` dari jawaban ringkas, untuk fixture gabung.
+     *
+     * @param  list<array{0: string, 1: list<list<string>>}>  $tabel
+     * @return array<string, mixed>
+     */
+    private function bacaan(array $tabel): array
+    {
+        return PembacaLembarGemini::rapikan(['a' => 'UV-Vis', 't' => 'LK', 'i' => [], 'tb' => array_map(
+            fn (array $t): array => ['j' => $t[0], 'k' => [], 'b' => $t[1]],
+            $tabel,
+        )]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function semuaSel(array $data): array
+    {
+        $sel = [];
+        foreach ($data['tabel'] as $t) {
+            foreach ($t['baris'] as $b) {
+                foreach ($b as $s) {
+                    $sel[] = $s;
+                }
+            }
+        }
+
+        return $sel;
+    }
+
+    /**
+     * Regresi uji nyata UV-Vis (4 Des 2026): dua run memecah tabel berbeda dan menggeser baris judul,
+     * lalu gabung per indeks menandai 42-148 sel BENAR sebagai ragu. Run 2 di sini: tabel pertama
+     * dipecah dua dengan baris sub-judul ekstra, kolom nomor hilang di tabel kedua, dan SATU sel beda.
+     */
+    public function test_regresi_tabel_dipecah_dan_sub_judul_ekstra_hanya_sel_beda_yang_ragu(): void
+    {
+        $run1 = $this->bacaan([
+            ['Panjang gelombang', [
+                ['1', '200', '0.0', ''],
+                ['2', '300', '0.512', '0.513'],
+                ['3', '400', '1.003', '1.004'],
+                ['4', '500', '0.250', ''],
+                ['5', '600', '0.0', '0.0'],
+            ]],
+            ['Absorbansi', [
+                ['Std 1'],
+                ['1', '0.101', '0.102'],
+                ['2', '0.205', '0.206'],
+                ['3', '0.311', '0.312'],
+            ]],
+        ]);
+        $run2 = $this->bacaan([
+            ['Panjang gelombang', [
+                ['1', '200', '0.0', ''],
+                ['2', '300', '0.512', '0.513'],
+            ]],
+            ['', [
+                ['(lanjutan)'],
+                ['3', '400', '1.003', '1.004'],
+                ['4', '500', '0.250', ''],
+                ['5', '600', '0.0', '0.0'],
+            ]],
+            ['Absorbansi', [
+                ['Std 1'],
+                ['0.101', '0.102'],
+                ['0.205', '0.208'],
+                ['0.311', '0.312'],
+            ]],
+        ]);
+
+        $gabung = PembacaLembarGemini::gabung($run1, $run2);
+
+        // Kerangka run 1 utuh.
+        $this->assertCount(2, $gabung['tabel']);
+        $this->assertCount(5, $gabung['tabel'][0]['baris']);
+        $this->assertSame('0.206', $gabung['tabel'][1]['baris'][2][2]['teks']);
+        // Hanya satu sel ragu: 0.206 lawan 0.208.
+        $ragu = array_values(array_filter($this->semuaSel($gabung), fn (array $s): bool => $s['ragu']));
+        $this->assertSame([['teks' => '0.206', 'kosong' => false, 'dicoret' => false, 'ragu' => true]], $ragu);
+
+        // Dua run sepakat (walau tabelnya dipecah beda): nol ragu.
+        $sepakat = $run2;
+        $sepakat['tabel'][2]['baris'][2][1] = PembacaLembarGemini::sel('0.206');
+        $this->assertSame([], array_values(array_filter(
+            $this->semuaSel(PembacaLembarGemini::gabung($run1, $sepakat)),
+            fn (array $s): bool => $s['ragu'],
+        )));
+    }
+
+    public function test_properti_pecahan_tabel_acak_nol_ragu_dan_satu_beda_satu_ragu(): void
+    {
+        mt_srand(4122026);
+        for ($ulang = 0; $ulang < 200; $ulang++) {
+            $baris = [];
+            for ($n = mt_rand(3, 25); $n > 0; $n--) {
+                $baris[] = [(string) (count($baris) + 1), sprintf('%d,%03d', mt_rand(0, 9), mt_rand(0, 999)), mt_rand(0, 4) === 0 ? '' : sprintf('%d.%02d', mt_rand(0, 9), mt_rand(0, 99))];
+            }
+            // Run 1: satu tabel. Run 2: dipecah acak + sub-judul disisipkan acak.
+            $run1 = $this->bacaan([['T', $baris]]);
+            $pecahan = [];
+            $kini = [];
+            foreach ($baris as $b) {
+                if ($kini !== [] && mt_rand(0, 5) === 0) {
+                    $pecahan[] = ['', $kini];
+                    $kini = mt_rand(0, 1) === 0 ? [['(lanjutan)']] : [];
+                }
+                $kini[] = $b;
+            }
+            $pecahan[] = ['', $kini];
+            $run2 = $this->bacaan($pecahan);
+
+            $ragu = fn (array $d): int => count(array_filter($this->semuaSel($d), fn (array $s): bool => $s['ragu']));
+            $this->assertSame(0, $ragu(PembacaLembarGemini::gabung($run1, $run2)), "ulang {$ulang}");
+
+            // Satu nilai di run 2 diubah: tepat satu sel ragu, teks tetap run 1.
+            $t = mt_rand(0, count($run2['tabel']) - 1);
+            $kandidat = array_keys(array_filter($run2['tabel'][$t]['baris'], fn (array $b): bool => count($b) === 3));
+            if ($kandidat === []) {
+                continue;
+            }
+            $j = $kandidat[array_rand($kandidat)];
+            $run2['tabel'][$t]['baris'][$j][1] = PembacaLembarGemini::sel('X'.$run2['tabel'][$t]['baris'][$j][1]['teks']);
+            $gabung = PembacaLembarGemini::gabung($run1, $run2);
+            $this->assertSame(1, $ragu($gabung), "ulang {$ulang} beda");
+        }
+    }
+
+    public function test_regresi_baris_beda_isi_di_antara_jangkar_tetap_dipasangkan(): void
+    {
+        // Baris tengah gagal ambang kemiripan (semua nilai beda), tetapi diapit baris yang cocok:
+        // dipasangkan per posisi supaya perbedaannya ditandai, bukan diam.
+        $run1 = $this->bacaan([['', [['1', '0.10'], ['2', '0.0', ''], ['3', '0.30']]]]);
+        $run2 = $this->bacaan([['', [['1', '0.10'], ['9', '6.0', '0.7'], ['3', '0.30']]]]);
+
+        $baris = PembacaLembarGemini::gabung($run1, $run2)['tabel'][0]['baris'];
+
+        $this->assertFalse($baris[0][1]['ragu']);
+        $this->assertSame(['teks' => '0.0', 'kosong' => false, 'dicoret' => false, 'ragu' => true], $baris[1][1]);
+        // Kosong di run 1, berisi di run 2: tidak terverifikasi.
+        $this->assertSame(['teks' => null, 'kosong' => false, 'dicoret' => false, 'ragu' => true], $baris[1][2]);
+        $this->assertFalse($baris[2][1]['ragu']);
     }
 
     public function test_baca_ganda_satu_gagal_pakai_yang_sukses_semua_sel_berisi_ragu(): void

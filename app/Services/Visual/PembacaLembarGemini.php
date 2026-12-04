@@ -344,17 +344,32 @@ class PembacaLembarGemini
             ];
         }
 
+        // Tabel dipasangkan per ISI, bukan per indeks: dua run sering memecah tabel berbeda (3 vs 4
+        // tabel, baris judul/sub-judul bergeser). Kedua run diratakan jadi satu daftar baris
+        // berurutan lintas tabel, lalu baris disejajarkan ([sejajarkanBaris]). Kerangka tetap run 1.
+        $barisB = [];
+        foreach ($b['tabel'] as $t) {
+            foreach ($t['baris'] as $sel) {
+                $barisB[] = $sel;
+            }
+        }
+        $barisA = [];
+        foreach ($a['tabel'] as $t) {
+            foreach ($t['baris'] as $sel) {
+                $barisA[] = $sel;
+            }
+        }
+        $pasangan = self::sejajarkanBaris($barisA, $barisB);
+
         $tabel = [];
-        foreach ($a['tabel'] as $i => $t) {
-            $tb = $b['tabel'][$i] ?? null;
+        $n = 0;
+        foreach ($a['tabel'] as $t) {
             $baris = [];
-            foreach ($t['baris'] as $j => $sel) {
-                $selB = $tb['baris'][$j] ?? null;
-                $gabungan = [];
-                foreach ($sel as $k => $s) {
-                    $gabungan[] = self::gabungSel($s, is_array($selB) ? ($selB[$k] ?? null) : null);
-                }
-                $baris[] = $gabungan;
+            foreach ($t['baris'] as $sel) {
+                $baris[] = isset($pasangan[$n])
+                    ? self::gabungBaris($sel, $barisB[$pasangan[$n]])
+                    : array_map(fn (array $s): array => self::gabungSel($s, null), $sel);
+                $n++;
             }
             $tabel[] = ['judul' => $t['judul'], 'kolom' => $t['kolom'], 'baris' => $baris];
         }
@@ -367,6 +382,179 @@ class PembacaLembarGemini
         ];
     }
 
+    /** Ambang kemiripan baris (rasio sel berisi yang sama, sejajar dari kanan). */
+    private const AMBANG_BARIS_SAMA = 0.5;
+
+    /**
+     * Sejajarkan baris run 1 dan run 2 (LCS berbobot, Needleman-Wunsch tanpa penalti celah):
+     * dua baris hanya boleh berpasangan bila [kemiripanBaris] >= ambang; urutan dijaga. Pasangan
+     * diutamakan dari celah (skor 1 + kemiripan), jadi baris sub-judul/judul tambahan di salah
+     * satu run menjadi celah tanpa menggeser pasangan sesudahnya.
+     *
+     * @param  list<list<array<string, mixed>>>  $a
+     * @param  list<list<array<string, mixed>>>  $b
+     * @return array<int, int> indeks baris run 1 => indeks baris run 2
+     */
+    private static function sejajarkanBaris(array $a, array $b): array
+    {
+        $na = count($a);
+        $nb = count($b);
+        $skor = array_fill(0, $na + 1, array_fill(0, $nb + 1, 0.0));
+        $mirip = [];
+        for ($i = 1; $i <= $na; $i++) {
+            for ($j = 1; $j <= $nb; $j++) {
+                $terbaik = max($skor[$i - 1][$j], $skor[$i][$j - 1]);
+                $m = self::kemiripanBaris($a[$i - 1], $b[$j - 1]);
+                if ($m !== null) {
+                    $mirip[$i][$j] = $m;
+                    $terbaik = max($terbaik, $skor[$i - 1][$j - 1] + 1 + $m);
+                }
+                $skor[$i][$j] = $terbaik;
+            }
+        }
+
+        $pasangan = [];
+        for ($i = $na, $j = $nb; $i > 0 && $j > 0;) {
+            if (isset($mirip[$i][$j]) && abs($skor[$i][$j] - ($skor[$i - 1][$j - 1] + 1 + $mirip[$i][$j])) < 1e-9) {
+                $pasangan[$i - 1] = $j - 1;
+                $i--;
+                $j--;
+            } elseif ($skor[$i - 1][$j] >= $skor[$i][$j - 1]) {
+                $i--;
+            } else {
+                $j--;
+            }
+        }
+
+        // Isi celah: di antara dua jangkar (dan di ujung), celah yang jumlah barisnya SAMA di kedua
+        // run dipasangkan per posisi. Tanpa ini baris yang isinya beda (mis. "0.0" lawan "6.0")
+        // gagal ambang dan jadi tanpa pasangan, sehingga sel kosong-lawan-berisi di baris itu tidak
+        // pernah ditandai: itu salah diam. Dipasangkan, perbedaannya justru ditandai ragu.
+        ksort($pasangan);
+        $hasil = $pasangan;
+        $sebelumA = -1;
+        $sebelumB = -1;
+        // `+`, bukan spread: spread menomori ulang kunci integer.
+        foreach ($pasangan + [$na => $nb] as $i => $j) {
+            $celah = $i - $sebelumA - 1;
+            if ($celah > 0 && $celah === $j - $sebelumB - 1) {
+                for ($t = 1; $t <= $celah; $t++) {
+                    $hasil[$sebelumA + $t] = $sebelumB + $t;
+                }
+            }
+            $sebelumA = $i;
+            $sebelumB = $j;
+        }
+        ksort($hasil);
+
+        return $hasil;
+    }
+
+    /**
+     * Kemiripan dua baris, atau null bila tidak boleh dipasangkan. Sel dibandingkan sejajar dari
+     * KANAN (kolom nilai di kanan; kolom nomor/label di kiri sering hilang di salah satu run).
+     * Rasio = sel berisi yang teksnya sama / sel berisi terbanyak di salah satu baris. Boleh
+     * dipasangkan bila rasio >= ambang, atau sel berisi pertama (label) identik. Dua baris yang
+     * sama-sama kosong boleh dipasangkan dengan kemiripan 0.
+     *
+     * @param  list<array<string, mixed>>  $a
+     * @param  list<array<string, mixed>>  $b
+     */
+    private static function kemiripanBaris(array $a, array $b): ?float
+    {
+        $isiA = array_values(array_filter($a, fn (array $s): bool => ! $s['kosong']));
+        $isiB = array_values(array_filter($b, fn (array $s): bool => ! $s['kosong']));
+        if ($isiA === [] && $isiB === []) {
+            return 0.0;
+        }
+        if ($isiA === [] || $isiB === []) {
+            return null;
+        }
+
+        $sama = 0;
+        $na = count($a);
+        $nb = count($b);
+        for ($k = 1; $k <= min($na, $nb); $k++) {
+            $x = $a[$na - $k];
+            $y = $b[$nb - $k];
+            if (! $x['kosong'] && ! $y['kosong'] && $x['teks'] !== null && $x['teks'] === $y['teks']) {
+                $sama++;
+            }
+        }
+        $rasio = $sama / max(count($isiA), count($isiB));
+
+        $labelSama = $isiA[0]['teks'] !== null && $isiA[0]['teks'] === $isiB[0]['teks'];
+
+        return $rasio >= self::AMBANG_BARIS_SAMA || $labelSama ? $rasio : null;
+    }
+
+    /**
+     * Sel dua baris yang berpasangan. Jumlah kolom sama: per posisi. Beda: sel berisi yang teksnya
+     * sama dipasangkan lewat LCS (urutan dijaga), sisanya dibandingkan sejajar dari kanan bila
+     * lawannya juga belum terpakai; yang tetap tanpa pasangan = ragu bila berisi.
+     *
+     * @param  list<array<string, mixed>>  $a
+     * @param  list<array<string, mixed>>  $b
+     * @return list<array<string, mixed>>
+     */
+    private static function gabungBaris(array $a, array $b): array
+    {
+        $na = count($a);
+        $nb = count($b);
+        if ($na === $nb) {
+            return array_map(fn (array $x, array $y): array => self::gabungSel($x, $y), $a, $b);
+        }
+
+        $kunci = fn (array $s): ?string => $s['kosong'] || $s['teks'] === null ? null : $s['teks'];
+        $l = array_fill(0, $na + 1, array_fill(0, $nb + 1, 0));
+        for ($i = $na - 1; $i >= 0; $i--) {
+            for ($j = $nb - 1; $j >= 0; $j--) {
+                $l[$i][$j] = $kunci($a[$i]) !== null && $kunci($a[$i]) === $kunci($b[$j])
+                    ? $l[$i + 1][$j + 1] + 1
+                    : max($l[$i + 1][$j], $l[$i][$j + 1]);
+            }
+        }
+        $cocok = [];
+        for ($i = 0, $j = 0; $i < $na && $j < $nb;) {
+            if ($kunci($a[$i]) !== null && $kunci($a[$i]) === $kunci($b[$j])) {
+                $cocok[$i] = $j;
+                $i++;
+                $j++;
+            } elseif ($l[$i + 1][$j] >= $l[$i][$j + 1]) {
+                $i++;
+            } else {
+                $j++;
+            }
+        }
+
+        $terpakai = array_flip($cocok);
+        // Run 1 lebih lebar dan SEMUA sel yang cocok konsisten dengan sejajar-kanan (geser = selisih
+        // lebar): run 2 hanya tidak membaca kolom di KIRI (nomor/label; kolom nilai di kanan). Sel yang
+        // menjorok kiri itu dibiarkan apa adanya; sel kanan tetap dibandingkan satu per satu, jadi
+        // nilai yang beda tetap ragu. Selain kasus ini, sel tanpa pasangan yang berisi = ragu.
+        $geser = $na - $nb;
+        $kiriTerverifikasi = $geser > 0 && $cocok !== []
+            && array_filter($cocok, fn (int $j, int $i): bool => $i - $j !== $geser, ARRAY_FILTER_USE_BOTH) === [];
+        $hasil = [];
+        foreach ($a as $i => $sel) {
+            if (isset($cocok[$i])) {
+                $hasil[] = self::gabungSel($sel, $b[$cocok[$i]]);
+
+                continue;
+            }
+            if ($kiriTerverifikasi && $i < $na - $nb) {
+                $hasil[] = $sel;
+
+                continue;
+            }
+            $kanan = $i - ($na - $nb);
+            $lawan = $kanan >= 0 && $kanan < $nb && ! isset($terpakai[$kanan]) ? $b[$kanan] : null;
+            $hasil[] = self::gabungSel($sel, $lawan);
+        }
+
+        return $hasil;
+    }
+
     /**
      * @param  array{teks: string|null, kosong: bool, dicoret: bool, ragu: bool}  $a
      * @param  array{teks: string|null, kosong: bool, dicoret: bool, ragu: bool}|null  $b
@@ -375,7 +563,8 @@ class PembacaLembarGemini
     private static function gabungSel(array $a, ?array $b): array
     {
         if ($b === null) {
-            return array_replace($a, ['ragu' => true]);
+            // Tanpa pasangan: sel berisi tidak terverifikasi; sel kosong tetap kosong apa adanya.
+            return $a['kosong'] ? $a : array_replace($a, ['ragu' => true]);
         }
         if ($a['kosong'] && $b['kosong']) {
             return ['teks' => null, 'kosong' => true, 'dicoret' => false, 'ragu' => $a['ragu'] || $b['ragu']];
