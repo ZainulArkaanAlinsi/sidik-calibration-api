@@ -82,14 +82,11 @@ class TimbanganSesiContohCocokMasterTest extends TestCase
     {
         return [
             'timbangan/kg' => [
-                'nomor' => '011-CAL-525', 'varian' => 'kg', 'cocok' => 18,
+                'nomor' => '011-CAL-525', 'varian' => 'kg', 'cocok' => 23,
                 'selisih' => [
                     21 => ['Master mencetak baris ketiga "Penuh" (0 · 0 · 0): rujukan ke kolom yang tidak ada di blok Repeatability, kerusakan salin-tempel. Aplikasi sengaja dua baris (TimbanganProfile::bagianSertifikatKeterulangan).', null],
-                    49 => ['T2 / keputusan pemilik 16 Sep 2026: Uncertainty of Correction ÷ k, lantai CMC 0,033 menang. Master 0,043 / 0,049.', ['10.00', '0.033', '60.00', '0.033']],
-                    50 => ['T2 (sama).', ['20.00', '0.033', '70.00', '0.033']],
-                    51 => ['T2 (sama).', ['30.00', '0.033', '80.00', '0.033']],
-                    52 => ['T2 (sama).', ['40.00', '0.033', '90.00', '0.033']],
-                    53 => ['T2 (sama).', ['50.00', '0.033', '100.00', '0.033']],
+                    // 49-53 (T2, U95 ÷ k) dulu selisih yang diketahui. Sejak lepas tahan TM-1 (keputusan pemilik 4 Des 2026)
+                    // saklar `timbangan.sumber_ui_koreksi_kg` berbawaan `master`, jadi kelima baris itu cocok.
                 ],
             ],
             // Hanya terhadap master gram LAMA (sha256 ce1a3936...); xlsm2 (29 Mei 2026) tidak disentuh — PK4-10.

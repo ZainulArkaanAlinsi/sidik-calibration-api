@@ -48,8 +48,9 @@ class TimbanganCalculator
 {
     /**
      * Parameter keputusan metode butir TM timbangan-B1 (registri
-     * `database/data/parameter-keputusan-metode.json`): `bagi_k` (bawaan, kode sejak
-     * 16 Sep 2026) atau `master` (U mentah seperti master kg). Hanya varian yang
+     * `database/data/parameter-keputusan-metode.json`): `master` (bawaan sejak 4 Des
+     * 2026, U mentah seperti master kg, keputusan pemilik lepas tahan TM-1) atau
+     * `bagi_k` (kode 16 Sep sampai 4 Des 2026). Hanya varian yang
      * `turunanUKoreksi`-nya [VarianMasterTimbangan::U_KOREKSI_MENTAH] (kg); gram dan
      * substitusi tidak berubah.
      */
@@ -556,10 +557,11 @@ class TimbanganCalculator
         // jejak audit.
         //
         // Parameter `timbangan.sumber_ui_koreksi_kg` = `master` mengembalikan U mentah
-        // HANYA untuk varian kg (`ui = U`, sama dengan `_budget.penimbangan` master kg). Bawaan
-        // `bagi_k` = baris di bawah, tidak berubah. Pilihan dibaca di lingkup tanggal
-        // sesi (`PenentuVersiAcuan`); tanpa lingkup selalu bawaan. Penahanan sertifikat
-        // timbangan (`profil_ditahan`) tidak ikut terlepas oleh pilihan ini.
+        // HANYA untuk varian kg (`ui = U`, sama dengan `_budget.penimbangan` master kg).
+        // Sejak 4 Des 2026 `master` adalah BAWAAN (keputusan pemilik: sertifikat terbit
+        // dengan pilihan setara workbook, U lebih besar; penahanan TM-1 dilepas). `bagi_k`
+        // = penetapan TM lewat Studio. Pilihan dibaca di lingkup tanggal sesi
+        // (`PenentuVersiAcuan`); tanpa lingkup selalu bawaan.
         $uMentah = $varian->turunanUKoreksi === VarianMasterTimbangan::U_KOREKSI_MENTAH
             && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_SUMBER_UI_KOREKSI_KG) === 'master';
 

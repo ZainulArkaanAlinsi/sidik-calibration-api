@@ -30,7 +30,8 @@ use Tests\TestCase;
  * SELISIH (B11-TB-n, `docs/paritas-batch11.md`):
  *  - B11-TB1 = M-1 (TM-1): kg, U95 bagian Weighing. Master `ui = U` mentah (0,043-0,053 kg), aplikasi bawaan `bagi_k`
  *            (lebih kecil). Default lembar keputusan: A (ikut master) lewat parameter `timbangan.sumber_ui_koreksi_kg
- *            = master`; dengan parameter itu angkanya SAMA. Penetapan di registri belum ada, jadi bawaan masih SELISIH.
+ *            = master`. Sejak lepas tahan TM-1 (keputusan pemilik 4 Des 2026) itu bawaan registri, jadi bawaan SAMA;
+ *            `bagi_k` tinggal pilihan.
  *  - B11-TB2 = M-2: gram revisi 29 Mei 2026 (default A, revisi tertinggi menang). Aplikasi mengikuti gram LAMA;
  *            24 sel cetak lama lawan revisi berbeda nilainya, 12 di antaranya berbeda teksnya.
  *  - B11-TB4: substitusi `U / √3` di budget Weighing (master) lawan `U / k`; k beda, cetak sama (lantai CMC).
@@ -230,25 +231,28 @@ class ParitasTimbanganTest extends TestCase
         $this->assertTeksSama($ex, (float) $h['lop'], $f['lop'], "{$tag} teks LOP");
     }
 
-    /** B11-TB1 = M-1: kg Weighing. Bawaan SELISIH; parameter `master` (default A) mengembalikan angka master. */
-    #[Group('menunggu-keputusan-tm')]
-    public function test_b11_tb1_kg_weighing_bawaan_selisih_parameter_master_sama(): void
+    /**
+     * B11-TB1 = M-1: kg Weighing. Dulu bawaan SELISIH (`bagi_k`). Lepas tahan TM-1 (keputusan pemilik 4 Des 2026):
+     * saklar `timbangan.sumber_ui_koreksi_kg` berbawaan `master`, jadi bawaan kini SAMA dengan master; perilaku lama
+     * tetap tersedia sebagai pilihan `bagi_k` dan lebih kecil dari master.
+     */
+    public function test_b11_tb1_kg_weighing_bawaan_sama_master_pilihan_bagi_k_selisih(): void
     {
         $bawaan = self::hitung('kg');
-        $this->pakaiPenetapan(TimbanganCalculator::PARAMETER_SUMBER_UI_KOREKSI_KG, 'master', '2026-12-01');
-        $master = self::hitung('kg', '2026-12-05');
-        $f = self::format('kg', $master);
+        $f = self::format('kg', $bawaan);
+        $this->pakaiPenetapan(TimbanganCalculator::PARAMETER_SUMBER_UI_KOREKSI_KG, 'bagi_k', '2026-12-01');
+        $bagiK = self::hitung('kg', '2026-12-05');
 
-        foreach ($master['titik'] as $i => $t) {
+        foreach ($bawaan['titik'] as $i => $t) {
             $ex = self::wb('kg')['penimbangan'][$i]['u95'];
             $ke = $i + 1;
 
-            $this->assertLessThan(self::nilai($ex) - 1e-4, (float) $bawaan['titik'][$i]['u95_penimbangan'], "kg t{$ke}: bawaan lebih kecil dari master");
-            $this->assertUSamaExcel($ex, (float) $t['u95_penimbangan'], "kg t{$ke} U95 penimbangan (parameter master)");
+            $this->assertUSamaExcel($ex, (float) $t['u95_penimbangan'], "kg t{$ke} U95 penimbangan (bawaan master)");
             $this->assertSame($ex['teks'], self::teks((float) $t['u95_penimbangan'], $f['u95_penimbangan']), "kg t{$ke} teks");
+            $this->assertLessThan(self::nilai($ex) - 1e-4, (float) $bagiK['titik'][$i]['u95_penimbangan'], "kg t{$ke}: pilihan bagi_k lebih kecil dari master");
         }
 
-        $this->assertKSamaExcel(self::wb('kg')['k_Y54'], (float) $master['titik'][0]['k_penimbangan'], 'kg k Y54 (parameter master)');
+        $this->assertKSamaExcel(self::wb('kg')['k_Y54'], (float) $bawaan['titik'][0]['k_penimbangan'], 'kg k Y54 (bawaan master)');
     }
 
     /**

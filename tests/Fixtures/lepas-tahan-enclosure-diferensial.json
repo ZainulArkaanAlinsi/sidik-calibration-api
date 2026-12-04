@@ -1,0 +1,516 @@
+{
+    "yokogawa|Type N|-20": {
+        "hash": "fdd8330e81444ba367af916f209ff55a064db639f4ef8d2180934fdb61fbff0e",
+        "hilang": false,
+        "index": [
+            -20.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type N|0": {
+        "hash": "e1bb427d650b685a3de975051d8422716670325a2b36d3136e46b52a3297beb0",
+        "hilang": false,
+        "index": [
+            0.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type N|5": {
+        "hash": "bbfe6a9249d9901e74180d6de46be252d5f84552c22385cf666809c7b4eb53c5",
+        "hilang": false,
+        "index": [
+            0.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type N|10": {
+        "hash": "258dfe92f05f5ca9ee51c4d5067ff52d63417411ad1b3869bb9f04b708b6532a",
+        "hilang": false,
+        "index": [
+            0.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type N|15": {
+        "hash": "10678f55399dd29e8917eea421265900498b6c57ffafaea03c4f68b86444e3c9",
+        "hilang": false,
+        "index": [
+            25.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type N|20": {
+        "hash": "844c7092f4a43f767fba866f63959ea58843407e6215409f7f7955238458e6f7",
+        "hilang": false,
+        "index": [
+            25.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type N|25": {
+        "hash": "6f36cbb6e022f99e0e6545e44b7a6a87bc8ad991aaf432f83d8e10e690bb84e2",
+        "hilang": false,
+        "index": [
+            25.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type N|50": {
+        "hash": "cbff3536ac46a93ff52a93228f6a34de3b56a3925e5f09a050169283610eabb3",
+        "hilang": false,
+        "index": [
+            50.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type N|75": {
+        "hash": "ed042eedf2df3c7984d8d20db947237790aa556e510d061714a72b7def35951e",
+        "hilang": false,
+        "index": [
+            100.0,
+            50.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type N|100": {
+        "hash": "e32e1ea1c0af4f498eca98357047873977867d6efc6a9c0ebaca46e48feebe41",
+        "hilang": false,
+        "index": [
+            100.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type N|200": {
+        "hash": "a7f87aec6454bacdfdebc52bc73a01b5e38a5963cd1b19dad66548021d249828",
+        "hilang": false,
+        "index": [
+            200.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type N|300": {
+        "hash": "781bf7afed8bc085cd946df03f1c3745be5dbf5dcba4dff031b002b073fea16e",
+        "hilang": false,
+        "index": [
+            300.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type N|500": {
+        "hash": "d3f4926dbf3a1bd4c5a3225530df3531b181daabce51c37e4a1da0998df29306",
+        "hilang": false,
+        "index": [
+            500.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type N|600": {
+        "hash": "0eca5daf0952f00a564b8d44466d7856131c3fcad82e21884a6bec18860fab2a",
+        "hilang": false,
+        "index": [
+            600.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type N|1000": {
+        "hash": "30484c2a047b0b9fdf7169d8f1d1bd30f9aef671e3c49728f3570a906e64f84f",
+        "hilang": false,
+        "index": [
+            1000.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type K|-20": {
+        "hash": "ec00f958cac6d7674964cfb013e702ca26ca7e605bd2c47391f873d3b971fe21",
+        "hilang": true,
+        "index": [
+            -20.0
+        ],
+        "sebab": [
+            "koreksi sensor di luar tabel (titik -20 °C; tabel 0 sampai 500 °C)",
+            "U95 sensor di luar tabel (titik -20 °C; tabel 0 sampai 400 °C)"
+        ]
+    },
+    "yokogawa|Type K|0": {
+        "hash": "c61a683b2709897d8f91927022b32d9c1d7fe9eee2d78eb484457e59079faea9",
+        "hilang": false,
+        "index": [
+            0.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type K|5": {
+        "hash": "dcd2bcc129d0775c5c36ac6c99b4bbc35c60e8f9bea03b352675d60fcf26e6c4",
+        "hilang": false,
+        "index": [
+            0.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type K|10": {
+        "hash": "b30b22f89cec586d472e4dcfeda66a358065564de1ae0f01feb92668145c051d",
+        "hilang": false,
+        "index": [
+            0.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type K|15": {
+        "hash": "17bcc65c0046680a6d5dc3fd108c847664ed6fa7e3a995ffc7e2e1ed291f69c7",
+        "hilang": false,
+        "index": [
+            25.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type K|20": {
+        "hash": "ba23cb47b0229d515016e70fcbc9f0c465bc2b79a3e1b12974502dc9f70f874d",
+        "hilang": false,
+        "index": [
+            25.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type K|25": {
+        "hash": "ff7aaa3124013324406d070b9cf5db9c3d131ff0877b1833cf230ad7a8d0b30f",
+        "hilang": false,
+        "index": [
+            25.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type K|50": {
+        "hash": "f54151a90e59dbc177fb088c1d74d3ecdf488c095bcc2a64d7245e9a0421922c",
+        "hilang": false,
+        "index": [
+            50.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type K|75": {
+        "hash": "d3a8249e2b489cd99dec1bf064377fa90840efd393b05a60e83f91476d475a3b",
+        "hilang": false,
+        "index": [
+            100.0,
+            50.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type K|100": {
+        "hash": "93c92d68639b4fce2d82af8b9ca2582f72a1e26fda2455dea0e5e1054e0243aa",
+        "hilang": false,
+        "index": [
+            100.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type K|200": {
+        "hash": "4d02f805727b1fd1bc005716e06c3f59bad5e74aa0edf7752aeaa7d9f389d3c5",
+        "hilang": false,
+        "index": [
+            200.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type K|300": {
+        "hash": "5b6dcd41023476feef411f0625319ccc6b074d361132b04002facf9e6582a652",
+        "hilang": false,
+        "index": [
+            300.0
+        ],
+        "sebab": []
+    },
+    "yokogawa|Type K|500": {
+        "hash": "9f1f88afd1c774a8726ba8d2931b8456b70c13a5e7c943b50df41e60ad563696",
+        "hilang": true,
+        "index": [
+            500.0
+        ],
+        "sebab": [
+            "U95 sensor di luar tabel (titik 500 °C; tabel 0 sampai 400 °C)"
+        ]
+    },
+    "yokogawa|Type K|600": {
+        "hash": "257d4ea3ceda9df03b93c9c202aaa0cb929f127e6db1ff7959dab11372811051",
+        "hilang": true,
+        "index": [
+            600.0
+        ],
+        "sebab": [
+            "koreksi sensor di luar tabel (titik 600 °C; tabel 0 sampai 500 °C)",
+            "U95 sensor di luar tabel (titik 600 °C; tabel 0 sampai 400 °C)"
+        ]
+    },
+    "yokogawa|Type K|1000": {
+        "hash": "b231acfc9d25f90d5fda248314991a1b22c18f7e670d04114b74fd90fdcc9b32",
+        "hilang": true,
+        "index": [
+            1000.0
+        ],
+        "sebab": [
+            "koreksi sensor di luar tabel (titik 1000 °C; tabel 0 sampai 500 °C)",
+            "U95 sensor di luar tabel (titik 1000 °C; tabel 0 sampai 400 °C)"
+        ]
+    },
+    "recorder|Type N|-20": {
+        "hash": "8ccf662ff2b8ff6cbd9798f547adde494bfa0834433b2a8d495324e0e8480a60",
+        "hilang": true,
+        "index": [
+            -20.0
+        ],
+        "sebab": [
+            "U95 meter di luar tabel (titik -20 °C; tabel 0 sampai 1200 °C)",
+            "koreksi sensor di luar tabel (titik -20 °C; tabel 0 sampai 1000 °C)",
+            "U95 sensor di luar tabel (titik -20 °C; tabel 0 sampai 1000 °C)"
+        ]
+    },
+    "recorder|Type N|0": {
+        "hash": "799c3d1a0fb17d26a670470815ccb7507b90458d552150ad4e7063e743f4c4fb",
+        "hilang": false,
+        "index": [
+            0.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type N|5": {
+        "hash": "e4e943b22fc8841b7efe97813e6b71fb8eaf04224a80eaa57ffc661c225c98ea",
+        "hilang": false,
+        "index": [
+            0.0,
+            10.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type N|10": {
+        "hash": "1e78fb0e6fac25d7f19e8464c0ea759161a4736996ecf7cdd5262a729f40f632",
+        "hilang": false,
+        "index": [
+            10.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type N|15": {
+        "hash": "5fb4d10443ea81ae6f1dc2eb6adccd2e84975829e1e1a966d4e743393894c587",
+        "hilang": false,
+        "index": [
+            10.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type N|20": {
+        "hash": "e058451bd2c5841bfe4afb2e3fa2d2af06ee6f02f0eb4056a84979099953e67c",
+        "hilang": false,
+        "index": [
+            25.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type N|25": {
+        "hash": "ccc06c045cea1456d816d5795482f0d83e2830fe4cabf0bf4b4b86a53979ea8f",
+        "hilang": false,
+        "index": [
+            25.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type N|50": {
+        "hash": "bf133e2c6f6e89412796e7c6cf31908ecd5cea5d76333c79c791067c59c48251",
+        "hilang": false,
+        "index": [
+            50.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type N|75": {
+        "hash": "9dde8bb73134695f82bff23508fd2f1587e45d7223996562d27343a7e4cbe772",
+        "hilang": false,
+        "index": [
+            50.0,
+            100.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type N|100": {
+        "hash": "0fa552c034afa0eea42bbf0c18272a862c0bafba5690f022fba22c0604b6aec2",
+        "hilang": false,
+        "index": [
+            100.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type N|200": {
+        "hash": "b0087c9913ff81185a08642cd322768231a1170275e1332168dd8da9e4abf833",
+        "hilang": false,
+        "index": [
+            200.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type N|300": {
+        "hash": "45c61fbde9627f47c767639a1bf5fa1c51e8491de7219e60dbc69cb594111889",
+        "hilang": false,
+        "index": [
+            300.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type N|500": {
+        "hash": "b1e10d73f48d7f1a0f1660cec5020e907f5cea91f1c1972fdd0be48b050ba4df",
+        "hilang": false,
+        "index": [
+            500.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type N|600": {
+        "hash": "0e0e418123d021e9379715aa73a0e8b8123a2c1734f8049cb3b571ee6e4c48c7",
+        "hilang": false,
+        "index": [
+            600.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type N|1000": {
+        "hash": "225e756b5cbf0d24a40ef607764d97b46a4baf63dfc136767d969348d9e0e3b1",
+        "hilang": false,
+        "index": [
+            1000.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type K|-20": {
+        "hash": "077b7eaa437dd02d591a39c6a31b06a9ba028aedb02a0b9585279d3bbd067aac",
+        "hilang": true,
+        "index": [
+            -20.0
+        ],
+        "sebab": [
+            "U95 meter di luar tabel (titik -20 °C; tabel 0 sampai 1200 °C)",
+            "koreksi sensor di luar tabel (titik -20 °C; tabel 0 sampai 400 °C)",
+            "U95 sensor di luar tabel (titik -20 °C; tabel 0 sampai 400 °C)"
+        ]
+    },
+    "recorder|Type K|0": {
+        "hash": "337861e300201e9a1ecad88e1959da8df1230d8e6b75cd59a095c83a83780df5",
+        "hilang": false,
+        "index": [
+            0.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type K|5": {
+        "hash": "4344266a93b7249dabbb934e3d14bfedd9a0b2e3f7c18e691b7b6cf28699980c",
+        "hilang": false,
+        "index": [
+            0.0,
+            10.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type K|10": {
+        "hash": "4ed519237190f1b59d94b7bdbc534fab05212af37800979bd0b5f61df9193c6c",
+        "hilang": false,
+        "index": [
+            10.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type K|15": {
+        "hash": "78e9674a13b7396837a30cf7c08b26c5d6367c07b15c128f85f4d38d4a6f1b7f",
+        "hilang": false,
+        "index": [
+            10.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type K|20": {
+        "hash": "d1ba29f3da920c256452981a8a699e8dbb2918d80e4dfce7945c6984e07a3946",
+        "hilang": false,
+        "index": [
+            25.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type K|25": {
+        "hash": "fa1501a4e61c1818c869bcd0a9673b183869d274b3dc19c8c58c10bea466b9b4",
+        "hilang": false,
+        "index": [
+            25.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type K|50": {
+        "hash": "198f21c8e30463c8fe726bdc8053b511e66106a6153c9b4d7fac9d9b94a1404b",
+        "hilang": false,
+        "index": [
+            50.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type K|75": {
+        "hash": "ee1e948946a15a34697f9659f826189ce602352938d611db72da13796640e4d4",
+        "hilang": false,
+        "index": [
+            50.0,
+            100.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type K|100": {
+        "hash": "7f70b5054ebdb4fbc8028a70c48224124c3ed37452b967f6c513eaf7acfb5924",
+        "hilang": false,
+        "index": [
+            100.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type K|200": {
+        "hash": "2dfedf2d62d84338c0230eb2bebffb6a1ef2e1a634076e95fd388354a40f3ba2",
+        "hilang": false,
+        "index": [
+            200.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type K|300": {
+        "hash": "f17ae96db37f55b91e1232dfa889c4cbdbf947f116bc45525ddcc05ff66baa08",
+        "hilang": false,
+        "index": [
+            300.0
+        ],
+        "sebab": []
+    },
+    "recorder|Type K|500": {
+        "hash": "7553d871909ef8c7a677c38586ba2b7be8edd9d3fa255372806e4fc1da7752f0",
+        "hilang": true,
+        "index": [
+            500.0
+        ],
+        "sebab": [
+            "koreksi sensor di luar tabel (titik 500 °C; tabel 0 sampai 400 °C)",
+            "U95 sensor di luar tabel (titik 500 °C; tabel 0 sampai 400 °C)"
+        ]
+    },
+    "recorder|Type K|600": {
+        "hash": "b7927cc47ba63a6a9f0a1c90785e652407d2b64f337a2b8b31e7bf4605683f20",
+        "hilang": true,
+        "index": [
+            600.0
+        ],
+        "sebab": [
+            "koreksi sensor di luar tabel (titik 600 °C; tabel 0 sampai 400 °C)",
+            "U95 sensor di luar tabel (titik 600 °C; tabel 0 sampai 400 °C)"
+        ]
+    },
+    "recorder|Type K|1000": {
+        "hash": "f6124bb3038ce1654b966e26a4f57c319f59efa25e10c0fe736d49bf8816a774",
+        "hilang": true,
+        "index": [
+            1000.0
+        ],
+        "sebab": [
+            "koreksi sensor di luar tabel (titik 1000 °C; tabel 0 sampai 400 °C)",
+            "U95 sensor di luar tabel (titik 1000 °C; tabel 0 sampai 400 °C)"
+        ]
+    }
+}

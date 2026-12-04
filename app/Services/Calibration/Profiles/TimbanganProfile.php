@@ -151,6 +151,48 @@ class TimbanganProfile extends CalibrationProfile
      */
     public function penahanTerbit(CalibrationSession $sesi): array
     {
+        return [...$this->penahanVarian($sesi), ...$this->penahanHasilBasiKg($sesi)];
+    }
+
+    /**
+     * Hasil tersimpan basi varian kg (temuan 1 TINJAU-PR329): baris yang budget Weighing-nya dihitung dengan pilihan
+     * `timbangan.sumber_ui_koreksi_kg` selain yang berlaku sekarang ditahan sampai sesi dihitung ulang. Pilihan yang
+     * dipakai dibaca dari keterangan komponen `uncertainty_of_correction` budget penimbangan (TimbanganCalculator
+     * menulis "U mentah" hanya untuk `master`). Varian gram/substitusi tidak dipengaruhi saklar ini.
+     *
+     * @return list<array{penyimpangan: string, pesan: string, konteks: array<string, mixed>}>
+     */
+    private function penahanHasilBasiKg(CalibrationSession $sesi): array
+    {
+        $kode = $this->varianPenahan($sesi);
+
+        if (! in_array($kode, VarianMasterTimbangan::semua(), true)
+            || VarianMasterTimbangan::dari($kode)->turunanUKoreksi !== VarianMasterTimbangan::U_KOREKSI_MENTAH) {
+            return [];
+        }
+
+        return $this->butirHasilBasiSaklar(
+            $sesi,
+            TimbanganCalculator::PARAMETER_SUMBER_UI_KOREKSI_KG,
+            static function (array $jejak): ?string {
+                foreach ($jejak as $k) {
+                    if (is_array($k) && ($k['budget'] ?? null) === 'penimbangan' && ($k['sumber'] ?? null) === 'uncertainty_of_correction') {
+                        return str_contains((string) ($k['keterangan'] ?? ''), 'U mentah') ? 'master' : 'bagi_k';
+                    }
+                }
+
+                return null;
+            },
+        );
+    }
+
+    /**
+     * Penahanan varian (config TM dan varian yang tidak cocok skala fisik); isi lama [penahanTerbit].
+     *
+     * @return list<array{penyimpangan: string, pesan: string, konteks: array<string, mixed>}>
+     */
+    private function penahanVarian(CalibrationSession $sesi): array
+    {
         $dariConfig = parent::penahanTerbit($sesi);
 
         if ($dariConfig !== []) {

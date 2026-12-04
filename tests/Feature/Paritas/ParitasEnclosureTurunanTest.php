@@ -392,16 +392,18 @@ class ParitasEnclosureTurunanTest extends TestCase
         $kasus = [
             // nama, workbook, tipe, set point, null = dihitung | potongan alasan
             ['Furnace', 'yokogawa', 'Type N', 500.0, null],
-            ['Furnace', 'yokogawa', 'Type N', 600.0, 'di atas 500 °C'],
-            ['Furnace', 'yokogawa', 'Type N', 1000.0, 'di atas 500 °C'],
+            // Lepas tahan 4 Des 2026 (keputusan pemilik): aturan suhu Furnace > 500 °C / Refrigerator < 0 °C (#326)
+            // dicabut; Type N mengikuti master (tabel -20 sampai 1000 °C) dan dihitung.
+            ['Furnace', 'yokogawa', 'Type N', 600.0, null],
+            ['Furnace', 'yokogawa', 'Type N', 1000.0, null],
             ['Furnace', 'yokogawa', 'Type K', 400.0, null],
             ['Furnace', 'yokogawa', 'Type K', 500.0, 'U95 sensor di luar tabel (titik 500 °C; tabel 0 sampai 400 °C)'],
             ['Furnace', 'recorder', 'Type K', 400.0, null],
             ['Furnace', 'recorder', 'Type K', 500.0, 'koreksi sensor di luar tabel (titik 500 °C; tabel 0 sampai 400 °C)'],
             ['Refrigerator', 'recorder', 'Type K', 0.0, null],
             ['Refrigerator', 'yokogawa', 'Type N', 0.0, null],
-            ['Refrigerator', 'recorder', 'Type K', -20.0, 'di bawah 0 °C'],
-            ['Refrigerator', 'yokogawa', 'Type N', -20.0, 'di bawah 0 °C'],
+            ['Refrigerator', 'recorder', 'Type K', -20.0, 'koreksi sensor di luar tabel (titik -20 °C; tabel 0 sampai 400 °C)'],
+            ['Refrigerator', 'yokogawa', 'Type N', -20.0, null],
             // Aturan tabel berdiri sendiri (bukan hanya aturan tahan profil): Inkubator Recorder di -20 °C.
             ['Inkubator', 'recorder', 'Type K', -20.0, 'koreksi sensor di luar tabel (titik -20 °C; tabel 0 sampai 400 °C)'],
         ];

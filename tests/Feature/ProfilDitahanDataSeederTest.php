@@ -9,7 +9,6 @@ use App\Models\Equipment;
 use App\Models\User;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\TabelStandarTekanan as Tabel;
-use App\Services\CalibrationValidator;
 use App\Services\PenahananProfil;
 use App\Support\TekananMentah as M;
 use Database\Seeders\DatabaseSeeder;
@@ -42,7 +41,13 @@ class ProfilDitahanDataSeederTest extends TestCase
         config(['sertifikat.profil_ditahan' => $this->daftarAsli]);
     }
 
-    public function test_data_seeder_ketujuh_jenis_alat_ditahan_dan_hitung_tetap_jalan(): void
+    /**
+     * Lepas tahan 4 Des 2026 (keputusan pemilik): Timbangan kg, Proving Ring, dan
+     * Picnometer tidak lagi ditahan; sesi contoh seeder mereka DISETUJUI penuh lewat
+     * approve API (status `disetujui`, job terbit). Tekanan tetap bersyarat (log
+     * metode), Bath tetap di config (tanpa sesi contoh seeder).
+     */
+    public function test_data_seeder_tiga_jenis_alat_dilepas_bisa_disetujui_tekanan_tetap_ditahan(): void
     {
         Queue::fake();
         $this->seed(DatabaseSeeder::class);
@@ -57,81 +62,54 @@ class ProfilDitahanDataSeederTest extends TestCase
             $perProfil[$kode.($varian !== null ? ":{$varian}" : '')][] = $penahan->periksa($sesi) !== null;
         }
 
-        // Bath tidak punya sesi contoh di seeder (hanya Oven, Inkubator, dst.); ia dibuktikan
-        // dengan sesi kosong di `ProfilDitahanTest`. Kalau suatu hari seeder menambahkannya,
-        // sesi itu otomatis ikut diperiksa di bawah.
-        $tujuh = ['timbangan:kg', 'proving_ring', 'picnometer', 'pressure_gauge', 'vacuum_gauge', 'differential_pressure'];
-
-        // Tujuh jenis alat: Timbangan kg, Proving Ring, Bath, Picnometer, Tekanan x3. Tekanan
-        // ditahan SESI YANG MEMICU cacat master (hasil tersimpan), jadi sesi contohnya cukup
-        // satu yang ditahan; empat lainnya ditahan semua sesinya.
-        foreach ($tujuh as $kunci) {
+        foreach (['timbangan:kg', 'timbangan:gram', 'timbangan:substitusi', 'proving_ring', 'picnometer'] as $kunci) {
             $this->assertArrayHasKey($kunci, $perProfil, "Seeder tidak punya sesi {$kunci}.");
-            $this->assertContains(true, $perProfil[$kunci], "Tidak ada sesi {$kunci} dari seeder yang ditahan.");
+            $this->assertNotContains(true, $perProfil[$kunci], "{$kunci} sudah dilepas 4 Des 2026, tapi masih ada sesi yang ditahan.");
         }
 
-        foreach (['timbangan:kg', 'proving_ring', 'bath', 'picnometer'] as $kunci) {
-            $this->assertNotContains(false, $perProfil[$kunci] ?? [], "Ada sesi {$kunci} dari seeder yang TIDAK ditahan.");
+        // Tekanan: ditahan SESI YANG MEMICU cacat master (log metode), bukan config.
+        foreach (['pressure_gauge', 'vacuum_gauge', 'differential_pressure'] as $kunci) {
+            $this->assertContains(true, $perProfil[$kunci] ?? [], "Tidak ada sesi {$kunci} dari seeder yang ditahan.");
         }
-
-        // Gram dan substitusi, serta semua profil lain, tidak ditahan.
-        $this->assertArrayHasKey('timbangan:gram', $perProfil);
-        $this->assertArrayHasKey('timbangan:substitusi', $perProfil);
 
         foreach ($perProfil as $kunci => $hasil) {
-            if ($kunci === 'bath' || in_array($kunci, $tujuh, true)) {
+            if (in_array($kunci, ['pressure_gauge', 'vacuum_gauge', 'differential_pressure', 'bath'], true)) {
                 continue;
             }
 
             $this->assertNotContains(true, $hasil, "{$kunci} ikut tertahan.");
         }
 
-        // Approve tiap sesi yang ditahan: 422 `profil_ditahan`, status & sertifikat tak berubah.
-        $diuji = [];
-        $percobaan = 0;
-
-        foreach (CalibrationSession::query()->with('equipment')->get() as $sesi) {
-            if ($penahan->periksa($sesi) === null || $sesi->status !== CalibrationSession::STATUS_MENUNGGU_APPROVAL) {
-                continue;
-            }
-
-            $kode = $registry->untukAlat($sesi->equipment)->kode();
-            $diuji[$kode] = true;
-            $percobaan++;
+        // Approve penuh satu sesi contoh tiap jenis alat yang dilepas.
+        foreach (['timbangan' => 'kg', 'proving_ring' => null, 'picnometer' => null] as $kode => $varian) {
+            $sesi = CalibrationSession::query()
+                ->where('status', CalibrationSession::STATUS_MENUNGGU_APPROVAL)
+                ->whereHas('equipment', fn ($q) => $q->where('nama_alat_kemampuan', $registry->untukKode($kode)->namaAlatKemampuan()))
+                ->get()
+                ->first(fn (CalibrationSession $s): bool => $varian === null || ($s->spesifikasi_alat['varian_master'] ?? null) === $varian);
+            $this->assertNotNull($sesi, "Tidak ada sesi contoh {$kode} berstatus menunggu_approval.");
 
             $this->denganOrderNumber($sesi->id)->sebagaiPemeriksaLain($sesi)
                 ->postJson("/api/calibrations/{$sesi->id}/approve", ['nomor_sertifikat' => $this->nomorUji(), 'abaikan_peringatan' => true])
-                ->assertStatus(422)
-                ->assertJsonPath('kode', 'profil_ditahan')
-                ->assertJsonPath('profil', $kode);
+                ->assertOk();
 
-            $this->assertSame(CalibrationSession::STATUS_MENUNGGU_APPROVAL, $sesi->fresh()->status, $sesi->nomor_sesi);
-            $this->assertNull($sesi->fresh()->certificate()->first(), $sesi->nomor_sesi);
+            $this->assertSame(CalibrationSession::STATUS_DISETUJUI, $sesi->fresh()->status, "{$kode} {$sesi->nomor_sesi}");
         }
 
-        foreach (['timbangan', 'proving_ring', 'picnometer', 'pressure_gauge', 'vacuum_gauge', 'differential_pressure'] as $kode) {
-            $this->assertArrayHasKey($kode, $diuji, "Tidak ada sesi contoh {$kode} berstatus menunggu_approval yang ditolak.");
-        }
+        $this->assertCount(3, Queue::pushed(GenerateCertificate::class));
+        $this->assertSame(0, AuditLog::query()->where('action', AuditLog::ACTION_PENERBITAN_DITAHAN)->count());
 
-        // Tiap penolakan (ketujuh jenis alat, Tekanan juga) meninggalkan tepat satu jejak audit.
-        $jejak = AuditLog::query()->where('action', AuditLog::ACTION_PENERBITAN_DITAHAN)->get();
-        $this->assertCount($percobaan, $jejak);
-        $this->assertEqualsCanonicalizing(array_keys($diuji), $jejak->pluck('new_data.profil')->unique()->values()->all());
-        $this->assertTrue(Queue::pushed(GenerateCertificate::class)->isEmpty());
-
-        // Hitung tetap jalan: lembar PERHITUNGAN, dan validator memuat penahanannya sebagai temuan.
+        // Validator Proving Ring tidak lagi memuat temuan `profil_ditahan`.
         $proving = CalibrationSession::query()
+            ->where('status', '!=', CalibrationSession::STATUS_DISETUJUI)
             ->whereHas('equipment', fn ($q) => $q->where('nama_alat_kemampuan', $registry->untukKode('proving_ring')->namaAlatKemampuan()))
-            ->firstOrFail();
-        $admin = User::query()->where('organization_id', $proving->organization_id)->where('role', User::ROLE_ADMIN)->firstOrFail();
+            ->first();
 
-        $this->actingAs($admin, 'sanctum')->getJson("/api/calibrations/{$proving->id}/perhitungan")->assertOk();
-        $validasi = $this->actingAs($admin, 'sanctum')->getJson("/api/calibrations/{$proving->id}/validasi")->assertOk();
-        $validasi->assertJsonPath('data.boleh_terbit', false);
-        $tahan = collect($validasi->json('data.temuan'))->firstWhere('konteks.penyimpangan', 'profil_ditahan');
-        $this->assertSame(CalibrationValidator::MENUNGGU_KEPUTUSAN_TM, $tahan['kode']);
-        $this->assertSame('TM-4', $tahan['konteks']['rujukan_tm']);
-        $this->assertSame(CalibrationValidator::ERROR, $tahan['tingkat']);
+        if ($proving !== null) {
+            $admin = User::query()->where('organization_id', $proving->organization_id)->where('role', User::ROLE_ADMIN)->firstOrFail();
+            $validasi = $this->actingAs($admin, 'sanctum')->getJson("/api/calibrations/{$proving->id}/validasi")->assertOk();
+            $this->assertNull(collect($validasi->json('data.temuan'))->firstWhere('konteks.penyimpangan', 'profil_ditahan'));
+        }
     }
 
     public function test_tekanan_tetap_bersyarat_dan_lepasnya_lewat_log_bukan_config(): void

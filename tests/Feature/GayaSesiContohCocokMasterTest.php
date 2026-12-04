@@ -177,16 +177,18 @@ class GayaSesiContohCocokMasterTest extends TestCase
             },
             'gaya/proving_ring' => function (): void {
                 [, $html, $sesi] = $this->terbitkanDanRender('DEMO-PR-001');
-                $this->assertCetakSamaMaster('gaya/proving_ring', $html, 11, [
-                    38 => ['G14: master 22,4 kgf (pita CMC 0,22 kN dari baris yang salah); aplikasi 2,3 kgf (0-500 kgf).', ['2.3']],
-                ]);
+                // Baris 38 (G14, U95 22,4 kgf) dulu selisih yang diketahui (aplikasi 2,3 kgf). Sejak lepas tahan TM-4
+                // (keputusan pemilik 4 Des 2026) saklar `proving_ring.pita_cmc` berbawaan `master`, jadi baris itu cocok.
+                $this->assertCetakSamaMaster('gaya/proving_ring', $html, 12);
 
                 $hitung = $sesi->uncertaintyCalculations()->orderBy('titik_ke')->get();
                 $this->assertCount(10, $hitung);
                 $this->assertKoreksiTersimpan($hitung, 'gaya/proving_ring', barisTitik2: 23, faktorKeKn: 0.00981);
 
                 foreach ($hitung as $h) {
-                    $this->assertEqualsWithDelta(0.022563, (float) $h->ketidakpastian_diperluas, 1e-8, "Proving Ring titik {$h->titik_ke}: U95 tersimpan = CMC 2,3 kgf dalam kN (master 0,22 kN).");
+                    // Bawaan saklar `proving_ring.pita_cmc` = `master` (4 Des 2026): CMC `PERHITUNGAN U95%!AC22` =
+                    // `DATABASE!S5` 0,22 kN. Sebelumnya 0,022563 kN (2,3 kgf lampiran), kini pilihan `lampiran`.
+                    $this->assertEqualsWithDelta(0.22, (float) $h->ketidakpastian_diperluas, 1e-8, "Proving Ring titik {$h->titik_ke}: U95 tersimpan = CMC master AC22 0,22 kN.");
                     $this->assertTersimpanSama(PembandingCetakMaster::nilaiSel('gaya/proving_ring', 'U39'), $h->faktor_cakupan_k, "Proving Ring titik {$h->titik_ke}: k tersimpan");
                     $this->assertNull($h->keputusan, 'Proving Ring: master tidak mencetak vonis; aplikasi pun tidak.');
                 }

@@ -7,6 +7,7 @@ use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\EquipmentCategory;
 use App\Models\Organization;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\GayaCalculator;
 use App\Services\Calibration\Profiles\ProvingRingProfile;
 use App\Services\Calibration\TabelStandarGaya;
@@ -15,6 +16,7 @@ use App\Support\TataLetakSertifikat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -31,8 +33,9 @@ use Tests\TestCase;
  * SELISIH (B11-PR-n, `docs/paritas-batch11.md`):
  *  - B11-PR1 = W-1 (TM-4, G14): pita CMC. Master `AC22 = IF(Z3="Load Cell 5 kN"; S6; S5)` memilih pita 10-88 kN
  *            (0,22 kN) untuk standar 3000 kN, U95 tercetak `22.4` kgf (`P38`); aplikasi memilih pita 0-500 kgf
- *            (2,3 kgf = 0,022563 kN) dari kapasitas alat, U95 tercetak `2.3`. Default lembar keputusan TM bila
- *            terpaksa memilih: A (pita master 22,4 kgf). Aplikasi BELUM mengikuti default itu; app/ tidak diubah.
+ *            (2,3 kgf = 0,022563 kN) dari kapasitas alat, U95 tercetak `2.3`. Sejak lepas tahan TM-4 (keputusan
+ *            pemilik 4 Des 2026) saklar `proving_ring.pita_cmc` berbawaan `master`: bawaan kini SAMA (22.4);
+ *            2,3 kgf tinggal pilihan `lampiran`.
  *
  * MENUNGGU: zero error dan misalignment dihitung tapi tidak dijumlahkan master (G8) - aplikasi meniru, nilainya diadu.
  */
@@ -40,6 +43,7 @@ use Tests\TestCase;
 class ParitasProvingRingTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     /** @var list<array<string, mixed>>|null */
@@ -228,9 +232,12 @@ class ParitasProvingRingTest extends TestCase
         $this->assertSame(self::wb()['sertifikat']['rata_faktor_L40']['teks'], self::keTitik(TataLetakSertifikat::formatAngka($rata, '0.00')));
     }
 
-    /** B11-PR1 = W-1: master 22,4 kgf (pita 10-88 kN), aplikasi 2,3 kgf (pita 0-500 kgf). */
-    #[Group('menunggu-keputusan-tm')]
-    public function test_b11_pr1_pita_cmc_master_22_4_kgf_aplikasi_2_3_kgf(): void
+    /**
+     * B11-PR1 = W-1: master 22,4 kgf (pita 10-88 kN, `DATABASE!S5`). Dulu SELISIH (aplikasi 2,3 kgf, pita 0-500 kgf).
+     * Lepas tahan TM-4 (keputusan pemilik 4 Des 2026): saklar `proving_ring.pita_cmc` berbawaan `master`, jadi
+     * bawaan aplikasi kini SAMA dengan master; perilaku lama tetap tersedia sebagai pilihan `lampiran` (2,3 kgf).
+     */
+    public function test_b11_pr1_pita_cmc_bawaan_sama_master_22_4_kgf_pilihan_lampiran_2_3_kgf(): void
     {
         $b = self::wb()['budget'];
         $d = self::wb()['dasar'];
@@ -242,9 +249,21 @@ class ParitasProvingRingTest extends TestCase
 
         $h = $this->hitung()[1];
         $u95Kgf = (float) $h['ketidakpastian_diperluas'] / TabelStandarGaya::faktorSatuan('kgf');
-        $this->assertSamaExcel($d['pita_cmc_S6_kn'], (float) $h['ketidakpastian_diperluas'], 'aplikasi = S6 (0,022563 kN)');
-        $this->assertSame('2.3', self::keTitik(TataLetakSertifikat::formatAngka($u95Kgf, '0.0')));
-        $this->assertGreaterThan(20.0, self::nilai($p38) - $u95Kgf, 'selisih nyata ~20 kgf');
+        $this->assertSamaExcel($d['pita_cmc_S5_kn'], (float) $h['ketidakpastian_diperluas'], 'bawaan = S5 (AC22) seperti master');
+        $this->assertSame($p38['teks'], self::keTitik(TataLetakSertifikat::formatAngka($u95Kgf, '0.0')), 'bawaan tercetak = P38');
+
+        // Pilihan `lampiran` (perilaku sebelum 4 Des): S6 0,022563 kN = 2,3 kgf, selisih nyata ~20 kgf dari master.
+        $this->pakaiPenetapan(ProvingRingProfile::PARAMETER_PITA_CMC, 'lampiran', '2026-12-01');
+        $hLampiran = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-05', function (): array {
+            $this->hitungan = null;
+
+            return $this->hitung()[1];
+        });
+        $this->hitungan = null;
+        $u95Lampiran = (float) $hLampiran['ketidakpastian_diperluas'] / TabelStandarGaya::faktorSatuan('kgf');
+        $this->assertSamaExcel($d['pita_cmc_S6_kn'], (float) $hLampiran['ketidakpastian_diperluas'], 'lampiran = S6 (0,022563 kN)');
+        $this->assertSame('2.3', self::keTitik(TataLetakSertifikat::formatAngka($u95Lampiran, '0.0')));
+        $this->assertGreaterThan(20.0, self::nilai($p38) - $u95Lampiran, 'selisih nyata ~20 kgf');
     }
 
     /** G8: zero error & misalignment dihitung, tidak dijumlahkan (keduanya sisi). */

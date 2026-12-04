@@ -4,6 +4,7 @@ namespace App\Services\Calibration\Profiles;
 
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\GayaCalculator;
 use App\Services\Calibration\TabelStandarGaya;
 use App\Support\GayaMentah as M;
@@ -73,6 +74,43 @@ class ProvingRingProfile extends GayaProfile
     private const KODE_TIPE_BEBAN = 'spesifikasi_alat.gaya.tipe_beban';
 
     public const KODE = 'proving_ring';
+
+    /**
+     * Saklar pita CMC (TM-4 / G14), `database/data/parameter-keputusan-metode.json`.
+     * Bawaan `master` sejak 4 Des 2026 (keputusan pemilik, lepas tahan):
+     *
+     *  - `master`: lantai CMC dipilih dari STANDAR seperti
+     *    `PERHITUNGAN U95%!AC22 =IF(Z3="Load Cell 5 kN",DATABASE!S6,DATABASE!S5)`:
+     *    standar 5 kN = pita terkecil lampiran (S6, 0-500 kgf), standar lain = pita
+     *    terbesar (S5, 10-88 kN). Budget tidak berubah.
+     *  - `lampiran`: pita yang batas atasnya terdekat ke kapasitas ALAT
+     *    ([GayaProfile::cmcKn], perilaku kode sampai 4 Des 2026).
+     *  - `beban_alat`: komponen Daya Baca Standar relatif ke kapasitas ALAT, bukan ke
+     *    kapasitas standar (`N11 = ((K6/Z4)*100)/2` dengan Z4 diganti K4), lantai CMC
+     *    seperti `lampiran`. Usulan konfirmasi ahli (PARITAS-PR328).
+     */
+    public const PARAMETER_PITA_CMC = 'proving_ring.pita_cmc';
+
+    /**
+     * Hasil tersimpan basi (temuan 1 TINJAU-PR329): baris yang dihitung dengan pita CMC selain pilihan yang berlaku
+     * sekarang ditahan sampai sesi dihitung ulang. Baris sebelum 4 Des 2026 tidak punya `gaya_budget.pita_cmc` dan
+     * selalu memakai pita lampiran (perilaku kode lama), jadi dibaca `lampiran`.
+     */
+    public function penahanTerbit(CalibrationSession $sesi): array
+    {
+        return [
+            ...parent::penahanTerbit($sesi),
+            ...$this->butirHasilBasiSaklar(
+                $sesi,
+                self::PARAMETER_PITA_CMC,
+                static function (array $jejak): ?string {
+                    $budget = $jejak['gaya_budget'] ?? null;
+
+                    return is_array($budget) ? (string) ($budget['pita_cmc'] ?? 'lampiran') : null;
+                },
+            ),
+        ];
+    }
 
     /** Sama dengan dua alat gaya lain: tiga load cell standar lab. */
     public const STANDARD_TERCETAK = UtmProfile::STANDARD_TERCETAK;
@@ -706,8 +744,16 @@ class ProvingRingProfile extends GayaProfile
             (string) $blok['satuan'],
         );
 
+        $pitaCmc = app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_PITA_CMC);
+
+        // `beban_alat`: resolusi standar dibagi kapasitas ALAT (kN), bukan kapasitas
+        // standar. Hanya argumen budget yang berubah; `$blok` sesi tetap utuh.
+        $blokBudget = $pitaCmc === 'beban_alat'
+            ? [...$blok, 'kapasitas_standar' => $rentangKn]
+            : $blok;
+
         $budget = GayaCalculator::komponenBudgetProvingRing(
-            $blok,
+            $blokBudget,
             $rsdMaks,
             $rentangKn,
             (float) ($standarGaya['u95_persen'] ?? 0.0),
@@ -720,7 +766,9 @@ class ProvingRingProfile extends GayaProfile
 
         $uPersen = (float) $agregat['ketidakpastian_diperluas'];
         $uKn = $rentangKn > 0.0 ? $uPersen / 100 * $rentangKn : 0.0;
-        $cmcKn = $this->cmcKn($equipment, $blok, (string) $arah);
+        $cmcKn = $pitaCmc === 'master'
+            ? $this->cmcKnPitaStandar($equipment, $blok, (string) $arah)
+            : $this->cmcKn($equipment, $blok, (string) $arah);
         $u95 = max($uKn, $cmcKn ?? 0.0);
 
         $sekarang = Carbon::now();
@@ -768,7 +816,7 @@ class ProvingRingProfile extends GayaProfile
                 'jumlah_pengulangan' => $h['jumlah_bacaan'],
                 'type_a' => $typeA,
                 'type_b_components' => $this->jejakAuditProvingRing(
-                    $h, $budget, $agregat, $uKn, $cmcKn, $u95, (string) $arah, $blok, $temuanSesi,
+                    $h, $budget, $agregat, $uKn, $cmcKn, $u95, (string) $arah, $blok, $temuanSesi, $pitaCmc,
                 ),
                 'type_b' => sqrt(max(0.0, $uc ** 2 - $typeA ** 2)),
                 'ketidakpastian_gabungan' => $uc,
@@ -785,6 +833,51 @@ class ProvingRingProfile extends GayaProfile
         usort($hitungan, static fn (array $a, array $b): int => $a['titik_ke'] <=> $b['titik_ke']);
 
         return ['hitungan' => $hitungan, 'belum_dihitung' => $belumDihitung];
+    }
+
+    /**
+     * Lantai CMC pilihan `master` saklar [PARAMETER_PITA_CMC]: pita dipilih dari
+     * STANDAR, bukan dari kapasitas alat. Meniru
+     * `PERHITUNGAN U95%!AC22 =IF(Z3="Load Cell 5 kN",DATABASE!S6,DATABASE!S5)`:
+     * `S6` = pita terkecil lampiran (Proving Ring 0-500 kgf), `S5` = pita terbesar
+     * (10-88 kN). Pita disaring arah sama dengan [GayaProfile::cmcKn]. `null` bila
+     * lampiran tidak punya pita sama sekali (lantai tidak dipakai, seperti cmcKn).
+     *
+     * @param  array<string, mixed>  $blok
+     */
+    private function cmcKnPitaStandar(Equipment $equipment, array $blok, string $arah): ?float
+    {
+        $arahLampiran = $arah === M::ARAH_PULL ? 'Tarik' : 'Tekan';
+        $pita = [];
+
+        foreach ($this->pitaKemampuan($equipment) as $p) {
+            if ($p->ketidakpastian_terbaik === null || $p->range_max === null) {
+                continue;
+            }
+
+            if ($p->parameter !== null && $p->parameter !== $arahLampiran) {
+                continue;
+            }
+
+            $faktorPita = TabelStandarGaya::faktorSatuan((string) $p->satuan);
+
+            if ($faktorPita === null) {
+                continue;
+            }
+
+            $pita[] = [
+                'max_kn' => (float) $p->range_max * $faktorPita,
+                'u_kn' => (float) $p->ketidakpastian_terbaik * (TabelStandarGaya::faktorSatuan((string) $p->satuan_ketidakpastian) ?? 1.0),
+            ];
+        }
+
+        if ($pita === []) {
+            return null;
+        }
+
+        usort($pita, static fn (array $a, array $b): int => $a['max_kn'] <=> $b['max_kn']);
+
+        return ($blok['standar'] ?? null) === '5kN' ? $pita[0]['u_kn'] : $pita[count($pita) - 1]['u_kn'];
     }
 
     /**
@@ -805,6 +898,7 @@ class ProvingRingProfile extends GayaProfile
         string $arah,
         array $blok,
         array $temuanSesi,
+        string $pitaCmc,
     ): array {
         return [
             'komponen' => $budget['dijumlahkan'],
@@ -830,6 +924,9 @@ class ProvingRingProfile extends GayaProfile
                 'cmc_kn' => $cmcKn,
                 'u95_kn' => $u95,
                 'lantai_cmc_menang' => $cmcKn !== null && $cmcKn > $uKn,
+                // Saklar `proving_ring.pita_cmc` yang dipakai titik ini; baris jejak
+                // parameternya (nilai, penetapan, beda dari master) ada di `komponen`.
+                'pita_cmc' => $pitaCmc,
             ],
             'gaya_standar' => [
                 'kunci' => $blok['standar'],
@@ -859,6 +956,9 @@ class ProvingRingProfile extends GayaProfile
             ],
             'temuan' => $h['temuan'],
             'temuan_sesi' => $temuanSesi,
+            // Jejak saklar `proving_ring.pita_cmc` (nilai, nomor penetapan, beda dari
+            // master), AGENTS.md §Olah data butir 4.
+            'parameter_metode' => $this->jejakParameterMetode(),
         ];
     }
 }

@@ -40,6 +40,7 @@ class ParameterKeputusanMetodeTest extends TestCase
         'turbidimeter.vonis_pass_fail',
         'timbangan.sumber_ui_koreksi_kg',
         'refractometer.sumber_resolusi',
+        'proving_ring.pita_cmc',
     ];
 
     protected function tearDown(): void
@@ -302,6 +303,7 @@ class ParameterKeputusanMetodeTest extends TestCase
         $this->assertSame(['ph_meter.vonis_pass_fail'], $kunci('ph_meter'));
         $this->assertSame(['chlorine_meter.vonis_pass_fail'], $kunci('chlorine_meter'));
         $this->assertSame(['timbangan.sumber_ui_koreksi_kg'], $kunci('timbangan'));
+        $this->assertSame(['proving_ring.pita_cmc'], $kunci('proving_ring'));
         // Parameter `cetak` (tanggal terbit, tanda minus nol) tidak ikut: nilainya beku di snapshot.
         $this->assertSame(['turbidimeter.vonis_pass_fail'], $kunci('turbidimeter'));
         $this->assertSame([], $gerbang->barisJejakProfil('micrometer'));
