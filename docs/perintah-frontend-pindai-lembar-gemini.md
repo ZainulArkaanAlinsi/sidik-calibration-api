@@ -12,7 +12,7 @@ mengonfirmasi setiap nilai sebelum disimpan.
 - Auth: `Authorization: Bearer <token Sanctum aplikasi Lab>`.
 - Peran: `admin`, `teknisi` (dan `super_admin` lewat aturan yang sama dengan rute tulis lain).
   `viewer` dan `pelanggan` = 403. Izin ditegakkan di server; menyembunyikan tombol bukan kontrol akses.
-- Batas laju: 30 permintaan/menit per akun. Lewat dari itu = 429 `{"kode":"terlalu_sering"}`.
+- Batas laju: 10 permintaan/menit per akun. Lewat dari itu = 429 `{"kode":"terlalu_sering"}`.
 - Body `multipart/form-data`:
 
 | Field | Wajib | Aturan |
@@ -38,6 +38,9 @@ mengonfirmasi setiap nilai sebelum disimpan.
 
 `token_masuk` / `token_keluar` (int atau `null` bila Gemini tidak melaporkannya) untuk mengukur biaya
 per foto. `token_keluar` = token jawaban + token berpikir (keduanya ditagih sebagai keluaran).
+Foto yang SAMA persis (isi berkas + model + `petunjuk_alat`) dalam 30 menit dijawab dari cache server:
+Gemini tidak dipanggil, kuota tidak terpotong, dan `token_masuk`/`token_keluar` = 0. Yang di-cache
+hanya JSON hasil, bukan foto.
 Tambahan field di luar kontrak awal; klien boleh mengabaikannya.
 
 ### Aturan sel (ditegakkan server, bukan hanya prompt)
@@ -68,7 +71,7 @@ otomatis dianggap benar.
 | Status | Body | Tindakan klien |
 |---|---|---|
 | 422 | validasi Laravel (`errors.foto`, `errors.petunjuk_alat`) | perbaiki foto/isian |
-| 503 | `{"kode":"pembaca_awan_tidak_aktif","message":…}` | `GEMINI_API_KEY` kosong, kuota harian belum dinyalakan (bawaan), ATAU kuota habis: fallback ke ML Kit. Di produksi ini jawaban normal sampai pemilik menyalakan fitur |
+| 503 | `{"kode":"pembaca_awan_tidak_aktif","message":…}` | `GEMINI_API_KEY` kosong, kuota harian belum dinyalakan (bawaan), kuota habis, ATAU semua slot panggilan bersamaan server sedang terpakai (`GEMINI_MAKS_PARALEL`, server tidak menunggu): fallback ke ML Kit. Di produksi ini jawaban normal sampai pemilik menyalakan fitur |
 | 502 | `{"kode":"pembaca_awan_gagal","message":…}` | waktu habis / galat Gemini / jawaban tak sesuai skema: fallback ke ML Kit atau isi manual |
 | 429 | `{"kode":"terlalu_sering",…}` | tunggu atau fallback ke ML Kit |
 | 401/403 | standar | – |
@@ -95,6 +98,7 @@ sekitar 65 s sebelum server menjawab 502.
 | `GEMINI_KUOTA_HARIAN` | **0 = mati** | panggilan/hari untuk SELURUH server (cache per tanggal, zona waktu aplikasi). Tidak disetel/kosong/0 = fitur mati (503). Pemilik menyetel angka > 0 setelah billing berbayar aktif. Cache gagal menghitung = dianggap habis (503) |
 | `GEMINI_PINDAI_THINKING` | `minimal` | `thinkingLevel`. `gemini-3.8-flash`/Gemini 4 menolak `minimal`: setel `low` atau kosongkan |
 | `GEMINI_PINDAI_MAKS_TOKEN` | 8192 | batas token keluaran termasuk berpikir; kepotong = 502 |
+| `GEMINI_MAKS_PARALEL` | 2 | panggilan Gemini bersamaan untuk seluruh server (slot `Cache::lock`); penuh = 503 langsung |
 | `GEMINI_TIMEOUT` | 30 (jalur ini) | detik per panggilan, dijepit 5..30 untuk jalur ini; jalur Gemini lain tetap bawaan 60 |
 
 Server meminta Gemini menjawab dalam bentuk RINGKAS (kunci satu huruf, sel = kode string pendek:
