@@ -188,9 +188,9 @@ def urutan_suhu_channel(*grids) -> list[str]:
     return out
 
 
-def main(keluaran: pathlib.Path) -> None:
-    cy = baca_csv(DIR_CY / "STANDAR KALIBRATOR.csv")
-    rec = baca_csv(DIR_REC / "Standar_Kalibrator.csv")
+def main(keluaran: pathlib.Path, dir_cy: pathlib.Path = DIR_CY, dir_rec: pathlib.Path = DIR_REC) -> None:
+    cy = baca_csv(dir_cy / "STANDAR KALIBRATOR.csv")
+    rec = baca_csv(dir_rec / "Standar_Kalibrator.csv")
 
     # ============================================================ meter.constant / meter.yokogawa
     # Baris 9..26 (0-based) = suhu -100..1700, Constant kolom 1-9,
@@ -325,5 +325,9 @@ def main(keluaran: pathlib.Path) -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--keluar", type=pathlib.Path, default=KELUARAN_DEFAULT)
+    # Direktori CSV lain dengan nama berkas yang sama (mis. ekspor master
+    # 12 Nov 2026 untuk `tabel-kalibrator-enclosure-2026.json`).
+    ap.add_argument("--dir-cy", type=pathlib.Path, default=DIR_CY)
+    ap.add_argument("--dir-rec", type=pathlib.Path, default=DIR_REC)
     args = ap.parse_args()
-    main(args.keluar)
+    main(args.keluar, args.dir_cy, args.dir_rec)

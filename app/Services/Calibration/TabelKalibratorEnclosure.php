@@ -115,6 +115,17 @@ class TabelKalibratorEnclosure
         return $nilai !== null && $nilai >= 0.0 ? $nilai : null;
     }
 
+    /**
+     * Kode edisi data standar yang sedang dibaca (`edisi_standar.kode`), mis. `master-2026-11-12` untuk versi
+     * paket acuan dari `tabel-kalibrator-enclosure-2026.json`. `null` = berkas lama tanpa catatan edisi.
+     */
+    public function edisiStandar(): ?string
+    {
+        $kode = self::muat()['edisi_standar']['kode'] ?? null;
+
+        return is_string($kode) && $kode !== '' ? $kode : null;
+    }
+
     /** Ketidakpastian drift kalibrator meter untuk tipe sensor ini. */
     public function driftMeter(string $merk, string $tipeSensor): ?float
     {
