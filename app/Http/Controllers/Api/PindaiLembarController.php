@@ -115,7 +115,7 @@ class PindaiLembarController extends Controller
         }
 
         $pembaca->simpanHasil($kunciHasil, $hasil['data'], $hasil['model']);
-        $this->catat($user->id, $hasil['model'], 'sukses', null, $ukuran, $hasil['durasi_ms'], $hasil);
+        $this->catat($user->id, $hasil['model'], 'sukses', $hasil['sebab'] ?? null, $ukuran, $hasil['durasi_ms'], $hasil);
 
         return $this->jawab($hasil['data'], $hasil['model'], $hasil['durasi_ms'], $hasil['input_tokens'], $hasil['output_tokens']);
     }

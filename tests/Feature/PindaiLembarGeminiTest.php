@@ -49,6 +49,8 @@ class PindaiLembarGeminiTest extends TestCase
             'services.gemini.kuota_harian' => 150,
             'services.gemini.pindai_thinking' => 'minimal',
             'services.gemini.pindai_maks_token' => 8192,
+            // Tes jalur dasar memakai satu panggilan; baca ganda diuji tersendiri di bawah.
+            'services.gemini.baca_ganda' => false,
         ]);
         Cache::flush();
 
@@ -342,6 +344,192 @@ class PindaiLembarGeminiTest extends TestCase
         // Kedaluwarsa 30 menit.
         $this->travel(31)->minutes();
         $this->assertNull(app(PembacaLembarGemini::class)->hasilTersimpan($kunci));
+    }
+
+    /** @param  list<list<string>>  $baris */
+    private function balasanTabel(array $baris, array $identitas = [['Seri', 'SN-1']], string $alat = 'UV-Vis'): array
+    {
+        return $this->balasanGemini(['a' => $alat, 't' => 'LK', 'i' => $identitas, 'tb' => [['j' => '', 'k' => ['A', 'B'], 'b' => $baris]]]);
+    }
+
+    private function fakeDuaRun(mixed $run1, mixed $run2): void
+    {
+        $urutan = [$run1, $run2];
+        $ke = 0;
+        Http::fake(function () use (&$urutan, &$ke) {
+            $r = $urutan[$ke++ % 2];
+            if ($r instanceof \Throwable) {
+                throw $r;
+            }
+
+            return Http::response($r[0], $r[1]);
+        });
+    }
+
+    public function test_baca_ganda_sama_tidak_ragu_dan_dua_panggilan_paralel(): void
+    {
+        config(['services.gemini.baca_ganda' => true]);
+        $b = $this->balasanTabel([['0.0', '1,5'], ['', 'x>2']]);
+        $this->fakeDuaRun([$b, 200], [$b, 200]);
+
+        $res = $this->kirim()->assertOk();
+
+        Http::assertSentCount(2);
+        $this->assertSame([
+            [['teks' => '0.0', 'kosong' => false, 'dicoret' => false, 'ragu' => false], ['teks' => '1,5', 'kosong' => false, 'dicoret' => false, 'ragu' => false]],
+            [['teks' => null, 'kosong' => true, 'dicoret' => false, 'ragu' => false], ['teks' => '2', 'kosong' => false, 'dicoret' => true, 'ragu' => false]],
+        ], $res->json('data.tabel.0.baris'));
+        $this->assertSame([['label' => 'Seri', 'nilai' => 'SN-1', 'ragu' => false]], $res->json('data.identitas'));
+        // Token dijumlah dari dua panggilan: (1200, 340+60) x 2.
+        $this->assertSame(2400, $res->json('data.token_masuk'));
+        $this->assertSame(800, $res->json('data.token_keluar'));
+        // Kuota dihitung per foto.
+        $this->assertSame(1, Cache::get('pindai-lembar-gemini:kuota:'.now()->format('Y-m-d')));
+    }
+
+    public function test_baca_ganda_beda_jadi_ragu_teks_dari_run_1(): void
+    {
+        config(['services.gemini.baca_ganda' => true]);
+        $this->fakeDuaRun(
+            [$this->balasanTabel([['0.0', ''], ['7', 'x>2']], [['Seri', 'SN-1'], ['Tgl', '']], 'UV-Vis'), 200],
+            [$this->balasanTabel([['6.0', '3'], ['7', '2']], [['Seri', 'SN-7'], ['Tgl', '1/12']], 'UV Vis'), 200],
+        );
+
+        $res = $this->kirim()->assertOk();
+
+        $this->assertSame([
+            // Beda teks: run 1, ragu (kasus nyata c064: 0.0 vs 6.0).
+            [['teks' => '0.0', 'kosong' => false, 'dicoret' => false, 'ragu' => true],
+                // Satu kosong, satu berisi: null, ragu.
+                ['teks' => null, 'kosong' => false, 'dicoret' => false, 'ragu' => true]],
+            [['teks' => '7', 'kosong' => false, 'dicoret' => false, 'ragu' => false],
+                // Coretan hanya terlihat di satu run: ragu.
+                ['teks' => '2', 'kosong' => false, 'dicoret' => true, 'ragu' => true]],
+        ], $res->json('data.tabel.0.baris'));
+        $this->assertSame([
+            ['label' => 'Seri', 'nilai' => 'SN-1', 'ragu' => true],
+            ['label' => 'Tgl', 'nilai' => null, 'ragu' => true],
+        ], $res->json('data.identitas'));
+        $this->assertSame('UV-Vis', $res->json('data.nama_alat'));
+    }
+
+    public function test_baca_ganda_struktur_beda_pakai_run_1_dan_sel_tanpa_pasangan_ragu(): void
+    {
+        config(['services.gemini.baca_ganda' => true]);
+        $this->fakeDuaRun(
+            [$this->balasanTabel([['1', '2'], ['3', ''], ['5', '6']], [['Seri', 'A'], ['Seri', 'B']]), 200],
+            [$this->balasanTabel([['1'], ['3', '']], [['Seri', 'A']]), 200],
+        );
+
+        $res = $this->kirim()->assertOk();
+        $baris = $res->json('data.tabel.0.baris');
+
+        $this->assertCount(3, $baris);
+        $this->assertFalse($baris[0][0]['ragu']);
+        // Kolom tanpa pasangan.
+        $this->assertSame(['teks' => '2', 'kosong' => false, 'dicoret' => false, 'ragu' => true], $baris[0][1]);
+        $this->assertFalse($baris[1][0]['ragu']);
+        $this->assertSame(['teks' => null, 'kosong' => true, 'dicoret' => false, 'ragu' => false], $baris[1][1]);
+        // Baris tanpa pasangan: semua ragu, isi tetap run 1 (tidak dikarang).
+        $this->assertSame([
+            ['teks' => '5', 'kosong' => false, 'dicoret' => false, 'ragu' => true],
+            ['teks' => '6', 'kosong' => false, 'dicoret' => false, 'ragu' => true],
+        ], $baris[2]);
+        // Label kembar: dipasangkan per urutan kemunculan; kemunculan kedua tanpa pasangan = ragu.
+        $this->assertSame([
+            ['label' => 'Seri', 'nilai' => 'A', 'ragu' => false],
+            ['label' => 'Seri', 'nilai' => 'B', 'ragu' => true],
+        ], $res->json('data.identitas'));
+
+        // Tabel tanpa pasangan sama sekali.
+        $gabung = PembacaLembarGemini::gabung(
+            ['nama_alat' => null, 'judul' => null, 'identitas' => [], 'tabel' => [['judul' => null, 'kolom' => [], 'baris' => [[PembacaLembarGemini::sel('')]]]]],
+            ['nama_alat' => null, 'judul' => null, 'identitas' => [], 'tabel' => []],
+        );
+        $this->assertSame(['teks' => null, 'kosong' => true, 'dicoret' => false, 'ragu' => true], $gabung['tabel'][0]['baris'][0][0]);
+    }
+
+    public function test_baca_ganda_satu_gagal_pakai_yang_sukses_semua_sel_berisi_ragu(): void
+    {
+        config(['services.gemini.baca_ganda' => true]);
+        $this->fakeDuaRun(
+            new ConnectionException('cURL error 28: Operation timed out'),
+            [$this->balasanTabel([['0.0', '']]), 200],
+        );
+
+        $res = $this->kirim()->assertOk();
+
+        $this->assertSame([
+            ['teks' => '0.0', 'kosong' => false, 'dicoret' => false, 'ragu' => true],
+            ['teks' => null, 'kosong' => true, 'dicoret' => false, 'ragu' => false],
+        ], $res->json('data.tabel.0.baris.0'));
+        $this->assertSame([['label' => 'Seri', 'nilai' => 'SN-1', 'ragu' => true]], $res->json('data.identitas'));
+        // Token hanya dari run yang memulangkannya.
+        $this->assertSame(1200, $res->json('data.token_masuk'));
+        $log = WorksheetExtractionLog::sole();
+        $this->assertSame('sukses', $log->status);
+        $this->assertSame('satu_run_gagal:koneksi', $log->error);
+    }
+
+    public function test_baca_ganda_dua_gagal_502(): void
+    {
+        config(['services.gemini.baca_ganda' => true]);
+        $this->fakeDuaRun([['error' => ['message' => 'bad']], 400], new ConnectionException('timeout'));
+
+        $this->kirim()->assertStatus(502)->assertJsonPath('kode', 'pembaca_awan_gagal');
+
+        $this->assertSame('gagal', WorksheetExtractionLog::sole()->status);
+    }
+
+    public function test_baca_ganda_hasil_gabungan_yang_masuk_cache_dan_satu_slot(): void
+    {
+        config(['services.gemini.baca_ganda' => true, 'services.gemini.maks_paralel' => 1]);
+        $this->fakeDuaRun(
+            [$this->balasanTabel([['0.0', '1']]), 200],
+            [$this->balasanTabel([['6.0', '1']]), 200],
+        );
+        $asli = $this->foto();
+        $isi = (string) file_get_contents($asli->getRealPath());
+
+        // Satu slot cukup untuk dua run (satu foto = satu slot).
+        $this->kirim(payload: ['foto' => UploadedFile::fake()->createWithContent('a.jpg', $isi)])->assertOk();
+        $kedua = $this->kirim(payload: ['foto' => UploadedFile::fake()->createWithContent('a.jpg', $isi)])->assertOk();
+
+        Http::assertSentCount(2);
+        $this->assertTrue($kedua->json('data.tabel.0.baris.0.0.ragu'));
+        $this->assertFalse($kedua->json('data.tabel.0.baris.0.1.ragu'));
+    }
+
+    public function test_env_baca_ganda_bawaan_hidup_dan_hanya_nilai_mati_yang_mematikan(): void
+    {
+        $kasus = [[null, true], ['', true], ['true', true], ['1', true], ['false', false], ['0', false], ['off', false], ['NO', false]];
+        foreach ($kasus as [$nilai, $harap]) {
+            foreach (['_ENV', '_SERVER'] as $w) {
+                if ($nilai === null) {
+                    unset($GLOBALS[$w]['GEMINI_BACA_GANDA']);
+                } else {
+                    $GLOBALS[$w]['GEMINI_BACA_GANDA'] = $nilai;
+                }
+            }
+            $nilai === null ? putenv('GEMINI_BACA_GANDA') : putenv('GEMINI_BACA_GANDA='.$nilai);
+            $this->assertSame($harap, (require config_path('services.php'))['gemini']['baca_ganda'], var_export($nilai, true));
+        }
+        foreach (['_ENV', '_SERVER'] as $w) {
+            unset($GLOBALS[$w]['GEMINI_BACA_GANDA']);
+        }
+        putenv('GEMINI_BACA_GANDA');
+    }
+
+    public function test_baca_ganda_mati_satu_panggilan(): void
+    {
+        config(['services.gemini.baca_ganda' => false]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanTabel([['0.0', '1']]))]);
+
+        $res = $this->kirim()->assertOk();
+
+        Http::assertSentCount(1);
+        $this->assertFalse($res->json('data.tabel.0.baris.0.0.ragu'));
+        $this->assertSame(1200, $res->json('data.token_masuk'));
     }
 
     public function test_kuota_harian_habis_503_tanpa_memanggil_gemini_dan_pulih_besok(): void

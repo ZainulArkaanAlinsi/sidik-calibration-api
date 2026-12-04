@@ -43,6 +43,24 @@ Gemini tidak dipanggil, kuota tidak terpotong, dan `token_masuk`/`token_keluar` 
 hanya JSON hasil, bukan foto.
 Tambahan field di luar kontrak awal; klien boleh mengabaikannya.
 
+### Baca ganda (bawaan HIDUP, `GEMINI_BACA_GANDA`)
+
+Keputusan pemilik 4 Des 2026, setelah satu run foto UV-Vis asli membaca `0.0` sebagai `6.0` tanpa ragu
+(67/68 sel benar; run lain 68/68). Satu foto = dua panggilan Gemini PARALEL dengan prompt dan skema
+yang sama, digabung per posisi (tabel ke-i, baris ke-j, kolom ke-k; identitas per label dan urutan):
+
+- teks sama → teks itu (`ragu` hanya bila salah satu run sudah ragu);
+- teks beda → `teks` dari run 1, `ragu: true`;
+- satu run kosong, yang lain berisi → `teks: null`, `ragu: true`;
+- struktur beda → kerangka run 1, sel tanpa pasangan posisi `ragu: true` (tidak ada yang dikarang);
+- `nama_alat`/`judul` beda → run 1;
+- satu panggilan gagal → hasil yang sukses, SEMUA sel/nilai berisi `ragu: true` (tidak terverifikasi);
+  dua-duanya gagal → 502.
+
+**Kontrak respons tidak berubah.** Biaya sekitar 2x per foto; kuota harian dan slot paralel tetap
+dihitung per foto; `token_masuk`/`token_keluar` = jumlah dua panggilan; cache menyimpan hasil gabungan.
+Waktu tunggu tidak bertambah (paralel).
+
 ### Aturan sel (ditegakkan server, bukan hanya prompt)
 
 | Keadaan di kertas | `teks` | `kosong` | `dicoret` | `ragu` |
@@ -98,6 +116,7 @@ sekitar 65 s sebelum server menjawab 502.
 | `GEMINI_KUOTA_HARIAN` | **0 = mati** | panggilan/hari untuk SELURUH server (cache per tanggal, zona waktu aplikasi). Tidak disetel/kosong/0 = fitur mati (503). Pemilik menyetel angka > 0 setelah billing berbayar aktif. Cache gagal menghitung = dianggap habis (503) |
 | `GEMINI_PINDAI_THINKING` | `minimal` | `thinkingLevel`. `gemini-3.8-flash`/Gemini 4 menolak `minimal`: setel `low` atau kosongkan |
 | `GEMINI_PINDAI_MAKS_TOKEN` | 8192 | batas token keluaran termasuk berpikir; kepotong = 502 |
+| `GEMINI_BACA_GANDA` | hidup | dua panggilan paralel per foto, digabung; hanya `false`/`0`/`off`/`no` yang mematikan |
 | `GEMINI_MAKS_PARALEL` | 2 | panggilan Gemini bersamaan untuk seluruh server (slot `Cache::lock`); penuh = 503 langsung |
 | `GEMINI_TIMEOUT` | 30 (jalur ini) | detik per panggilan, dijepit 5..30 untuk jalur ini; jalur Gemini lain tetap bawaan 60 |
 

@@ -4,6 +4,7 @@ namespace App\Services\Visual;
 
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -170,15 +171,23 @@ class PembacaLembarGemini
     }
 
     /**
+     * Baca satu foto. Bawaan BACA GANDA (`services.gemini.baca_ganda`, keputusan pemilik 4 Des 2026,
+     * setelah satu run foto UV-Vis asli membaca "0.0" sebagai "6.0" tanpa ragu): dua panggilan
+     * PARALEL dengan prompt dan skema yang sama, lalu digabung per posisi ([gabung]). Beda = ragu,
+     * tidak pernah dipilih "yang lebih masuk akal". Satu panggilan gagal = pakai yang sukses dan SEMUA
+     * sel berisi ditandai ragu (tidak terverifikasi). Dua-duanya gagal = [PembacaAwanGagal].
+     * Token dijumlah dari semua panggilan yang memulangkan `usageMetadata`. Biaya sekitar 2x.
+     *
      * @return array{
      *     data: array<string, mixed>,
      *     model: string,
      *     durasi_ms: int,
      *     input_tokens: int|null,
      *     output_tokens: int|null,
+     *     sebab: string|null,
      * }
      *
-     * @throws PembacaAwanGagal bila Gemini tidak bisa dihubungi, menolak, atau jawabannya bukan JSON sesuai skema
+     * @throws PembacaAwanGagal bila tidak ada panggilan yang sukses
      * @throws RuntimeException bila kunci API kosong (pemanggil wajib cek [aktif] dulu)
      */
     public function baca(string $isiGambar, string $mimeType, ?string $petunjukAlat = null): array
@@ -189,60 +198,226 @@ class PembacaLembarGemini
         }
 
         $model = $this->model();
+        $jumlah = filter_var(config('services.gemini.baca_ganda', true), FILTER_VALIDATE_BOOLEAN) ? 2 : 1;
+        $url = '/v1beta/models/'.rawurlencode($model).':generateContent';
+        $badan = [
+            'system_instruction' => ['parts' => [['text' => $this->instruksiSistem()]]],
+            'contents' => [[
+                'role' => 'user',
+                'parts' => [
+                    ['inline_data' => ['mime_type' => $mimeType, 'data' => base64_encode($isiGambar)]],
+                    ['text' => $this->instruksiPengguna($petunjukAlat)],
+                ],
+            ]],
+            'generationConfig' => $this->konfigurasiGenerasi(),
+        ];
         $mulai = hrtime(true);
 
-        try {
-            $resp = Http::baseUrl((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com'))
-                ->withHeaders(['x-goog-api-key' => $apiKey])
-                ->acceptJson()
-                ->asJson()
-                // Paling lama 30 + 1 + 30 s (~65 s dengan koneksi), di bawah batas klien mobile 75 s.
-                ->timeout($this->batasWaktu())
-                ->connectTimeout(10)
-                // Satu kali coba ulang, HANYA untuk 429/5xx (beban/kuota sesaat di sisi Google). Waktu habis
-                // (`ConnectionException`) TIDAK diulang: teknisi sudah menunggu selama `timeout`, dan HP punya
-                // jalur cadangan.
-                ->retry(2, 1000, fn (Throwable $e): bool => $e instanceof RequestException
-                    && in_array($e->response->status(), self::STATUS_COBA_ULANG, true), throw: false)
-                ->post('/v1beta/models/'.rawurlencode($model).':generateContent', [
-                    'system_instruction' => ['parts' => [['text' => $this->instruksiSistem()]]],
-                    'contents' => [[
-                        'role' => 'user',
-                        'parts' => [
-                            ['inline_data' => ['mime_type' => $mimeType, 'data' => base64_encode($isiGambar)]],
-                            ['text' => $this->instruksiPengguna($petunjukAlat)],
-                        ],
-                    ]],
-                    'generationConfig' => $this->konfigurasiGenerasi(),
-                ]);
-        } catch (ConnectionException) {
-            throw new PembacaAwanGagal('koneksi', $model, $this->durasi($mulai));
-        }
+        // Paralel lewat pool (juga untuk satu panggilan, supaya jalurnya satu): total tetap
+        // ~30 + 1 + 30 s seperti satu panggilan, di bawah batas klien mobile 75 s.
+        $respons = Http::pool(function (Pool $pool) use ($jumlah, $apiKey, $url, $badan): array {
+            $permintaan = [];
+            for ($i = 0; $i < $jumlah; $i++) {
+                $permintaan[] = $pool->as('run'.($i + 1))
+                    ->baseUrl((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com'))
+                    ->withHeaders(['x-goog-api-key' => $apiKey])
+                    ->acceptJson()
+                    ->asJson()
+                    ->timeout($this->batasWaktu())
+                    ->connectTimeout(10)
+                    // Satu kali coba ulang, HANYA untuk 429/5xx (beban/kuota sesaat di sisi Google). Waktu
+                    // habis (`ConnectionException`) TIDAK diulang: HP punya jalur cadangan.
+                    ->retry(2, 1000, fn (Throwable $e): bool => $e instanceof RequestException
+                        && in_array($e->response->status(), self::STATUS_COBA_ULANG, true), throw: false)
+                    ->post($url, $badan);
+            }
+
+            return $permintaan;
+        });
 
         $durasi = $this->durasi($mulai);
+        $sukses = [];
+        $sebab = [];
+        $tokenMasuk = null;
+        $tokenKeluar = null;
+        for ($i = 1; $i <= $jumlah; $i++) {
+            $hasil = $this->olahSatu($respons['run'.$i] ?? null);
+            if ($hasil['input_tokens'] !== null) {
+                $tokenMasuk = (int) $tokenMasuk + $hasil['input_tokens'];
+            }
+            if ($hasil['output_tokens'] !== null) {
+                $tokenKeluar = (int) $tokenKeluar + $hasil['output_tokens'];
+            }
+            if ($hasil['data'] !== null) {
+                $sukses[] = $hasil['data'];
+            } else {
+                $sebab[] = $hasil['sebab'];
+            }
+        }
 
+        if ($sukses === []) {
+            throw new PembacaAwanGagal($sebab[0] ?? 'tidak_diketahui', $model, $durasi);
+        }
+
+        $data = match (true) {
+            count($sukses) === 2 => self::gabung($sukses[0], $sukses[1]),
+            $jumlah === 2 => self::tandaiRaguSemua($sukses[0]),
+            default => $sukses[0],
+        };
+
+        return [
+            'data' => $data,
+            'model' => $model,
+            'durasi_ms' => $durasi,
+            'input_tokens' => $tokenMasuk,
+            'output_tokens' => $tokenKeluar,
+            // Untuk jejak: satu dari dua run gagal (kode pendek tanpa isi).
+            'sebab' => $sebab === [] ? null : 'satu_run_gagal:'.$sebab[0],
+        ];
+    }
+
+    /**
+     * Satu respons pool -> data kontrak atau sebab gagal, plus token bila ada.
+     *
+     * @return array{data: array<string, mixed>|null, sebab: string, input_tokens: int|null, output_tokens: int|null}
+     */
+    private function olahSatu(mixed $resp): array
+    {
+        $gagal = fn (string $sebab, array $json = []): array => ['data' => null, 'sebab' => $sebab, ...self::token($json)];
+
+        if ($resp instanceof ConnectionException) {
+            return $gagal('koneksi');
+        }
+        if (! $resp instanceof Response) {
+            return $gagal('tidak_diketahui');
+        }
         if ($resp->failed()) {
-            throw new PembacaAwanGagal('http_'.$resp->status(), $model, $durasi);
+            return $gagal('http_'.$resp->status());
         }
 
         $json = (array) $resp->json();
         $alasan = (string) ($json['candidates'][0]['finishReason'] ?? '');
         // `MAX_TOKENS` = JSON terpotong; lebih baik gagal daripada mengisi sel dari JSON separuh.
         if ($alasan !== '' && $alasan !== 'STOP') {
-            throw new PembacaAwanGagal('selesai_'.strtolower($alasan), $model, $durasi);
+            return $gagal('selesai_'.strtolower($alasan), $json);
         }
 
         $data = $this->uraiJawaban($resp);
         if ($data === null) {
-            throw new PembacaAwanGagal('jawaban_bukan_skema', $model, $durasi);
+            return $gagal('jawaban_bukan_skema', $json);
+        }
+
+        return ['data' => self::rapikan($data), 'sebab' => '', ...self::token($json)];
+    }
+
+    /**
+     * Gabung dua bacaan per POSISI (tabel ke-i, baris ke-j, kolom ke-k; identitas per label dan
+     * urutan kemunculannya). Kerangka selalu dari run 1; tidak ada sel yang diambil atau dikarang
+     * dari run 2 di luar kerangka itu. Sel tanpa pasangan posisi (struktur beda) = ragu.
+     *
+     * @param  array<string, mixed>  $a  run 1 (bentuk kontrak)
+     * @param  array<string, mixed>  $b  run 2 (bentuk kontrak)
+     * @return array<string, mixed>
+     */
+    public static function gabung(array $a, array $b): array
+    {
+        $identitasB = [];
+        foreach ($b['identitas'] as $baris) {
+            $identitasB[$baris['label']][] = $baris;
+        }
+        $terpakai = [];
+        $identitas = [];
+        foreach ($a['identitas'] as $baris) {
+            $ke = $terpakai[$baris['label']] = ($terpakai[$baris['label']] ?? -1) + 1;
+            $pasangan = $identitasB[$baris['label']][$ke] ?? null;
+            if ($pasangan === null) {
+                $identitas[] = ['label' => $baris['label'], 'nilai' => $baris['nilai'], 'ragu' => true];
+
+                continue;
+            }
+            $sama = $baris['nilai'] === $pasangan['nilai'];
+            $identitas[] = [
+                'label' => $baris['label'],
+                // Satu kosong, satu berisi = tidak tahu mana yang benar: null.
+                'nilai' => ! $sama && ($baris['nilai'] === null || $pasangan['nilai'] === null) ? null : $baris['nilai'],
+                'ragu' => ! $sama || $baris['ragu'] || $pasangan['ragu'],
+            ];
+        }
+
+        $tabel = [];
+        foreach ($a['tabel'] as $i => $t) {
+            $tb = $b['tabel'][$i] ?? null;
+            $baris = [];
+            foreach ($t['baris'] as $j => $sel) {
+                $selB = $tb['baris'][$j] ?? null;
+                $gabungan = [];
+                foreach ($sel as $k => $s) {
+                    $gabungan[] = self::gabungSel($s, is_array($selB) ? ($selB[$k] ?? null) : null);
+                }
+                $baris[] = $gabungan;
+            }
+            $tabel[] = ['judul' => $t['judul'], 'kolom' => $t['kolom'], 'baris' => $baris];
         }
 
         return [
-            'data' => self::rapikan($data),
-            'model' => $model,
-            'durasi_ms' => $durasi,
-            ...self::token($json),
+            'nama_alat' => $a['nama_alat'],
+            'judul' => $a['judul'],
+            'identitas' => $identitas,
+            'tabel' => $tabel,
         ];
+    }
+
+    /**
+     * @param  array{teks: string|null, kosong: bool, dicoret: bool, ragu: bool}  $a
+     * @param  array{teks: string|null, kosong: bool, dicoret: bool, ragu: bool}|null  $b
+     * @return array{teks: string|null, kosong: bool, dicoret: bool, ragu: bool}
+     */
+    private static function gabungSel(array $a, ?array $b): array
+    {
+        if ($b === null) {
+            return array_replace($a, ['ragu' => true]);
+        }
+        if ($a['kosong'] && $b['kosong']) {
+            return ['teks' => null, 'kosong' => true, 'dicoret' => false, 'ragu' => $a['ragu'] || $b['ragu']];
+        }
+        if ($a['kosong'] !== $b['kosong']) {
+            // Satu run melihat kosong, yang lain berisi: tidak terverifikasi.
+            return ['teks' => null, 'kosong' => false, 'dicoret' => $a['dicoret'] || $b['dicoret'], 'ragu' => true];
+        }
+
+        return [
+            'teks' => $a['teks'],
+            'kosong' => false,
+            'dicoret' => $a['dicoret'] || $b['dicoret'],
+            'ragu' => $a['teks'] !== $b['teks'] || $a['dicoret'] !== $b['dicoret'] || $a['ragu'] || $b['ragu'],
+        ];
+    }
+
+    /**
+     * Hanya satu bacaan yang berhasil: tidak ada pembanding, jadi semua sel dan nilai identitas
+     * yang berisi ditandai ragu. Sel kosong tetap kosong.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function tandaiRaguSemua(array $data): array
+    {
+        foreach ($data['identitas'] as $n => $baris) {
+            if ($baris['nilai'] !== null) {
+                $data['identitas'][$n]['ragu'] = true;
+            }
+        }
+        foreach ($data['tabel'] as $i => $t) {
+            foreach ($t['baris'] as $j => $sel) {
+                foreach ($sel as $k => $s) {
+                    if (! $s['kosong']) {
+                        $data['tabel'][$i]['baris'][$j][$k]['ragu'] = true;
+                    }
+                }
+            }
+        }
+
+        return $data;
     }
 
     /** @return array<string, mixed> */

@@ -185,6 +185,10 @@ return [
         'pindai_timeout' => is_numeric(env('GEMINI_TIMEOUT')) ? (int) env('GEMINI_TIMEOUT') : 30,
         // Panggilan Gemini BERSAMAAN untuk seluruh server (slot `Cache::lock`). Penuh = 503 langsung,
         // supaya panggilan 30-65 s tidak memakan semua thread FrankenPHP. Minimal 1.
+        // BACA GANDA (pemilik 4 Des 2026): dua panggilan paralel per foto, digabung per posisi;
+        // beda = ragu. Biaya sekitar 2x. Hanya `false`/`0`/`off`/`no` yang mematikan.
+        'baca_ganda' => ! (env('GEMINI_BACA_GANDA') === false
+            || in_array(strtolower(trim((string) env('GEMINI_BACA_GANDA'))), ['0', 'off', 'no', 'false'], true)),
         'maks_paralel' => is_numeric(env('GEMINI_MAKS_PARALEL')) ? (int) env('GEMINI_MAKS_PARALEL') : 2,
         'pindai_maks_token' => is_numeric(env('GEMINI_PINDAI_MAKS_TOKEN')) ? (int) env('GEMINI_PINDAI_MAKS_TOKEN') : 8192,
     ],
