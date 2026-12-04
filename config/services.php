@@ -254,6 +254,31 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Firebase Auth — "Masuk dengan Google" di aplikasi pelanggan
+    |--------------------------------------------------------------------------
+    | Server cuma MEMVERIFIKASI Firebase ID token (RS256, kunci publik
+    | securetoken Google). Akun dan data tetap di server ini; Firebase tidak
+    | menyimpan apa pun milik lab (keputusan pemilik 4 Des 2026).
+    |
+    | `project_id` = `aud` yang diterima. Urutannya FIREBASE_PROJECT_ID ->
+    | FCM_PROJECT_ID (project Firebase yang sama) -> `sidik-kalibrasi`. Nilai
+    | terakhir itu publik (tertanam di APK), bukan rahasia; dipatok di sini
+    | karena env baru belum bisa masuk `.env.example` + `render.yaml` dari sesi
+    | yang menulis ini. Nilai kosong eksplisit = jalur Google menjawab 503,
+    | bukan menerima token project mana pun.
+    */
+    'firebase_auth' => [
+        'project_id' => env('FIREBASE_PROJECT_ID', env('FCM_PROJECT_ID', 'sidik-kalibrasi')),
+        'url_kunci' => env(
+            'FIREBASE_AUTH_URL_KUNCI',
+            'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',
+        ),
+        // Toleransi selisih jam server vs Google untuk exp/iat/auth_time (detik).
+        'toleransi_detik' => (int) env('FIREBASE_AUTH_TOLERANSI_DETIK', 60),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Direktori perusahaan — cari nama & alamat PT dari sumber LUAR
     |--------------------------------------------------------------------------
     | Dipakai waktu teknisi mendaftarkan pelanggan yang belum ada di master lab.

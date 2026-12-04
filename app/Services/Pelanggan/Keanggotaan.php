@@ -149,6 +149,13 @@ class Keanggotaan
                 return;
             }
 
+            // Ikatan "Masuk dengan Google" dilepas (4 Des 2026), juga untuk
+            // konsultan yang masih aktif di perusahaan lain: masuk Google
+            // berikutnya mengikat ulang uid selama email Google-nya sama.
+            if ($orang->firebase_uid !== null) {
+                $orang->forceFill(['firebase_uid' => null])->save();
+            }
+
             // Token & perangkat cuma dicabut kalau dia TIDAK lagi jadi anggota
             // perusahaan mana pun. Konsultan yang dilepas satu perusahaan tapi
             // masih aktif di perusahaan lain tidak boleh ikut ter-logout —
