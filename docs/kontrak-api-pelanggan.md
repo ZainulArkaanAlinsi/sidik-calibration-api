@@ -75,6 +75,11 @@ tidak (NFR-12).
 | `bukan_pic_utama` | 403 | Aksi keanggotaan oleh staf. Dijawab SERAGAM untuk ID mana pun (milik sendiri, milik perusahaan lain, atau tidak ada): peran diperiksa sebelum ID dicari, supaya 403-vs-404 tidak membuka keberadaan ID | Sembunyikan tombolnya, jangan tampilkan lalu gagal |
 | `sudah_nonaktif` | 422 | Anggota sudah nonaktif | Muat ulang daftar |
 | `sandi_salah` | 422 | Sandi salah waktu menghapus akun | Tandai field sandi, akun tidak jadi dihapus |
+| `token_google_tidak_sah` | 401 | `/masuk/google`: Firebase ID token tidak lolos verifikasi | Minta token baru, coba sekali lagi |
+| `email_google_belum_terverifikasi` | 403 | `/masuk/google`: email Google belum terverifikasi | Sarankan akun Google lain atau email + sandi |
+| `akun_belum_terdaftar` | 403 | `/masuk/google`: email belum punya akun pelanggan (`data.ada_undangan`) | "Minta undangan ke lab"; `ada_undangan` true → layar terima undangan |
+| `akun_google_bentrok` | 409 | `/masuk/google`: akun SIDIK terikat akun Google lain, atau sebaliknya | "Masuk dengan email + sandi, atau minta admin melepas ikatan Google" |
+| `masuk_google_tidak_tersedia` | 503 | `/masuk/google`: server belum disetel / Google tak terjangkau | Tawarkan email + sandi |
 
 ---
 
@@ -334,6 +339,40 @@ Throttle: **10 per menit per IP**, DAN **5 kegagalan per email → kunci 15 meni
   "message": "Email atau sandi salah."
 }
 ```
+
+### `POST /masuk/google` — Masuk dengan Google (additive, 4 Des 2026)
+
+Firebase Auth (project `sidik-kalibrasi`) hanya membuktikan pemilik email
+Google; akun tetap di server ini dan TIDAK pernah dibuat dari Google. Throttle
+sama dengan `/auth/masuk`; ikut sakelar `FITUR_PELANGGAN`.
+
+```json
+{ "id_token": "<Firebase ID token>", "nama_perangkat": "Pixel 8a Budi" }
+```
+
+`id_token` wajib (maks 4096); `nama_perangkat` opsional (maks 120). Token
+diverifikasi RS256 terhadap kunci publik securetoken Google (`aud`/`iss` =
+project, `exp`/`iat`/`auth_time`, `sub`, `email_verified: true`,
+`firebase.sign_in_provider: google.com`). Email dicocokkan tanpa peduli huruf
+besar ke akun yang sudah ada.
+
+**200** — `data` identik dengan `POST /auth/masuk` (`token`,
+`kedaluwarsa_pada`, `kemampuan`, `user`). Masuk Google pertama mengikat
+`firebase_uid` ke akun.
+
+| HTTP | `kode` | Kapan |
+|---|---|---|
+| 401 | `token_google_tidak_sah` | Tanda tangan / `alg` / `kid` / `aud` / `iss` / waktu / `sub` / penyedia tidak sah |
+| 403 | `email_google_belum_terverifikasi` | `email_verified` bukan `true` |
+| 403 | `akun_belum_terdaftar` | Tidak ada akun dengan email itu; `data.ada_undangan` (bool) |
+| 403 | `bukan_akun_pelanggan` · `akun_nonaktif` · `email_belum_diverifikasi` | Sama seperti `/auth/masuk` |
+| 409 | `akun_google_bentrok` | Akun terikat uid lain, atau uid terikat akun lain. Pesan: minta admin melepas ikatan Google |
+| 503 | `masuk_google_tidak_tersedia` | Project tidak disetel atau kunci Google tidak terambil |
+
+Ikatan `firebase_uid` lepas otomatis saat atur-ulang sandi berhasil, akun
+dinonaktifkan/dianonimkan, atau keanggotaan dinonaktifkan; admin lab bisa
+melepasnya lewat `DELETE /api/pelanggan-akun/{id}/ikatan-google` (§4).
+Panduan klien: `docs/perintah-frontend-pelanggan-masuk-google.md`.
 
 ### `POST /auth/lupa-sandi` · `POST /auth/atur-ulang-sandi`
 
@@ -670,6 +709,7 @@ telanjur berisi tetap harus bisa diputus.
 | POST | `/api/customers/{id}/undangan` | `{email, peran}` |
 | DELETE | `/api/customers/{id}/undangan/{undanganId}` | Membatalkan, bukan menghapus |
 | PATCH | `/api/customers/{id}/pic-admin` | `{user_id}` (boleh `null`) |
+| DELETE | `/api/pelanggan-akun/{userId}/ikatan-google` | `{alasan}` 3–500 karakter; admin & super admin; diaudit. `data.dilepas` false bila memang tidak terikat. Akun bukan pelanggan / lab lain → 404 (4 Des 2026) |
 
 #### `POST /api/customers/{id}/undangan` — kode ikut dibalas (Fase 1a, 10 Nov 2026)
 

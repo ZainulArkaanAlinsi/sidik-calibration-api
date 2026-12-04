@@ -449,7 +449,9 @@ class AuthPelangganController extends Controller
         }
 
         DB::transaction(function () use ($user, $data): void {
-            $user->forceFill(['password' => Hash::make($data['sandi'])])->save();
+            // Ikatan Google ikut lepas: orang yang mengatur ulang sandi sering
+            // curiga akunnya dipegang orang lain, termasuk lewat akun Google.
+            $user->forceFill(['password' => Hash::make($data['sandi']), 'firebase_uid' => null])->save();
             $user->tokens()->delete();
         });
 
@@ -831,7 +833,7 @@ class AuthPelangganController extends Controller
     {
         return $this->tolak(
             'akun_google_bentrok',
-            'Akun Google ini tidak bisa dipakai untuk akun SIDIK tersebut. Masuk dengan email dan sandi, atau hubungi PT Sidik.',
+            'Akun Google ini tidak bisa dipakai untuk akun SIDIK tersebut. Masuk dengan email dan sandi, atau minta admin melepas ikatan Google.',
             409,
         );
     }

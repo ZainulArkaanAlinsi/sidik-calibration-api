@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\Admin\OcrCloudStatusController;
 use App\Http\Controllers\Api\Admin\PelangganAlatController;
+use App\Http\Controllers\Api\Admin\PelangganIkatanGoogleController;
 use App\Http\Controllers\Api\Admin\PelangganKeanggotaanController;
 use App\Http\Controllers\Api\Admin\PemindahanAlatController;
 use App\Http\Controllers\Api\Admin\PengajuanAkunController;
@@ -1049,6 +1050,10 @@ Route::middleware(['auth:sanctum', 'aplikasi:internal', 'role:admin,teknisi,view
             ->middleware('throttle:pelanggan-undang');
         Route::delete('/customers/{customer}/undangan/{undangan}', [PelangganKeanggotaanController::class, 'batalkanUndangan']);
         Route::patch('/customers/{customer}/pic-admin', [PelangganKeanggotaanController::class, 'picAdmin']);
+
+        // Lepas ikatan "Masuk dengan Google" akun pelanggan (4 Des 2026). Alasan
+        // wajib, diaudit. Admin & super admin (lewat `lolosTulisSuperAdmin`).
+        Route::delete('/pelanggan-akun/{user}/ikatan-google', PelangganIkatanGoogleController::class);
 
         // Layar "Anggota & Undangan" admin lab (18 Nov 2026, menggantikan panel
         // web). Daftar + cabut anggota: admin DAN super admin (lewat

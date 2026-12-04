@@ -32,6 +32,12 @@ class VerifikasiTokenFirebase
     /** Dipakai bila Google tidak mengirim `Cache-Control: max-age`. */
     private const TTL_BAWAAN_DETIK = 3600;
 
+    /** Jarak minimum antar-pengambilan ulang kunci karena `kid` tak dikenal. */
+    private const JEDA_SEGARKAN_DETIK = 300;
+
+    /** Kunci sudah diambil dari Google di request ini (cache kosong) — jangan ambil dua kali. */
+    private bool $baruDiambil = false;
+
     /**
      * @return array{uid: string, email: string}
      *
@@ -46,6 +52,16 @@ class VerifikasiTokenFirebase
         }
 
         $kunci = $this->kunciPublik();
+        $kid = $this->kidDariHeader($idToken);
+
+        // Google merotasi kunci; `kid` yang belum ada di cache bisa berarti
+        // kunci baru. Ambil ulang SEKALI, dan paling sering sekali per 5 menit
+        // (kunci cache tidak dilepas, jadi umurnya yang membatasi) supaya token
+        // ber-kid sampah tidak bisa dipakai membanjiri Google dari server ini.
+        if ($kid !== null && ! isset($kunci[$kid]) && ! $this->baruDiambil && Cache::lock(self::KUNCI_CACHE.'|segarkan', self::JEDA_SEGARKAN_DETIK)->get()) {
+            $kunci = $this->kunciDari($this->ambilKunci());
+        }
+
         $toleransi = max(0, (int) config('services.firebase_auth.toleransi_detik', 60));
         $sekarang = now()->getTimestamp();
 
@@ -129,8 +145,18 @@ class VerifikasiTokenFirebase
 
         if (! is_array($sertifikat) || $sertifikat === []) {
             $sertifikat = $this->ambilKunci();
+            $this->baruDiambil = true;
         }
 
+        return $this->kunciDari($sertifikat);
+    }
+
+    /**
+     * @param  array<mixed>  $sertifikat
+     * @return array<string, Key>
+     */
+    private function kunciDari(array $sertifikat): array
+    {
         $kunci = [];
 
         foreach ($sertifikat as $kid => $pem) {
@@ -176,6 +202,16 @@ class VerifikasiTokenFirebase
         }
 
         return $isi;
+    }
+
+    /** `kid` dari header JWT tanpa memverifikasi apa pun; `null` bila tak terbaca. */
+    private function kidDariHeader(string $idToken): ?string
+    {
+        $bagian = explode('.', $idToken, 2);
+        $json = base64_decode(strtr($bagian[0], '-_', '+/'), true);
+        $header = $json === false ? null : json_decode($json, true);
+
+        return is_array($header) && is_string($header['kid'] ?? null) ? $header['kid'] : null;
     }
 
     private function tidakSah(string $alasan, ?\Throwable $e = null): AksiPelangganDitolak

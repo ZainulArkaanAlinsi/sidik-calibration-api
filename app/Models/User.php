@@ -306,4 +306,26 @@ class User extends Authenticatable implements FilamentUser
             'dianonimkan_pada' => 'datetime',
         ];
     }
+
+    /**
+     * Ikatan "Masuk dengan Google" (`firebase_uid`) ikut lepas begitu akun
+     * dinonaktifkan atau dianonimkan — dari pintu MANA PUN (API admin, panel,
+     * hapus akun), karena semuanya lewat `save()` model ini. Dikosongkan di
+     * `save()` yang sama, jadi `Diaudit` mencatatnya di baris perubahan itu.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (User $user): void {
+            if ($user->firebase_uid === null) {
+                return;
+            }
+
+            $dinonaktifkan = $user->isDirty('status') && $user->status === self::STATUS_NONAKTIF;
+            $dianonimkan = $user->isDirty('dianonimkan_pada') && $user->dianonimkan_pada !== null;
+
+            if ($dinonaktifkan || $dianonimkan) {
+                $user->firebase_uid = null;
+            }
+        });
+    }
 }

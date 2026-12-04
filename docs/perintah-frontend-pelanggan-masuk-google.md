@@ -55,7 +55,7 @@ pelanggan). Akun `pending_verifikasi` juga mendapat token ber-`kemampuan`
 | 403 | `bukan_akun_pelanggan` | Email milik akun internal lab. Arahkan ke aplikasi teknisi. |
 | 403 | `akun_nonaktif` | Sama seperti masuk email. |
 | 403 | `email_belum_diverifikasi` | Akun lama berstatus pending email. Hubungi PT Sidik. |
-| 409 | `akun_google_bentrok` | Akun SIDIK itu sudah terikat ke akun Google lain, atau akun Google ini sudah terikat ke akun SIDIK lain. Masuk dengan email+sandi atau hubungi PT Sidik. |
+| 409 | `akun_google_bentrok` | Akun SIDIK itu sudah terikat ke akun Google lain, atau akun Google ini sudah terikat ke akun SIDIK lain. Masuk dengan email+sandi, atau minta admin melepas ikatan Google. |
 | 429 | `terlalu_sering` | Tunggu sebentar. |
 | 503 | `masuk_google_tidak_tersedia` | Server belum disetel atau Google tidak terjangkau. Tawarkan email+sandi. |
 | 422 | (validasi) | `id_token` kosong. |
@@ -64,7 +64,7 @@ pelanggan). Akun `pending_verifikasi` juga mendapat token ber-`kemampuan`
 
 - Masuk Google pertama yang berhasil mengikat `firebase_uid` ke akun (tercatat
   di audit). Sesudahnya akun itu hanya menerima akun Google yang sama.
-- Mengganti akun Google yang terikat belum ada endpoint-nya; lewat PT Sidik.
+- Ikatan lepas otomatis saat atur-ulang sandi, akun dinonaktifkan/dianonimkan, atau keanggotaan dinonaktifkan. Admin lab juga bisa melepasnya (`DELETE /api/pelanggan-akun/{id}/ikatan-google`); masuk Google berikutnya mengikat ulang.
 
 ## Yang TIDAK boleh dilakukan aplikasi
 

@@ -3,8 +3,12 @@
 namespace Tests\Feature\Pelanggan;
 
 use App\Models\AuditLog;
+use App\Models\CustomerMember;
+use App\Models\OtpPelanggan;
 use App\Models\UndanganPelanggan;
 use App\Models\User;
+use App\Services\Pelanggan\Keanggotaan;
+use App\Services\Pelanggan\KodeOtp;
 use App\Services\Pelanggan\TokenPelanggan;
 use Firebase\JWT\JWT;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,7 +57,7 @@ class MasukGoogleTest extends TestCase
             self::URL_KUNCI => fn () => $this->googleGagal
                 ? Http::response('galat', 500)
                 : Http::response(
-                    [self::KID => $rsa['sertifikat']],
+                    [self::KID => $rsa['sertifikat'], ...$this->kunciEkstra],
                     200,
                     ['Cache-Control' => 'public, max-age=3600, must-revalidate, no-transform'],
                 ),
@@ -61,6 +65,9 @@ class MasukGoogleTest extends TestCase
     }
 
     private bool $googleGagal = false;
+
+    /** Kunci yang "baru dirotasi" Google: baru muncul di pengambilan berikutnya. @var array<string, string> */
+    private array $kunciEkstra = [];
 
     /** @return array{privat: string, sertifikat: string} */
     private static function rsa(): array
@@ -398,5 +405,180 @@ distinguished_name = req_dn
         $this->postJson('/api/pelanggan/v1/masuk/google', [])
             ->assertStatus(422)
             ->assertJsonValidationErrors('id_token');
+    }
+
+    // ---------------------------------------------------------- penyerangan alg
+
+    private static function b64url(string $teks): string
+    {
+        return rtrim(strtr(base64_encode($teks), '+/', '-_'), '=');
+    }
+
+    /** @return array<string, mixed> */
+    private function klaimSah(): array
+    {
+        $sekarang = now()->getTimestamp();
+
+        return [
+            'iss' => 'https://securetoken.google.com/'.self::PROJECT,
+            'aud' => self::PROJECT,
+            'auth_time' => $sekarang - 10,
+            'sub' => 'uid-google-budi',
+            'iat' => $sekarang - 10,
+            'exp' => $sekarang + 3600,
+            'email' => 'budi@pelanggan.test',
+            'email_verified' => true,
+            'firebase' => ['sign_in_provider' => 'google.com'],
+        ];
+    }
+
+    public function test_alg_none_ditolak(): void
+    {
+        $this->anggotaBudi();
+        $token = self::b64url(json_encode(['alg' => 'none', 'typ' => 'JWT', 'kid' => self::KID]))
+            .'.'.self::b64url(json_encode($this->klaimSah())).'.';
+
+        $this->masukGoogle($token)
+            ->assertStatus(401)
+            ->assertJsonPath('kode', 'token_google_tidak_sah');
+    }
+
+    public function test_hs256_dengan_sertifikat_publik_sebagai_rahasia_ditolak(): void
+    {
+        $this->anggotaBudi();
+        $token = JWT::encode($this->klaimSah(), self::rsa()['sertifikat'], 'HS256', self::KID);
+
+        $this->masukGoogle($token)
+            ->assertStatus(401)
+            ->assertJsonPath('kode', 'token_google_tidak_sah');
+    }
+
+    public function test_kid_tidak_dikenal_401_dan_ambil_ulang_kunci_paling_sering_sekali_per_lima_menit(): void
+    {
+        $this->anggotaBudi();
+        $this->masukGoogle($this->token())->assertOk(); // isi cache: 1 panggilan
+
+        $this->masukGoogle($this->token([], null, 'kid-sampah-1'))
+            ->assertStatus(401)
+            ->assertJsonPath('kode', 'token_google_tidak_sah');
+        $this->masukGoogle($this->token([], null, 'kid-sampah-2'))->assertStatus(401);
+
+        // 1 isi awal + 1 ambil ulang; kid sampah kedua tertahan kunci 5 menit.
+        Http::assertSentCount(2);
+    }
+
+    public function test_kunci_hasil_rotasi_diterima_lewat_ambil_ulang(): void
+    {
+        $this->anggotaBudi();
+        $this->masukGoogle($this->token())->assertOk();
+
+        $opsi = self::opsiOpenssl();
+        $baru = openssl_pkey_new($opsi);
+        openssl_pkey_export($baru, $privatBaru, null, $opsi);
+        $csr = openssl_csr_new(['commonName' => 'securetoken.rotasi'], $baru, $opsi);
+        openssl_x509_export(openssl_csr_sign($csr, null, $baru, 1, $opsi), $sertBaru);
+        $this->kunciEkstra = ['kid-rotasi' => $sertBaru];
+
+        $this->masukGoogle($this->token([], $privatBaru, 'kid-rotasi'))->assertOk();
+        Http::assertSentCount(2);
+    }
+
+    // ------------------------------------------------------------- lepas ikatan
+
+    private function budiTerikat(): User
+    {
+        $budi = $this->anggotaBudi();
+        $this->masukGoogle($this->token())->assertOk();
+
+        return $budi->refresh();
+    }
+
+    public function test_atur_ulang_sandi_melepas_ikatan_google(): void
+    {
+        $this->sandiTidakPernahDianggapBocor();
+        $budi = $this->budiTerikat();
+        $this->assertSame('uid-google-budi', $budi->firebase_uid);
+
+        $kode = app(KodeOtp::class)->terbitkan($budi, OtpPelanggan::TUJUAN_ATUR_ULANG_SANDI);
+        $this->postJson('/api/pelanggan/v1/auth/atur-ulang-sandi', [
+            'email' => 'budi@pelanggan.test',
+            'otp' => $kode,
+            'sandi' => 'SandiBaru#Kuat2026',
+        ])->assertOk();
+
+        $this->assertNull($budi->refresh()->firebase_uid);
+    }
+
+    public function test_akun_dinonaktifkan_atau_dianonimkan_melepas_ikatan_google(): void
+    {
+        $budi = $this->budiTerikat();
+        $budi->update(['status' => User::STATUS_NONAKTIF]);
+        $this->assertNull($budi->refresh()->firebase_uid);
+
+        $lain = $this->pelanggan(User::STATUS_AKTIF, ['email' => 'lain@pelanggan.test']);
+        $lain->forceFill(['firebase_uid' => 'uid-lain'])->save();
+        $lain->forceFill(['dianonimkan_pada' => now()])->save();
+        $this->assertNull($lain->refresh()->firebase_uid);
+    }
+
+    public function test_anggota_dinonaktifkan_pic_melepas_ikatan_google(): void
+    {
+        $pic = $this->anggota();
+        $perusahaanId = CustomerMember::query()->where('user_id', $pic->id)->value('customer_id');
+        $staf = $this->pelanggan(User::STATUS_AKTIF, ['email' => 'staf@pelanggan.test']);
+        $staf->forceFill(['firebase_uid' => 'uid-staf'])->save();
+        $anggota = CustomerMember::create([
+            'organization_id' => $staf->organization_id,
+            'customer_id' => $perusahaanId,
+            'user_id' => $staf->id,
+            'peran' => CustomerMember::PERAN_STAF,
+            'status' => CustomerMember::STATUS_AKTIF,
+        ]);
+
+        app(Keanggotaan::class)->nonaktifkan($anggota, $pic);
+
+        $this->assertNull($staf->refresh()->firebase_uid);
+    }
+
+    public function test_admin_lab_melepas_ikatan_google_dengan_alasan_dan_audit(): void
+    {
+        $budi = $this->budiTerikat();
+        $admin = $this->adminLab();
+        $url = "/api/pelanggan-akun/{$budi->id}/ikatan-google";
+
+        $this->deleteJson($url, [], $this->bearerInternal($admin))->assertStatus(422);
+
+        $this->deleteJson($url, ['alasan' => 'Ganti akun Google kantor'], $this->bearerInternal($admin))
+            ->assertOk()
+            ->assertJsonPath('data.dilepas', true);
+
+        $this->assertNull($budi->refresh()->firebase_uid);
+        $audit = AuditLog::query()
+            ->where('entity_type', 'users')->where('entity_id', $budi->id)
+            ->where('changed_by', $admin->id)->latest('id')->first();
+        $this->assertNotNull($audit);
+        $this->assertSame('uid-google-budi', $audit->old_data['firebase_uid'] ?? null);
+        $this->assertSame('Ganti akun Google kantor', $audit->new_data['alasan'] ?? null);
+
+        // Sesudah dilepas, masuk Google mengikat ulang.
+        $this->masukGoogle($this->token())->assertOk();
+        $this->assertSame('uid-google-budi', $budi->refresh()->firebase_uid);
+    }
+
+    public function test_lepas_ikatan_hanya_admin_dan_hanya_akun_pelanggan(): void
+    {
+        $budi = $this->budiTerikat();
+        $teknisi = $this->adminLab(User::ROLE_TEKNISI);
+        $admin = $this->adminLab();
+
+        $this->deleteJson("/api/pelanggan-akun/{$budi->id}/ikatan-google", ['alasan' => 'coba'], $this->bearerInternal($teknisi))
+            ->assertStatus(403);
+        $this->lupakanSesiGuard();
+        $this->deleteJson("/api/pelanggan-akun/{$teknisi->id}/ikatan-google", ['alasan' => 'coba'], $this->bearerInternal($admin))
+            ->assertStatus(404);
+        $this->lupakanSesiGuard();
+        $this->deleteJson("/api/pelanggan-akun/{$budi->id}/ikatan-google", ['alasan' => 'coba'], $this->bearer($budi))
+            ->assertStatus(403);
+        $this->assertSame('uid-google-budi', $budi->refresh()->firebase_uid);
     }
 }
