@@ -1,0 +1,408 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Organization;
+use App\Models\User;
+use App\Models\WorksheetExtractionLog;
+use App\Services\Visual\PembacaLembarGemini;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request as PermintaanHttp;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/**
+ * `POST /api/v1/pindai-lembar` — foto lembar tulisan tangan dibaca Gemini lewat server.
+ *
+ * Gemini SELALU di-fake (`Http::fake`): tes ini tidak memanggil layanan sungguhan dan tidak
+ * membuktikan apa pun tentang akurasi baca tulisan tangan (belum terukur: butuh foto nyata
+ * berlabel manusia). Yang dibuktikan: bentuk permintaan ke Gemini, pemetaan kontrak (kosong /
+ * coretan / ragu), gerbang kunci, galat 502, validasi berkas, izin peran, dan foto yang tidak
+ * tersimpan.
+ */
+class PindaiLembarGeminiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const URL = '/api/v1/pindai-lembar';
+
+    private const KUNCI = 'kunci-uji-rahasia-123';
+
+    private User $teknisi;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config([
+            'services.gemini.api_key' => self::KUNCI,
+            'services.gemini.model' => 'gemini-3.6-flash',
+            'services.gemini.base_url' => 'https://generativelanguage.googleapis.com',
+            'services.gemini.timeout' => 30,
+            'services.gemini.kuota_harian' => 150,
+            'services.gemini.pindai_thinking' => 'minimal',
+            'services.gemini.pindai_maks_token' => 8192,
+        ]);
+        Cache::flush();
+
+        $org = Organization::factory()->create();
+        $this->teknisi = User::factory()->create(['role' => User::ROLE_TEKNISI, 'organization_id' => $org->id]);
+    }
+
+    /** Jawaban RINGKAS model (kunci satu huruf, sel = kode string). */
+    private function isiModel(): array
+    {
+        return [
+            'a' => 'pH Meter',
+            't' => 'LK-PH rev 2',
+            'i' => [
+                ['No. Seri', ' SN-0012 '],
+                ['Tanggal', ''],
+                ['Teknisi', '~Budi'],
+                ['', 'tanpa label'],
+            ],
+            'tb' => [[
+                'j' => 'Pembacaan',
+                'k' => ['Titik', 'Bacaan 1', 'Bacaan 2', 'Bacaan 3'],
+                'b' => [
+                    ['4,01', 'x>4.02', '', 'x>'],
+                    ['~', '~7,0', '~x>10,5', 'l0,O1'],
+                    // Bentuk asing dari model: null, angka JSON, objek -> tidak terbaca (ragu), bukan kosong.
+                    [null, 10.0, ['x' => 1]],
+                ],
+            ]],
+        ];
+    }
+
+    /** @param  array<string, mixed>|null  $isi */
+    private function balasanGemini(?array $isi = null, string $finish = 'STOP'): array
+    {
+        return [
+            'candidates' => [[
+                'content' => ['role' => 'model', 'parts' => [['text' => json_encode($isi ?? $this->isiModel())]]],
+                'finishReason' => $finish,
+            ]],
+            'usageMetadata' => ['promptTokenCount' => 1200, 'candidatesTokenCount' => 340, 'thoughtsTokenCount' => 60, 'totalTokenCount' => 1600],
+        ];
+    }
+
+    private function kirim(?User $user = null, array $payload = []): TestResponse
+    {
+        return $this->actingAs(($user ?? $this->teknisi)->fresh())->post(self::URL, array_merge([
+            'foto' => UploadedFile::fake()->image('lembar.jpg', 800, 1100),
+        ], $payload), ['Accept' => 'application/json']);
+    }
+
+    public function test_sukses_bentuk_kontrak_dan_permintaan_ke_gemini_benar(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+
+        $res = $this->kirim(payload: ['petunjuk_alat' => 'pH Meter'])->assertOk();
+
+        $res->assertJsonStructure(['data' => [
+            'nama_alat', 'judul',
+            'identitas' => [['label', 'nilai', 'ragu']],
+            'tabel' => [['judul', 'kolom', 'baris']],
+            'model', 'durasi_ms', 'token_masuk', 'token_keluar',
+        ]]);
+        $this->assertSame(1200, $res->json('data.token_masuk'));
+        // Token berpikir ditagih sebagai keluaran: 340 + 60.
+        $this->assertSame(400, $res->json('data.token_keluar'));
+        $this->assertSame('pH Meter', $res->json('data.nama_alat'));
+        $this->assertSame('gemini-3.6-flash', $res->json('data.model'));
+        $this->assertIsInt($res->json('data.durasi_ms'));
+        // Identitas: spasi ujung dibuang, string kosong = null, baris tanpa label dibuang.
+        $this->assertSame([
+            ['label' => 'No. Seri', 'nilai' => 'SN-0012', 'ragu' => false],
+            ['label' => 'Tanggal', 'nilai' => null, 'ragu' => false],
+            ['label' => 'Teknisi', 'nilai' => 'Budi', 'ragu' => true],
+        ], $res->json('data.identitas'));
+        $this->assertSame('LK-PH rev 2', $res->json('data.judul'));
+        $this->assertSame(['Titik', 'Bacaan 1', 'Bacaan 2', 'Bacaan 3'], $res->json('data.tabel.0.kolom'));
+
+        Http::assertSentCount(1);
+        Http::assertSent(function (PermintaanHttp $r): bool {
+            $body = $r->data();
+
+            return str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/v1beta/models/gemini-3.6-flash:generateContent')
+                // Kunci lewat header, BUKAN query string.
+                && $r->header('x-goog-api-key')[0] === self::KUNCI
+                && ! str_contains($r->url(), self::KUNCI)
+                && $body['contents'][0]['parts'][0]['inline_data']['mime_type'] === 'image/jpeg'
+                && base64_decode($body['contents'][0]['parts'][0]['inline_data']['data'], true) !== false
+                && str_contains($body['contents'][0]['parts'][1]['text'], 'pH Meter')
+                && $body['generationConfig']['responseMimeType'] === 'application/json'
+                && $body['generationConfig']['responseJsonSchema'] === PembacaLembarGemini::skema()
+                && $body['generationConfig']['thinkingConfig'] === ['thinkingLevel' => 'minimal']
+                && $body['generationConfig']['maxOutputTokens'] === 8192
+                && ! isset($body['generationConfig']['temperature']);
+        });
+    }
+
+    public function test_pemetaan_sel_kosong_coretan_dan_ragu(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+
+        $baris = $this->kirim()->assertOk()->json('data.tabel.0.baris');
+
+        $this->assertSame([
+            // Teks apa adanya: koma tetap koma.
+            ['teks' => '4,01', 'kosong' => false, 'dicoret' => false, 'ragu' => false],
+            ['teks' => '4.02', 'kosong' => false, 'dicoret' => true, 'ragu' => false],
+            ['teks' => null, 'kosong' => true, 'dicoret' => false, 'ragu' => false],
+            ['teks' => null, 'kosong' => false, 'dicoret' => true, 'ragu' => false],
+        ], $baris[0]);
+        $this->assertSame([
+            ['teks' => null, 'kosong' => false, 'dicoret' => false, 'ragu' => true],
+            ['teks' => '7,0', 'kosong' => false, 'dicoret' => false, 'ragu' => true],
+            ['teks' => '10,5', 'kosong' => false, 'dicoret' => true, 'ragu' => true],
+            // Huruf tidak diganti jadi digit.
+            ['teks' => 'l0,O1', 'kosong' => false, 'dicoret' => false, 'ragu' => false],
+        ], $baris[1]);
+        $tidakTerbaca = ['teks' => null, 'kosong' => false, 'dicoret' => false, 'ragu' => true];
+        $this->assertSame([$tidakTerbaca, $tidakTerbaca, $tidakTerbaca], $baris[2]);
+    }
+
+    /**
+     * Invarian kontrak untuk kode sel acak: sel kosong selalu teks null; sel tanpa teks yang
+     * tidak kosong dan tidak dicoret selalu ragu; teks yang keluar selalu substring kode aslinya
+     * (tidak ada karakter yang dikarang atau diganti).
+     */
+    public function test_invarian_ekspansi_sel_untuk_kode_acak(): void
+    {
+        mt_srand(20261204);
+        $potongan = ['', ' ', '~', 'x>', 'x', '>', '4', ',', '.', '0', 'O', 'l', '-', '~x>'];
+        for ($i = 0; $i < 2000; $i++) {
+            $kode = '';
+            for ($n = mt_rand(0, 6); $n > 0; $n--) {
+                $kode .= $potongan[mt_rand(0, count($potongan) - 1)];
+            }
+            $sel = PembacaLembarGemini::sel($kode);
+
+            $this->assertSame(['teks', 'kosong', 'dicoret', 'ragu'], array_keys($sel), $kode);
+            if ($sel['kosong']) {
+                $this->assertNull($sel['teks'], $kode);
+                $this->assertSame('', trim($kode), $kode);
+            }
+            if ($sel['teks'] === null && ! $sel['kosong'] && ! $sel['dicoret']) {
+                $this->assertTrue($sel['ragu'], $kode);
+            }
+            if ($sel['teks'] !== null) {
+                $this->assertStringContainsString($sel['teks'], $kode, $kode);
+            }
+        }
+    }
+
+    public function test_kuota_harian_habis_503_tanpa_memanggil_gemini_dan_pulih_besok(): void
+    {
+        config(['services.gemini.kuota_harian' => 2]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+        $this->travelTo(now()->setTime(10, 0));
+
+        $this->kirim()->assertOk();
+        $this->kirim()->assertOk();
+        $this->kirim()->assertStatus(503)->assertJsonPath('kode', 'pembaca_awan_tidak_aktif');
+        Http::assertSentCount(2);
+        $this->assertSame('kuota_habis', WorksheetExtractionLog::query()->latest('id')->value('status'));
+
+        $this->travel(1)->days();
+        $this->kirim()->assertOk();
+        Http::assertSentCount(3);
+    }
+
+    public function test_kuota_nol_menolak_semua(): void
+    {
+        config(['services.gemini.kuota_harian' => 0]);
+        Http::fake();
+
+        $this->kirim()->assertStatus(503)->assertJsonPath('kode', 'pembaca_awan_tidak_aktif');
+        Http::assertNothingSent();
+    }
+
+    public function test_thinking_bisa_dikosongkan_untuk_model_yang_menolak_minimal(): void
+    {
+        config(['services.gemini.pindai_thinking' => '', 'services.gemini.model' => 'gemini-3.8-flash']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+
+        $this->kirim()->assertOk()->assertJsonPath('data.model', 'gemini-3.8-flash');
+
+        Http::assertSent(fn (PermintaanHttp $r): bool => ! isset($r->data()['generationConfig']['thinkingConfig'])
+            && str_contains($r->url(), 'gemini-3.8-flash:generateContent'));
+    }
+
+    public function test_kunci_kosong_503_dan_gemini_tidak_dipanggil(): void
+    {
+        config(['services.gemini.api_key' => '']);
+        Http::fake();
+
+        $this->kirim()->assertStatus(503)->assertJsonPath('kode', 'pembaca_awan_tidak_aktif');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_waktu_habis_502(): void
+    {
+        Http::fake(fn () => throw new ConnectionException('cURL error 28: Operation timed out'));
+
+        $this->kirim()->assertStatus(502)->assertJsonPath('kode', 'pembaca_awan_gagal');
+
+        $log = WorksheetExtractionLog::sole();
+        $this->assertSame('gagal', $log->status);
+        $this->assertSame('koneksi', $log->error);
+    }
+
+    public function test_galat_gemini_dicoba_ulang_sekali_lalu_502(): void
+    {
+        Sleep::fake();
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['error' => ['message' => 'overloaded']], 503)]);
+
+        $this->kirim()->assertStatus(502)->assertJsonPath('kode', 'pembaca_awan_gagal');
+
+        Http::assertSentCount(2);
+        $this->assertSame('http_503', WorksheetExtractionLog::sole()->error);
+    }
+
+    public function test_galat_400_tidak_dicoba_ulang(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['error' => ['message' => 'bad']], 400)]);
+
+        $this->kirim()->assertStatus(502);
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_jawaban_terpotong_atau_bukan_json_502(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()
+            ->push($this->balasanGemini(finish: 'MAX_TOKENS'))
+            ->push(['candidates' => [['content' => ['parts' => [['text' => '{"a": "pH']]], 'finishReason' => 'STOP']]])
+            ->push(['candidates' => [['content' => ['parts' => [['text' => '[1,2]']]], 'finishReason' => 'STOP']]]),
+        ]);
+
+        $this->kirim()->assertStatus(502);
+        $this->kirim()->assertStatus(502);
+        $this->kirim()->assertStatus(502);
+
+        $this->assertSame(
+            ['selesai_max_tokens', 'jawaban_bukan_skema', 'jawaban_bukan_skema'],
+            WorksheetExtractionLog::query()->orderBy('id')->pluck('error')->all(),
+        );
+    }
+
+    public function test_validasi_berkas_422(): void
+    {
+        Http::fake();
+
+        // Tanpa foto.
+        $this->actingAs($this->teknisi)->postJson(self::URL, [])->assertStatus(422)->assertJsonValidationErrors('foto');
+        // Nama .jpg tetapi isinya teks: MIME dibaca dari isi.
+        // `UploadedFile::fake()` menebak MIME dari NAMA, jadi pakai UploadedFile sungguhan (finfo atas isi,
+        // sama dengan jalur produksi) dan klien yang berbohong lewat nama + header `image/jpeg`.
+        $jalur = tempnam(sys_get_temp_dir(), 'pindai');
+        file_put_contents($jalur, 'bukan gambar sama sekali');
+        $palsu = new UploadedFile($jalur, 'lembar.jpg', 'image/jpeg', null, true);
+        $this->assertSame('text/plain', $palsu->getMimeType());
+        $this->kirim(payload: ['foto' => $palsu])->assertStatus(422)->assertJsonValidationErrors('foto');
+        @unlink($jalur);
+        // PDF.
+        $this->kirim(payload: ['foto' => UploadedFile::fake()->create('lembar.pdf', 100, 'application/pdf')])
+            ->assertStatus(422)->assertJsonValidationErrors('foto');
+        // Lebih dari 8 MB.
+        $this->kirim(payload: ['foto' => UploadedFile::fake()->image('besar.jpg')->size(8193)])
+            ->assertStatus(422)->assertJsonValidationErrors('foto');
+        // Petunjuk terlalu panjang.
+        $this->kirim(payload: ['petunjuk_alat' => str_repeat('a', 121)])
+            ->assertStatus(422)->assertJsonValidationErrors('petunjuk_alat');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_png_dan_webp_diterima(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+
+        $this->kirim(payload: ['foto' => UploadedFile::fake()->image('lembar.png')])->assertOk();
+        if (function_exists('imagewebp')) {
+            $this->kirim(payload: ['foto' => UploadedFile::fake()->image('lembar.webp')])->assertOk();
+        }
+
+        Http::assertSent(fn (PermintaanHttp $r): bool => $r->data()['contents'][0]['parts'][0]['inline_data']['mime_type'] === 'image/png');
+    }
+
+    public function test_izin_peran(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+        $org = $this->teknisi->organization_id;
+
+        $this->post(self::URL, [], ['Accept' => 'application/json'])->assertStatus(401);
+
+        $viewer = User::factory()->create(['role' => User::ROLE_VIEWER, 'organization_id' => $org]);
+        $this->kirim($viewer)->assertStatus(403);
+        $pelanggan = User::factory()->create(['role' => User::ROLE_PELANGGAN, 'organization_id' => $org]);
+        $this->kirim($pelanggan)->assertStatus(403);
+        Http::assertNothingSent();
+
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'organization_id' => $org]);
+        $this->kirim($admin)->assertOk();
+        $this->kirim()->assertOk();
+    }
+
+    public function test_batas_laju_30_per_menit_per_akun(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+
+        for ($i = 0; $i < 30; $i++) {
+            $this->kirim()->assertOk();
+        }
+        $this->kirim()->assertStatus(429)->assertJsonPath('kode', 'terlalu_sering');
+    }
+
+    public function test_foto_tidak_tersimpan_dan_log_tanpa_isi(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+        Log::spy();
+
+        $foto = UploadedFile::fake()->image('lembar.jpg', 800, 1100);
+        $jalurSementara = $foto->getRealPath();
+        $this->assertFileExists($jalurSementara);
+
+        $this->kirim(payload: ['foto' => $foto])->assertOk();
+
+        // Berkas sementara dihapus, tidak ada yang ditulis ke disk aplikasi.
+        $this->assertFileDoesNotExist($jalurSementara);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+        $this->assertSame([], Storage::disk('public')->allFiles());
+
+        // Jejak DB: metadata saja.
+        $log = WorksheetExtractionLog::sole();
+        $this->assertSame('sukses', $log->status);
+        $this->assertSame('gemini-3.6-flash', $log->model);
+        $this->assertNull($log->raw_model_response);
+        $this->assertNull($log->extracted);
+        $this->assertNull($log->calibration_session_id);
+        $this->assertSame(1200, $log->input_tokens);
+        $this->assertSame(400, $log->output_tokens);
+        $this->assertGreaterThan(0, $log->ukuran_gambar_byte);
+
+        // Log server: tidak memuat kunci, isi hasil, atau gambar.
+        Log::shouldHaveReceived('info')->withArgs(function (string $pesan, array $konteks): bool {
+            $teks = $pesan.json_encode($konteks);
+
+            return $pesan === 'pindai-lembar-gemini'
+                && array_keys($konteks) === ['model', 'status', 'sebab', 'durasi_ms', 'token_masuk', 'token_keluar']
+                && $konteks['token_masuk'] === 1200 && $konteks['token_keluar'] === 400
+                && ! str_contains($teks, self::KUNCI)
+                && ! str_contains($teks, '4,01')
+                && ! str_contains($teks, 'SN-0012');
+        })->once();
+    }
+}

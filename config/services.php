@@ -159,6 +159,26 @@ return [
         // padahal fotonya bagus.
         'max_tokens' => (int) env('GEMINI_MAX_TOKENS', 32768),
         'timeout' => (int) env('GEMINI_TIMEOUT', 60),
+
+        /*
+         * Khusus `POST /api/v1/pindai-lembar` (PembacaLembarGemini), hemat biaya atas
+         * permintaan pemilik 4 Des 2026. Model tetap dari `GEMINI_MODEL` di atas.
+         *
+         * - `kuota_harian`: panggilan per hari untuk SELURUH server (cache per tanggal,
+         *   zona waktu aplikasi). Lewat = 503 `pembaca_awan_tidak_aktif`, HP kembali ke
+         *   ML Kit. 0 = semua ditolak.
+         * - `pindai_thinking`: `thinkingLevel`. `minimal` didukung gemini-3.6-flash dan
+         *   Flash-Lite; gemini-3.8-flash / Gemini 4 menolaknya (400) -> setel `low` atau
+         *   kosongkan (bawaan model) bila ganti ke sana. Token berpikir ditagih sebagai keluaran.
+         * - `pindai_maks_token`: batas token keluaran (termasuk berpikir), terpisah dari
+         *   `max_tokens` jalur lain. Jawaban ringkas lembar penuh jauh di bawah ini;
+         *   kepotong = 502, bukan JSON separuh.
+         */
+        // `is_numeric`, bukan `(int)`: env yang ada tetapi kosong dibaca `(int) ''` = 0, dan
+        // kuota 0 diam-diam mematikan fitur. Kosong / bukan angka = bawaan.
+        'kuota_harian' => is_numeric(env('GEMINI_KUOTA_HARIAN')) ? (int) env('GEMINI_KUOTA_HARIAN') : 150,
+        'pindai_thinking' => (string) env('GEMINI_PINDAI_THINKING', 'minimal'),
+        'pindai_maks_token' => is_numeric(env('GEMINI_PINDAI_MAKS_TOKEN')) ? (int) env('GEMINI_PINDAI_MAKS_TOKEN') : 8192,
     ],
 
     /*

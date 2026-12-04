@@ -40,6 +40,7 @@ use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PelacakanController;
 use App\Http\Controllers\Api\PemulihanDataController;
 use App\Http\Controllers\Api\PenugasanController;
+use App\Http\Controllers\Api\PindaiLembarController;
 use App\Http\Controllers\Api\ReminderController;
 use App\Http\Controllers\Api\RiwayatSertifikatAlatController;
 use App\Http\Controllers\Api\RoomController;
@@ -987,6 +988,11 @@ Route::middleware(['auth:sanctum', 'aplikasi:internal', 'role:admin,teknisi,view
         // limiternya sempit (lihat AppServiceProvider).
         Route::post('/ocr/halaman', [OcrHalamanController::class, 'baca'])
             ->middleware(['fitur:ocr_cloud', 'throttle:ocr-halaman']);
+        // PINDAI LEMBAR TULISAN TANGAN lewat Gemini (keputusan pemilik 4 Des 2026; ML Kit di HP gagal
+        // membaca tulisan tangan). Kunci hanya di server; `GEMINI_API_KEY` kosong = 503 dan HP kembali
+        // ke ML Kit. Foto tidak disimpan; hasil USULAN. Kontrak: docs/perintah-frontend-pindai-lembar-gemini.md.
+        Route::post('/v1/pindai-lembar', [PindaiLembarController::class, 'baca'])
+            ->middleware('throttle:pindai-lembar-awan');
         // Buka ulang & koreksi hasil baca. Dua-duanya nggak manggil AI, jadi
         // batasnya jauh lebih longgar dari `baca` — layar review wajar dibuka
         // berkali-kali sambil teknisi mencocokkan angka sama kertasnya.
