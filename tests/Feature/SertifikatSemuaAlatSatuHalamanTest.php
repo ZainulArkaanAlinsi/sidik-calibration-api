@@ -233,6 +233,7 @@ class SertifikatSemuaAlatSatuHalamanTest extends TestCase
         // mencetak sampai lima baris dengan SATU U95 di bawah tabel.
         'DEMO-VOL-001 (Pipet Volume)',
         'DEMO-VOL-002 (Labu Ukur)',
+        'DEMO-VOL-003 (Picnometer)',
         'DEMO-VOL-004 (Gelas Ukur)',
         'DEMO-VOL-005 (Buret)',
         'DEMO-VOL-006 (Pipet Ukur)',
@@ -252,9 +253,6 @@ class SertifikatSemuaAlatSatuHalamanTest extends TestCase
         'DEMO-DP-ADT-001',
         'DEMO-PG-13G-001',
         'DEMO-VG-07G-001',
-        // Picnometer 1 mL (masukan pinjaman Pipet Volume): di bawah `Index_picno` 25 / 2, master `#N/A`,
-        // ditahan keras B10-2 sejak PR #328. Lepas hanya kalau kapasitas contohnya >= 12,5 mL.
-        'DEMO-VOL-003',
     ];
 
     /**

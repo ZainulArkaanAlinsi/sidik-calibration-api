@@ -186,9 +186,9 @@ workbook = Pipet Volume 1 mL; data sampel dipakai sebagai Picnometer adalah SKEN
   `belum_dihitung` dengan rujukan `J49` #N/A, dan sesi lama ditahan `PenahananProfil` walaupun entri TM-7 dicabut.
   Diferensial `hitungPerGrup` sebelum/sesudah: 12,5 / 15 / 25 / 37,5 / 50 / 75 / 100 / 150 mL identik (selain
   `calculated_at`); hanya 1, 10, 12,4999 mL yang berubah menjadi ditahan.
-  Dampak ke data contoh: sesi seeder `DEMO-VOL-003` (Picnometer, masukan pinjaman Pipet Volume 1 mL) kini tidak punya
-  baris hasil dan pindah ke daftar `DITAHAN` `SertifikatSemuaAlatSatuHalamanTest`; `SertifikatTahapB2Test` menggeser
-  kapasitas sesi itu ke 25 mL lalu `kalibrasi:hitung-ulang` sebelum menguji baris tekanan udara. Seeder tidak diubah.
+  Dampak ke data contoh: sesi seeder `DEMO-VOL-003` (Picnometer, masukan pinjaman Pipet Volume 1 mL) dulu berkapasitas
+  1 mL, yang di master `#N/A`. Seeder kini memakai kapasitas 25 mL (skenario yang dikonfirmasi hitung ulang Excel 16,
+  J49 = 0,018), jadi sesi contoh tetap terhitung dan terbit (`kalibrasi:uji-profil`, `kalibrasi:sapu-sesi`).
 - **PK-3 MENUNGGU.** Angka mati 25,5 °C, U95 termometer 0,058 atau 0,72, template Rev.7 atau 2026, keluarga Fixed atau
   Graduated. Default = perilaku kode sekarang (Fixed, 2026, 0,72).
 - **Status terbit.** Seluruh Picnometer ditahan `profil_ditahan.picnometer` (TM-7; alasan di config diperbarui).
