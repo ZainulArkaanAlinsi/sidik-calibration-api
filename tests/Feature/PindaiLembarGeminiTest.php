@@ -226,6 +226,58 @@ class PindaiLembarGeminiTest extends TestCase
         Http::assertNothingSent();
     }
 
+    /**
+     * Sakelar mati produksi (pemilik, sampai billing berbayar aktif): env `GEMINI_KUOTA_HARIAN=0`
+     * WAJIB terbaca 0 dari `config/services.php`, bukan jatuh ke bawaan 150, dan endpoint menjawab
+     * 503 tanpa menyentuh Gemini walau kuncinya terisi. Env kosong tetap bawaan (bukan 0 diam-diam).
+     */
+    public function test_env_kuota_nol_adalah_sakelar_mati_dan_env_kosong_tetap_bawaan(): void
+    {
+        $baca = function (?string $nilai): int {
+            $lama = [$_ENV['GEMINI_KUOTA_HARIAN'] ?? null, $_SERVER['GEMINI_KUOTA_HARIAN'] ?? null, getenv('GEMINI_KUOTA_HARIAN')];
+            try {
+                foreach (['_ENV', '_SERVER'] as $wadah) {
+                    if ($nilai === null) {
+                        unset($GLOBALS[$wadah]['GEMINI_KUOTA_HARIAN']);
+                    } else {
+                        $GLOBALS[$wadah]['GEMINI_KUOTA_HARIAN'] = $nilai;
+                    }
+                }
+                $nilai === null ? putenv('GEMINI_KUOTA_HARIAN') : putenv('GEMINI_KUOTA_HARIAN='.$nilai);
+
+                return (require config_path('services.php'))['gemini']['kuota_harian'];
+            } finally {
+                foreach (['_ENV' => $lama[0], '_SERVER' => $lama[1]] as $wadah => $v) {
+                    if ($v === null) {
+                        unset($GLOBALS[$wadah]['GEMINI_KUOTA_HARIAN']);
+                    } else {
+                        $GLOBALS[$wadah]['GEMINI_KUOTA_HARIAN'] = $v;
+                    }
+                }
+                $lama[2] === false ? putenv('GEMINI_KUOTA_HARIAN') : putenv('GEMINI_KUOTA_HARIAN='.$lama[2]);
+            }
+        };
+
+        $this->assertSame(0, $baca('0'));
+        $this->assertSame(150, $baca(''));
+        $this->assertSame(150, $baca(null));
+        $this->assertSame(40, $baca('40'));
+
+        // Nilai env 0 dipakai apa adanya: kunci terisi, tetap 503 tanpa panggilan.
+        config(['services.gemini.kuota_harian' => $baca('0')]);
+        Http::fake();
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->kirim()->assertStatus(503)->assertExactJson([
+                'message' => 'Jatah pembacaan awan hari ini sudah habis. Foto dibaca di HP.',
+                'kode' => 'pembaca_awan_tidak_aktif',
+            ]);
+        }
+
+        Http::assertNothingSent();
+        $this->assertSame(['kuota_habis'], WorksheetExtractionLog::query()->distinct()->pluck('status')->all());
+    }
+
     public function test_thinking_bisa_dikosongkan_untuk_model_yang_menolak_minimal(): void
     {
         config(['services.gemini.pindai_thinking' => '', 'services.gemini.model' => 'gemini-3.8-flash']);
