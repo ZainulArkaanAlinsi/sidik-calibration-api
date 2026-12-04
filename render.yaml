@@ -215,11 +215,15 @@ services:
         sync: false
       - key: GEMINI_PINDAI_MAKS_TOKEN
         sync: false
-      # Panggilan Gemini bersamaan seluruh server (bawaan 2); penuh = 503, HP pakai ML Kit.
+      # Panggilan Gemini bersamaan seluruh server (bawaan 1: produksi hanya punya 2 thread FrankenPHP,
+      # satu harus selalu kosong untuk request biasa); penuh = 503, HP pakai ML Kit.
       - key: GEMINI_MAKS_PARALEL
         sync: false
       # Baca ganda: dua panggilan paralel per foto, digabung (beda = ragu). Bawaan hidup, biaya ~2x.
       - key: GEMINI_BACA_GANDA
+        sync: false
+      # Model jalur pindai, terpisah dari GEMINI_MODEL di atas. Tidak disetel = gemini-3.5-flash-lite.
+      - key: GEMINI_PINDAI_MODEL
         sync: false
       # OpenAI — BELUM dipakai produksi: VISION_DRIVER di atas sengaja tetap
       # `gemini`. Isi OPENAI_API_KEY di dashboard dulu, BARU ganti

@@ -8,6 +8,7 @@ use App\Models\WorksheetExtractionLog;
 use App\Services\Visual\PembacaLembarGemini;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request as PermintaanHttp;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -16,6 +17,8 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Illuminate\Testing\TestResponse;
+use Monolog\Handler\StreamHandler;
+use Monolog\Handler\TestHandler;
 use Tests\TestCase;
 
 /**
@@ -43,7 +46,7 @@ class PindaiLembarGeminiTest extends TestCase
 
         config([
             'services.gemini.api_key' => self::KUNCI,
-            'services.gemini.model' => 'gemini-3.6-flash',
+            'services.gemini.pindai_model' => 'gemini-3.6-flash',
             'services.gemini.base_url' => 'https://generativelanguage.googleapis.com',
             'services.gemini.pindai_timeout' => 30,
             'services.gemini.kuota_harian' => 150,
@@ -330,7 +333,7 @@ class PindaiLembarGeminiTest extends TestCase
         $this->kirim(payload: ['foto' => $foto(), 'petunjuk_alat' => 'Termometer'])->assertStatus(503);
 
         // Model lain = bukan hit.
-        config(['services.gemini.model' => 'gemini-3.5-flash-lite', 'services.gemini.kuota_harian' => 5]);
+        config(['services.gemini.pindai_model' => 'gemini-3.5-flash-lite', 'services.gemini.kuota_harian' => 5]);
         $this->kirim(payload: ['foto' => $foto()])->assertOk();
         Http::assertSentCount(2);
 
@@ -758,7 +761,7 @@ class PindaiLembarGeminiTest extends TestCase
 
     public function test_thinking_bisa_dikosongkan_untuk_model_yang_menolak_minimal(): void
     {
-        config(['services.gemini.pindai_thinking' => '', 'services.gemini.model' => 'gemini-3.8-flash']);
+        config(['services.gemini.pindai_thinking' => '', 'services.gemini.pindai_model' => 'gemini-3.8-flash']);
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
 
         $this->kirim()->assertOk()->assertJsonPath('data.model', 'gemini-3.8-flash');
@@ -906,7 +909,7 @@ class PindaiLembarGeminiTest extends TestCase
         Storage::fake('local');
         Storage::fake('public');
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
-        Log::spy();
+        $logPindai = $this->tangkapLogPindai();
 
         $foto = UploadedFile::fake()->image('lembar.jpg', 800, 1100);
         $jalurSementara = $foto->getRealPath();
@@ -930,16 +933,245 @@ class PindaiLembarGeminiTest extends TestCase
         $this->assertSame(400, $log->output_tokens);
         $this->assertGreaterThan(0, $log->ukuran_gambar_byte);
 
-        // Log server: tidak memuat kunci, isi hasil, atau gambar.
-        Log::shouldHaveReceived('info')->withArgs(function (string $pesan, array $konteks): bool {
-            $teks = $pesan.json_encode($konteks);
+        // Log server (channel `pindai`): satu baris info dari controller + satu baris HTTP dari middleware,
+        // metadata saja, tanpa kunci, isi hasil, atau gambar.
+        $this->assertSame(['pindai-lembar-gemini', 'pindai-lembar-http'], array_map(fn ($r) => $r->message, $logPindai->getRecords()));
+        $rekaman = $logPindai->getRecords()[0];
+        $this->assertSame('INFO', $rekaman->level->getName());
+        $this->assertSame(
+            ['status', 'model', 'sebab', 'durasi_ms', 'token_masuk', 'token_keluar', 'jumlah_sel', 'jumlah_sel_ragu', 'user_id'],
+            array_keys($rekaman->context),
+        );
+        $this->assertSame('gemini_ok', $rekaman->context['status']);
+        $this->assertSame(1200, $rekaman->context['token_masuk']);
+        $this->assertSame(400, $rekaman->context['token_keluar']);
+        // Fixture: 3 baris (4 + 4 + 3 sel); ragu: baris 2 ada 3, baris 3 ada 3.
+        $this->assertSame(11, $rekaman->context['jumlah_sel']);
+        $this->assertSame(6, $rekaman->context['jumlah_sel_ragu']);
+        $this->assertSame($this->teknisi->id, $rekaman->context['user_id']);
+        $teks = $rekaman->message.json_encode($rekaman->context);
+        $this->assertStringNotContainsString(self::KUNCI, $teks);
+        $this->assertStringNotContainsString('4,01', $teks);
+        $this->assertStringNotContainsString('SN-0012', $teks);
+        $this->assertStringNotContainsString($this->teknisi->email, $teks);
+    }
 
-            return $pesan === 'pindai-lembar-gemini'
-                && array_keys($konteks) === ['model', 'status', 'sebab', 'durasi_ms', 'token_masuk', 'token_keluar']
-                && $konteks['token_masuk'] === 1200 && $konteks['token_keluar'] === 400
-                && ! str_contains($teks, self::KUNCI)
-                && ! str_contains($teks, '4,01')
-                && ! str_contains($teks, 'SN-0012');
-        })->once();
+    /** Ganti handler channel `pindai` dengan TestHandler supaya baris log bisa diperiksa. */
+    private function tangkapLogPindai(): TestHandler
+    {
+        config(['logging.channels.pindai' => ['driver' => 'monolog', 'handler' => TestHandler::class, 'level' => 'debug']]);
+        Log::forgetChannel('pindai');
+
+        return Log::channel('pindai')->getLogger()->getHandlers()[0];
+    }
+
+    public function test_channel_log_pindai_stderr_level_info_tidak_ikut_log_level(): void
+    {
+        // Produksi: LOG_LEVEL=warning di stderr. Channel `pindai` harus tetap info dan ke stderr.
+        $kanal = (require config_path('logging.php'))['channels']['pindai'];
+        $this->assertSame('php://stderr', $kanal['handler_with']['stream']);
+        $this->assertSame(StreamHandler::class, $kanal['handler']);
+        $this->assertSame('info', $kanal['level']);
+    }
+
+    public function test_status_log_per_jalur(): void
+    {
+        $log = $this->tangkapLogPindai();
+        $status = function () use ($log): string {
+            $r = array_values(array_filter($log->getRecords(), fn ($x) => $x->message === 'pindai-lembar-gemini'));
+
+            return $r === [] ? '' : $r[array_key_last($r)]->context['status'];
+        };
+
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+        $this->kirim()->assertOk();
+        $this->assertSame('gemini_ok', $status());
+
+        config(['services.gemini.kuota_harian' => 0]);
+        $this->kirim()->assertStatus(503);
+        $this->assertSame('kuota_habis', $status());
+
+        config(['services.gemini.kuota_harian' => 150]);
+        $slot = Cache::lock('pindai-lembar-gemini:slot:0', 60);
+        $slot->get();
+        config(['services.gemini.maks_paralel' => 1]);
+        $this->kirim()->assertStatus(503);
+        $this->assertSame('slot_penuh', $status());
+        $slot->release();
+
+        config(['services.gemini.api_key' => '']);
+        $this->kirim()->assertStatus(503);
+        $this->assertSame('nonaktif', $status());
+
+        config(['services.gemini.api_key' => self::KUNCI]);
+        Http::fake(fn () => throw new ConnectionException('timeout'));
+        $this->kirim()->assertStatus(502);
+        $this->assertSame('gagal', $status());
+
+        config(['services.gemini.baca_ganda' => true]);
+        // Stub Http::fake bertumpuk (yang pertama menang): mulai dari factory baru.
+        Http::swap(new HttpFactory);
+        $this->fakeDuaRun(new ConnectionException('timeout'), [$this->balasanTabel([['1', '2']]), 200]);
+        $this->kirim()->assertOk();
+        $this->assertSame('satu_run_gagal', $status());
+        $this->assertSame('satu_run_gagal:koneksi', collect($log->getRecords())->where('message', 'pindai-lembar-gemini')->last()->context['sebab']);
+    }
+
+    public function test_model_pindai_terpisah_dari_gemini_model(): void
+    {
+        $baca = function (?string $pindai, ?string $umum): string {
+            foreach (['GEMINI_PINDAI_MODEL' => $pindai, 'GEMINI_MODEL' => $umum] as $k => $v) {
+                foreach (['_ENV', '_SERVER'] as $w) {
+                    if ($v === null) {
+                        unset($GLOBALS[$w][$k]);
+                    } else {
+                        $GLOBALS[$w][$k] = $v;
+                    }
+                }
+                $v === null ? putenv($k) : putenv($k.'='.$v);
+            }
+
+            return (require config_path('services.php'))['gemini']['pindai_model'];
+        };
+
+        try {
+            $this->assertSame('gemini-3.5-flash-lite', $baca(null, 'gemini-3.6-flash'));
+            $this->assertSame('gemini-3.5-flash-lite', $baca('', 'gemini-3.6-flash'));
+            $this->assertSame('gemini-3.6-flash', $baca('gemini-3.6-flash', 'gemini-9'));
+        } finally {
+            $baca(null, null);
+        }
+
+        // Endpoint memakai model pindai, bukan GEMINI_MODEL.
+        config(['services.gemini.model' => 'model-vision-lain', 'services.gemini.pindai_model' => 'gemini-3.5-flash-lite']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+        $this->kirim()->assertOk()->assertJsonPath('data.model', 'gemini-3.5-flash-lite');
+        Http::assertSent(fn (PermintaanHttp $r): bool => str_contains($r->url(), '/models/gemini-3.5-flash-lite:generateContent'));
+    }
+
+    public function test_bawaan_maks_paralel_satu(): void
+    {
+        foreach (['_ENV', '_SERVER'] as $w) {
+            unset($GLOBALS[$w]['GEMINI_MAKS_PARALEL']);
+        }
+        putenv('GEMINI_MAKS_PARALEL');
+        $this->assertSame(1, (require config_path('services.php'))['gemini']['maks_paralel']);
+    }
+
+    public function test_baca_ganda_run_kena_429_dicoba_ulang_sebelum_dianggap_gagal(): void
+    {
+        config(['services.gemini.baca_ganda' => true]);
+        $baik = $this->balasanTabel([['0.0', '1']]);
+        $panggilan = 0;
+        Http::fake(function () use (&$panggilan, $baik) {
+            // Panggilan ke-2 (salah satu run) kena 429 sekali, ulangannya sukses.
+            return ++$panggilan === 2
+                ? Http::response(['error' => ['message' => 'quota']], 429)
+                : Http::response($baik, 200);
+        });
+
+        $res = $this->kirim()->assertOk();
+
+        $this->assertSame(3, $panggilan);
+        // Dua run sukses dan sepakat: tidak ada tanda "satu run gagal" (semua ragu).
+        $this->assertFalse($res->json('data.tabel.0.baris.0.0.ragu'));
+        $this->assertNull(WorksheetExtractionLog::sole()->error);
+    }
+
+    public function test_jejak_khusus_super_admin_30_terakhir_tanpa_isi_dan_satu_organisasi(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+        $this->kirim()->assertOk();
+        // Baris jalur lain tidak ikut: Google Vision dan jalur LLM lama (tanpa ukuran).
+        WorksheetExtractionLog::create(['user_id' => $this->teknisi->id, 'model' => 'google-vision:DOCUMENT_TEXT_DETECTION', 'status' => 'sukses', 'ukuran_gambar_byte' => 10]);
+        WorksheetExtractionLog::create(['user_id' => $this->teknisi->id, 'model' => 'gemini-3.6-flash', 'status' => 'sukses']);
+        // Organisasi lain tidak ikut.
+        $lain = User::factory()->create(['role' => User::ROLE_TEKNISI, 'organization_id' => Organization::factory()->create()->id]);
+        WorksheetExtractionLog::create(['user_id' => $lain->id, 'model' => 'gemini-3.5-flash-lite', 'status' => 'sukses', 'ukuran_gambar_byte' => 10]);
+        for ($i = 0; $i < 35; $i++) {
+            WorksheetExtractionLog::create(['user_id' => $this->teknisi->id, 'model' => 'gemini-3.5-flash-lite', 'status' => 'kuota_habis', 'ukuran_gambar_byte' => 10]);
+        }
+
+        $sa = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'organization_id' => $this->teknisi->organization_id]);
+        $res = $this->actingAs($sa)->getJson('/api/v1/pindai-lembar/jejak')->assertOk();
+
+        $this->assertCount(30, $res->json('data'));
+        $this->assertSame(['waktu', 'status', 'sebab', 'model', 'durasi_ms', 'token_masuk', 'token_keluar'], array_keys($res->json('data.0')));
+        $this->assertSame(['kuota_habis'], array_values(array_unique(array_column($res->json('data'), 'status'))));
+
+        // 35 baris kuota_habis disisihkan: baris sukses jalur ini terlihat, jalur lain tidak.
+        WorksheetExtractionLog::query()->where('status', 'kuota_habis')->delete();
+        $data = $this->actingAs($sa)->getJson('/api/v1/pindai-lembar/jejak')->assertOk()->json('data');
+        $this->assertCount(1, $data);
+        $this->assertSame(['sukses', 'gemini-3.6-flash', 1200, 400], [$data[0]['status'], $data[0]['model'], $data[0]['token_masuk'], $data[0]['token_keluar']]);
+
+        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER] as $peran) {
+            $u = User::factory()->create(['role' => $peran, 'organization_id' => $this->teknisi->organization_id]);
+            $this->actingAs($u)->getJson('/api/v1/pindai-lembar/jejak')->assertStatus(403);
+        }
+    }
+
+    public function test_middleware_global_mencatat_penolakan_sebelum_controller_dan_health_menghitungnya(): void
+    {
+        $log = $this->tangkapLogPindai();
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+
+        // 401: tanpa token, controller tidak pernah jalan.
+        $this->post(self::URL, ['foto' => $this->foto()], ['Accept' => 'application/json'])->assertStatus(401);
+
+        $baris = collect($log->getRecords())->firstWhere('message', 'pindai-lembar-http');
+        $this->assertNotNull($baris, 'Penolakan 401 harus tercatat di channel pindai.');
+        $this->assertSame('INFO', $baris->level->getName());
+        $this->assertSame(['metode', 'status_http', 'durasi_ms', 'content_length', 'terautentikasi'], array_keys($baris->context));
+        $this->assertSame(401, $baris->context['status_http']);
+        $this->assertFalse($baris->context['terautentikasi']);
+
+        // Path lain (termasuk /jejak) tidak tercatat oleh middleware.
+        $this->getJson('/api/v1/pindai-lembar/jejak')->assertStatus(401);
+        $this->assertCount(1, collect($log->getRecords())->where('message', 'pindai-lembar-http'));
+
+        $this->kirim()->assertOk();
+        $ok = collect($log->getRecords())->where('message', 'pindai-lembar-http')->last();
+        $this->assertSame(200, $ok->context['status_http']);
+        $this->assertTrue($ok->context['terautentikasi']);
+
+        $pindai = $this->getJson('/api/health')->json('pindai');
+        $this->assertSame(1, $pindai['hari_ini']['total']);
+        $this->assertSame(['gemini_ok' => 1], $pindai['hari_ini']['per_status']);
+        $this->assertSame(['200' => 1, '401' => 1], $pindai['hari_ini']['http']);
+        $this->assertNotNull($pindai['terakhir_pada']);
+        $json = json_encode($pindai);
+        $this->assertStringNotContainsString($this->teknisi->email, $json);
+        $this->assertStringNotContainsString('user', $json);
+    }
+
+    public function test_health_pindai_kosong_tanpa_percobaan(): void
+    {
+        $pindai = $this->getJson('/api/health')->json('pindai');
+        $this->assertSame(0, $pindai['hari_ini']['total']);
+        $this->assertSame([], $pindai['hari_ini']['per_status']);
+        $this->assertNull($pindai['terakhir_pada']);
+    }
+
+    public function test_validasi_gagal_422_dicatat_dengan_sebab_tanpa_nilai(): void
+    {
+        $log = $this->tangkapLogPindai();
+        Http::fake();
+
+        $this->kirim(null, ['foto' => UploadedFile::fake()->create('lembar.pdf', 10, 'application/pdf')])->assertStatus(422);
+        $this->kirim(null, ['foto' => UploadedFile::fake()->image('besar.jpg', 10, 10)->size(9000)])->assertStatus(422)
+            ->assertJsonPath('errors.foto.0', 'Foto maksimal 8 MB.');
+
+        $gagal = collect($log->getRecords())->where('message', 'pindai-lembar-gemini')->values();
+        $this->assertCount(2, $gagal);
+        $this->assertSame('validasi_gagal', $gagal[0]->context['status']);
+        $this->assertStringContainsString('foto.mimetypes', $gagal[0]->context['sebab']);
+        $this->assertStringContainsString('foto.max', $gagal[1]->context['sebab']);
+        $this->assertSame(['status', 'sebab', 'ukuran_byte', 'user_id'], array_keys($gagal[1]->context));
+        $this->assertSame($this->teknisi->id, $gagal[1]->context['user_id']);
+        $this->assertStringNotContainsString('besar.jpg', json_encode($gagal->all()));
+        Http::assertNothingSent();
+        // Middleware juga mencatat dua 422.
+        $this->assertSame(['422' => 2], $this->getJson('/api/health')->json('pindai.hari_ini.http'));
     }
 }

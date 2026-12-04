@@ -61,6 +61,7 @@ use App\Services\Direktori\DirektoriLokalDb;
 use App\Services\Direktori\DirektoriPerusahaan;
 use App\Services\Direktori\PilihanDriver;
 use App\Services\Pelanggan\PengingatJatuhTempoPelanggan;
+use App\Support\JejakPindaiLembar;
 use App\Support\KesehatanLayanan;
 use App\Support\TriggerAppendOnlyAcuan;
 use Illuminate\Http\Request;
@@ -413,6 +414,8 @@ Route::get('/health', fn (DirektoriPerusahaan $direktori, KesehatanLayanan $kese
     // atau pesan galat. Lihat App\Support\KesehatanLayanan dan
     // config/kesehatan.php (ambang).
     'kesehatan' => $kesehatan->blok(),
+    // Jalur pindai Gemini: hitungan hari ini + waktu terakhir, TANPA PII (4 Des 2026). Lihat JejakPindaiLembar.
+    'pindai' => JejakPindaiLembar::ringkas(),
 ], $kesehatan->kodeHttp()));
 
 // Limiter-nya BERNAMA (didaftarin di AppServiceProvider), bukan `throttle:5,1`.
@@ -591,6 +594,12 @@ Route::middleware(['auth:sanctum', 'aplikasi:internal', 'role:super_admin'])
         Route::post('/versi/{versi}/aktifkan', [DataAcuanAlurController::class, 'sahkan'])
             ->middleware('throttle:data-acuan-tulis');
     });
+
+// Jejak jalur pindai Gemini (`POST /api/v1/pindai-lembar`) untuk SUPER ADMIN saja: 30 percobaan terakhir
+// (waktu, status, sebab, model, durasi, token), tanpa isi. Supaya pemilik bisa memastikan foto benar-benar
+// dibaca Gemini tanpa membuka log Render.
+Route::middleware(['auth:sanctum', 'aplikasi:internal', 'role:super_admin', 'throttle:pindai-jejak'])
+    ->get('/v1/pindai-lembar/jejak', [PindaiLembarController::class, 'jejak']);
 
 /*
 | Pengelolaan akun internal oleh SUPER ADMIN saja (18 Nov 2026) — menggantikan

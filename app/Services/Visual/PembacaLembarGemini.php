@@ -78,8 +78,9 @@ class PembacaLembarGemini
 
     public function model(): string
     {
-        // Dari env `GEMINI_MODEL`; default-nya hanya hidup di `config/services.php`.
-        return (string) config('services.gemini.model');
+        // Dari env `GEMINI_PINDAI_MODEL` (BUKAN `GEMINI_MODEL` jalur vision lain); bawaannya hanya
+        // hidup di `config/services.php`.
+        return (string) config('services.gemini.pindai_model');
     }
 
     /**
@@ -227,7 +228,9 @@ class PembacaLembarGemini
                     ->connectTimeout(10)
                     // Satu kali coba ulang, HANYA untuk 429/5xx (beban/kuota sesaat di sisi Google). Waktu
                     // habis (`ConnectionException`) TIDAK diulang: HP punya jalur cadangan.
-                    ->retry(2, 1000, fn (Throwable $e): bool => $e instanceof RequestException
+                    // Jeda 1,5 s: run yang kena 429 dicoba ulang sendiri sebelum dianggap gagal (yang membuat
+                    // SEMUA sel ragu di baca ganda). Terburuk 30 + 1,5 + 30 s, masih di bawah 75 s klien.
+                    ->retry(2, 1500, fn (Throwable $e): bool => $e instanceof RequestException
                         && in_array($e->response->status(), self::STATUS_COBA_ULANG, true), throw: false)
                     ->post($url, $badan);
             }
