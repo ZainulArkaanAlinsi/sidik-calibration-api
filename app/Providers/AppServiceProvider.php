@@ -395,6 +395,35 @@ class AppServiceProvider extends ServiceProvider
         $perMenitPengguna('pelanggan-putus-pengajuan', 30);
         $perMenitPengguna('pelanggan-undang', 20);
 
+        // Kode akses lacak satu alat, sisi lab (4 Des 2026): buat/cabut per admin.
+        $perMenitPengguna('kode-akses-alat', 20);
+
+        // Lacak SATU alat tanpa login (4 Des 2026). Jalur tebakan tanpa akun dan
+        // tanpa penghitung di database, jadi dua ember per IP sekaligus: 10/menit
+        // menahan semburan, 100/hari menahan penebakan pelan. Kodenya ~49,5 bit;
+        // dengan 100/hari per IP itu tidak terjangkau. Balasan ber-`kode` seperti
+        // limiter pelanggan lain (03-SDD §7).
+        //
+        // IP klien: `$request->ip()`. `trustProxies(at: '*')` di bootstrap/app.php
+        // mempercayai HANYA peer langsung (REMOTE_ADDR = proxy Render), jadi Symfony
+        // membaca X-Forwarded-For dari KANAN dan berhenti di entri pertama yang bukan
+        // proxy tepercaya: entri paling kanan, yang ditambahkan Render. Entri yang
+        // dipalsukan klien ada di kiri dan tidak pernah terbaca. Dijaga
+        // `LacakAlatKodeAksesTest::test_throttle_tidak_bisa_diakali_x_forwarded_for_palsu`.
+        $balasLacak = fn () => response()->json([
+            'kode' => 'terlalu_sering',
+            'message' => 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.',
+        ], 429);
+        RateLimiter::for('pelanggan-lacak', fn (Request $request) => [
+            Limit::perMinute(10)->by('pelanggan-lacak|menit|'.$request->ip())->response($balasLacak),
+            Limit::perDay(100)->by('pelanggan-lacak|hari|'.$request->ip())->response($balasLacak),
+        ]);
+        // Unduh lewat tautan bertanda tangan: longgar (satu lacak bisa memuat
+        // beberapa sertifikat), tetap per IP karena tanpa akun.
+        RateLimiter::for('pelanggan-lacak-unduh', fn (Request $request) => Limit::perMinute(30)
+            ->by('pelanggan-lacak-unduh|'.$request->ip())
+            ->response($balasLacak));
+
         // Mencabut anggota perusahaan pelanggan dari aplikasi lab (18 Nov 2026,
         // menggantikan panel web). Memutus akses orang, jadi per akun dan longgar
         // buat admin yang memproses beberapa orang sekaligus.

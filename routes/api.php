@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\ImportController;
 use App\Http\Controllers\Api\JatuhTempoAlatController;
 use App\Http\Controllers\Api\KategoriKelolaController;
 use App\Http\Controllers\Api\KemampuanKalibrasiController;
+use App\Http\Controllers\Api\KodeAksesAlatController;
 use App\Http\Controllers\Api\LaporanController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OcrHalamanController;
@@ -1355,4 +1356,16 @@ Route::middleware(['auth:sanctum', 'aplikasi:internal', 'role:super_admin'])
     ->prefix('penugasan')->group(function () {
         Route::post('/{penugasan}/buka-lagi', [PenugasanController::class, 'bukaLagi'])
             ->middleware('throttle:penugasan-tulis');
+    });
+
+/*
+| Kode akses lacak SATU alat (keputusan pemilik 4 Des 2026). Admin & super admin, lab sendiri.
+| Kode polos hanya dipulangkan sekali oleh POST; GET memberi status + akhiran saja.
+| Kontrak: docs/perintah-frontend-lacak-alat.md.
+*/
+Route::middleware(['auth:sanctum', 'aplikasi:internal', 'role:admin,super_admin'])
+    ->prefix('alat-pelanggan/{alat}/kode-akses')->group(function () {
+        Route::get('/', [KodeAksesAlatController::class, 'show']);
+        Route::post('/', [KodeAksesAlatController::class, 'store'])->middleware('throttle:kode-akses-alat');
+        Route::delete('/', [KodeAksesAlatController::class, 'destroy'])->middleware('throttle:kode-akses-alat');
     });

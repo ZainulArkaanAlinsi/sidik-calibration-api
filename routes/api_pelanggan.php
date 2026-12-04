@@ -6,6 +6,7 @@ use App\Http\Controllers\Pelanggan\AppStatusController;
 use App\Http\Controllers\Pelanggan\AuthPelangganController;
 use App\Http\Controllers\Pelanggan\BerandaController;
 use App\Http\Controllers\Pelanggan\InfoAplikasiController;
+use App\Http\Controllers\Pelanggan\LacakAlatController;
 use App\Http\Controllers\Pelanggan\NotifikasiController;
 use App\Http\Controllers\Pelanggan\PaketController;
 use App\Http\Controllers\Pelanggan\PerangkatController;
@@ -108,6 +109,23 @@ Route::middleware('fitur.pelanggan')->group(function () {
     Route::post('/masuk/google', [AuthPelangganController::class, 'masukGoogle'])
         ->middleware('throttle:pelanggan-masuk')
         ->name('pelanggan.masuk.google');
+
+    /*
+     * --- Lacak SATU alat tanpa login (keputusan pemilik 4 Des 2026) -------
+     *
+     * Kode akses dari admin, atau nomor seri + nomor order bersama. Semua
+     * kegagalan dijawab 404 `tidak_ditemukan` yang seragam. Ember throttle
+     * sendiri (10/menit + 100/hari per IP) — jalur tebakan tanpa akun.
+     * Unduh memakai tautan bertanda tangan 15 menit dari respons lacak;
+     * tanda tangannya diperiksa controller (salah/kedaluwarsa → 404).
+     * Kontrak: docs/perintah-frontend-lacak-alat.md.
+     */
+    Route::post('/lacak', [LacakAlatController::class, 'lacak'])
+        ->middleware('throttle:pelanggan-lacak')
+        ->name('pelanggan.lacak');
+    Route::get('/lacak/sertifikat/{sertifikat}/unduh', [LacakAlatController::class, 'unduh'])
+        ->middleware('throttle:pelanggan-lacak-unduh')
+        ->name('pelanggan.lacak.sertifikat.unduh');
 
     /*
      * --- Butuh token, TERMASUK akun yang menunggu verifikasi --------------

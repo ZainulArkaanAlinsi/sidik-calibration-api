@@ -78,6 +78,8 @@ class SapuRuteIsolasiOrganisasiTest extends TestCase
         'calibration' => 'sesi',
         'certificate' => 'sertifikat',
         'equipment' => 'alat',
+        // Kode akses lacak alat (4 Des 2026): `{alat}` = id `equipments`.
+        'alat' => 'alat (kode akses)',
         'customer' => 'pelanggan',
         'standard' => 'standar',
         'folder' => 'folder',
@@ -456,6 +458,7 @@ class SapuRuteIsolasiOrganisasiTest extends TestCase
             'calibration' => $sesi->id,
             'certificate' => $sertifikat->id,
             'equipment' => $alat->id,
+            'alat' => $alat->id,
             'customer' => $pelanggan->id,
             'standard' => $standar->id,
             'folder' => $folder->id,
