@@ -10,6 +10,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -31,7 +33,7 @@ class PindaiLembarController extends Controller
 {
     public function baca(Request $request, PembacaLembarGemini $pembaca): JsonResponse
     {
-        $data = $request->validate([
+        $validator = Validator::make($request->all(), [
             // `mimetypes` memakai finfo atas ISI berkas; `mimes` mencocokkan ekstensi tebakan dari isi.
             'foto' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
             'petunjuk_alat' => ['sometimes', 'nullable', 'string', 'max:120'],
@@ -41,6 +43,13 @@ class PindaiLembarController extends Controller
             'foto.mimes' => 'Foto harus JPEG, PNG, atau WebP.',
             'foto.max' => 'Foto maksimal 8 MB.',
         ]);
+        if ($validator->fails()) {
+            // 422 dicatat dengan SEBABNYA (aturan yang gagal, mis. `foto.mimetypes`/`foto.max`), tanpa nilai
+            // apa pun: foto 8 MB+ atau berkas bukan gambar dari APK harus terlihat di log, bukan hanya di HP.
+            self::catatValidasiGagal($request, $validator->failed());
+            throw new ValidationException($validator);
+        }
+        $data = $validator->validated();
 
         /** @var UploadedFile $file */
         $file = $request->file('foto');
@@ -69,7 +78,7 @@ class PindaiLembarController extends Controller
         $tersimpan = $pembaca->hasilTersimpan($kunciHasil);
         if ($tersimpan !== null) {
             $durasi = (int) round((hrtime(true) - $mulai) / 1_000_000);
-            $this->catat($user->id, $tersimpan['model'], 'cache', null, $ukuran, $durasi, null);
+            $this->catat($user->id, $tersimpan['model'], 'cache', null, $ukuran, $durasi, null, $tersimpan['data']);
 
             return $this->jawab($tersimpan['data'], $tersimpan['model'], $durasi, 0, 0);
         }
@@ -115,7 +124,7 @@ class PindaiLembarController extends Controller
         }
 
         $pembaca->simpanHasil($kunciHasil, $hasil['data'], $hasil['model']);
-        $this->catat($user->id, $hasil['model'], 'sukses', $hasil['sebab'] ?? null, $ukuran, $hasil['durasi_ms'], $hasil);
+        $this->catat($user->id, $hasil['model'], 'sukses', $hasil['sebab'] ?? null, $ukuran, $hasil['durasi_ms'], $hasil, $hasil['data']);
 
         return $this->jawab($hasil['data'], $hasil['model'], $hasil['durasi_ms'], $hasil['input_tokens'], $hasil['output_tokens']);
     }
@@ -152,8 +161,9 @@ class PindaiLembarController extends Controller
      * Jejak tanpa isi. Gagal menulis jejak tidak boleh mengubah jawaban ke teknisi.
      *
      * @param  array<string, mixed>|null  $hasil
+     * @param  array<string, mixed>|null  $data  bentuk kontrak; hanya DIHITUNG (jumlah sel, sel ragu), isinya tidak dicatat
      */
-    private function catat(int $userId, string $model, string $status, ?string $sebab, int $ukuran, ?int $durasi, ?array $hasil): void
+    private function catat(int $userId, string $model, string $status, ?string $sebab, int $ukuran, ?int $durasi, ?array $hasil, ?array $data = null): void
     {
         try {
             WorksheetExtractionLog::create([
@@ -171,13 +181,102 @@ class PindaiLembarController extends Controller
             report($e);
         }
 
-        Log::info('pindai-lembar-gemini', [
-            'model' => $model,
-            'status' => $status,
-            'sebab' => $sebab,
-            'durasi_ms' => $durasi,
-            'token_masuk' => $hasil['input_tokens'] ?? null,
-            'token_keluar' => $hasil['output_tokens'] ?? null,
-        ]);
+        // Status log dibakukan untuk pemilik yang membaca log Render; status DB tetap seperti semula.
+        $statusLog = match (true) {
+            $status === 'sukses' && $sebab !== null => 'satu_run_gagal',
+            $status === 'sukses' => 'gemini_ok',
+            $status === 'dimatikan' => 'nonaktif',
+            default => $status,
+        };
+
+        try {
+            Log::channel('pindai')->info('pindai-lembar-gemini', [
+                'status' => $statusLog,
+                'model' => $model,
+                'sebab' => $sebab,
+                'durasi_ms' => $durasi,
+                'token_masuk' => $hasil['input_tokens'] ?? null,
+                'token_keluar' => $hasil['output_tokens'] ?? null,
+                ...self::hitungSel($data),
+                'user_id' => $userId,
+            ]);
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /**
+     * `GET /api/v1/pindai-lembar/jejak` (super_admin): 30 percobaan terakhir jalur ini di organisasinya,
+     * tanpa isi. Baris jalur ini dikenali dari bentuk jejaknya, karena `worksheet_extraction_logs` dipakai
+     * bersama: tanpa sesi kerja, `ukuran_gambar_byte` terisi (jalur LLM lama tidak mengisinya), dan model
+     * bukan Google Vision (`google-vision:*`, yang juga mengisi ukuran).
+     */
+    public function jejak(Request $request): JsonResponse
+    {
+        $baris = WorksheetExtractionLog::query()
+            ->whereNull('calibration_session_id')
+            ->whereNotNull('ukuran_gambar_byte')
+            ->where('model', 'not like', 'google-vision%')
+            ->whereHas('user', fn ($q) => $q->where('organization_id', $request->user()->organization_id))
+            ->latest('id')
+            ->limit(30)
+            ->get(['id', 'created_at', 'status', 'error', 'model', 'durasi_ms', 'input_tokens', 'output_tokens']);
+
+        return response()->json(['data' => $baris->map(fn (WorksheetExtractionLog $l): array => [
+            'waktu' => $l->created_at?->toIso8601String(),
+            'status' => $l->status,
+            'sebab' => $l->error,
+            'model' => $l->model,
+            'durasi_ms' => $l->durasi_ms,
+            'token_masuk' => $l->input_tokens,
+            'token_keluar' => $l->output_tokens,
+        ])->values()]);
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $data
+     * @return array{jumlah_sel: int|null, jumlah_sel_ragu: int|null}
+     */
+    private static function hitungSel(?array $data): array
+    {
+        if ($data === null) {
+            return ['jumlah_sel' => null, 'jumlah_sel_ragu' => null];
+        }
+        $sel = 0;
+        $ragu = 0;
+        foreach ($data['tabel'] ?? [] as $t) {
+            foreach ($t['baris'] ?? [] as $b) {
+                foreach ($b as $s) {
+                    $sel++;
+                    $ragu += ($s['ragu'] ?? false) ? 1 : 0;
+                }
+            }
+        }
+
+        return ['jumlah_sel' => $sel, 'jumlah_sel_ragu' => $ragu];
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $gagal  `Validator::failed()`: field => [Aturan => parameter]
+     */
+    private static function catatValidasiGagal(Request $request, array $gagal): void
+    {
+        try {
+            $sebab = [];
+            foreach ($gagal as $field => $aturan) {
+                foreach (array_keys($aturan) as $nama) {
+                    $sebab[] = $field.'.'.strtolower((string) $nama);
+                }
+            }
+            $foto = $request->file('foto');
+            Log::channel('pindai')->info('pindai-lembar-gemini', [
+                'status' => 'validasi_gagal',
+                'sebab' => implode(',', $sebab),
+                'ukuran_byte' => $foto instanceof UploadedFile ? (int) $foto->getSize() : null,
+                'user_id' => $request->user()?->id,
+            ]);
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 }

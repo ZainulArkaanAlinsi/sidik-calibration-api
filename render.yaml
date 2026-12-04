@@ -215,7 +215,8 @@ services:
         sync: false
       - key: GEMINI_PINDAI_MAKS_TOKEN
         sync: false
-      # Panggilan Gemini bersamaan seluruh server (bawaan 2); penuh = 503, HP pakai ML Kit.
+      # Panggilan Gemini bersamaan seluruh server (bawaan 1: produksi hanya punya 2 thread FrankenPHP,
+      # satu harus selalu kosong untuk request biasa); penuh = 503, HP pakai ML Kit.
       - key: GEMINI_MAKS_PARALEL
         sync: false
       # Baca ganda: dua panggilan paralel per foto, digabung (beda = ragu). Bawaan hidup, biaya ~2x.

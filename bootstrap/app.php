@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\CatatAksesLintasOrganisasi;
+use App\Http\Middleware\CatatPindaiLembar;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\FiturInternal;
 use App\Http\Middleware\FiturPelanggan;
@@ -56,6 +57,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Backend ini API-only (nggak ada halaman login), jadi guest jangan di-redirect
         // ke route 'login' yang nggak ada — biar langsung jadi 401 JSON.
         $middleware->redirectGuestsTo(fn () => null);
+
+        // Jejak `POST /api/v1/pindai-lembar` (4 Des 2026): global supaya 401/403/413/422/429 yang
+        // terjadi sebelum controller ikut tercatat. Path lain langsung lewat. Lihat docblock kelasnya.
+        $middleware->append(CatatPindaiLembar::class);
 
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
