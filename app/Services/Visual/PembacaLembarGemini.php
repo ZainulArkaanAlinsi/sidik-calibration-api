@@ -63,6 +63,9 @@ class PembacaLembarGemini
     /** Status HTTP Gemini yang layak dicoba ulang sekali (beban / kuota sesaat). */
     private const STATUS_COBA_ULANG = [429, 500, 502, 503, 504];
 
+    /** Detik. Dua percobaan + jeda 1 s harus tetap di bawah batas klien mobile 75 s. */
+    private const BATAS_WAKTU_MAKS = 30;
+
     public function aktif(): bool
     {
         return trim((string) config('services.gemini.api_key')) !== '';
@@ -77,11 +80,14 @@ class PembacaLembarGemini
     /**
      * Ambil satu jatah dari kuota harian SELURUH server (bukan per akun). Dihitung di cache
      * per tanggal (zona waktu aplikasi) dan diambil SEBELUM Gemini dipanggil, jadi panggilan
-     * yang gagal tetap memakan jatah: arahnya aman untuk tagihan. Kuota 0 = semua ditolak.
+     * yang gagal tetap memakan jatah: arahnya aman untuk tagihan.
+     *
+     * GAGAL TERTUTUP: kuota 0 (bawaan, env tidak disetel/kosong) = semua ditolak, dan cache yang
+     * gagal menambah hitungan (`increment` false) dianggap kuota habis, bukan dianggap lolos.
      */
     public function ambilJatahHarian(): bool
     {
-        $kuota = max(0, (int) config('services.gemini.kuota_harian', 150));
+        $kuota = max(0, (int) config('services.gemini.kuota_harian', 0));
         if ($kuota === 0) {
             return false;
         }
@@ -89,7 +95,12 @@ class PembacaLembarGemini
         $kunci = 'pindai-lembar-gemini:kuota:'.now()->format('Y-m-d');
         Cache::add($kunci, 0, now()->addDays(2));
 
-        return (int) Cache::increment($kunci) <= $kuota;
+        $terpakai = Cache::increment($kunci);
+        if (! is_int($terpakai) || $terpakai < 1) {
+            return false;
+        }
+
+        return $terpakai <= $kuota;
     }
 
     /**
@@ -119,10 +130,12 @@ class PembacaLembarGemini
                 ->withHeaders(['x-goog-api-key' => $apiKey])
                 ->acceptJson()
                 ->asJson()
-                ->timeout(max(5, (int) config('services.gemini.timeout', 60)))
+                // Paling lama 30 + 1 + 30 s (~65 s dengan koneksi), di bawah batas klien mobile 75 s.
+                ->timeout(min(self::BATAS_WAKTU_MAKS, max(5, (int) config('services.gemini.pindai_timeout', 30))))
                 ->connectTimeout(10)
-                // Satu kali coba ulang, hanya untuk beban/kuota sesaat di sisi Google. Waktu habis
-                // TIDAK diulang: teknisi sudah menunggu selama `timeout`, dan HP punya jalur cadangan.
+                // Satu kali coba ulang, HANYA untuk 429/5xx (beban/kuota sesaat di sisi Google). Waktu habis
+                // (`ConnectionException`) TIDAK diulang: teknisi sudah menunggu selama `timeout`, dan HP punya
+                // jalur cadangan.
                 ->retry(2, 1000, fn (Throwable $e): bool => $e instanceof RequestException
                     && in_array($e->response->status(), self::STATUS_COBA_ULANG, true), throw: false)
                 ->post('/v1beta/models/'.rawurlencode($model).':generateContent', [
@@ -315,19 +328,7 @@ class PembacaLembarGemini
             return ['teks' => null, 'kosong' => true, 'dicoret' => false, 'ragu' => false];
         }
 
-        $ragu = false;
-        if (str_starts_with($sisa, '~')) {
-            $ragu = true;
-            $sisa = ltrim(substr($sisa, 1));
-        }
-
-        $dicoret = false;
-        if (str_starts_with($sisa, 'x>')) {
-            $dicoret = true;
-            $sisa = substr($sisa, 2);
-        }
-
-        $teks = self::teks($sisa);
+        [$teks, $dicoret, $ragu] = self::uraiPenanda($sisa);
         if ($teks === null && ! $dicoret) {
             // "~" saja: ada tulisan tetapi tidak terbaca. Wajib ragu, bukan kosong.
             $ragu = true;
@@ -337,7 +338,9 @@ class PembacaLembarGemini
     }
 
     /**
-     * Nilai identitas bertanda: "" = null, "~..." = ragu.
+     * Nilai identitas bertanda, kode yang sama dengan sel. Kontrak identitas tidak punya
+     * `dicoret`, jadi nilai yang dicoret (diganti atau tidak) ditandai `ragu` supaya dicek
+     * manusia; nilainya = pengganti, atau null bila tanpa pengganti.
      *
      * @return array{0: string|null, 1: bool}
      */
@@ -347,11 +350,45 @@ class PembacaLembarGemini
             return [null, true];
         }
         $sisa = trim($kode);
-        if (str_starts_with($sisa, '~')) {
-            return [self::teks(substr($sisa, 1)), true];
+        if ($sisa === '') {
+            return [null, false];
+        }
+        [$teks, $dicoret, $ragu] = self::uraiPenanda($sisa);
+
+        return [$teks, $ragu || $dicoret || $teks === null];
+    }
+
+    /**
+     * Penanda di DEPAN boleh berurutan apa pun dan berulang (`~x>`, `x>~`, `~~`). Penanda yang
+     * masih tersisa di tengah/akhir teks berarti model tidak mengikuti format: teks itu tidak bisa
+     * dipercaya utuh, jadi `ragu` dan penandanya dibuang dari teks (diulang sampai tidak ada,
+     * supaya `x~>` tidak menyisakan `x>`). Karakter lain tidak diubah.
+     *
+     * @return array{0: string|null, 1: bool, 2: bool} [teks, dicoret, ragu]
+     */
+    private static function uraiPenanda(string $sisa): array
+    {
+        $ragu = false;
+        $dicoret = false;
+        while (true) {
+            $sisa = ltrim($sisa);
+            if (str_starts_with($sisa, '~')) {
+                $ragu = true;
+                $sisa = substr($sisa, 1);
+            } elseif (str_starts_with($sisa, 'x>')) {
+                $dicoret = true;
+                $sisa = substr($sisa, 2);
+            } else {
+                break;
+            }
         }
 
-        return [self::teks($sisa), false];
+        while (str_contains($sisa, '~') || str_contains($sisa, 'x>')) {
+            $ragu = true;
+            $sisa = str_replace(['~', 'x>'], '', $sisa);
+        }
+
+        return [self::teks($sisa), $dicoret, $ragu];
     }
 
     /** Hanya buang spasi di ujung; isi tidak diubah. String kosong / bukan string = null. */

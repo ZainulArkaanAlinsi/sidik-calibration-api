@@ -206,8 +206,9 @@ services:
         sync: false
       # Pindai lembar tulisan tangan (`POST /api/v1/pindai-lembar`), hemat biaya 4 Des 2026.
       # `sync: false` supaya nilai yang disetel di dashboard TIDAK ditimpa tiap deploy.
-      # Tidak disetel = bawaan kode: kuota 150/hari seluruh server, thinking `minimal`,
-      # 8192 token keluaran. Lihat config/services.php `gemini`.
+      # GEMINI_KUOTA_HARIAN tidak disetel/kosong = 0 = fitur MATI (gagal tertutup); pemilik
+      # menyetel angka > 0 di dashboard setelah billing berbayar aktif. Bawaan lain: thinking
+      # `minimal`, 8192 token keluaran. Lihat config/services.php `gemini`.
       - key: GEMINI_KUOTA_HARIAN
         sync: false
       - key: GEMINI_PINDAI_THINKING

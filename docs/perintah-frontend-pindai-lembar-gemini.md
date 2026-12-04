@@ -68,14 +68,15 @@ otomatis dianggap benar.
 | Status | Body | Tindakan klien |
 |---|---|---|
 | 422 | validasi Laravel (`errors.foto`, `errors.petunjuk_alat`) | perbaiki foto/isian |
-| 503 | `{"kode":"pembaca_awan_tidak_aktif","message":…}` | `GEMINI_API_KEY` kosong ATAU kuota harian server habis: fallback ke ML Kit |
+| 503 | `{"kode":"pembaca_awan_tidak_aktif","message":…}` | `GEMINI_API_KEY` kosong, kuota harian belum dinyalakan (bawaan), ATAU kuota habis: fallback ke ML Kit. Di produksi ini jawaban normal sampai pemilik menyalakan fitur |
 | 502 | `{"kode":"pembaca_awan_gagal","message":…}` | waktu habis / galat Gemini / jawaban tak sesuai skema: fallback ke ML Kit atau isi manual |
 | 429 | `{"kode":"terlalu_sering",…}` | tunggu atau fallback ke ML Kit |
 | 401/403 | standar | – |
 
-Saran: perlakukan SEMUA 5xx sebagai "pakai ML Kit", dan pasang batas waktu klien ≥ 130 detik
-(server: batas waktu Gemini `GEMINI_TIMEOUT`, bawaan 60 s, ditambah satu coba ulang untuk
-429/5xx dari Google).
+Saran: perlakukan SEMUA 5xx sebagai "pakai ML Kit", dan pasang batas waktu klien **75 detik**.
+Server: batas waktu per panggilan Gemini 30 s (`GEMINI_TIMEOUT`, dijepit maks 30 s untuk jalur ini),
+coba ulang SATU kali hanya untuk 429/5xx dari Google (jeda 1 s), TIDAK untuk waktu habis. Terburuk
+sekitar 65 s sebelum server menjawab 502.
 
 ## Privasi dan jejak
 
@@ -91,10 +92,10 @@ Saran: perlakukan SEMUA 5xx sebagai "pakai ML Kit", dan pasang batas waktu klien
 |---|---|---|
 | `GEMINI_API_KEY` | – | kosong = fitur mati (503) |
 | `GEMINI_MODEL` | `gemini-3.6-flash` (dipin di `render.yaml`) | dipakai bersama jalur Gemini lain; bisa diganti ke Flash-Lite (`gemini-3.5-flash-lite`) |
-| `GEMINI_KUOTA_HARIAN` | 150 | panggilan/hari untuk SELURUH server (cache per tanggal, zona waktu aplikasi). Habis = 503. 0 = mati |
+| `GEMINI_KUOTA_HARIAN` | **0 = mati** | panggilan/hari untuk SELURUH server (cache per tanggal, zona waktu aplikasi). Tidak disetel/kosong/0 = fitur mati (503). Pemilik menyetel angka > 0 setelah billing berbayar aktif. Cache gagal menghitung = dianggap habis (503) |
 | `GEMINI_PINDAI_THINKING` | `minimal` | `thinkingLevel`. `gemini-3.8-flash`/Gemini 4 menolak `minimal`: setel `low` atau kosongkan |
 | `GEMINI_PINDAI_MAKS_TOKEN` | 8192 | batas token keluaran termasuk berpikir; kepotong = 502 |
-| `GEMINI_TIMEOUT` | 60 | detik per panggilan |
+| `GEMINI_TIMEOUT` | 30 (jalur ini) | detik per panggilan, dijepit 5..30 untuk jalur ini; jalur Gemini lain tetap bawaan 60 |
 
 Server meminta Gemini menjawab dalam bentuk RINGKAS (kunci satu huruf, sel = kode string pendek:
 `""` kosong, `~` ragu, `x>` dicoret+pengganti) lalu menyusun kontrak di atas di PHP. Bentuk ringkas

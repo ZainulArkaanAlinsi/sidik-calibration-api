@@ -45,7 +45,7 @@ class PindaiLembarGeminiTest extends TestCase
             'services.gemini.api_key' => self::KUNCI,
             'services.gemini.model' => 'gemini-3.6-flash',
             'services.gemini.base_url' => 'https://generativelanguage.googleapis.com',
-            'services.gemini.timeout' => 30,
+            'services.gemini.pindai_timeout' => 30,
             'services.gemini.kuota_harian' => 150,
             'services.gemini.pindai_thinking' => 'minimal',
             'services.gemini.pindai_maks_token' => 8192,
@@ -195,9 +195,58 @@ class PindaiLembarGeminiTest extends TestCase
                 $this->assertTrue($sel['ragu'], $kode);
             }
             if ($sel['teks'] !== null) {
-                $this->assertStringContainsString($sel['teks'], $kode, $kode);
+                // Penanda tidak pernah lolos ke teks.
+                $this->assertStringNotContainsString('~', $sel['teks'], $kode);
+                $this->assertStringNotContainsString('x>', $sel['teks'], $kode);
+            }
+            if (! $sel['ragu'] && ! $sel['dicoret'] && ! $sel['kosong']) {
+                // Nilai yang tampak yakin dan bersih = kode aslinya persis (selain spasi ujung).
+                $this->assertSame(trim($kode), $sel['teks'], $kode);
             }
         }
+    }
+
+    public function test_penanda_urutan_apa_pun_dan_sisa_penanda_berarti_ragu(): void
+    {
+        $sel = fn (string $k): array => PembacaLembarGemini::sel($k);
+        $dicoretRagu = ['teks' => '4,02', 'kosong' => false, 'dicoret' => true, 'ragu' => true];
+
+        $this->assertSame($dicoretRagu, $sel('~x>4,02'));
+        $this->assertSame($dicoretRagu, $sel('x>~4,02'));
+        $this->assertSame($dicoretRagu, $sel('x> ~ 4,02'));
+        $this->assertSame(['teks' => null, 'kosong' => false, 'dicoret' => true, 'ragu' => true], $sel('x>~'));
+        // Penanda tersisa di tengah/akhir: dibuang dari teks, ragu.
+        $this->assertSame(['teks' => '4,01', 'kosong' => false, 'dicoret' => false, 'ragu' => true], $sel('4~,01'));
+        $this->assertSame(['teks' => '45', 'kosong' => false, 'dicoret' => false, 'ragu' => true], $sel('4x>5'));
+        $this->assertSame(['teks' => '4,02', 'kosong' => false, 'dicoret' => true, 'ragu' => true], $sel('x>4,02~'));
+        // Buang berulang: `x~>1` -> `x>1` -> `1`.
+        $this->assertSame(['teks' => '1', 'kosong' => false, 'dicoret' => false, 'ragu' => true], $sel('x~>1'));
+
+        $identitas = PembacaLembarGemini::rapikan(['i' => [
+            ['Seri', 'x>SN-2'],
+            ['Tanggal', 'x>'],
+            ['Teknisi', 'x>~Budi'],
+            ['Ruang', '~x>R1'],
+            ['Catatan', 'A~B'],
+            ['PT', 'PT Uji'],
+        ]])['identitas'];
+        $this->assertSame([
+            ['label' => 'Seri', 'nilai' => 'SN-2', 'ragu' => true],
+            ['label' => 'Tanggal', 'nilai' => null, 'ragu' => true],
+            ['label' => 'Teknisi', 'nilai' => 'Budi', 'ragu' => true],
+            ['label' => 'Ruang', 'nilai' => 'R1', 'ragu' => true],
+            ['label' => 'Catatan', 'nilai' => 'AB', 'ragu' => true],
+            ['label' => 'PT', 'nilai' => 'PT Uji', 'ragu' => false],
+        ], $identitas);
+    }
+
+    public function test_cache_gagal_menambah_hitungan_dianggap_kuota_habis(): void
+    {
+        config(['services.gemini.kuota_harian' => 5]);
+        Cache::shouldReceive('add')->andReturn(true);
+        Cache::shouldReceive('increment')->once()->andReturn(false);
+
+        $this->assertFalse(app(PembacaLembarGemini::class)->ambilJatahHarian());
     }
 
     public function test_kuota_harian_habis_503_tanpa_memanggil_gemini_dan_pulih_besok(): void
@@ -227,11 +276,11 @@ class PindaiLembarGeminiTest extends TestCase
     }
 
     /**
-     * Sakelar mati produksi (pemilik, sampai billing berbayar aktif): env `GEMINI_KUOTA_HARIAN=0`
-     * WAJIB terbaca 0 dari `config/services.php`, bukan jatuh ke bawaan 150, dan endpoint menjawab
-     * 503 tanpa menyentuh Gemini walau kuncinya terisi. Env kosong tetap bawaan (bukan 0 diam-diam).
+     * GAGAL TERTUTUP (peninjau PR #330): fitur berbayar ini MATI sampai pemilik menyetel
+     * `GEMINI_KUOTA_HARIAN` ke angka > 0 setelah billing berbayar aktif. Env 0, kosong, tidak
+     * disetel, atau bukan angka = 0 = 503 tanpa menyentuh Gemini walau kuncinya terisi.
      */
-    public function test_env_kuota_nol_adalah_sakelar_mati_dan_env_kosong_tetap_bawaan(): void
+    public function test_env_kuota_nol_kosong_atau_tidak_disetel_adalah_sakelar_mati(): void
     {
         $baca = function (?string $nilai): int {
             $lama = [$_ENV['GEMINI_KUOTA_HARIAN'] ?? null, $_SERVER['GEMINI_KUOTA_HARIAN'] ?? null, getenv('GEMINI_KUOTA_HARIAN')];
@@ -259,8 +308,10 @@ class PindaiLembarGeminiTest extends TestCase
         };
 
         $this->assertSame(0, $baca('0'));
-        $this->assertSame(150, $baca(''));
-        $this->assertSame(150, $baca(null));
+        $this->assertSame(0, $baca(''));
+        $this->assertSame(0, $baca(null));
+        $this->assertSame(0, $baca('banyak'));
+        // Hanya angka > 0 yang menyalakan.
         $this->assertSame(40, $baca('40'));
 
         // Nilai env 0 dipakai apa adanya: kunci terisi, tetap 503 tanpa panggilan.
@@ -301,9 +352,16 @@ class PindaiLembarGeminiTest extends TestCase
 
     public function test_waktu_habis_502(): void
     {
-        Http::fake(fn () => throw new ConnectionException('cURL error 28: Operation timed out'));
+        $percobaan = 0;
+        Http::fake(function () use (&$percobaan) {
+            $percobaan++;
+            throw new ConnectionException('cURL error 28: Operation timed out');
+        });
 
         $this->kirim()->assertStatus(502)->assertJsonPath('kode', 'pembaca_awan_gagal');
+
+        // Waktu habis TIDAK dicoba ulang (hanya 429/5xx): total tetap di bawah batas klien 75 s.
+        $this->assertSame(1, $percobaan);
 
         $log = WorksheetExtractionLog::sole();
         $this->assertSame('gagal', $log->status);

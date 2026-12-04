@@ -166,7 +166,7 @@ return [
          *
          * - `kuota_harian`: panggilan per hari untuk SELURUH server (cache per tanggal,
          *   zona waktu aplikasi). Lewat = 503 `pembaca_awan_tidak_aktif`, HP kembali ke
-         *   ML Kit. 0 = semua ditolak.
+         *   ML Kit. Bawaan 0 = MATI; hidup hanya bila env diset angka > 0.
          * - `pindai_thinking`: `thinkingLevel`. `minimal` didukung gemini-3.6-flash dan
          *   Flash-Lite; gemini-3.8-flash / Gemini 4 menolaknya (400) -> setel `low` atau
          *   kosongkan (bawaan model) bila ganti ke sana. Token berpikir ditagih sebagai keluaran.
@@ -174,10 +174,15 @@ return [
          *   `max_tokens` jalur lain. Jawaban ringkas lembar penuh jauh di bawah ini;
          *   kepotong = 502, bukan JSON separuh.
          */
-        // `is_numeric`, bukan `(int)`: env yang ada tetapi kosong dibaca `(int) ''` = 0, dan
-        // kuota 0 diam-diam mematikan fitur. Kosong / bukan angka = bawaan.
-        'kuota_harian' => is_numeric(env('GEMINI_KUOTA_HARIAN')) ? (int) env('GEMINI_KUOTA_HARIAN') : 150,
+        // GAGAL TERTUTUP (peninjau PR #330, 4 Des 2026): tidak disetel / kosong / bukan angka = 0 =
+        // MATI. Pemilik baru menyalakan fitur berbayar ini (angka > 0) setelah billing berbayar aktif;
+        // server baru atau env yang terhapus tidak boleh diam-diam mulai menagih.
+        'kuota_harian' => is_numeric(env('GEMINI_KUOTA_HARIAN')) ? (int) env('GEMINI_KUOTA_HARIAN') : 0,
         'pindai_thinking' => (string) env('GEMINI_PINDAI_THINKING', 'minimal'),
+        // Batas waktu per panggilan pindai: env `GEMINI_TIMEOUT` yang SAMA, tetapi bawaan 30 s (bukan 60 s
+        // jalur lain, yang tidak diubah). Dijepit 5..30 s di `PembacaLembarGemini` supaya dua percobaan +
+        // jeda tetap ~65 s, di bawah batas klien mobile 75 s.
+        'pindai_timeout' => is_numeric(env('GEMINI_TIMEOUT')) ? (int) env('GEMINI_TIMEOUT') : 30,
         'pindai_maks_token' => is_numeric(env('GEMINI_PINDAI_MAKS_TOKEN')) ? (int) env('GEMINI_PINDAI_MAKS_TOKEN') : 8192,
     ],
 
