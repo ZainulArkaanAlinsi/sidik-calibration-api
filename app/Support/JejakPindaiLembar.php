@@ -71,6 +71,17 @@ class JejakPindaiLembar
      */
     public static function ringkas(): ?array
     {
+        // `/api/health` is public and unthrottled: cache the summary briefly so
+        // repeated hits cost one query batch per 30 s, not one per request.
+        try {
+            return Cache::remember('pindai-lembar:ringkas', 30, fn () => self::hitungRingkas());
+        } catch (Throwable) {
+            return self::hitungRingkas();
+        }
+    }
+
+    private static function hitungRingkas(): ?array
+    {
         try {
             $mulai = now()->startOfDay();
             $perStatus = [];
