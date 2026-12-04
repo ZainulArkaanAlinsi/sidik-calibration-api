@@ -13,8 +13,8 @@ Server: `KodeAksesAlatController` (lab), `Pelanggan\LacakAlatController` (publik
 - 10 simbol dari `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (tanpa `0 O 1 I L`), ditampilkan `XXXXX-XXXXX`.
 - Server menormalisasi masukan: huruf besar, spasi dan tanda minus dibuang. Aplikasi boleh
   menampilkan field apa adanya; tidak perlu memformat sebelum mengirim.
-- Kode polos hanya dipulangkan SEKALI (respons `POST` pembuatan). Server hanya menyimpan sha256 dan
-  4 simbol terakhir (`akhiran`). Kode yang hilang tidak bisa ditampilkan ulang: buat kode baru.
+- Kode polos hanya dipulangkan SEKALI (respons `POST` pembuatan). Server hanya menyimpan HMAC-SHA256
+  (kunci `APP_KEY`) dan 4 simbol terakhir (`akhiran`). Memutar `APP_KEY` membatalkan semua kode. Kode yang hilang tidak bisa ditampilkan ulang: buat kode baru.
 - Satu kode aktif per alat. Membuat kode baru langsung mencabut kode lama.
 
 ## 2. Sisi lab (aplikasi internal, token ability `internal`)
@@ -65,7 +65,12 @@ Body salah satu:
 - `nomor_seri` saja (tanpa `nomor_order`) → `422`, error di field `nomor_order`. Nomor seri tercetak
   di badan alat dan bisa dilihat siapa pun; nomor order hanya dipegang pelanggan.
 - `nomor_order` diterima dalam dua bentuk: nomor paket/order lab (`orders.nomor`) atau Order Number
-  yang tercetak di sertifikat. Pencocokan persis (spasi di ujung dibuang).
+  yang tercetak di sertifikat. Pencocokan persis (spasi di ujung dibuang). Hanya order (tanggal masuk)
+  atau sesi (tanggal kalibrasi) dalam 12 bulan terakhir yang dihitung; yang lebih tua → `404`, minta
+  kode akses ke lab.
+- Pengaman per nomor seri: maksimal 10 percobaan seri+order GAGAL per nomor seri per hari (dari IP mana
+  pun; nomor seri dinormalisasi huruf besar tanpa spasi/minus). Sesudah itu seri tersebut dijawab
+  `429 terlalu_sering` sampai berganti hari, termasuk untuk pasangan yang benar. Jalur `kode` tidak kena.
 - Bila `kode` diisi, `nomor_seri`/`nomor_order` diabaikan.
 
 `200`:

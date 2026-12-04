@@ -403,6 +403,13 @@ class AppServiceProvider extends ServiceProvider
         // menahan semburan, 100/hari menahan penebakan pelan. Kodenya ~49,5 bit;
         // dengan 100/hari per IP itu tidak terjangkau. Balasan ber-`kode` seperti
         // limiter pelanggan lain (03-SDD §7).
+        //
+        // IP klien: `$request->ip()`. `trustProxies(at: '*')` di bootstrap/app.php
+        // mempercayai HANYA peer langsung (REMOTE_ADDR = proxy Render), jadi Symfony
+        // membaca X-Forwarded-For dari KANAN dan berhenti di entri pertama yang bukan
+        // proxy tepercaya: entri paling kanan, yang ditambahkan Render. Entri yang
+        // dipalsukan klien ada di kiri dan tidak pernah terbaca. Dijaga
+        // `LacakAlatKodeAksesTest::test_throttle_tidak_bisa_diakali_x_forwarded_for_palsu`.
         $balasLacak = fn () => response()->json([
             'kode' => 'terlalu_sering',
             'message' => 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.',

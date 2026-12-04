@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  *
  * 10 simbol dari abjad tanpa `0/O/1/I/L` (31 simbol, sama dengan `KodeUndangan`), ≈ 49,5 bit,
  * diambil dengan `random_int` (CSPRNG). Ditampilkan `XXXXX-XXXXX`. Masukan dinormalisasi
- * ([normalisasi]): huruf besar, spasi & tanda minus dibuang. Yang disimpan cuma sha256 dari
+ * ([normalisasi]): huruf besar, spasi & tanda minus dibuang. Yang disimpan cuma HMAC-SHA256 dari
  * bentuk normal + 4 simbol terakhir. Kode polos dipulangkan SEKALI, dari [terbitkan].
  *
  * ## Audit
@@ -112,10 +112,20 @@ class PenerbitKodeAkses
         return strtoupper((string) preg_replace('/[\s\-]+/u', '', $masukan));
     }
 
-    /** sha256 dari bentuk normal. */
+    /**
+     * HMAC-SHA256 bentuk normal dengan `APP_KEY` -- SATU-SATUNYA tempat hash kode dihitung
+     * (penerbitan dan lacak sama-sama lewat sini).
+     *
+     * HMAC, bukan sha256 polos: kode ~49,5 bit; kalau isi tabel bocor tanpa `APP_KEY`, hash
+     * polos bisa ditebak balik secara luring, HMAC tidak.
+     *
+     * PERHATIAN: memutar `APP_KEY` MEMBATALKAN SEMUA KODE AKSES (hash lama tidak cocok lagi);
+     * admin harus membuat kode baru untuk tiap alat. Tidak ada jalur migrasi karena kode polos
+     * tidak pernah disimpan.
+     */
     public static function hash(string $kode): string
     {
-        return hash('sha256', self::normalisasi($kode));
+        return hash_hmac('sha256', self::normalisasi($kode), (string) config('app.key'));
     }
 
     /** `ABCDE23456` → `ABCDE-23456`. */

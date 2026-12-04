@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -27,7 +28,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *
  * Kontrak: docs/perintah-frontend-lacak-alat.md. Dua cara membuka:
  *
- * - `{kode}` dari admin (`kode_akses_alat`, dicocokkan lewat sha256 bentuk normal), atau
+ * - `{kode}` dari admin (`kode_akses_alat`, dicocokkan lewat `PenerbitKodeAkses::hash`), atau
  * - `{nomor_seri, nomor_order}` BERSAMA. Nomor seri saja ditolak 422: nomor seri tercetak di
  *   badan alat dan bisa ditebak/dilihat orang lain; nomor order hanya dipegang pelanggan.
  *
@@ -47,6 +48,12 @@ class LacakAlatController extends Controller
 
     /** 18 karakter. */
     public const AKSI_LACAK_GAGAL = 'lacak_publik_gagal';
+
+    /** Percobaan seri+order GAGAL per nomor seri per hari kalender (semua IP digabung). */
+    public const MAKS_GAGAL_PER_SERI = 10;
+
+    /** Order/sesi yang lebih tua dari ini tidak bisa membuka alat lewat seri+order. */
+    public const BULAN_ORDER = 12;
 
     public function __construct(
         private readonly KabarTahapAlat $kabarTahap,
@@ -71,7 +78,26 @@ class LacakAlatController extends Controller
             $alat = $this->dariKode($kode);
         } else {
             $cara = 'seri_order';
-            $alat = $this->dariSeriOrder(trim((string) $data['nomor_seri']), trim((string) $data['nomor_order']));
+            $seri = trim((string) $data['nomor_seri']);
+            $ember = $this->emberSeri($seri);
+
+            // Ember GLOBAL per nomor seri, di atas ember per IP: menahan penebakan nomor order
+            // untuk satu alat dari banyak IP. Penuh = 429 untuk semua pemanggil seri itu sampai
+            // pergantian hari (termasuk pasangan yang benar) -- jawabannya sama untuk seri yang
+            // ada maupun tidak, jadi tidak membocorkan keberadaan alat.
+            if (RateLimiter::tooManyAttempts($ember, self::MAKS_GAGAL_PER_SERI)) {
+                return response()->json([
+                    'kode' => 'terlalu_sering',
+                    'message' => 'Terlalu banyak percobaan untuk nomor seri ini. Coba lagi besok atau minta kode akses ke lab.',
+                ], 429);
+            }
+
+            $alat = $this->dariSeriOrder($seri, trim((string) $data['nomor_order']));
+
+            if ($alat === null) {
+                // Reset otomatis harian: kunci membawa tanggal, dan umurnya habis di tengah malam.
+                RateLimiter::hit($ember, max(1, (int) now()->diffInSeconds(now()->endOfDay())) + 1);
+            }
         }
 
         if ($alat === null) {
@@ -127,7 +153,7 @@ class LacakAlatController extends Controller
     private function dariKode(string $kode): ?Equipment
     {
         $baris = KodeAksesAlat::query()
-            ->where('kode_hash', hash('sha256', $kode))
+            ->where('kode_hash', PenerbitKodeAkses::hash($kode))
             ->first();
 
         if ($baris === null) {
@@ -165,6 +191,8 @@ class LacakAlatController extends Controller
             return null;
         }
 
+        $batas = now()->subMonths(self::BULAN_ORDER);
+
         $kandidat = $this->alatPelanggan()
             ->where('serial_number', $seri)
             ->where(fn (Builder $q) => $q
@@ -175,8 +203,15 @@ class LacakAlatController extends Controller
                     ->whereColumn('orders.customer_id', 'equipments.customer_id')
                     ->whereColumn('orders.organization_id', 'equipments.organization_id')
                     ->where('orders.status', '!=', Order::STATUS_DIBATALKAN)
-                    ->where('orders.nomor', $order))
-                ->orWhereHas('calibrationSessions', fn (Builder $s) => $s->where('nomor_order', $order)))
+                    ->where('orders.nomor', $order)
+                    // Hanya order 12 bulan terakhir (tanpa tanggal masuk: tanggal barisnya).
+                    ->where(fn ($t) => $t->where('orders.tanggal_masuk', '>=', $batas->toDateString())
+                        ->orWhere(fn ($n) => $n->whereNull('orders.tanggal_masuk')
+                            ->where('orders.created_at', '>=', $batas))))
+                ->orWhereHas('calibrationSessions', fn (Builder $s) => $s->where('nomor_order', $order)
+                    ->where(fn (Builder $t) => $t->where('tanggal_kalibrasi', '>=', $batas->toDateString())
+                        ->orWhere(fn (Builder $n) => $n->whereNull('tanggal_kalibrasi')
+                            ->where('created_at', '>=', $batas)))))
             ->limit(2)
             ->get();
 
@@ -306,6 +341,13 @@ class LacakAlatController extends Controller
             'kode' => 'tidak_ditemukan',
             'message' => 'Data alat tidak ditemukan. Periksa kembali kode atau nomor seri dan nomor order Anda.',
         ], 404);
+    }
+
+    /** Kunci ember gagal per nomor seri: bentuk normal (huruf besar, tanpa spasi/minus), per tanggal. */
+    private function emberSeri(string $seri): string
+    {
+        return 'pelanggan-lacak-seri|'.now()->toDateString().'|'
+            .hash('sha256', PenerbitKodeAkses::normalisasi($seri));
     }
 
     /** IP tidak disimpan polos; sha256 terpotong cukup untuk mengenali pola banjir. */

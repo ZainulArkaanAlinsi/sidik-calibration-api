@@ -10,9 +10,9 @@ use Illuminate\Support\Facades\Schema;
  * Pelanggan memasukkan kode yang diberikan admin untuk melihat status dan sertifikat satu alat
  * tanpa login (`POST /api/pelanggan/v1/lacak`). Kontrak: docs/perintah-frontend-lacak-alat.md.
  *
- * - `kode_hash` = sha256 dari kode yang sudah dinormalisasi; kode polos TIDAK pernah disimpan.
- *   SHA-256 tanpa garam (bukan bcrypt) karena kodenya dicari langsung lewat hash — tidak ada
- *   kunci kedua (mis. email) untuk menyempitkan kandidat seperti `undangan_pelanggan`.
+ * - `kode_hash` = HMAC-SHA256 (kunci `APP_KEY`) dari kode yang sudah dinormalisasi
+ *   (`PenerbitKodeAkses::hash`); kode polos TIDAK pernah disimpan. Deterministik (bukan bcrypt)
+ *   karena kodenya dicari langsung lewat hash. Memutar `APP_KEY` membatalkan semua kode.
  * - `akhiran` = 4 karakter terakhir, cuma untuk dikenali admin ("kode …ABCD").
  * - Satu kode aktif per alat (`dicabut_pada` null); membuat kode baru mencabut yang lama.
  *   Ditegakkan di `App\Services\Pelanggan\PenerbitKodeAkses` (transaksi + kunci baris alat).
