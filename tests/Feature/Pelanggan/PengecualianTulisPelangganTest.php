@@ -27,6 +27,9 @@ class PengecualianTulisPelangganTest extends TestCase
         'POST auth/terima-undangan',
         'POST auth/lupa-sandi',
         'POST auth/atur-ulang-sandi',
+        // "Masuk dengan Google" (Firebase Auth) — keputusan pemilik 4 Des 2026.
+        // Hanya menerbitkan token untuk akun yang sudah ada; tidak membuat akun.
+        'POST masuk/google',
         // Sesi & akun sendiri.
         'POST auth/keluar',
         'POST auth/keluar-semua',

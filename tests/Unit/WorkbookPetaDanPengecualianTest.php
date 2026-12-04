@@ -92,7 +92,7 @@ class WorkbookPetaDanPengecualianTest extends TestCase
 
     /**
      * Semua folder CSV di repo terpetakan; yang null hanya keluarga yang memang
-     * melayani banyak profil (4 folder: Fixed/Graduated Volumetric, 2 Enclosure).
+     * melayani banyak profil (6 folder: Fixed/Graduated Volumetric, 4 Enclosure termasuk ekspor master 12 Nov 2026).
      */
     public function test_folder_csv_repo_terpetakan(): void
     {
@@ -124,7 +124,16 @@ class WorkbookPetaDanPengecualianTest extends TestCase
             'Graduated_Volumetric_Glassware_2026',
             'Master_Olah_Data_Suhu_Enclosure_Constant_Yokogawa',
             'Master_Olah_Data_Suhu_Enclosure_Recorder',
+            'Master_Olah_Data_Suhu_Enclosure_Recorder_2026-11-12',
+            'Master_Olah_Data_Suhu_Enclosure_Yokogawa_2026-11-12',
         ], $tanpaKode);
+
+        // Ekspor master enclosure 12 Nov 2026 = keluarga enclosure (satu paket acuan untuk lima profil), bukan satu profil.
+        foreach (['Master_Olah_Data_Suhu_Enclosure_Recorder_2026-11-12', 'Master_Olah_Data_Suhu_Enclosure_Yokogawa_2026-11-12'] as $nama) {
+            $h = $peta->cocokkan($nama);
+            $this->assertSame('enclosure', $h['keluarga'], $nama);
+            $this->assertSame('enclosure', PetaProfilWorkbook::PAKET_KELUARGA[$h['keluarga']], $nama);
+        }
     }
 
     /** @return array<string, array{string, ?string}> */

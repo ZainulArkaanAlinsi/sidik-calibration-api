@@ -6,6 +6,7 @@ use App\Console\Commands\DrafStandarEnclosure;
 use App\Services\Calibration\Profiles\Enclosure\BathProfile;
 use App\Support\DriftRekamanKalibrator;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -175,5 +176,38 @@ class DataStandarEnclosure2026Test extends TestCase
         $this->assertSame(0.4, DriftRekamanKalibrator::drift($rekaman['tipe']['Type K']['pasangan']));
         $this->assertSame(0.25, DriftRekamanKalibrator::drift($rekaman['tipe']['Type N']['pasangan']));
         $this->assertSame($isi, DrafStandarEnclosure::isiTerperiksa());
+    }
+
+    /** @return array<string, array{\Closure(array<string, mixed>): array<string, mixed>, string}> */
+    public static function rekamanRusak(): array
+    {
+        return [
+            'Type N hilang' => [static function (array $r): array {
+                unset($r['tipe']['Type N']);
+
+                return $r;
+            }, 'drift Type N'],
+            'Type K tanpa pasangan' => [static function (array $r): array {
+                $r['tipe']['Type K']['pasangan'] = [];
+
+                return $r;
+            }, 'drift Type K'],
+            'drift master beda' => [static function (array $r): array {
+                $r['tipe']['Type K']['drift_master'] = 0.5;
+
+                return $r;
+            }, 'Drift recorder Type K'],
+        ];
+    }
+
+    #[DataProvider('rekamanRusak')]
+    public function test_rekaman_drift_wajib_lengkap_dan_cocok(\Closure $rusak, string $pesan): void
+    {
+        $isi = self::berkasData(DrafStandarEnclosure::BERKAS_ISI);
+        $rekaman = $rusak(self::berkasData(DrafStandarEnclosure::BERKAS_REKAMAN_DRIFT));
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage($pesan);
+        DrafStandarEnclosure::periksa($isi, $rekaman);
     }
 }
