@@ -278,7 +278,13 @@ abstract class PistonVolumeProfile extends CalibrationProfile
                     return (string) $penanda['pilihan'];
                 }
 
-                // Baris sebelum 4 Des 2026: dihitung `benar`. Setara pilihan sekarang bila angkanya sama.
+                // Baris sebelum 4 Des 2026: dihitung `benar`, tanpa penanda. Sesi yang memicu cacat yang dulu menahan
+                // terbit (G-2/G-7/G-8) SELALU basi, walau angkanya sama: penanda dan `perlu_cek_tm` harus tertulis
+                // lewat hitung ulang supaya terlihat di Studio (keputusan pemilik 4 Des 2026).
+                if (LogMetode::menahanTerbit(LogMetode::PISTON, (array) ($j['penyimpangan_terpicu'] ?? [])) !== []) {
+                    return 'benar_tanpa_penanda';
+                }
+
                 $u95Master = (float) $j['versi_master']['u95'];
                 $u95Benar = (float) $j['piston_budget']['u95'];
                 $v20Beda = abs((float) $j['versi_master']['V20_ml_titik_ini'] - (float) ($j['piston_rantai']['V20_ml'] ?? 0.0)) > 0.0;

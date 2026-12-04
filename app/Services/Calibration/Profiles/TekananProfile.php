@@ -300,7 +300,7 @@ abstract class TekananProfile extends CalibrationProfile
         return [...$dariConfig, ...$this->butirHasilBasiSaklar(
             $sesi,
             $kunci,
-            static function (array $j) use ($sekarang): ?string {
+            function (array $j) use ($sekarang): ?string {
                 if (! isset($j['tekanan_budget'], $j['versi_master'])) {
                     return null;
                 }
@@ -311,10 +311,21 @@ abstract class TekananProfile extends CalibrationProfile
                     return (string) $penanda['pilihan'];
                 }
 
-                // Baris sebelum 4 Des 2026: dihitung `benar`. Setara pilihan sekarang bila angkanya sama.
+                // Baris sebelum 4 Des 2026: dihitung `benar`, tanpa penanda. Baris tanpa kunci
+                // `penyimpangan_terpicu` membaca pemicu dari varian, seperti penahanan lama.
+                $terpicu = isset($j['penyimpangan_terpicu'])
+                    ? (array) $j['penyimpangan_terpicu']
+                    : $this->penyimpanganTerpicu((string) $j['tekanan_budget']['varian']);
+
+                // Sesi yang memicu cacat yang dulu menahan terbit (T-1/T-2/T-11) SELALU basi, walau angkanya sama
+                // (mis. DRUCK07G di lantai CMC): penanda dan `perlu_cek_tm` harus tertulis lewat hitung ulang supaya
+                // terlihat di Studio (keputusan pemilik 4 Des 2026).
+                if (LogMetode::menahanTerbit(LogMetode::TEKANAN, $terpicu) !== []) {
+                    return 'benar_tanpa_penanda';
+                }
+
                 $u95Master = (float) $j['versi_master']['u95'];
                 $u95Benar = (float) $j['tekanan_budget']['u95'];
-                $terpicu = (array) ($j['penyimpangan_terpicu'] ?? []);
 
                 return match ($sekarang) {
                     'terbesar' => $u95Master > $u95Benar ? 'benar' : 'terbesar',

@@ -180,28 +180,60 @@ class LepasTahanTekananPistonBathTest extends TestCase
         $this->assertSame([], $this->penahan($sesi));
     }
 
-    /** Baris sebelum 4 Des 2026 (tanpa penanda, dihitung `benar`): basi hanya bila versi master lebih besar. */
-    public function test_tekanan_baris_lama_tanpa_penanda_basi_hanya_bila_master_lebih_besar(): void
+    /** Baris tersimpan sebelum 4 Des 2026: tanpa penanda, dihitung `benar`. */
+    private function sesiTekananLama(string $nomor, bool $tanpaTerpicu = false): CalibrationSession
     {
-        $sesi = $this->hitungUlang($this->sesi('DEMO-VG-07G-001'), 'vacuum_gauge.versi_metode', 'benar');
+        $sesi = $this->hitungUlang($this->sesi($nomor), 'vacuum_gauge.versi_metode', 'benar');
 
         foreach ($sesi->uncertaintyCalculations as $baris) {
             $jejak = $baris->type_b_components;
             unset($jejak[PenandaMetode::KUNCI]);
+            if ($tanpaTerpicu) {
+                unset($jejak['penyimpangan_terpicu']);
+            }
             $baris->type_b_components = $jejak;
             $baris->save();
         }
 
-        $sesi = $sesi->fresh();
-        $masterLebihBesar = $sesi->uncertaintyCalculations->contains(
-            static fn (UncertaintyCalculation $b): bool => (float) $b->type_b_components['versi_master']['u95'] > (float) $b->type_b_components['tekanan_budget']['u95'],
-        );
+        return $sesi->fresh();
+    }
 
-        $this->assertSame(
-            $masterLebihBesar ? [CalibrationProfile::KODE_HASIL_BASI_SAKLAR] : [],
-            array_column($this->penahan($sesi), 'penyimpangan'),
-        );
+    /**
+     * Temuan peninjau PR #331 (1): baris lama sesi yang memicu cacat yang dulu menahan terbit (DRUCK07G: T-1, T-2)
+     * SELALU basi, walau U95 master tidak lebih besar (di sini dua versi sama di lantai CMC). Keputusan pemilik
+     * 4 Des 2026: penanda harus terlihat di Studio, jadi sesi wajib dihitung ulang dulu.
+     */
+    public function test_tekanan_baris_lama_tanpa_penanda_yang_memicu_cacat_selalu_basi(): void
+    {
+        $sesi = $this->sesiTekananLama('DEMO-VG-07G-001');
+        $this->assertFalse($sesi->uncertaintyCalculations->contains(
+            static fn (UncertaintyCalculation $b): bool => (float) $b->type_b_components['versi_master']['u95'] > (float) $b->type_b_components['tekanan_budget']['u95'],
+        ), 'prasyarat: versi master tidak lebih besar');
         $this->assertFalse($sesi->uncertaintyCalculations->first()->perlu_cek_tm, 'tanpa penanda = kolom false');
+
+        $butir = $this->penahan($sesi);
+        $this->assertSame([CalibrationProfile::KODE_HASIL_BASI_SAKLAR], array_column($butir, 'penyimpangan'));
+        $this->assertSame('benar_tanpa_penanda', $butir[0]['konteks']['pilihan_tersimpan']);
+
+        $sesi = $this->hitungUlang($sesi);
+        $this->assertSame([], $this->penahan($sesi));
+        $this->assertTrue($sesi->uncertaintyCalculations->first()->perlu_cek_tm, 'sesudah hitung ulang penanda tertulis');
+    }
+
+    /**
+     * Temuan peninjau PR #331 (2): baris lama tanpa kunci `penyimpangan_terpicu` membaca pemicu dari varian
+     * (`penyimpanganTerpicu`), bukan dianggap kosong. Dengan saklar `master` baris itu basi.
+     */
+    public function test_tekanan_baris_lama_tanpa_kunci_terpicu_dibaca_dari_varian_pada_saklar_master(): void
+    {
+        $sesi = $this->sesiTekananLama('DEMO-VG-07G-001', tanpaTerpicu: true);
+        $this->assertArrayNotHasKey('penyimpangan_terpicu', $sesi->uncertaintyCalculations->first()->type_b_components);
+
+        $this->pakaiPenetapan('vacuum_gauge.versi_metode', 'master', '2000-01-01');
+        $butir = $this->penahan($sesi);
+        $this->assertSame([CalibrationProfile::KODE_HASIL_BASI_SAKLAR], array_column($butir, 'penyimpangan'));
+        $this->assertSame('master', $butir[0]['konteks']['pilihan_sekarang']);
+        $this->assertSame('benar_tanpa_penanda', $butir[0]['konteks']['pilihan_tersimpan']);
     }
 
     // ------------------------------------------------------------------ Piston
@@ -279,6 +311,11 @@ class LepasTahanTekananPistonBathTest extends TestCase
             $this->assertTrue($b->perlu_cek_tm);
             $this->assertEqualsWithDelta(max($p['angka']['u95_aturan_jenis_lain'], $p['angka']['u95_nol_master_12nov']), (float) $b->ketidakpastian_diperluas, 1e-8);
             $this->assertGreaterThanOrEqual($p['angka']['u_hitung_nol_master_12nov'], $p['angka']['u_hitung_aturan_jenis_lain'], 'u nol tidak pernah lebih besar');
+            // Temuan peninjau PR #331 (3a): versi master yang bisa dihitung (aturan nol 12 Nov) tidak pernah
+            // melebihi angka terbit.
+            $this->assertGreaterThanOrEqual($p['angka']['u95_nol_master_12nov'] - 1e-12, (float) $b->ketidakpastian_diperluas);
+            // (3b): data standar 2026 belum ada, U95 master per baris belum bisa dihitung ulang: alasan ragu terlihat.
+            $this->assertContains(BathProfile::RAGU_DATA_STANDAR_2026, $p['ragu']);
             $this->assertNotNull(collect($b->type_b_components)->firstWhere('sumber', 'parameter_metode'), 'jejak parameter_metode Bath');
         }
 

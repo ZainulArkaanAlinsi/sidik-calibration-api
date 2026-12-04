@@ -17,6 +17,8 @@ class BathProfile extends EnclosureProfileBase
 {
     public const KUNCI_RADIASI_PEMBEBANAN = 'bath.radiasi_pembebanan';
 
+    public const RAGU_DATA_STANDAR_2026 = 'Data standar enclosure 2026 belum diisi di Studio; U95 master per baris belum bisa dihitung ulang (TM-8).';
+
     public function kode(): string
     {
         return 'bath';
@@ -41,11 +43,18 @@ class BathProfile extends EnclosureProfileBase
      */
     protected function raguTambahan(string $merk, int $titikKe): array
     {
-        if ($titikKe !== 6 || $merk === TabelKalibratorEnclosure::MERK_BERKANAL) {
-            return [];
+        // Data standar enclosure 2026 (sertifikat kalibrator/sensor terbaru) belum ada di tabel kalibrator: tanpa itu
+        // U95 master per baris tidak bisa dihitung ulang, dan pada 7 dari 16 baris Yokogawa/Constant angka aturan nol
+        // berada di bawah master. Tabel `tabel-kalibrator-enclosure.json` maupun paket acuan Studio tidak mencatat
+        // tahun data standarnya, jadi alasan ini dipasang di setiap set point Bath sampai datanya diisi di Studio
+        // (keputusan pemilik 4 Des 2026: tetap terbit dengan bawaan konservatif dan penanda terlihat).
+        $ragu = [self::RAGU_DATA_STANDAR_2026];
+
+        if ($titikKe === 6 && $merk !== TabelKalibratorEnclosure::MERK_BERKANAL) {
+            $ragu[] = 'SP6 Yokogawa: master merujuk \'PERHITUNGAN FC\'!$M$151, diduga seharusnya M180 (TM-8); belum dijawab TM.';
         }
 
-        return ['SP6 Yokogawa: master merujuk \'PERHITUNGAN FC\'!$M$151, diduga seharusnya M180 (TM-8); belum dijawab TM.'];
+        return $ragu;
     }
 
     /**
