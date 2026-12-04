@@ -30,7 +30,9 @@ use Illuminate\Support\Facades\Log;
  *
  * ## Tujuh jenis alat, dua sumber
  *
- * Timbangan (varian kg), Proving Ring, Bath, dan Picnometer ada di config.
+ * Sejak 4 Des 2026 (lepas tahan) hanya Bath di config; Timbangan kg, Proving
+ * Ring, dan Picnometer dilepas jadi saklar `parameter_metode`. Mekanisme
+ * `varian` tetap didukung.
  * Tekanan (pressure_gauge, vacuum_gauge, differential_pressure) SUDAH ditahan
  * sebelum kelas ini lahir, lewat log metode (`TekananProfile::penahanTerbit()`):
  * bersyarat, hanya sesi yang memicu cacat master P-1/P-2/P-11 (SPMK tidak).

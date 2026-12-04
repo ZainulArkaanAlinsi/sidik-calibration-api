@@ -6,7 +6,32 @@ bersangkutan di `SIDIK-PERTANYAAN-UNTUK-TECHNICAL-MANAGER.md`. Sumber penilaiann
 (rating "JANGAN TERBITKAN"). **Yang ditahan hanya penerbitan.** Mengisi lembar, pratinjau, simpan, dan
 hitung tetap jalan, dan tidak satu angka pun diubah (aturan olah data butir 5).
 
-## Tujuh jenis alat
+## Lepas tahan 4 Des 2026 (keputusan pemilik)
+
+Sistem harus bergerak cepat; penahanan keras terasa seperti bug bagi klien. Prinsip baru: sertifikat terbit
+dengan pilihan bawaan yang paling aman (setara workbook master; bila master meragukan, U yang lebih besar),
+pilihan rumus yang diperdebatkan jadi saklar `parameter_metode` yang bisa diubah TM lewat Studio (jejak
+audit penetapan), dan penahanan hanya untuk angka yang memang tidak bisa dihitung, sebagai `belum_dihitung`.
+
+| Jenis alat | Sebelum | Sesudah |
+|---|---|---|
+| Timbangan kg (TM-1) | ditahan config | dilepas; saklar `timbangan.sumber_ui_koreksi_kg` bawaan `master` (ui = U mentah, U95 = workbook kg) |
+| Proving Ring (TM-4) | ditahan config | dilepas; saklar baru `proving_ring.pita_cmc`: `master` (bawaan, `AC22`, 22,4 kgf pada sampel), `lampiran` (2,3), `beban_alat` (6,1) |
+| Picnometer (TM-7) | ditahan config | dilepas; kapasitas < 12,5 mL (1, 10 mL; master `#N/A`) jadi `belum_dihitung` (B10-2) |
+| Bath (TM-8) | ditahan config | **tetap ditahan**: tidak ada bawaan konservatif yang terbukti (lihat bawah) |
+| Enclosure Furnace > 500 °C, Refrigerator < 0 °C (#326) | ditahan per aturan suhu | aturan suhu dicabut; Type N mengikuti master (tabel -20 sampai 1000 °C) |
+| Enclosure index di luar tabel / tanpa baris (Type K 500-1000 °C, -20 °C, Recorder 10 °C; #326/#327) | sesi ditahan | `belum_dihitung` per titik ("data tabel sensor kosong, isi di Studio"); titik lain terbit (PERINGATAN `titik_tidak_terhitung`). Hanya hasil tersimpan BASI titik seperti itu yang masih ditahan, lepas lewat `kalibrasi:hitung-ulang` |
+| Buret < 12,5 mL, Gelas Ukur < 5 mL (#326) | `belum_dihitung` + tahan | tidak berubah |
+
+Bath tetap ditahan karena dua butirnya tidak punya bawaan aman yang bisa dibuktikan: (1) aturan master 12 Nov
+(radiasi dan pembebanan nol) MENGECILKAN U, jadi perilaku sekarang (aturan lama) lebih konservatif tetapi bukan
+master; (2) tanpa data standar enclosure 2026 U95 tercetak di bawah master pada 7 dari 16 baris. Butir (2)
+data lapis 1 (tabel kalibrator), bukan pilihan rumus, dan saklar tidak menutupnya.
+
+Daftar `profil_ditahan` masih di `config/sertifikat.php` (hook `penahanTerbit()` tetap); pindah ke data yang
+bisa disunting Studio dengan audit adalah PR berikutnya.
+
+## Tujuh jenis alat (keadaan 18 Nov sampai 4 Des 2026)
 
 | Jenis alat | Kode profil | Butir TM | Cakupan | Sumber penahanan |
 |---|---|---|---|---|

@@ -120,32 +120,20 @@ return [
 
     'profil_ditahan' => [
 
-        'timbangan' => [
-            'varian' => ['kg'],
-            'tm' => 'TM-1',
-            'alasan' => 'Timbangan kg: U95 bagian 7 (Weighing) tercetak 0,033 kg, sedangkan master 0,043 sampai 0,053 kg '
-                .'(sampai 37% lebih kecil dan tidak konservatif). Paraf TM untuk butir T2 belum ada.',
-        ],
-
-        'proving_ring' => [
-            'tm' => 'TM-4',
-            'alasan' => 'Proving Ring: U95 tercetak 2,3 kgf (pita 0 sampai 500 kgf lampiran LK-285-IDN), sedangkan master 22,4 kgf '
-                .'(pita 10 sampai 88 kN), sekitar 10 kali lebih besar daripada sertifikat yang sudah pernah terbit. '
-                .'Pita CMC mana yang benar (G14) belum diputuskan.',
-        ],
+        // Dilepas 4 Des 2026 (keputusan pemilik: sertifikat terbit dengan pilihan
+        // bawaan yang paling aman, pilihan yang diperdebatkan jadi saklar
+        // `parameter_metode` yang bisa diubah TM lewat Studio, dengan jejak audit):
+        //  - timbangan (TM-1): saklar `timbangan.sumber_ui_koreksi_kg`, bawaan `master`;
+        //  - proving_ring (TM-4): saklar `proving_ring.pita_cmc`, bawaan `master`;
+        //  - picnometer (TM-7): kapasitas di bawah 12,5 mL (master #N/A) kini
+        //    `belum_dihitung`, sisanya cetak sama dengan master (paritas #328).
+        // Lihat docs/tahan-penerbitan-profil.md.
 
         'bath' => [
             'tm' => 'TM-8',
             'alasan' => 'Bath: aturan master baru (radiasi dan pembebanan nol) belum masuk, dan tanpa data standar enclosure 2026 '
                 .'U95 tercetak di bawah master pada 7 dari 16 baris Yokogawa/Constant. Boleh terbit dengan data standar lama '
                 .'dan SP6 memakai M151 atau M180 belum dijawab TM.',
-        ],
-
-        'picnometer' => [
-            'tm' => 'TM-7',
-            'alasan' => 'Picnometer: angka cetaknya belum pernah diadu dengan master (profilnya masih memakai Fixed non-Rev.7), '
-                .'dan empat pertanyaan PK-3 belum dijawab TM: angka mati 25,5 C di sel V20, U95 termometer 0,058 atau 0,72, '
-                .'template Rev.7 atau 2026, serta Picnometer Fixed atau Graduated.',
         ],
 
     ],

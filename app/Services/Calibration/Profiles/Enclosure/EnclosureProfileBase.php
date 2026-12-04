@@ -616,14 +616,6 @@ abstract class EnclosureProfileBase extends CalibrationProfile
         $belumDihitung = [];
 
         foreach ($titik as $t) {
-            $ditahan = $this->alasanSetpointDitahan((float) $t['titik_ukur']);
-
-            if ($ditahan !== null) {
-                $belumDihitung[] = ['titik_ke' => (int) $t['titik_ke'], 'alasan' => $ditahan];
-
-                continue;
-            }
-
             $grid = $t['konteks']['sensor_grid'] ?? null;
             $indikator = $t['konteks']['indikator'] ?? null;
 
@@ -693,7 +685,10 @@ abstract class EnclosureProfileBase extends CalibrationProfile
                         $sebab = [];
 
                         foreach ($h['hilang'] as $apa) {
-                            if (str_contains($apa, ' di luar tabel ')) {
+                            // Di luar rentang tabel, atau di dalam rentang tanpa baris
+                            // tepat di index itu (E26-1, Recorder 10 °C): dua-duanya
+                            // data tabel yang kosong di suhu ini.
+                            if (str_contains($apa, ' di luar tabel ') || str_contains($apa, ' tidak punya baris index ')) {
                                 $luarTabel = true;
                                 $sebab[] = $apa;
 
@@ -728,8 +723,9 @@ abstract class EnclosureProfileBase extends CalibrationProfile
                         $tipe,
                         match (true) {
                             $kanalKosong => 'Isi kolom Channel (CH1..CH20) tiap termokopel — koreksi meter Recorder dibaca per kanal.',
-                            $luarTabel => 'Suhu ini di luar rentang tabel sertifikat kalibrator/sensor; nilai titik tepi tabel '
-                                .'tidak dipakai. Set point ini ditahan sampai tabelnya mencakup suhu ini.',
+                            $luarTabel => 'Data tabel sensor kosong di suhu ini, isi di Studio (paket acuan tabel kalibrator '
+                                .'enclosure), lalu hitung ulang sesi. Nilai titik tepi atau baris tetangga tidak dipakai dan '
+                                .'tidak dianggap nol; set point lain tetap dihitung.',
                             default => 'Cek nomor termokopelnya'
                                 .($tipe === 'Type N' ? ' — sertifikat sensor Type N lab mulai dari no. 3.' : '.'),
                         },
@@ -771,36 +767,25 @@ abstract class EnclosureProfileBase extends CalibrationProfile
     }
 
     /**
-     * Alasan set point `$setpoint` (°C) DITAHAN oleh jenis enclosure ini, atau
-     * `null`. Bawaan tidak menahan; Furnace dan Refrigerator menimpanya
-     * (keputusan pemilik 3 Des 2026). Dipanggil di [hitungPerGrup], pintu yang
-     * sama untuk pratinjau, simpan, `CalibrationValidator`, dan `HitungUlangSesi`.
-     */
-    protected function alasanSetpointDitahan(float $setpoint): ?string
-    {
-        return null;
-    }
-
-    /**
-     * Penahanan KERAS untuk set point di luar jangkauan. Peringatan yang bisa
-     * dilewati `abaikan_peringatan` tidak cukup — sesi seperti ini tidak boleh
-     * terbit, juga tidak sebagian. Tiga sebab, semuanya per set point:
+     * Penahanan untuk set point yang tabelnya kosong, SEMPIT (keputusan pemilik
+     * 4 Des 2026: penahanan hanya untuk angka yang memang tidak bisa dihitung,
+     * dan itu tampil sebagai `belum_dihitung`, bukan menahan sesi).
      *
-     *  1. aturan pemilik 3 Des 2026: Furnace di atas 500 °C, Refrigerator di
-     *     bawah 0 °C ([alasanSetpointDitahan]);
-     *  2. index termokopel di luar rentang tabel kalibrator/sensor (sebab yang
-     *     sama dengan yang menahan set point di [hitungPerGrup]);
-     *  3. E26-1 (keputusan pemilik 3 Des 2026): index ada di daftar index
-     *     kalibrator tetapi tabelnya tidak punya baris TEPAT di situ. Master
-     *     `VLOOKUP(…,0)` → #N/A → sel kosong; aplikasi memakai baris terdekat.
-     *     Dari data tabel, ini hanya index Recorder 10 °C (rata-rata pembacaan
-     *     di atas 5 sampai 17,5 °C). Angka hitungannya TIDAK diubah.
+     * Set point yang index termokopelnya di luar rentang tabel kalibrator/sensor,
+     * atau di dalam rentang tanpa baris tepat di index itu (E26-1, Recorder
+     * 10 °C), kini `belum_dihitung` per titik di [hitungPerGrup]; set point lain
+     * tetap dihitung dan sesinya boleh terbit (titik tak terhitung = PERINGATAN
+     * `titik_tidak_terhitung` validator, tidak tercetak di sertifikat).
      *
-     * Dibaca dari pembacaan MENTAH (`pembacaanTahanTerbit`), bukan hasil
-     * tersimpan, jadi sesi lama ikut tertahan di approve API, panel, dan job
-     * `GenerateCertificate`. Tanpa [hitungPerGrup]: hook ini dipanggil
-     * `CalibrationResource` di tiap baris daftar sesi, jadi cukup index dan
-     * rentang tabel ([EnclosureCalculator::periksaJangkauanSensor]).
+     * Yang masih DITAHAN hanya hasil tersimpan yang BASI: titik seperti itu yang
+     * sudah punya baris `uncertainty_calculations` (dihitung kode lama dengan
+     * nilai titik tepi atau baris tetangga). Tanpa penahanan ini angka basi itu
+     * ikut terbit. Lepas dengan menyimpan ulang atau `kalibrasi:hitung-ulang`
+     * sesi; titiknya lalu jadi `belum_dihitung` dan barisnya hilang.
+     *
+     * Dibaca dari pembacaan MENTAH (`pembacaanTahanTerbit`) dan relasi hasil hitung
+     * yang dimuat bersama daftar sesi; tanpa [hitungPerGrup] (hook ini dipanggil
+     * `CalibrationResource` di tiap baris daftar).
      */
     public function penahanTerbit(CalibrationSession $sesi): array
     {
@@ -819,27 +804,40 @@ abstract class EnclosureProfileBase extends CalibrationProfile
             return $butir;
         }
 
+        $tersimpan = $sesi->uncertaintyCalculations->pluck('titik_ke')->map(static fn ($k): int => (int) $k)->all();
+
+        if ($tersimpan === []) {
+            return $butir;
+        }
+
         $merk = $this->merkKalibrator($perTitik->first()->first()->standard ?? $sesi->standard);
         $tipe = $this->normalkanTipeSensor($sesi->tipe_sensor);
+
+        // Tanpa merk/tipe, tabel mana pun belum bisa dibaca; titiknya tidak dihitung
+        // ([syaratKurang]) dan tidak punya baris tersimpan yang bisa basi.
+        if ($merk === null || $tipe === null) {
+            return $butir;
+        }
+
         $kalkulator = $this->kalkulator ??= new EnclosureCalculator($this->tabel);
 
         foreach ($perTitik as $ke => $baris) {
+            if (! in_array((int) $ke, $tersimpan, true)) {
+                continue;
+            }
+
             $setpoint = (float) $baris->first()->titik_ukur;
-            $sebab = array_filter([$this->alasanSetpointDitahan($setpoint)]);
+            $sebab = [];
 
-            // Tanpa merk/tipe, tabel mana pun belum bisa dibaca; titiknya sudah
-            // tidak dihitung ([syaratKurang]) dan ditahan `titik_kosong`.
-            if ($merk !== null && $tipe !== null) {
-                foreach (GridSensorMentah::dari($baris)['sensor_grid'] ?? [] as $s) {
-                    if (count($s['pembacaan']) === 0) {
-                        continue;
-                    }
+            foreach (GridSensorMentah::dari($baris)['sensor_grid'] ?? [] as $s) {
+                if (count($s['pembacaan']) === 0) {
+                    continue;
+                }
 
-                    $periksa = $kalkulator->periksaJangkauanSensor($s, $merk, $tipe);
+                $periksa = $kalkulator->periksaJangkauanSensor($s, $merk, $tipe);
 
-                    foreach ([...$periksa['luar'], ...$periksa['tanpa_baris']] as $apa) {
-                        $sebab[] = sprintf('termokopel no. %d: %s', $s['no'], $apa);
-                    }
+                foreach ([...$periksa['luar'], ...$periksa['tanpa_baris']] as $apa) {
+                    $sebab[] = sprintf('termokopel no. %d: %s', $s['no'], $apa);
                 }
             }
 
@@ -853,7 +851,9 @@ abstract class EnclosureProfileBase extends CalibrationProfile
             $butir[] = [
                 'penyimpangan' => self::KODE_LUAR_JANGKAUAN,
                 'pesan' => sprintf(
-                    'Titik ke-%d (set point %s °C) ditahan, di luar jangkauan: %s. Sertifikat tidak terbit selama set point ini ada di sesi.',
+                    'Titik ke-%d (set point %s °C) punya hasil hitung tersimpan, padahal data tabel sensor kosong di suhu ini: %s. '
+                    .'Hasil itu dihitung dengan nilai tabel tetangga dan tidak boleh terbit. Simpan ulang atau hitung ulang sesi '
+                    .'supaya titik ini jadi belum_dihitung (set point lain tetap terbit), atau isi tabelnya di Studio.',
                     $ke, $this->angka($setpoint), rtrim($ringkas, '. '),
                 ),
                 'konteks' => [
@@ -861,7 +861,7 @@ abstract class EnclosureProfileBase extends CalibrationProfile
                     'titik_ke' => (int) $ke,
                     'set_point' => $setpoint,
                     'sebab' => $sebab,
-                    'alasan' => sprintf('titik ke-%d di luar jangkauan (%s)', $ke, rtrim($sebab[0], '. ').(count($sebab) > 1 ? sprintf(' dan %d sebab lain', count($sebab) - 1) : '')),
+                    'alasan' => sprintf('hasil tersimpan titik ke-%d basi, data tabel sensor kosong (%s)', $ke, rtrim($sebab[0], '. ').(count($sebab) > 1 ? sprintf(' dan %d sebab lain', count($sebab) - 1) : '')),
                     'rujukan_tm' => null,
                 ],
             ];

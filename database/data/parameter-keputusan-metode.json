@@ -1,5 +1,5 @@
 {
-  "_aturan": "REGISTRI PARAMETER KEPUTUSAN METODE (lapis 1, AGENTS.md butir Olah data 1). Satu-satunya tempat pilihan metode yang MASIH menunggu Manajer Teknis (TM) didaftarkan. Tiap parameter punya `bawaan` = perilaku kode PADA 79280fc2, sehingga selama `penetapan` kosong tidak ada angka sertifikat yang berubah. `penetapan` APPEND-ONLY: pilihan non-bawaan baru berlaku bila ada entri di sana, dan hanya untuk sesi yang `tanggal_kalibrasi`-nya >= `berlaku_mulai` entri itu (sesi lama dan sertifikat terbit tidak bergeser). Entri lama TIDAK diubah atau dihapus; perubahan berikutnya = entri baru dengan `nomor` berikutnya. Setiap entri wajib: nomor, tanggal_keputusan, dicatat_pada (hari entri ini masuk registri, yaitu hari PR-nya dibuat), berlaku_mulai, nilai (kode pilihan), diputuskan_oleh (nama + jabatan orang yang memutuskan), alasan, rujukan. Urutan tanggal ditegakkan registri: tanggal_keputusan <= dicatat_pada <= berlaku_mulai, dan berlaku_mulai tidak turun antar nomor penetapan satu parameter. Registri TIDAK bisa membuktikan dicatat_pada jujur (tanggalnya diketik penulis PR): peninjau mencocokkannya dengan hari PR dibuat dan berlaku_mulai tidak boleh lebih awal dari hari deploy PR itu. Dijaga ParameterKeputusanMetodeTest + tests/Fixtures/parameter-metode-ledger.json (hash tiap entri; entri baru WAJIB ditambahkan ke ledger di PR yang sama). Pembaca satu-satunya: App\\Services\\Acuan\\ParameterKeputusanMetode. Spesifikasi untuk Studio Web: docs/parameter-keputusan-metode.md dan docs/perintah-frontend-parameter-metode.md.",
+  "_aturan": "REGISTRI PARAMETER KEPUTUSAN METODE (lapis 1, AGENTS.md butir Olah data 1). Satu-satunya tempat pilihan metode yang MASIH menunggu Manajer Teknis (TM) didaftarkan. Tiap parameter punya `bawaan` = perilaku kode PADA 79280fc2, sehingga selama `penetapan` kosong tidak ada angka sertifikat yang berubah. PENGECUALIAN (keputusan pemilik 4 Des 2026, lepas tahan): parameter yang profilnya DITAHAN menunggu TM boleh berbawaan pilihan yang setara workbook master atau yang U-nya lebih besar (konservatif), lalu penahanannya dilepas; `bukti_bawaan` parameter itu menyebut keputusan tersebut dan perilaku kode lama @79280fc2. Saat ini: timbangan.sumber_ui_koreksi_kg dan proving_ring.pita_cmc. `penetapan` APPEND-ONLY: pilihan non-bawaan baru berlaku bila ada entri di sana, dan hanya untuk sesi yang `tanggal_kalibrasi`-nya >= `berlaku_mulai` entri itu (sesi lama dan sertifikat terbit tidak bergeser). Entri lama TIDAK diubah atau dihapus; perubahan berikutnya = entri baru dengan `nomor` berikutnya. Setiap entri wajib: nomor, tanggal_keputusan, dicatat_pada (hari entri ini masuk registri, yaitu hari PR-nya dibuat), berlaku_mulai, nilai (kode pilihan), diputuskan_oleh (nama + jabatan orang yang memutuskan), alasan, rujukan. Urutan tanggal ditegakkan registri: tanggal_keputusan <= dicatat_pada <= berlaku_mulai, dan berlaku_mulai tidak turun antar nomor penetapan satu parameter. Registri TIDAK bisa membuktikan dicatat_pada jujur (tanggalnya diketik penulis PR): peninjau mencocokkannya dengan hari PR dibuat dan berlaku_mulai tidak boleh lebih awal dari hari deploy PR itu. Dijaga ParameterKeputusanMetodeTest + tests/Fixtures/parameter-metode-ledger.json (hash tiap entri; entri baru WAJIB ditambahkan ke ledger di PR yang sama). Pembaca satu-satunya: App\\Services\\Acuan\\ParameterKeputusanMetode. Spesifikasi untuk Studio Web: docs/parameter-keputusan-metode.md dan docs/perintah-frontend-parameter-metode.md.",
   "skema_versi": 1,
   "dibuat": {
     "tanggal": "2026-11-24",
@@ -495,7 +495,7 @@
       "pilihan": [
         {
           "kode": "bagi_k",
-          "label": "U standar dibagi k (perilaku kode sekarang)",
+          "label": "U standar dibagi k (perilaku kode 16 Sep sampai 4 Des 2026)",
           "perilaku": "ui = U koreksi / k, diseragamkan dengan varian gram dan substitusi; U95 tercetak sampai 37% lebih kecil dari master kg.",
           "setara_master": "tidak",
           "bukti": "app/Services/Calibration/TimbanganCalculator.php:547 @79280fc2 ($uKoreksi = U / max(k, 1e-9)); docs/pertanyaan-lab-timbangan.md:48-63 dan :196-210 (contoh ui 0,01003 lawan master 0,01967 mentah); config profil_ditahan timbangan",
@@ -504,15 +504,15 @@
         {
           "kode": "master",
           "label": "U mentah seperti master kg (ui = U)",
-          "perilaku": "Hanya varian kg: ui = U koreksi mentah, tanpa dibagi k. Varian gram dan substitusi tetap U / k. Penahanan sertifikat timbangan (profil_ditahan) tidak ikut terlepas.",
+          "perilaku": "Hanya varian kg: ui = U koreksi mentah, tanpa dibagi k. Varian gram dan substitusi tetap U / k.",
           "setara_master": "ya",
           "bukti": "database/data/sesi-master-timbangan.json _budget.penimbangan (ui kg = U mentah) dan VarianMasterTimbangan::KG turunanUKoreksi = U_KOREKSI_MENTAH @79280fc2; docs/pertanyaan-lab-timbangan.md:48-63 (master kg ui = U, kelebihan sekitar 2x menurut GUM); lembar-centang timbangan B1",
           "bukti_singkat": "workbook timbangan kg: ui = U mentah (sesi-master-timbangan.json _budget)"
         }
       ],
-      "bawaan": "bagi_k",
-      "bukti_bawaan": "TimbanganCalculator.php:547 @79280fc2",
-      "dampak": "Hanya varian kg. Pilihan master membesarkan u komponen koreksi sekitar k kali (U95 tercetak naik menuju 0,043-0,053 kg pada sampel master). Penahanan sertifikat timbangan tetap sampai dilepas lewat PR terpisah.",
+      "bawaan": "master",
+      "bukti_bawaan": "Keputusan pemilik 4 Des 2026 (lepas tahan TM-1: bawaan = workbook master kg, U lebih besar); perilaku kode lama bagi_k di TimbanganCalculator.php:547 @79280fc2",
+      "dampak": "Hanya varian kg. Bawaan master (sejak 4 Des 2026) = ui U mentah seperti workbook kg, U95 tercetak 0,043-0,053 kg pada sampel master. Pilihan bagi_k mengecilkan u komponen koreksi sekitar k kali (0,033 kg pada sampel yang sama). Penahanan TM-1 dilepas bersama perubahan bawaan ini.",
       "penetapan": []
     },
     {
@@ -553,6 +553,47 @@
       "bawaan": "konstanta",
       "bukti_bawaan": "RefractometerProfile.php:134, :390 dan :456 @79280fc2",
       "dampak": "Mengubah u(Daya Baca) dan ci komponen suhu hanya untuk alat yang resolusinya di data alat berbeda dari 0,0001. Sumber isian adalah data alat (equipments.resolusi), bukan isian per sesi.",
+      "penetapan": []
+    },
+    {
+      "kunci": "proving_ring.pita_cmc",
+      "profil": "proving_ring",
+      "lingkup": "hitung",
+      "judul": "Pita CMC dan resolusi standar Proving Ring (G14)",
+      "pertanyaan": "U95 Proving Ring memakai pita CMC yang dipilih dari STANDAR (master: Load Cell 5 kN = pita 0-500 kgf, standar lain = pita 10-88 kN), pita dari KAPASITAS ALAT (lampiran LK-285-IDN, perilaku kode sampai 4 Des 2026), atau u resolusi standar relatif terhadap beban alat dengan pita dari kapasitas alat?",
+      "butir_tm": [
+        "TM-4",
+        "G14"
+      ],
+      "pilihan": [
+        {
+          "kode": "master",
+          "label": "Pita dipilih dari standar, seperti workbook master",
+          "perilaku": "Lantai CMC = pita terkecil lampiran (0-500 kgf, 2,3 kgf) bila standar Load Cell 5 kN, selain itu pita terbesar (10-88 kN, 0,22 kN). Budget tidak berubah. Sampel master (alat 500 kgf, standar 3000 kN): U95 22,4 kgf.",
+          "setara_master": "ya",
+          "bukti": "Master Olah Data_Gaya_Profing Ring.xlsm PERHITUNGAN U95%!AC22 =IF(Z3=\"Load Cell 5 kN\",DATABASE!S6,DATABASE!S5), DATABASE!S5 = 0,22 kN (R5 Proving Ring 10-88 kN), DATABASE!S6 = 2,3 x S23 (R6 Proving Ring 0-500kgf), SERTIFIKAT!P38 = 22,426 kgf (tests/Fixtures/paritas/proving-ring.json, PR #328)",
+          "bukti_singkat": "workbook: PERHITUNGAN U95%!AC22 -> SERTIFIKAT!P38 22,4 kgf"
+        },
+        {
+          "kode": "lampiran",
+          "label": "Pita dari kapasitas alat (perilaku kode sampai 4 Des 2026)",
+          "perilaku": "Lantai CMC = pita lampiran yang batas atasnya terdekat ke kapasitas alat (GayaProfile::cmcKn). Sampel master: U95 2,3 kgf, sekitar 10 kali lebih kecil dari master.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/Profiles/GayaProfile.php:743 cmcKn @79280fc2; lampiran LK-285-IDN Proving Ring 0-500 kgf 2,3 kgf (database/data/kemampuan-kalibrasi.json no. 29)",
+          "bukti_singkat": "kode: GayaProfile::cmcKn (pita dari kapasitas alat)"
+        },
+        {
+          "kode": "beban_alat",
+          "label": "Resolusi standar relatif terhadap beban alat, pita dari kapasitas alat",
+          "perilaku": "Komponen Daya Baca Standar = ((resolusi standar / kapasitas ALAT) x 100 / 2) / akar 3, bukan relatif terhadap kapasitas standar (master N11 = ((K6/Z4)*100)/2). Lantai CMC = pita dari kapasitas alat. Sampel master: U95 6,15 kgf, tercetak 6,1 (k 1,96 dari veff; perkiraan 6,2-6,3 di PARITAS-PR328 memakai k sekitar 2).",
+          "setara_master": "tidak",
+          "bukti": "Master Olah Data_Gaya_Profing Ring.xlsm PERHITUNGAN U95%!N11 =((K6/Z4)*100)/2 dengan K6 = 0,1 kN, Z4 = 3000, K4 = 4,905 kN (kapasitas alat); usulan konfirmasi ahli di sidik-dokumentasi/2026-12-04/olah-data/PARITAS-PR328.md",
+          "bukti_singkat": "usulan ahli: N11 relatif ke K4 (beban alat), bukan Z4"
+        }
+      ],
+      "bawaan": "master",
+      "bukti_bawaan": "Keputusan pemilik 4 Des 2026 (lepas tahan TM-4: bawaan = workbook master, U lebih besar); perilaku kode lama lampiran di GayaProfile.php:743 cmcKn @79280fc2",
+      "dampak": "Hanya Proving Ring. Bawaan master menaikkan U95 alat kecil yang dikalibrasi dengan standar 100/3000 kN ke lantai pita 10-88 kN (0,22 kN = 22,4 kgf). Pilihan lampiran mengembalikan perilaku lama (2,3 kgf pada sampel); beban_alat 6,1 kgf. Penahanan TM-4 dilepas bersama saklar ini.",
       "penetapan": []
     }
   ]

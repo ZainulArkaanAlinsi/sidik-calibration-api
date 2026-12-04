@@ -23,6 +23,7 @@ disentuh.
 | Jalur penuh lewat DB (simpan/preview/validator/hitung-ulang, sesi lama, penetapan dicabut) | `ParameterMetodeSesiSpektroTest` (profil per kelompok); Refractometer dan Conductivity (per titik) diuji di tingkat unit |
 | Penetapan lewat Studio Web, sisi API (Studio Tahap 1, 25 Nov 2026) | SELESAI sisi API: tabel `parameter_metode_penetapan`, 4 endpoint di grup Studio, aturan D3 di server, kontrak di `docs/perintah-frontend-parameter-metode-studio.md`. Layar Studio Web belum (pekerjaan frontend) |
 | Suite MySQL penuh | belum dijalankan lokal (3 jam); gerbang CI |
+| Lepas tahan 4 Des 2026 (keputusan pemilik) | Parameter ke-15 `proving_ring.pita_cmc` (bawaan `master`). Bawaan `timbangan.sumber_ui_koreksi_kg` diubah ke `master`. PENGECUALIAN aturan "bawaan = kode @79280fc2": parameter yang profilnya DITAHAN boleh berbawaan setara master/konservatif, lalu tahannya dilepas. Tes: `ParameterMetodeProvingRingTest`, `ParameterMetodeTimbanganTest` |
 
 ## Yang ada sekarang
 

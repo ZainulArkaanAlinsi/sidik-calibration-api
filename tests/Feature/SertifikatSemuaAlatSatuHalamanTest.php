@@ -233,7 +233,6 @@ class SertifikatSemuaAlatSatuHalamanTest extends TestCase
         // mencetak sampai lima baris dengan SATU U95 di bawah tabel.
         'DEMO-VOL-001 (Pipet Volume)',
         'DEMO-VOL-002 (Labu Ukur)',
-        'DEMO-VOL-003 (Picnometer)',
         'DEMO-VOL-004 (Gelas Ukur)',
         'DEMO-VOL-005 (Buret)',
         'DEMO-VOL-006 (Pipet Ukur)',
@@ -253,6 +252,11 @@ class SertifikatSemuaAlatSatuHalamanTest extends TestCase
         'DEMO-DP-ADT-001',
         'DEMO-PG-13G-001',
         'DEMO-VG-07G-001',
+        // Lepas tahan TM-7 (keputusan pemilik 4 Des 2026): Picnometer tidak lagi `profil_ditahan`, tetapi sesi
+        // contohnya berkapasitas 1 mL, di bawah separuh nominal terkecil `Index_picno` (25 mL). Master `#N/A`
+        // (B11-PC2, `SERTIFIKAT!Q22`), jadi titiknya `belum_dihitung` dan sesinya ditahan B10-2. Picnometer 25 mL
+        // terbit dan dicetak satu halaman di `SertifikatTahapB2Test`.
+        'DEMO-VOL-003',
     ];
 
     /**

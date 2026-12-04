@@ -871,6 +871,16 @@ abstract class VolumetricGlasswareProfile extends CalibrationProfile
     }
 
     /**
+     * Sel U95 di sheet SERTIFIKAT master yang ikut `#N/A` bila [indeksCmcMasterBerselKosong]
+     * berlaku, hanya untuk teks alasan. Graduated (Buret, Gelas Ukur) `Q26`; Picnometer
+     * (master Fixed Volumetric 2026) menimpanya.
+     */
+    protected function selU95SertifikatMaster(): string
+    {
+        return 'Q26';
+    }
+
+    /**
      * Alasan penahanan B10-2, atau `null` bila master tetap berangka.
      *
      * Syarat `#N/A` master: kapasitas < nominal terkecil / 2. Tepat di separuh
@@ -901,9 +911,9 @@ abstract class VolumetricGlasswareProfile extends CalibrationProfile
         return sprintf(
             'Kapasitas %.12g mL di bawah separuh nominal CMC terkecil %s (%.12g mL / 2 = %.12g mL). Di workbook '
             .'master kapasitas ini memilih sel indeks kosong, sehingga `PERHITUNGAN U95%%!J49` (CMC), `J50`, dan '
-            .'`SERTIFIKAT!Q26` bernilai #N/A. U95 tidak diterbitkan dan pita %.12g mL tidak dipakai diam-diam; '
+            .'`SERTIFIKAT!%s` bernilai #N/A. U95 tidak diterbitkan dan pita %.12g mL tidak dipakai diam-diam; '
             .'keputusan pita atau penolakan ada di Manajer Teknis (B10-2).',
-            $kapasitas, $this->namaAlatKemampuan(), $terkecil, $terkecil / 2, $terkecil,
+            $kapasitas, $this->namaAlatKemampuan(), $terkecil, $terkecil / 2, $this->selU95SertifikatMaster(), $terkecil,
         );
     }
 

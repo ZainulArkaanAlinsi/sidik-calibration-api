@@ -9,7 +9,6 @@ use App\Models\CalibrationSession;
 use App\Models\Certificate;
 use App\Models\Equipment;
 use App\Models\EquipmentCategory;
-use App\Models\RawMeasurement;
 use App\Models\Standard;
 use App\Models\User;
 use App\Services\Calibration\CalibrationProfileRegistry;
@@ -27,13 +26,16 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Keputusan pemilik 3 Des 2026: Furnace di atas 500 °C, Refrigerator di bawah 0 °C, dan set point Enclosure di luar
- * rentang tabel kalibrator/termokopel DITAHAN keras lewat `EnclosureProfileBase::penahanTerbit()` — bukan peringatan
- * yang bisa dilewati `abaikan_peringatan`. Ketiga pintu (approve API, tombol Setujui panel, job `GenerateCertificate`)
- * membaca hook yang sama lewat `PenahananProfil::periksa()`.
+ * Enclosure di tepi tabel kalibrator/termokopel, sesudah keputusan pemilik 4 Des 2026 (lepas tahan):
  *
- * Batas tepat (500 °C Furnace, 0 °C Refrigerator) tetap dihitung dan tetap bisa terbit: tafsiran "di atas"/"di bawah"
- * sebagai batas eksklusif, dicatat di PR untuk dikonfirmasi Technical Manager.
+ *  - Furnace di atas 500 °C dan Refrigerator di bawah 0 °C TIDAK lagi ditahan per aturan suhu. Type N Yokogawa:
+ *    tabelnya mencakup -20 sampai 1000 °C, master menghitung nilai nyata (PARITAS-PR326), aplikasi ikut.
+ *  - Index termokopel di luar rentang tabel (Type K 500/600/1000 °C, -20 °C) atau tanpa baris tepat di index
+ *    (E26-1, Recorder 10 °C) = `belum_dihitung` PER TITIK dengan pesan "data tabel sensor kosong, isi di Studio";
+ *    set point lain tetap dihitung dan sesinya boleh terbit (titik tak terhitung = PERINGATAN validator, tidak
+ *    tercetak). Master diam-diam memakai 0 di sel kosong; itu tidak ditiru.
+ *  - Yang masih ditahan keras di ketiga pintu (approve API, panel, job) dan revisi: HASIL TERSIMPAN BASI, yaitu
+ *    titik seperti itu yang masih punya baris `uncertainty_calculations` dari kode lama. Lepas lewat hitung ulang.
  */
 class EnclosureLuarJangkauanDitahanTest extends TestCase
 {
@@ -49,6 +51,9 @@ class EnclosureLuarJangkauanDitahanTest extends TestCase
     private User $teknisi;
 
     private User $admin;
+
+    /** @var list<array{titik_ke: int, alasan: string}> `meta.belum_dihitung` respons simpan terakhir. */
+    private array $belumDihitung = [];
 
     protected function setUp(): void
     {
@@ -67,7 +72,7 @@ class EnclosureLuarJangkauanDitahanTest extends TestCase
      *
      * @param  float|list<float>  $setpoint
      */
-    private function sesi(string $nama, float|array $setpoint, string $kode = 'yokogawa'): CalibrationSession
+    private function sesi(string $nama, float|array $setpoint, string $kode = 'yokogawa', ?string $tipe = null): CalibrationSession
     {
         $kategori = EquipmentCategory::where('organization_id', 1)->where('nama', 'Suhu dan Kelembapan')->firstOrFail();
         $alat = Equipment::factory()->create([
@@ -87,7 +92,7 @@ class EnclosureLuarJangkauanDitahanTest extends TestCase
             'standard_id' => $standar->id,
             'input_method' => 'manual',
             'tanggal_kalibrasi' => now()->subDay()->toDateString(),
-            'tipe_sensor' => self::TIPE[$kode],
+            'tipe_sensor' => $tipe ?? self::TIPE[$kode],
             'suhu_awal' => 23.7, 'suhu_akhir' => 23.7, 'kelembaban_awal' => 47, 'kelembaban_akhir' => 46,
             'measurements' => array_map(static function (float $sp) use ($fix): array {
                 $geser = $sp - (float) $fix['setpoint'];
@@ -103,7 +108,9 @@ class EnclosureLuarJangkauanDitahanTest extends TestCase
                     'indikator' => array_map(static fn ($v): float => (float) $v + $geser, $fix['indikator']),
                 ];
             }, (array) $setpoint),
-        ])->assertCreated()->json('data.id');
+        ])->assertCreated();
+        $this->belumDihitung = (array) $id->json('meta.belum_dihitung');
+        $id = $id->json('data.id');
 
         $sesi = CalibrationSession::findOrFail($id);
         $sesi->forceFill(['nomor_order' => 'ORD/UJI/'.$id, 'status' => CalibrationSession::STATUS_MENUNGGU_APPROVAL])->save();
@@ -135,46 +142,81 @@ class EnclosureLuarJangkauanDitahanTest extends TestCase
         $this->assertTrue(Queue::pushed(GenerateCertificate::class)->isEmpty());
     }
 
-    public function test_approve_furnace_600_ditolak_walau_abaikan_peringatan(): void
+    /**
+     * Sesi tersimpan dengan Type N 500 °C (dihitung), lalu tipe sensornya dibaca Type K: U95 sensor Type K Yokogawa
+     * hanya 0-400 °C, jadi hasil tersimpan titik itu basi (dulu nilai tepi tabel dipakai).
+     */
+    private function sesiBasi(): CalibrationSession
     {
-        $this->assertDitolak($this->sesi('Furnace', 600.0), 'di atas 500 °C');
-    }
-
-    public function test_approve_refrigerator_minus_20_ditolak_walau_abaikan_peringatan(): void
-    {
-        $this->assertDitolak($this->sesi('Refrigerator', -20.0), 'di bawah 0 °C');
-    }
-
-    public function test_furnace_tepat_500_dan_refrigerator_tepat_0_tidak_ditahan_dan_furnace_500_bisa_disetujui(): void
-    {
-        $kulkas = $this->sesi('Refrigerator', 0.0);
-        $this->assertSame(1, $kulkas->uncertaintyCalculations()->count(), 'Refrigerator 0 °C tetap dihitung.');
-        $this->assertSame([], app(CalibrationProfileRegistry::class)->untukAlat($kulkas->equipment)->penahanTerbit($kulkas));
-
-        Queue::fake();
         $sesi = $this->sesi('Furnace', 500.0);
-        $this->assertSame(1, $sesi->uncertaintyCalculations()->count(), 'Furnace 500 °C tetap dihitung.');
+        $this->assertSame(1, $sesi->uncertaintyCalculations()->count());
+        $sesi->forceFill(['tipe_sensor' => 'Type K'])->save();
 
-        $this->setujui($sesi, 'UJI/LUAR/0500')->assertOk();
+        return $sesi->fresh();
+    }
 
+    private function setujuiOk(CalibrationSession $sesi, string $nomor): void
+    {
+        Queue::fake();
+        $this->setujui($sesi, $nomor)->assertOk();
         $this->assertSame(CalibrationSession::STATUS_DISETUJUI, $sesi->fresh()->status);
         $this->assertFalse(Queue::pushed(GenerateCertificate::class)->isEmpty());
     }
 
-    /**
-     * Sesi LAMA: tersimpan dengan hasil hitung (dulu nilai tepi tabel dipakai), lalu terbaca dengan aturan baru.
-     * Ditiru dengan menggeser set point mentah sesi 500 °C yang sudah dihitung ke 600 °C. Hook membaca pembacaan
-     * MENTAH, bukan hasil tersimpan, jadi sesi itu tetap tertahan di approve, panel, dan job.
-     */
-    public function test_sesi_lama_yang_sudah_terhitung_ikut_ditahan_di_ketiga_pintu(): void
+    /** Furnace Type N 600 dan 1000 °C: master menghitung nilai nyata (ks 1,49/2,55, us 2,7), aplikasi ikut. */
+    public function test_furnace_type_n_600_dan_1000_dihitung_seperti_master_dan_bisa_disetujui(): void
     {
-        $sesi = $this->sesi('Furnace', 500.0);
+        $sesi = $this->sesi('Furnace', [600.0, 1000.0]);
+
+        $this->assertSame([], $this->belumDihitung);
+        $this->assertSame(2, $sesi->uncertaintyCalculations()->count());
+        $this->assertSame([], app(CalibrationProfileRegistry::class)->untukAlat($sesi->equipment)->penahanTerbit($sesi));
+        // CMC Furnace 3,0 °C (lampiran) adalah lantai; master U = CMC 3 di kedua titik.
+        foreach ($sesi->uncertaintyCalculations as $u) {
+            $this->assertGreaterThanOrEqual(3.0, (float) $u->ketidakpastian_diperluas);
+        }
+
+        $this->setujuiOk($sesi, 'UJI/LUAR/0600');
+    }
+
+    /** Refrigerator Yokogawa Type N -20 °C: tabel Type N mulai -20 °C (master ks -0,15, us 0,76), dihitung. */
+    public function test_refrigerator_type_n_minus_20_yokogawa_dihitung_dan_bisa_disetujui(): void
+    {
+        $sesi = $this->sesi('Refrigerator', -20.0);
+
+        $this->assertSame([], $this->belumDihitung);
         $this->assertSame(1, $sesi->uncertaintyCalculations()->count());
-        RawMeasurement::where('calibration_session_id', $sesi->id)->update(['titik_ukur' => 600.0]);
-        $sesi = $sesi->fresh();
+        $this->setujuiOk($sesi, 'UJI/LUAR/0020');
+    }
+
+    /**
+     * Type K 600 °C (tabel sensor Type K Yokogawa berhenti di 500/400 °C; master membaca sel kosong sebagai 0):
+     * titik itu `belum_dihitung` dengan pesan Studio, titik 300 °C tetap dihitung, sesi boleh terbit.
+     */
+    public function test_type_k_600_belum_dihitung_per_titik_titik_lain_terbit(): void
+    {
+        $sesi = $this->sesi('Furnace', [300.0, 600.0], 'yokogawa', 'Type K');
+
+        $this->assertSame([1], $sesi->uncertaintyCalculations()->pluck('titik_ke')->map(fn ($k) => (int) $k)->all());
+        $this->assertSame([2], array_column($this->belumDihitung, 'titik_ke'));
+        $this->assertStringContainsString('di luar tabel', $this->belumDihitung[0]['alasan']);
+        $this->assertStringContainsString('Data tabel sensor kosong di suhu ini, isi di Studio', $this->belumDihitung[0]['alasan']);
+        $this->assertSame([], app(CalibrationProfileRegistry::class)->untukAlat($sesi->equipment)->penahanTerbit($sesi));
+
+        $validasi = $this->actingAs($this->admin, 'sanctum')->getJson("/api/calibrations/{$sesi->id}/validasi")->assertOk();
+        $validasi->assertJsonPath('data.boleh_terbit', true);
+        $this->assertNotNull(collect($validasi->json('data.temuan'))->firstWhere('kode', 'titik_tidak_terhitung'));
+
+        $this->setujuiOk($sesi, 'UJI/LUAR/0300');
+    }
+
+    /** Hasil tersimpan basi ditahan di approve API, tombol Setujui panel, dan job. */
+    public function test_hasil_tersimpan_basi_ditahan_di_ketiga_pintu(): void
+    {
+        $sesi = $this->sesiBasi();
 
         // Pintu 1: approve API.
-        $this->assertDitolak($sesi, 'di atas 500 °C');
+        $this->assertDitolak($sesi, 'U95 sensor di luar tabel');
 
         // Pintu 2: tombol Setujui panel.
         Livewire::actingAs($this->admin)
@@ -185,7 +227,7 @@ class EnclosureLuarJangkauanDitahanTest extends TestCase
             ->where('entity_id', $sesi->id)->get()
             ->filter(fn (AuditLog $j): bool => ($j->new_data['pintu'] ?? null) === PenahananProfil::PINTU_APPROVE_PANEL)->count());
 
-        // Pintu 3: job (sesi yang telanjur disetujui sebelum aturan ini).
+        // Pintu 3: job (sesi yang telanjur disetujui).
         Notification::fake();
         $sesi->forceFill(['status' => CalibrationSession::STATUS_DISETUJUI])->save();
         (new GenerateCertificate($sesi->id, $this->admin->id, null, 'UJI/LUAR/0003'))->handle();
@@ -196,43 +238,44 @@ class EnclosureLuarJangkauanDitahanTest extends TestCase
     }
 
     /**
-     * Sesi campuran: SP1 300 °C dihitung, SP2 600 °C ditahan aturan pemilik. Sesi itu tidak boleh terbit
-     * sebagian; butir penahanan hanya menyebut titik ke-2.
+     * Hitung ulang membuang baris basi (titiknya jadi `belum_dihitung`, operator mengonfirmasi penghapusan titik
+     * itu); titik lain tetap, penahanannya lepas. Sesi satu titik dilepas lewat simpan ulang dari aplikasi:
+     * `kalibrasi:hitung-ulang` sengaja menolak mengosongkan seluruh hasil sesi.
      */
-    public function test_sesi_campuran_300_dan_600_ditolak_seluruhnya_hanya_titik_600_yang_disebut(): void
+    public function test_hitung_ulang_melepas_penahanan_hasil_basi(): void
     {
-        $sesi = $this->sesi('Furnace', [300.0, 600.0]);
-        $this->assertSame(1, $sesi->uncertaintyCalculations()->count(), '300 °C dihitung, 600 °C tidak.');
-
-        $this->assertDitolak($sesi, 'titik ke-2');
-
-        $butir = app(CalibrationProfileRegistry::class)->untukAlat($sesi->equipment)->penahanTerbit($sesi->fresh());
-        $this->assertSame([2], array_column(array_column($butir, 'konteks'), 'titik_ke'));
-    }
-
-    /**
-     * Penahanan murni karena tabel, tanpa aturan pemilik: Furnace Yokogawa Type K 500 °C (U95 sensor 0-400 °C).
-     * Sesinya disimpan dengan Type N (dihitung, seperti sesi lama), lalu tipe sensornya dibaca Type K.
-     */
-    public function test_penahanan_murni_tabel_tanpa_aturan_pemilik(): void
-    {
-        $sesi = $this->sesi('Furnace', 500.0);
+        $sesi = $this->sesi('Furnace', [300.0, 500.0]);
+        $this->assertSame(2, $sesi->uncertaintyCalculations()->count());
         $sesi->forceFill(['tipe_sensor' => 'Type K'])->save();
+        $sesi = $sesi->fresh();
 
-        $this->assertDitolak($sesi->fresh(), 'U95 sensor di luar tabel');
+        $profil = app(CalibrationProfileRegistry::class)->untukAlat($sesi->equipment);
+        $this->assertSame([2], array_column(array_column($profil->penahanTerbit($sesi), 'konteks'), 'titik_ke'));
+
+        $this->artisan('kalibrasi:hitung-ulang', ['sesi' => [$sesi->id]])
+            ->expectsConfirmation('  Terusin dan hapus hasil titik 2?', 'yes')
+            ->assertSuccessful();
+
+        $segar = $sesi->fresh();
+        $this->assertSame([1], $segar->uncertaintyCalculations()->pluck('titik_ke')->map(fn ($k) => (int) $k)->all());
+        $this->assertSame([], $profil->penahanTerbit($segar));
     }
 
     /**
-     * E26-1 (keputusan pemilik 3 Des 2026): Recorder ber-index 10 °C ditahan karena master tidak punya baris 10
-     * (VLOOKUP persis → #N/A → sel kosong), sementara aplikasi membaca baris 0 °C. Rata-rata termokopel sampel
-     * di 10 dan 15 °C jatuh di index 10; di 0 dan 20 °C jatuh di index 0 dan 25.
+     * E26-1 (keputusan pemilik 3 Des, diubah 4 Des 2026): Recorder ber-index 10 °C. Master tidak punya baris 10
+     * (VLOOKUP persis -> #N/A -> sel kosong); baris 0 °C tidak lagi dipakai. Titiknya `belum_dihitung`.
      */
-    public function test_recorder_index_10_ditahan_angka_tetap_dihitung(): void
+    public function test_recorder_index_10_belum_dihitung_dengan_pesan_studio(): void
     {
         foreach ([10.0, 15.0] as $sp) {
             $sesi = $this->sesi('Oven', $sp, 'recorder');
-            $this->assertSame(1, $sesi->uncertaintyCalculations()->count(), "Recorder {$sp} °C: angka tetap dihitung.");
-            $this->assertDitolak($sesi, 'tidak punya baris index 10 °C');
+            $this->assertSame(0, $sesi->uncertaintyCalculations()->count(), "Recorder {$sp} °C: tidak dihitung.");
+            $this->assertStringContainsString('tidak punya baris index 10 °C', $this->belumDihitung[0]['alasan'] ?? '');
+            $this->assertStringContainsString('isi di Studio', $this->belumDihitung[0]['alasan']);
+            $this->assertSame([], app(CalibrationProfileRegistry::class)->untukAlat($sesi->equipment)->penahanTerbit($sesi));
+
+            // Satu-satunya titik tidak terhitung: sesi tanpa hasil, ditolak validator (bukan penahanan).
+            $this->assertNotSame(PenahananProfil::KODE, $this->setujui($sesi)->assertStatus(422)->json('kode'));
         }
     }
 
@@ -275,10 +318,10 @@ class EnclosureLuarJangkauanDitahanTest extends TestCase
             return collect(DB::getQueryLog())->filter(fn (array $q): bool => str_contains($q['query'], 'raw_measurements'))->count();
         };
 
-        $this->sesi('Furnace', 600.0);
+        $this->sesiBasi();
         $satu = $hitung();
-        $this->sesi('Furnace', 600.0);
-        $this->sesi('Refrigerator', -20.0);
+        $this->sesiBasi();
+        $this->sesiBasi();
         $tiga = $hitung();
 
         $this->assertSame($satu, $tiga, 'Jumlah query raw_measurements tidak boleh tumbuh per sesi.');
@@ -303,8 +346,8 @@ class EnclosureLuarJangkauanDitahanTest extends TestCase
         $asal = $sesi->certificate()->sole();
         $this->assertSame(Certificate::STATUS_TERBIT, $asal->status);
 
-        // Sesi yang sama kini terbaca di luar jangkauan (seperti sesi lama sebelum aturan 3 Des 2026).
-        RawMeasurement::where('calibration_session_id', $sesi->id)->update(['titik_ukur' => 600.0]);
+        // Hasil tersimpan sesi yang sama kini basi (tipe sensor Type K: U95 sensor hanya sampai 400 °C).
+        $sesi->forceFill(['tipe_sensor' => 'Type K'])->save();
 
         $this->actingAs($this->admin, 'sanctum')->postJson("/api/certificates/{$asal->id}/revisi", [
             'perubahan' => ['nomor_seri' => 'SN-BARU-01'],

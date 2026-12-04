@@ -534,6 +534,14 @@ class EnclosureCalculator
         $koreksi = ($koreksiMeter ?? 0.0) + ($koreksiSensor ?? 0.0);
         $luarTabel = $this->luarTabel($merk, $tipe, $no, $index, $berkanal ? $kanal : null);
 
+        // E26-1 (keputusan pemilik 4 Des 2026): index yang ada di daftar index
+        // kalibrator tetapi tabelnya tidak punya baris TEPAT di situ (dari data:
+        // Recorder 10 °C). Master `VLOOKUP(…,0)` → #N/A → `IFNA(…,"")` → U kosong;
+        // baris terdekat (0 °C) tidak punya pasangan master. Dilaporkan seperti titik
+        // di luar tabel supaya set point-nya `belum_dihitung`, bukan dihitung dengan
+        // baris tetangga lalu ditahan seluruh sesinya.
+        $tanpaBaris = $this->tanpaBaris($merk, $tipe, $no, $index, $berkanal ? $kanal : null, $luarTabel);
+
         $terkoreksi = array_map(static fn (float $x): float => $x + $koreksi, $dipetakan);
 
         return [
@@ -556,6 +564,7 @@ class EnclosureCalculator
                     ? ($berkanal && $kanal === null ? 'meter (kanal kosong)' : 'meter') : null,
                 $koreksiSensor === null && ! isset($luarTabel['koreksi sensor']) ? 'sensor' : null,
                 ...array_values($luarTabel),
+                ...$tanpaBaris,
             ])),
             'pembacaan_kurang' => $cukup ? null : count($mentah),
         ];
@@ -584,6 +593,24 @@ class EnclosureCalculator
         $index = $this->tabel->index($merk, $rata) ?? $rata;
         $luar = $this->luarTabel($merk, $tipe, $no, $index, $kanal);
 
+        return [
+            'index' => $index,
+            'luar' => array_values($luar),
+            'tanpa_baris' => $this->tanpaBaris($merk, $tipe, $no, $index, $kanal, $luar),
+        ];
+    }
+
+    /**
+     * Tabel (koreksi/U95 meter, koreksi/U95 sensor) yang rentangnya MENCAKUP
+     * `$index` tetapi tidak punya baris berisi tepat di situ — sebab yang dicetak
+     * di `belum_dihitung`. Tabel yang sudah di luar rentang (`$luar`) tidak
+     * disebut dua kali; tabel yang tidak ada sama sekali bukan urusan di sini.
+     *
+     * @param  array<string, string>  $luar  keluaran [luarTabel]
+     * @return list<string>
+     */
+    private function tanpaBaris(string $merk, string $tipe, int $no, float $index, ?int $kanal, array $luar): array
+    {
         $ada = [
             'koreksi meter' => $this->tabel->adaBarisMeter($merk, 'koreksi', $tipe, $index, $kanal),
             'U95 meter' => $this->tabel->adaBarisMeter($merk, 'u95', $tipe, $index, $kanal),
@@ -598,7 +625,7 @@ class EnclosureCalculator
             }
         }
 
-        return ['index' => $index, 'luar' => array_values($luar), 'tanpa_baris' => $tanpaBaris];
+        return $tanpaBaris;
     }
 
     /**
