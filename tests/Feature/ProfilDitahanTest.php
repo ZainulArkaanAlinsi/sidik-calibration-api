@@ -32,9 +32,9 @@ use Tests\TestCase;
 
 /**
  * Penahanan PENERBITAN sertifikat per jenis alat sampai Technical Manager
- * menjawab (keputusan pemilik 18 Nov 2026): sejak 4 Des 2026 hanya Bath di
- * `config/sertifikat.php` (Timbangan kg, Proving Ring, Picnometer dilepas jadi
- * saklar `parameter_metode`), dan Tekanan x3 (log metode, hook yang sama).
+ * menjawab (keputusan pemilik 18 Nov 2026). Sejak 4 Des 2026 (tahap 2) daftar di
+ * `config/sertifikat.php` kosong: Timbangan kg, Proving Ring, Picnometer, Bath, serta
+ * Tekanan x3 dan Piston (log metode) dilepas jadi saklar `parameter_metode`.
  * Mekanisme penahanan diuji dengan entri uji ([ENTRI_MEKANISME]).
  *
  * Yang dijaga, dan kenapa tiap butir bisa diam kalau rusak:
@@ -69,7 +69,7 @@ class ProfilDitahanTest extends TestCase
 
     /**
      * Daftar NYATA ditambah entri uji MEKANISME. Sejak 4 Des 2026 (keputusan pemilik,
-     * lepas tahan) config nyata hanya memuat Bath; Timbangan kg, Proving Ring, dan
+     * lepas tahan) config nyata kosong (Bath dilepas di tahap 2); Timbangan kg, Proving Ring, dan
      * Picnometer dilepas (saklar `parameter_metode`). Mekanismenya (varian, R2-9,
      * melepas satu entri, tiga pintu) tetap diuji dengan entri yang bentuknya sama
      * dengan entri lama. Bahwa daftar nyata TIDAK lagi menahan ketiganya dijaga
@@ -83,6 +83,9 @@ class ProfilDitahanTest extends TestCase
         'timbangan' => ['varian' => ['kg'], 'tm' => 'TM-1', 'alasan' => 'Timbangan kg: U95 bagian 7 (entri uji mekanisme; dilepas dari config nyata 4 Des 2026).'],
         'proving_ring' => ['tm' => 'TM-4', 'alasan' => 'Proving Ring (entri uji mekanisme; dilepas dari config nyata 4 Des 2026).'],
         'picnometer' => ['tm' => 'TM-7', 'alasan' => 'Picnometer (entri uji mekanisme; dilepas dari config nyata 4 Des 2026).'],
+        // Lepas tahan tahap 2 (keputusan pemilik 4 Des 2026): Bath dilepas dari config nyata (saklar
+        // `bath.radiasi_pembebanan`, bawaan `terbesar`); entrinya tinggal sebagai uji mekanisme.
+        'bath' => ['tm' => 'TM-8', 'alasan' => 'Bath (entri uji mekanisme; dilepas dari config nyata 4 Des 2026 tahap 2).'],
     ];
 
     protected function setUp(): void
@@ -509,8 +512,6 @@ class ProfilDitahanTest extends TestCase
     {
         $registry = app(CalibrationProfileRegistry::class);
 
-        $this->assertNotEmpty($this->daftarAsli);
-
         foreach ($this->daftarUji as $kode => $entri) {
             $profil = $registry->untukKode((string) $kode);
             $this->assertNotNull($profil, "`{$kode}` di config/sertifikat.php bukan kode profil terdaftar — penahanannya tidak pernah menyala.");
@@ -524,17 +525,18 @@ class ProfilDitahanTest extends TestCase
             $this->assertContains($varian, VarianMasterTimbangan::semua());
         }
 
-        // Keputusan pemilik 4 Des 2026: hanya Bath (TM-8) yang tetap ditahan lewat config.
-        $this->assertSame(['bath'], array_keys($this->daftarAsli));
+        // Keputusan pemilik 4 Des 2026 (tahap 2): Bath (TM-8) ikut dilepas, config nyata kosong. Mekanismenya
+        // tetap diuji lewat ENTRI_MEKANISME.
+        $this->assertSame([], array_keys($this->daftarAsli));
     }
 
     /**
      * Lepas tahan 4 Des 2026: dengan daftar NYATA, Timbangan kg (termasuk varian yang
-     * tidak cocok skala), Proving Ring, dan Picnometer lolos gerbang penahanan di
-     * approve API; Bath tetap 422 `profil_ditahan`. Approve penuh sampai `disetujui`
-     * dijaga `ProfilDitahanDataSeederTest`.
+     * tidak cocok skala), Proving Ring, Picnometer, dan (tahap 2) Bath lolos gerbang
+     * penahanan di approve API. Approve penuh sampai `disetujui` dijaga
+     * `ProfilDitahanDataSeederTest`.
      */
-    public function test_daftar_nyata_hanya_bath_dan_tiga_profil_dilepas_lolos_gerbang(): void
+    public function test_daftar_nyata_kosong_dan_empat_profil_dilepas_lolos_gerbang(): void
     {
         Queue::fake();
         config(['sertifikat.profil_ditahan' => $this->daftarAsli]);
@@ -544,6 +546,7 @@ class ProfilDitahanTest extends TestCase
             ['timbangan', ['satuan' => 'kg', 'range_max' => 100], ['spesifikasi_alat' => ['varian_master' => 'substitusi']]],
             ['proving_ring', [], []],
             ['picnometer', [], []],
+            ['bath', [], []],
         ];
 
         foreach ($dilepas as [$kode, $alat, $atribut]) {
@@ -554,10 +557,7 @@ class ProfilDitahanTest extends TestCase
             $this->assertFalse(PenahananProfil::ringkasanProfil($kode)['ditahan']);
         }
 
-        $bath = $this->sesiUntuk('bath');
-        $this->setujui($bath)->assertStatus(422)->assertJsonPath('kode', 'profil_ditahan')->assertJsonPath('rujukan_tm', 'TM-8');
-        $this->assertSame(['bath'], AuditLog::query()->where('action', AuditLog::ACTION_PENERBITAN_DITAHAN)->get()
-            ->map(static fn (AuditLog $a): string => (string) $a->new_data['profil'])->unique()->values()->all());
+        $this->assertSame(0, AuditLog::query()->where('action', AuditLog::ACTION_PENERBITAN_DITAHAN)->count());
     }
 
     public function test_entri_rusak_tetap_menahan_dan_config_bukan_array_tidak_meledak(): void

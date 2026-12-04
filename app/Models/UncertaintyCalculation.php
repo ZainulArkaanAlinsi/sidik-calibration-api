@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\JejakTypeB;
+use App\Support\PenandaMetode;
 use App\Support\PresisiPenuh;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -40,6 +41,7 @@ class UncertaintyCalculation extends Model
             'faktor_cakupan_k' => 'float',
             'ketidakpastian_diperluas' => 'float',
             'toleransi' => 'float',
+            'perlu_cek_tm' => 'boolean',
         ];
     }
 
@@ -75,6 +77,10 @@ class UncertaintyCalculation extends Model
                 $this->type_b_components = $dibekukan;
             }
         }
+
+        // Bendera "perlu dicek TM" (4 Des 2026) selalu diturunkan dari jejak, di semua jalur tulis: tidak bisa diisi
+        // terpisah dari penanda di `type_b_components` dan tidak bisa basi saat jejaknya berubah.
+        $this->setAttribute('perlu_cek_tm', PenandaMetode::perluCekTm(PresisiPenuh::jejakMentah($this)));
 
         return parent::save($options);
     }

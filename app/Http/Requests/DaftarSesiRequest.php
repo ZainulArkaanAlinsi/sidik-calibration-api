@@ -36,6 +36,8 @@ class DaftarSesiRequest extends FormRequest
             'customer_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:50'],
             'bentuk' => ['sometimes', 'nullable', Rule::in([self::BENTUK_RINGAN])],
+            // Studio: sesi yang punya titik bertanda "perlu dicek TM" (lepas tahan 4 Des 2026).
+            'perlu_cek_tm' => ['sometimes', 'nullable', 'boolean'],
         ];
     }
 

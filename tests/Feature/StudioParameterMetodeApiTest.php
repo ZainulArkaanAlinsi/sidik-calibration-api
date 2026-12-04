@@ -204,7 +204,8 @@ class StudioParameterMetodeApiTest extends TestCase
         $respons = $this->studio('GET', '/api/studio/parameter-metode')->assertOk();
 
         $data = collect($respons->json('data'));
-        $this->assertCount(15, $data);
+        // 23 sejak lepas tahan tahap 2 (4 Des 2026): +8 saklar Tekanan, Piston, dan Bath.
+        $this->assertCount(23, $data);
 
         $spektro = $data->firstWhere('kunci', self::KUNCI);
         $this->assertSame('semua_titik', $spektro['bawaan']);

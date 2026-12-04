@@ -198,6 +198,8 @@ class SertifikatSemuaAlatSatuHalamanTest extends TestCase
         // jadi tidak ditahan.
         'DEMO-BD-GRD-001 (Buret Digital)',
         'DEMO-COND-MSCM (Conductivity Meter)',
+        // Tiga sesi Tekanan dilepas 4 Des 2026 (lepas tahan tahap 2, dulu DITAHAN).
+        'DEMO-DP-ADT-001 (Differential Pressure Gauge)',
         'DEMO-DS-FIX-001 (Dispensett)',
         // Alat ke-27 & ke-28 — sertifikatnya membawa satu blok tambahan
         // (`PIPE SPECIFICATION & SENSOR MOUNTING`) yang alat lain tidak punya,
@@ -213,6 +215,7 @@ class SertifikatSemuaAlatSatuHalamanTest extends TestCase
         // banyak dari UTM — dan dua desimal, bukan satu. Pasangan itu yang
         // bikin dia pantas disapu: tabelnya paling tinggi di kelompok gaya.
         'DEMO-LC-001 (Load Cell)',
+        'DEMO-PG-13G-001 (Pressure Gauge)',
         'DEMO-PP-FIX-001 (Micropipette)',
         // Alat ke-42, gaya ketiga (25 Sep 2026). Sepuluh titik, dan kolom
         // ketiganya FAKTOR kalibrasi berdesimal lima — paling lebar di
@@ -229,6 +232,7 @@ class SertifikatSemuaAlatSatuHalamanTest extends TestCase
         // dari kN ke satuan mesin lewat `cetakDalamSatuanAlat()` — tanpa itu
         // titik 200 kgf tercetak `2,0`.
         'DEMO-UTM-001 (Universal Testing Machine)',
+        'DEMO-VG-07G-001 (Vacuum Gauge)',
         // Alat ke-34..39, Volumetric Glassware (22 Sep 2026). Graduated
         // mencetak sampai lima baris dengan SATU U95 di bawah tabel.
         'DEMO-VOL-001 (Pipet Volume)',
@@ -247,13 +251,13 @@ class SertifikatSemuaAlatSatuHalamanTest extends TestCase
      * berhenti terbit. Begitu TM menjawab dan log mencatatnya, sesi ini pindah
      * ke `DIPERIKSA`.
      *
+     * Keputusan pemilik 4 Des 2026 (lepas tahan tahap 2): ketiga sesi Tekanan (DEMO-DP-ADT-001, DEMO-PG-13G-001,
+     * DEMO-VG-07G-001) tidak lagi ditahan; saklar `<profil>.versi_metode` bawaan `terbesar`, titiknya bertanda
+     * perlu dicek TM. Ketiganya pindah ke `DIPERIKSA`.
+     *
      * @var list<string>
      */
-    private const DITAHAN = [
-        'DEMO-DP-ADT-001',
-        'DEMO-PG-13G-001',
-        'DEMO-VG-07G-001',
-    ];
+    private const DITAHAN = [];
 
     /**
      * Nama dan alamat pelanggan penguji huruf (panjang yang sama dengan penanda
@@ -360,6 +364,10 @@ class SertifikatSemuaAlatSatuHalamanTest extends TestCase
         // bukan gejala tata letak gaya yang menyusut, melainkan sesi contoh
         // yang memang paling panjang di kelompoknya.
         'DEMO-COND-MSCM (Conductivity Meter)',
+        // Differential Pressure masuk sapuan 4 Des 2026 (lepas tahan tahap 2; sebelumnya DITAHAN dan tidak pernah
+        // diterbitkan di sini). Angka sesinya tidak berubah (bawaan `terbesar` = versi benar, U lebih besar dari
+        // master), jadi butuh mode padat bukan akibat PR itu: tata letaknya memang begitu sejak lahir. Tetap SATU halaman.
+        'DEMO-DP-ADT-001 (Differential Pressure Gauge)',
         'DEMO-LC-001 (Load Cell)',
         // Proving Ring (alat ke-42, 25 Sep 2026) — sepuluh titik, DAN kolom
         // ketiganya berdesimal lima (faktor kalibrasi 0,12632 kgf/Div) sementara

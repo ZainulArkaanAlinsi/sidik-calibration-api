@@ -18,15 +18,31 @@ audit penetapan), dan penahanan hanya untuk angka yang memang tidak bisa dihitun
 | Timbangan kg (TM-1) | ditahan config | dilepas; saklar `timbangan.sumber_ui_koreksi_kg` bawaan `master` (ui = U mentah, U95 = workbook kg) |
 | Proving Ring (TM-4) | ditahan config | dilepas; saklar baru `proving_ring.pita_cmc`: `master` (bawaan, `AC22`, 22,4 kgf pada sampel), `lampiran` (2,3), `beban_alat` (6,1) |
 | Picnometer (TM-7) | ditahan config | dilepas; kapasitas < 12,5 mL (1, 10 mL; master `#N/A`) jadi `belum_dihitung` (B10-2) |
-| Bath (TM-8) | ditahan config | **tetap ditahan**: tidak ada bawaan konservatif yang terbukti (lihat bawah) |
+| Bath (TM-8) | ditahan config | dilepas tahap 2 (4 Des): saklar `bath.radiasi_pembebanan` bawaan `terbesar` (per set point, max U95 aturan jenis lain dan nol master 12 Nov); semua titik bertanda perlu dicek TM |
+| Tekanan x3 (P-1/P-2/P-11) dan Piston x4 (G-2/G-7/G-8) | ditahan log metode bila terpicu | dilepas tahap 2 (4 Des): saklar `<profil>.versi_metode` (`terbesar` bawaan, `benar`, `master`); titik yang memicu cacat master bertanda perlu dicek TM |
 | Enclosure Furnace > 500 °C, Refrigerator < 0 °C (#326) | ditahan per aturan suhu | aturan suhu dicabut; Type N mengikuti master (tabel -20 sampai 1000 °C) |
 | Enclosure index di luar tabel / tanpa baris (Type K 500-1000 °C, -20 °C, Recorder 10 °C; #326/#327) | sesi ditahan | `belum_dihitung` per titik ("data tabel sensor kosong, isi di Studio"); titik lain terbit (PERINGATAN `titik_tidak_terhitung`). Hanya hasil tersimpan BASI titik seperti itu yang masih ditahan, lepas lewat `kalibrasi:hitung-ulang` |
 | Buret < 12,5 mL, Gelas Ukur < 5 mL (#326) | `belum_dihitung` + tahan | tidak berubah |
 
-Bath tetap ditahan karena dua butirnya tidak punya bawaan aman yang bisa dibuktikan: (1) aturan master 12 Nov
-(radiasi dan pembebanan nol) MENGECILKAN U, jadi perilaku sekarang (aturan lama) lebih konservatif tetapi bukan
-master; (2) tanpa data standar enclosure 2026 U95 tercetak di bawah master pada 7 dari 16 baris. Butir (2)
-data lapis 1 (tabel kalibrator), bukan pilihan rumus, dan saklar tidak menutupnya.
+### Tahap 2 (4 Des 2026): Tekanan, Piston, Bath
+
+Keputusan pemilik yang sama, diperluas: semua yang masih ditahan dilepas. Bawaan tiap saklar `terbesar` (U95 =
+max dua versi yang sudah dihitung berdampingan), dan setiap titik yang angkanya bergantung pada pertanyaan TM yang
+belum dijawab menyimpan penanda di jejak (`type_b_components.penanda_metode`, Enclosure: baris `sumber` =
+`penanda_metode`) plus kolom terindeks `uncertainty_calculations.perlu_cek_tm` (diisi `UncertaintyCalculation::save()`
+dari jejak). API: `titik[].perlu_cek_tm`, `titik[].penanda_metode`, dan saringan `GET /api/calibrations?perlu_cek_tm=1`
+untuk layar Studio "perlu dicek TM". Sertifikat tetap terbit.
+
+- Tekanan: koreksi standar UP tetap versi benar pada `terbesar` (T-11 master membaca kolom U95 sebagai koreksi);
+  `master` mencetak koreksi master. SPMK tidak memicu cacat: tiga pilihan sama, tanpa penanda.
+- Piston: V20 versi benar pada `terbesar`; G-9 tidak memicu penanda.
+- Bath: aturan nol master 12 Nov (commit aebf277c, `PERHITUNGAN U95%!N31/N32`, Recorder `DATABASE!V7:W7`) jadi
+  pilihan `nol_master_12nov`. Data standar enclosure 2026 (7 dari 16 baris di bawah master) adalah data lapis 1:
+  diperbaiki lewat Studio, bukan saklar. SP6 Yokogawa `M151` atau `M180` belum terbukti dari sel master, jadi BELUM
+  jadi saklar; set point 6 Yokogawa/Constant diberi penanda.
+- Hasil tersimpan sebelum tahap 2 (tanpa penanda) dibaca sebagai pilihan `benar` (Tekanan/Piston; basi hanya bila
+  versi master lebih besar) atau `aturan_jenis_lain` (Bath; selalu basi), ditahan `hasil_tersimpan_basi_saklar`
+  sampai dihitung ulang.
 
 **Mengganti saklar (atau bawaannya) tidak mengubah hasil yang sudah tersimpan.** Pilihan baru berlaku saat sesi
 dihitung (simpan/preview) atau dihitung ulang (simpan ulang lembar, `kalibrasi:hitung-ulang`); pada tanggal kalibrasi

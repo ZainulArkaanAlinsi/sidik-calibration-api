@@ -14,6 +14,7 @@ use App\Services\Calibration\Profiles\Enclosure\InkubatorProfile;
 use App\Services\Calibration\Profiles\Enclosure\OvenProfile;
 use App\Services\Calibration\Profiles\Enclosure\RefrigeratorProfile;
 use App\Support\Angka;
+use App\Support\PenandaMetode;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -308,7 +309,10 @@ class ParitasEnclosureTurunanTest extends TestCase
         $hitungan = $this->hitungProduksi('Bath', 'yokogawa');
         $profil = app(CalibrationProfileRegistry::class)->untukAlat($this->alat('Bath', 'yokogawa'));
 
-        $this->assertArrayHasKey('bath', config('sertifikat.profil_ditahan'), 'Bath ditahan (TM-8)');
+        // Lepas tahan tahap 2 (keputusan pemilik 4 Des 2026): Bath tidak lagi ditahan config; saklar
+        // `bath.radiasi_pembebanan` bawaan `terbesar`, dan di sampel ini aturan jenis lain yang lebih besar menang,
+        // jadi U95 aplikasi di bawah tetap angka yang sama. Titiknya bertanda perlu dicek TM.
+        $this->assertArrayNotHasKey('bath', config('sertifikat.profil_ditahan'), 'Bath dilepas 4 Des 2026 (TM-8)');
 
         foreach ($hitungan as $i => $h) {
             $tahap = 'Bath yokogawa SP'.($i + 1);
@@ -318,6 +322,10 @@ class ParitasEnclosureTurunanTest extends TestCase
             $this->assertSame('U', $m['pemenang'], "{$tahap}: master melaporkan U hitung");
             $this->assertSame(self::f('yokogawa')['set_point'][$i]['u']['nilai'], $m['dilaporkan'], "{$tahap}: dilaporkan master = U master");
             $this->assertSame('hitung', self::konteks($h)['sumber_u95'], "{$tahap}: aplikasi juga melaporkan U hitung");
+            $penanda = PenandaMetode::baca($h['type_b_components']);
+            $this->assertSame('terbesar', $penanda['pilihan'], "{$tahap}: bawaan saklar Bath");
+            $this->assertSame('aturan_jenis_lain', $penanda['sumber_u95'], "{$tahap}: aturan jenis lain lebih besar");
+            $this->assertTrue($penanda['perlu_cek_tm'], "{$tahap}: bertanda perlu dicek TM");
             $this->assertGreaterThan(1.2, $u);
 
             // Sisi aplikasi dikunci ke nilai persis (batas presisi float), bukan hanya pita.

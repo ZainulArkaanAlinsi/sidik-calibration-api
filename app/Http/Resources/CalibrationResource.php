@@ -15,6 +15,7 @@ use App\Services\Calibration\Profiles\VolumetricGlasswareProfile;
 use App\Services\Calibration\VolumetricGlasswareCalculator;
 use App\Services\PenahananProfil;
 use App\Support\Angka;
+use App\Support\PenandaMetode;
 use App\Support\PresisiPenuh;
 use App\Support\VolumetricGlasswareMentah;
 use Illuminate\Http\Request;
@@ -642,6 +643,10 @@ class CalibrationResource extends JsonResource
             'toleransi' => $titik->toleransi,
             'keputusan' => $titik->keputusan,
             'metode' => $titik->metode,
+            // Lepas tahan 4 Des 2026: titik yang angkanya memakai pilihan bawaan konservatif untuk pertanyaan TM yang
+            // belum dijawab. Rinciannya di `penanda_metode` (null bila titik tanpa penanda).
+            'perlu_cek_tm' => PenandaMetode::perluCekTm($titik->type_b_components),
+            'penanda_metode' => PenandaMetode::baca($titik->type_b_components),
             // Titik yang standarnya beda dari standar default sesi (mis.
             // buffer pH 4/7/10) nampilin punyanya sendiri di sini.
             'standar_acuan' => self::petakanStandar($titik->standard),
