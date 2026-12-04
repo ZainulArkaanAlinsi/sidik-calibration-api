@@ -48,7 +48,9 @@ class BathProfile extends EnclosureProfileBase
         // berada di bawah master. Tabel `tabel-kalibrator-enclosure.json` maupun paket acuan Studio tidak mencatat
         // tahun data standarnya, jadi alasan ini dipasang di setiap set point Bath sampai datanya diisi di Studio
         // (keputusan pemilik 4 Des 2026: tetap terbit dengan bawaan konservatif dan penanda terlihat).
-        $ragu = [self::RAGU_DATA_STANDAR_2026];
+        // Versi paket acuan dari `tabel-kalibrator-enclosure-2026.json` (perintah `acuan:draf-standar-enclosure`,
+        // aktif lewat Studio) mencatat `edisi_standar`; selama versi itu yang dibaca, alasan ini tidak dipasang.
+        $ragu = (new TabelKalibratorEnclosure)->edisiStandar() === null ? [self::RAGU_DATA_STANDAR_2026] : [];
 
         if ($titikKe === 6 && $merk !== TabelKalibratorEnclosure::MERK_BERKANAL) {
             $ragu[] = 'SP6 Yokogawa: master merujuk \'PERHITUNGAN FC\'!$M$151, diduga seharusnya M180 (TM-8); belum dijawab TM.';

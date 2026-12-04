@@ -94,6 +94,21 @@ return [
             'processors' => [PsrLogMessageProcessor::class],
         ],
 
+        // Jejak jalur pindai Gemini (`POST /api/v1/pindai-lembar`): satu baris info per permintaan
+        // (status, model, durasi, token; TANPA isi atau gambar). Channel sendiri karena produksi
+        // memasang `LOG_LEVEL=warning` di `stderr`, yang membuang semua `info`; pemilik perlu melihat di
+        // log Render apakah foto benar-benar dibaca Gemini.
+        'pindai' => [
+            'driver' => 'monolog',
+            'level' => env('LOG_PINDAI_LEVEL', 'info'),
+            'handler' => StreamHandler::class,
+            'handler_with' => [
+                'stream' => 'php://stderr',
+            ],
+            'formatter' => env('LOG_STDERR_FORMATTER'),
+            'processors' => [PsrLogMessageProcessor::class],
+        ],
+
         'stderr' => [
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),

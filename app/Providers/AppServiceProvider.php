@@ -473,6 +473,8 @@ class AppServiceProvider extends ServiceProvider
         // jauh lebih ketat dari `dokumen-baca`. Batas per lembar ada di
         // controller (dihitung dari log), ini hanya pagar kecepatan per akun.
         $perMenitPengguna('ocr-halaman', 6);
+        // Jejak pindai (`GET /v1/pindai-lembar/jejak`, super_admin, baca saja).
+        $perMenitPengguna('pindai-jejak', 30);
         // Pindai lembar tulisan tangan lewat Gemini (`POST /v1/pindai-lembar`): berbayar per panggilan,
         // 10/menit per akun (pemilik 4 Des 2026: hemat, tidak membuat server macet).
         // Jawaban 429 membawa `kode` supaya HP jatuh ke ML Kit, bukan buntu.

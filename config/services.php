@@ -183,13 +183,20 @@ return [
         // jalur lain, yang tidak diubah). Dijepit 5..30 s di `PembacaLembarGemini` supaya dua percobaan +
         // jeda tetap ~65 s, di bawah batas klien mobile 75 s.
         'pindai_timeout' => is_numeric(env('GEMINI_TIMEOUT')) ? (int) env('GEMINI_TIMEOUT') : 30,
-        // Panggilan Gemini BERSAMAAN untuk seluruh server (slot `Cache::lock`). Penuh = 503 langsung,
-        // supaya panggilan 30-65 s tidak memakan semua thread FrankenPHP. Minimal 1.
         // BACA GANDA (pemilik 4 Des 2026): dua panggilan paralel per foto, digabung per posisi;
         // beda = ragu. Biaya sekitar 2x. Hanya `false`/`0`/`off`/`no` yang mematikan.
         'baca_ganda' => ! (env('GEMINI_BACA_GANDA') === false
             || in_array(strtolower(trim((string) env('GEMINI_BACA_GANDA'))), ['0', 'off', 'no', 'false'], true)),
-        'maks_paralel' => is_numeric(env('GEMINI_MAKS_PARALEL')) ? (int) env('GEMINI_MAKS_PARALEL') : 2,
+        // Panggilan Gemini BERSAMAAN untuk seluruh server (slot `Cache::lock`). Penuh = 503 langsung.
+        // Bawaan 1: log Render produksi 4 Des 2026 menunjukkan FrankenPHP `total_threads:2,
+        // max_threads:2`, dan satu panggilan memegang thread PHP sampai ~65 s. Dengan 1 slot, satu
+        // thread SELALU tersisa untuk request biasa (login, simpan lembar, health check). Naikkan hanya
+        // bersama `num_threads` FrankenPHP (sisakan minimal satu thread di luar slot). Minimal 1.
+        'maks_paralel' => is_numeric(env('GEMINI_MAKS_PARALEL')) ? (int) env('GEMINI_MAKS_PARALEL') : 1,
+        // Model KHUSUS jalur pindai, terpisah dari `GEMINI_MODEL` (dipakai jalur vision lain dan dipatok
+        // blueprint). Bawaan gemini-3.5-flash-lite: uji nyata 4 Des 2026 foto UV-Vis 68/68 benar di dua
+        // run, ~40% lebih murah dari gemini-3.6-flash, menerima thinking `minimal` (docs: Stable).
+        'pindai_model' => trim((string) env('GEMINI_PINDAI_MODEL')) !== '' ? trim((string) env('GEMINI_PINDAI_MODEL')) : 'gemini-3.5-flash-lite',
         'pindai_maks_token' => is_numeric(env('GEMINI_PINDAI_MAKS_TOKEN')) ? (int) env('GEMINI_PINDAI_MAKS_TOKEN') : 8192,
     ],
 
@@ -243,6 +250,31 @@ return [
         // Tampilan notifikasi Android: nama drawable & warna aksen (primary tema, #1D4292).
         'ikon_kecil' => env('FCM_IKON_KECIL', 'ic_stat_sidik'),
         'warna_aksen' => env('FCM_WARNA_AKSEN', '#1D4292'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Firebase Auth — "Masuk dengan Google" di aplikasi pelanggan
+    |--------------------------------------------------------------------------
+    | Server cuma MEMVERIFIKASI Firebase ID token (RS256, kunci publik
+    | securetoken Google). Akun dan data tetap di server ini; Firebase tidak
+    | menyimpan apa pun milik lab (keputusan pemilik 4 Des 2026).
+    |
+    | `project_id` = `aud` yang diterima. Urutannya FIREBASE_PROJECT_ID ->
+    | FCM_PROJECT_ID (project Firebase yang sama) -> `sidik-kalibrasi`. Nilai
+    | terakhir itu publik (tertanam di APK), bukan rahasia; dipatok di sini
+    | karena env baru belum bisa masuk `.env.example` + `render.yaml` dari sesi
+    | yang menulis ini. Nilai kosong eksplisit = jalur Google menjawab 503,
+    | bukan menerima token project mana pun.
+    */
+    'firebase_auth' => [
+        'project_id' => env('FIREBASE_PROJECT_ID', env('FCM_PROJECT_ID', 'sidik-kalibrasi')),
+        'url_kunci' => env(
+            'FIREBASE_AUTH_URL_KUNCI',
+            'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',
+        ),
+        // Toleransi selisih jam server vs Google untuk exp/iat/auth_time (detik).
+        'toleransi_detik' => (int) env('FIREBASE_AUTH_TOLERANSI_DETIK', 60),
     ],
 
     /*

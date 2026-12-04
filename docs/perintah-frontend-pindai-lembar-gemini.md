@@ -99,6 +99,25 @@ Server: batas waktu per panggilan Gemini 30 s (`GEMINI_TIMEOUT`, dijepit maks 30
 coba ulang SATU kali hanya untuk 429/5xx dari Google (jeda 1 s), TIDAK untuk waktu habis. Terburuk
 sekitar 65 s sebelum server menjawab 502.
 
+## Jejak untuk pemilik
+
+- Log Render (channel `pindai`, stderr, level info, tidak ikut `LOG_LEVEL=warning`): satu baris
+  `pindai-lembar-gemini` per foto dengan `status` (`gemini_ok`, `satu_run_gagal`, `cache`, `kuota_habis`,
+  `slot_penuh`, `nonaktif`, `gagal`), `model`, `sebab`, `durasi_ms`, `token_masuk`, `token_keluar`,
+  `jumlah_sel`, `jumlah_sel_ragu`, `user_id`. Tanpa isi, gambar, atau email.
+- `GET /api/v1/pindai-lembar/jejak` (super_admin saja): 30 percobaan terakhir di organisasinya,
+  `{"data":[{"waktu","status","sebab","model","durasi_ms","token_masuk","token_keluar"}]}`.
+- Baca ganda: run yang kena 429 dicoba ulang sekali setelah 1,5 s sebelum dianggap gagal.
+- Validasi gagal (422) juga dicatat: `status: validasi_gagal`, `sebab` = aturan yang gagal
+  (`foto.mimetypes`, `foto.max`, `foto.required`, ...), `ukuran_byte`, `user_id`. Tanpa nilai.
+- Middleware global `CatatPindaiLembar` (hanya path `api/v1/pindai-lembar`): baris `pindai-lembar-http`
+  untuk SETIAP permintaan, termasuk yang ditolak sebelum controller (401/403/413/429), berisi
+  `metode`, `status_http`, `durasi_ms`, `content_length`, `terautentikasi` (bool).
+- `GET /api/health` (publik, tanpa PII): blok `pindai` =
+  `{"hari_ini":{"total","per_status":{"gemini_ok":n,...},"http":{"200":n,"401":n,...}},"terakhir_pada":iso8601|null}`.
+  `per_status` dari `worksheet_extraction_logs` jalur ini; `http` dari counter cache harian middleware.
+  Tidak ada baris `pindai-lembar-http` sama sekali saat foto dikirim = permintaan tidak sampai ke server ini.
+
 ## Privasi dan jejak
 
 - Foto tidak disimpan ke disk permanen atau DB; berkas sementara unggahan dihapus setelah dibaca.
@@ -112,12 +131,12 @@ sekitar 65 s sebelum server menjawab 502.
 | Env | Bawaan | Arti |
 |---|---|---|
 | `GEMINI_API_KEY` | – | kosong = fitur mati (503) |
-| `GEMINI_MODEL` | `gemini-3.6-flash` (dipin di `render.yaml`) | dipakai bersama jalur Gemini lain; bisa diganti ke Flash-Lite (`gemini-3.5-flash-lite`) |
+| `GEMINI_PINDAI_MODEL` | `gemini-3.5-flash-lite` | model KHUSUS jalur ini (uji nyata UV-Vis 68/68 di dua run, ~40% lebih murah dari 3.6-flash). `GEMINI_MODEL` hanya untuk jalur vision lain |
 | `GEMINI_KUOTA_HARIAN` | **0 = mati** | panggilan/hari untuk SELURUH server (cache per tanggal, zona waktu aplikasi). Tidak disetel/kosong/0 = fitur mati (503). Pemilik menyetel angka > 0 setelah billing berbayar aktif. Cache gagal menghitung = dianggap habis (503) |
 | `GEMINI_PINDAI_THINKING` | `minimal` | `thinkingLevel`. `gemini-3.8-flash`/Gemini 4 menolak `minimal`: setel `low` atau kosongkan |
 | `GEMINI_PINDAI_MAKS_TOKEN` | 8192 | batas token keluaran termasuk berpikir; kepotong = 502 |
 | `GEMINI_BACA_GANDA` | hidup | dua panggilan paralel per foto, digabung; hanya `false`/`0`/`off`/`no` yang mematikan |
-| `GEMINI_MAKS_PARALEL` | 2 | panggilan Gemini bersamaan untuk seluruh server (slot `Cache::lock`); penuh = 503 langsung |
+| `GEMINI_MAKS_PARALEL` | 1 (produksi hanya 2 thread FrankenPHP; satu selalu untuk request biasa) | panggilan Gemini bersamaan untuk seluruh server (slot `Cache::lock`); penuh = 503 langsung |
 | `GEMINI_TIMEOUT` | 30 (jalur ini) | detik per panggilan, dijepit 5..30 untuk jalur ini; jalur Gemini lain tetap bawaan 60 |
 
 Server meminta Gemini menjawab dalam bentuk RINGKAS (kunci satu huruf, sel = kode string pendek:
