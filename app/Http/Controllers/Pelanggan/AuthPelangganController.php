@@ -6,6 +6,7 @@ use App\Exceptions\Pelanggan\AksiPelangganDitolak;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pelanggan\AturUlangSandiRequest;
 use App\Http\Requests\Pelanggan\EmailSajaRequest;
+use App\Http\Requests\Pelanggan\MasukGoogleRequest;
 use App\Http\Requests\Pelanggan\MasukRequest;
 use App\Http\Requests\Pelanggan\TerimaUndanganRequest;
 use App\Http\Resources\Pelanggan\AkunResource;
@@ -22,6 +23,8 @@ use App\Services\Pelanggan\Keanggotaan;
 use App\Services\Pelanggan\KodeOtp;
 use App\Services\Pelanggan\KodeUndangan;
 use App\Services\Pelanggan\TokenPelanggan;
+use App\Services\Pelanggan\VerifikasiTokenFirebase;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -286,6 +289,91 @@ class AuthPelangganController extends Controller
 
         if ($alasanTertutup !== null) {
             return $this->balasanAkunTertutup($alasanTertutup);
+        }
+
+        return response()->json(['data' => $this->bungkusToken($user, $data['nama_perangkat'] ?? '')]);
+    }
+
+    /**
+     * `POST /masuk/google` — "Masuk dengan Google" lewat Firebase Auth
+     * (keputusan pemilik 4 Des 2026).
+     *
+     * Firebase hanya membuktikan "orang ini memegang akun Google dengan email
+     * X yang sudah diverifikasi Google". Akun dan data tetap di server ini:
+     * email itu dicocokkan ke akun pelanggan yang SUDAH ADA, dengan aturan
+     * status yang sama persis dengan [masuk()] (`alasanAkunTertutup()`), lalu
+     * balasannya dirakit `bungkusToken()` yang sama.
+     *
+     * **Tidak pernah membuat akun.** Akun pelanggan hanya lahir dari undangan
+     * (AGENTS.md §Akun Lahir dari Undangan). Undangan yang masih tertunda pun
+     * TIDAK ditukar otomatis di sini: penukaran butuh nama, telepon, sandi, dan
+     * persetujuan kebijakan privasi yang tercatat — tidak ada di token Google.
+     * Balasannya 403 `akun_belum_terdaftar` dengan petunjuk `ada_undangan`
+     * supaya aplikasi bisa mengarahkan ke layar terima undangan. Petunjuk itu
+     * hanya terlihat pemilik email yang terverifikasi Google, jadi tidak
+     * membuka daftar pelanggan ke orang luar.
+     *
+     * `firebase_uid` diikat pada masuk Google pertama. Sesudahnya akun itu
+     * hanya menerima uid yang sama, dan satu uid tidak bisa terikat ke dua akun.
+     */
+    public function masukGoogle(MasukGoogleRequest $request, VerifikasiTokenFirebase $firebase): JsonResponse
+    {
+        $data = $request->validated();
+        ['uid' => $uid, 'email' => $email] = $firebase->verifikasi((string) $data['id_token']);
+
+        $user = User::query()
+            ->whereRaw('LOWER(email) = ?', [$email])
+            ->orderBy('id')
+            ->first();
+
+        if ($user === null) {
+            return response()->json([
+                'kode' => 'akun_belum_terdaftar',
+                'message' => 'Email Google ini belum terdaftar sebagai akun SIDIK Pelanggan. Silakan minta undangan ke lab.',
+                'data' => ['ada_undangan' => $this->adaUndanganTertunda($email)],
+            ], 403);
+        }
+
+        if ($user->role !== User::ROLE_PELANGGAN) {
+            return $this->tolak(
+                'bukan_akun_pelanggan',
+                'Akun ini akun internal PT Sidik. Silakan masuk lewat aplikasi teknisi.',
+                403,
+            );
+        }
+
+        $alasanTertutup = $this->alasanAkunTertutup($user);
+
+        if ($alasanTertutup !== null) {
+            return $this->balasanAkunTertutup($alasanTertutup);
+        }
+
+        if ($user->firebase_uid !== null && $user->firebase_uid !== $uid) {
+            Log::warning('Masuk Google ditolak: akun sudah terikat ke akun Google lain.', ['user_id' => $user->getKey()]);
+
+            return $this->tolakUidBentrok();
+        }
+
+        if ($user->firebase_uid === null) {
+            $pemilikLain = User::query()
+                ->where('firebase_uid', $uid)
+                ->whereKeyNot($user->getKey())
+                ->exists();
+
+            if ($pemilikLain) {
+                Log::warning('Masuk Google ditolak: akun Google sudah terikat ke akun lain.', ['user_id' => $user->getKey()]);
+
+                return $this->tolakUidBentrok();
+            }
+
+            try {
+                // Lewat model (bukan query mentah) supaya `Diaudit` mencatat
+                // pengikatannya: lama NULL -> baru uid, pelaku = akun itu.
+                $user->forceFill(['firebase_uid' => $uid])->save();
+            } catch (UniqueConstraintViolationException) {
+                // Kalah balapan dengan request lain yang mengikat uid yang sama.
+                return $this->tolakUidBentrok();
+            }
         }
 
         return response()->json(['data' => $this->bungkusToken($user, $data['nama_perangkat'] ?? '')]);
@@ -736,6 +824,26 @@ class AuthPelangganController extends Controller
             ),
             default => $this->tolak('otp_salah', 'Kode salah atau sudah kedaluwarsa.', 422),
         };
+    }
+
+    /** Satu balasan untuk semua bentrok uid Firebase (akun lain / akun Google lain). */
+    private function tolakUidBentrok(): JsonResponse
+    {
+        return $this->tolak(
+            'akun_google_bentrok',
+            'Akun Google ini tidak bisa dipakai untuk akun SIDIK tersebut. Masuk dengan email dan sandi, atau hubungi PT Sidik.',
+            409,
+        );
+    }
+
+    private function adaUndanganTertunda(string $email): bool
+    {
+        return UndanganPelanggan::query()
+            ->where('email', $email)
+            ->whereNull('dipakai_pada')
+            ->whereNull('dibatalkan_pada')
+            ->where('kedaluwarsa_pada', '>', now())
+            ->exists();
     }
 
     private function tolak(string $kode, string $pesan, int $status): JsonResponse

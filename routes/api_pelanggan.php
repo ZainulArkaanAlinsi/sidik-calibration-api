@@ -102,6 +102,13 @@ Route::middleware('fitur.pelanggan')->group(function () {
             ->name('atur-ulang-sandi');
     });
 
+    // "Masuk dengan Google" (Firebase Auth, 4 Des 2026). Path mengikuti kontrak
+    // yang disepakati dengan aplikasi (`/masuk/google`, bukan `/auth/...`).
+    // Throttle SAMA dengan `/auth/masuk`; tetap tidak pernah membuat akun.
+    Route::post('/masuk/google', [AuthPelangganController::class, 'masukGoogle'])
+        ->middleware('throttle:pelanggan-masuk')
+        ->name('pelanggan.masuk.google');
+
     /*
      * --- Butuh token, TERMASUK akun yang menunggu verifikasi --------------
      *
