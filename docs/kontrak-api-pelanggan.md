@@ -75,6 +75,7 @@ tidak (NFR-12).
 | `bukan_pic_utama` | 403 | Aksi keanggotaan oleh staf. Dijawab SERAGAM untuk ID mana pun (milik sendiri, milik perusahaan lain, atau tidak ada): peran diperiksa sebelum ID dicari, supaya 403-vs-404 tidak membuka keberadaan ID | Sembunyikan tombolnya, jangan tampilkan lalu gagal |
 | `sudah_nonaktif` | 422 | Anggota sudah nonaktif | Muat ulang daftar |
 | `sandi_salah` | 422 | Sandi salah waktu menghapus akun | Tandai field sandi, akun tidak jadi dihapus |
+| `tidak_ditemukan` | 404 | `POST /lacak` & tautan unduh lacak: kode salah/dicabut, pasangan seri+order tidak cocok, tanda tangan salah/kedaluwarsa (4 Des 2026, `docs/perintah-frontend-lacak-alat.md`) | Satu pesan saja; jangan tebak penyebabnya |
 
 ---
 

@@ -275,6 +275,8 @@ class RuteInternalMenolakRoleLainTest extends TestCase
             'customer' => (string) $pelangganPt->id,
             'dokumenBacaan' => (string) $bacaan->id,
             'equipment' => (string) $alat->id,
+            // Kode akses lacak alat (4 Des 2026).
+            'alat' => (string) $alat->id,
             'folder' => (string) $folder->id,
             'folderFile' => (string) $berkas->id,
             'formula' => (string) $rumus->id,

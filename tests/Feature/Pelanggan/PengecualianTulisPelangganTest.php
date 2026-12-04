@@ -27,6 +27,10 @@ class PengecualianTulisPelangganTest extends TestCase
         'POST auth/terima-undangan',
         'POST auth/lupa-sandi',
         'POST auth/atur-ulang-sandi',
+        // Lacak satu alat tanpa login (keputusan pemilik 4 Des 2026). POST hanya
+        // supaya kode tidak tercetak di URL/log akses; tidak menulis data apa pun
+        // selain jejak audit.
+        'POST lacak',
         // Sesi & akun sendiri.
         'POST auth/keluar',
         'POST auth/keluar-semua',
