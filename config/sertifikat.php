@@ -143,9 +143,9 @@ return [
 
         'picnometer' => [
             'tm' => 'TM-7',
-            'alasan' => 'Picnometer: angka cetaknya belum pernah diadu dengan master (profilnya masih memakai Fixed non-Rev.7), '
-                .'dan empat pertanyaan PK-3 belum dijawab TM: angka mati 25,5 C di sel V20, U95 termometer 0,058 atau 0,72, '
-                .'template Rev.7 atau 2026, serta Picnometer Fixed atau Graduated.',
+            'alasan' => 'Picnometer: sudah diadu dengan master Fixed 2026 (paritas batch 11): V20, budget, dan CMC sama, veff beda '
+                .'(K4), kapasitas < 12,5 mL ditahan (#N/A master). PK-3 belum dijawab TM: angka mati 25,5 C, U95 termometer '
+                .'0,058 atau 0,72, template Rev.7 atau 2026, keluarga Fixed atau Graduated.',
         ],
 
     ],

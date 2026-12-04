@@ -90,7 +90,10 @@ class VolumetricGlasswareSeeder extends Seeder
         $daftar = [
             [new PipetVolumeProfile, 1, self::TITIK_FIXED, 1.0, ['toleransi_ml' => 0.008]],
             [new LabuUkurProfile, 2, self::TITIK_FIXED, 1.0, ['toleransi_ml' => 0.008]],
-            [new PicnometerProfile, 3, self::TITIK_FIXED, 1.0, ['toleransi_ml' => 0.008]],
+            // Picnometer: kapasitas 25 mL, bukan 1 mL. `Index_picno` master Fixed 2026 mulai 25 mL; di bawah
+            // 25 / 2 master `#N/A` dan profil menahan (B10-2, PR #328). Skenario 25 mL dengan masukan sampel
+            // ini dikonfirmasi hitung ulang Excel 16 (J49 = 0,018). Masukan tetap pinjaman Pipet Volume 1 mL.
+            [new PicnometerProfile, 3, self::TITIK_FIXED, 25.0, ['toleransi_ml' => 0.008]],
             [new GelasUkurProfile, 4, self::TITIK_GRADUATED, 100.0, ['toleransi_ml' => 0.5, 'resolusi_ml' => 1.0]],
             [new BuretProfile, 5, array_slice(self::TITIK_GRADUATED, 0, 2), 50.0, ['toleransi_ml' => 0.05, 'resolusi_ml' => 0.1]],
             [new PipetUkurProfile, 6, array_slice(self::TITIK_GRADUATED, 0, 2), 50.0, ['toleransi_ml' => 0.1, 'resolusi_ml' => 0.1]],
