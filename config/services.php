@@ -159,6 +159,38 @@ return [
         // padahal fotonya bagus.
         'max_tokens' => (int) env('GEMINI_MAX_TOKENS', 32768),
         'timeout' => (int) env('GEMINI_TIMEOUT', 60),
+
+        /*
+         * Khusus `POST /api/v1/pindai-lembar` (PembacaLembarGemini), hemat biaya atas
+         * permintaan pemilik 4 Des 2026. Model tetap dari `GEMINI_MODEL` di atas.
+         *
+         * - `kuota_harian`: panggilan per hari untuk SELURUH server (cache per tanggal,
+         *   zona waktu aplikasi). Lewat = 503 `pembaca_awan_tidak_aktif`, HP kembali ke
+         *   ML Kit. Bawaan 0 = MATI; hidup hanya bila env diset angka > 0.
+         * - `pindai_thinking`: `thinkingLevel`. `minimal` didukung gemini-3.6-flash dan
+         *   Flash-Lite; gemini-3.8-flash / Gemini 4 menolaknya (400) -> setel `low` atau
+         *   kosongkan (bawaan model) bila ganti ke sana. Token berpikir ditagih sebagai keluaran.
+         * - `pindai_maks_token`: batas token keluaran (termasuk berpikir), terpisah dari
+         *   `max_tokens` jalur lain. Jawaban ringkas lembar penuh jauh di bawah ini;
+         *   kepotong = 502, bukan JSON separuh.
+         */
+        // GAGAL TERTUTUP (peninjau PR #330, 4 Des 2026): tidak disetel / kosong / bukan angka = 0 =
+        // MATI. Pemilik baru menyalakan fitur berbayar ini (angka > 0) setelah billing berbayar aktif;
+        // server baru atau env yang terhapus tidak boleh diam-diam mulai menagih.
+        'kuota_harian' => is_numeric(env('GEMINI_KUOTA_HARIAN')) ? (int) env('GEMINI_KUOTA_HARIAN') : 0,
+        'pindai_thinking' => (string) env('GEMINI_PINDAI_THINKING', 'minimal'),
+        // Batas waktu per panggilan pindai: env `GEMINI_TIMEOUT` yang SAMA, tetapi bawaan 30 s (bukan 60 s
+        // jalur lain, yang tidak diubah). Dijepit 5..30 s di `PembacaLembarGemini` supaya dua percobaan +
+        // jeda tetap ~65 s, di bawah batas klien mobile 75 s.
+        'pindai_timeout' => is_numeric(env('GEMINI_TIMEOUT')) ? (int) env('GEMINI_TIMEOUT') : 30,
+        // Panggilan Gemini BERSAMAAN untuk seluruh server (slot `Cache::lock`). Penuh = 503 langsung,
+        // supaya panggilan 30-65 s tidak memakan semua thread FrankenPHP. Minimal 1.
+        // BACA GANDA (pemilik 4 Des 2026): dua panggilan paralel per foto, digabung per posisi;
+        // beda = ragu. Biaya sekitar 2x. Hanya `false`/`0`/`off`/`no` yang mematikan.
+        'baca_ganda' => ! (env('GEMINI_BACA_GANDA') === false
+            || in_array(strtolower(trim((string) env('GEMINI_BACA_GANDA'))), ['0', 'off', 'no', 'false'], true)),
+        'maks_paralel' => is_numeric(env('GEMINI_MAKS_PARALEL')) ? (int) env('GEMINI_MAKS_PARALEL') : 2,
+        'pindai_maks_token' => is_numeric(env('GEMINI_PINDAI_MAKS_TOKEN')) ? (int) env('GEMINI_PINDAI_MAKS_TOKEN') : 8192,
     ],
 
     /*

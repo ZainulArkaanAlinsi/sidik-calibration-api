@@ -1,0 +1,906 @@
+<?php
+
+namespace App\Services\Visual;
+
+use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Membaca foto lembar kerja TULISAN TANGAN lewat Gemini API (generateContent +
+ * structured output) dan mengembalikan isi lembar sebagai struktur tetap:
+ * identitas, tabel, sel dengan tanda kosong / dicoret / ragu.
+ *
+ * Keputusan pemilik 4 Des 2026: ML Kit di HP gagal membaca tulisan tangan, jadi
+ * aplikasi Lab boleh mengirim foto ke server, dan server yang memanggil Gemini.
+ * Kunci API hanya di env server (`GEMINI_API_KEY`), tidak pernah di aplikasi.
+ *
+ * ## Hemat biaya (permintaan pemilik 4 Des 2026)
+ *
+ * Token keluaran adalah biaya terbesar, jadi Gemini diminta menjawab dalam bentuk
+ * RINGKAS (kunci satu huruf, sel = string pendek bertanda, identitas = pasangan
+ * posisional); bentuk kontrak publik (`teks/kosong/dicoret/ragu`) disusun di PHP
+ * ([rapikan]). Kode sel:
+ *
+ *   ""        sel kosong                      -> teks null, kosong
+ *   "4,01"    terbaca jelas                   -> teks "4,01"
+ *   "~4,01"   ada karakter yang tidak yakin   -> teks "4,01", ragu
+ *   "~"       ada tulisan, tidak terbaca      -> teks null, ragu
+ *   "x>4,02"  dicoret lalu diganti            -> teks "4,02", dicoret
+ *   "x>"      dicoret tanpa pengganti         -> teks null, dicoret
+ *   "~x>4,02" dicoret, pengganti tidak yakin  -> teks "4,02", dicoret, ragu
+ *
+ * Berpikir disetel `minimal` (token berpikir ditagih sebagai keluaran) dan batas token
+ * keluaran sendiri (`services.gemini.pindai_maks_token`), terpisah dari jalur Gemini lain.
+ * Kuota harian seluruh server: `services.gemini.kuota_harian` ([ambilJatahHarian]).
+ *
+ * ## Aturan yang dijaga di PHP, BUKAN hanya di prompt
+ *
+ *  - Teks sel tidak diubah (tidak ada penggantian huruf ke digit, koma/titik apa
+ *    adanya). Hanya spasi di ujung yang dibuang.
+ *  - Sel `kosong` selalu `teks: null`.
+ *  - Sel yang ada tulisannya tetapi tidak terbaca (bukan kosong, bukan coretan tanpa
+ *    pengganti) selalu `ragu: true`. Sel yang bentuknya tidak dikenal (bukan string)
+ *    juga diperlakukan begitu, tidak pernah sebagai kosong.
+ *
+ * Hasilnya USULAN. Yang memutuskan nilai tetap teknisi di aplikasi.
+ *
+ * Privasi: kelas ini tidak menulis ke disk dan tidak mencatat isi gambar, isi hasil
+ * baca, atau kunci API. Kunci dikirim lewat header `x-goog-api-key`, bukan query
+ * string, supaya tidak ikut ke pesan exception yang memuat URL.
+ *
+ * Kenapa `generateContent` (v1beta), bukan Interactions API: Interactions menyimpan
+ * interaksi secara bawaan (`store: true`, 55 hari di tier berbayar), sedangkan jalur ini
+ * mensyaratkan foto tidak disimpan; `generateContent` tanpa status dan sudah terbukti di
+ * repo ini (`WorksheetVisionExtractor`).
+ */
+class PembacaLembarGemini
+{
+    /** Status HTTP Gemini yang layak dicoba ulang sekali (beban / kuota sesaat). */
+    private const STATUS_COBA_ULANG = [429, 500, 502, 503, 504];
+
+    /** Detik. Dua percobaan + jeda 1 s harus tetap di bawah batas klien mobile 75 s. */
+    private const BATAS_WAKTU_MAKS = 30;
+
+    /** Foto yang sama dalam jendela ini tidak dibayar dua kali. */
+    private const MENIT_CACHE_HASIL = 30;
+
+    public function aktif(): bool
+    {
+        return trim((string) config('services.gemini.api_key')) !== '';
+    }
+
+    public function model(): string
+    {
+        // Dari env `GEMINI_MODEL`; default-nya hanya hidup di `config/services.php`.
+        return (string) config('services.gemini.model');
+    }
+
+    /**
+     * Ambil satu jatah dari kuota harian SELURUH server (bukan per akun). Dihitung di cache
+     * per tanggal (zona waktu aplikasi) dan diambil SEBELUM Gemini dipanggil, jadi panggilan
+     * yang gagal tetap memakan jatah: arahnya aman untuk tagihan.
+     *
+     * GAGAL TERTUTUP: kuota 0 (bawaan, env tidak disetel/kosong) = semua ditolak, dan cache yang
+     * gagal menambah hitungan (`increment` false) dianggap kuota habis, bukan dianggap lolos.
+     */
+    public function ambilJatahHarian(): bool
+    {
+        $kuota = max(0, (int) config('services.gemini.kuota_harian', 0));
+        if ($kuota === 0) {
+            return false;
+        }
+
+        $kunci = 'pindai-lembar-gemini:kuota:'.now()->format('Y-m-d');
+        Cache::add($kunci, 0, now()->addDays(2));
+
+        $terpakai = Cache::increment($kunci);
+        if (! is_int($terpakai) || $terpakai < 1) {
+            return false;
+        }
+
+        return $terpakai <= $kuota;
+    }
+
+    /**
+     * Satu slot panggilan Gemini bersamaan (`services.gemini.maks_paralel`, bawaan 2) untuk seluruh
+     * server, lewat `Cache::lock` per nomor slot. Tidak menunggu: null = semua slot penuh.
+     *
+     * TTL lock = dua percobaan + jeda + koneksi + cadangan, jadi slot yang ditinggal proses yang
+     * mati tetap kembali sendiri; jalur normal melepasnya di `finally` pemanggil.
+     */
+    public function ambilSlot(): ?Lock
+    {
+        $jumlah = max(1, (int) config('services.gemini.maks_paralel', 2));
+        foreach (range(0, $jumlah - 1) as $nomor) {
+            $lock = Cache::lock('pindai-lembar-gemini:slot:'.$nomor, $this->ttlSlot());
+            if ($lock->get()) {
+                return $lock;
+            }
+        }
+
+        return null;
+    }
+
+    /** Detik. >= batas waktu + 5 sesuai syarat; dihitung untuk kasus terburuk dengan satu coba ulang. */
+    public function ttlSlot(): int
+    {
+        return 2 * $this->batasWaktu() + 1 + 2 * 10 + 5;
+    }
+
+    /**
+     * Kunci cache hasil: sha256 isi foto + model + petunjuk (petunjuk mengubah prompt). Kunci ini
+     * hanya dipakai sebagai nama baris cache, tidak pernah ditulis ke log.
+     */
+    public function kunciHasil(string $isiGambar, ?string $petunjukAlat): string
+    {
+        return 'pindai-lembar-gemini:hasil:'.hash('sha256', $this->model()."\0".trim((string) $petunjukAlat)."\0".$isiGambar);
+    }
+
+    /** @return array{data: array<string, mixed>, model: string}|null */
+    public function hasilTersimpan(string $kunci): ?array
+    {
+        $nilai = Cache::get($kunci);
+
+        return is_array($nilai) && is_array($nilai['data'] ?? null) && is_string($nilai['model'] ?? null) ? $nilai : null;
+    }
+
+    /**
+     * Simpan JSON hasil (bukan foto) 30 menit. Gagal menyimpan tidak boleh menggagalkan jawaban.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function simpanHasil(string $kunci, array $data, string $model): void
+    {
+        try {
+            Cache::put($kunci, ['data' => $data, 'model' => $model], now()->addMinutes(self::MENIT_CACHE_HASIL));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    private function batasWaktu(): int
+    {
+        return min(self::BATAS_WAKTU_MAKS, max(5, (int) config('services.gemini.pindai_timeout', 30)));
+    }
+
+    /**
+     * Baca satu foto. Bawaan BACA GANDA (`services.gemini.baca_ganda`, keputusan pemilik 4 Des 2026,
+     * setelah satu run foto UV-Vis asli membaca "0.0" sebagai "6.0" tanpa ragu): dua panggilan
+     * PARALEL dengan prompt dan skema yang sama, lalu digabung per posisi ([gabung]). Beda = ragu,
+     * tidak pernah dipilih "yang lebih masuk akal". Satu panggilan gagal = pakai yang sukses dan SEMUA
+     * sel berisi ditandai ragu (tidak terverifikasi). Dua-duanya gagal = [PembacaAwanGagal].
+     * Token dijumlah dari semua panggilan yang memulangkan `usageMetadata`. Biaya sekitar 2x.
+     *
+     * @return array{
+     *     data: array<string, mixed>,
+     *     model: string,
+     *     durasi_ms: int,
+     *     input_tokens: int|null,
+     *     output_tokens: int|null,
+     *     sebab: string|null,
+     * }
+     *
+     * @throws PembacaAwanGagal bila tidak ada panggilan yang sukses
+     * @throws RuntimeException bila kunci API kosong (pemanggil wajib cek [aktif] dulu)
+     */
+    public function baca(string $isiGambar, string $mimeType, ?string $petunjukAlat = null): array
+    {
+        $apiKey = trim((string) config('services.gemini.api_key'));
+        if ($apiKey === '') {
+            throw new RuntimeException('GEMINI_API_KEY belum diisi di server.');
+        }
+
+        $model = $this->model();
+        $jumlah = filter_var(config('services.gemini.baca_ganda', true), FILTER_VALIDATE_BOOLEAN) ? 2 : 1;
+        $url = '/v1beta/models/'.rawurlencode($model).':generateContent';
+        $badan = [
+            'system_instruction' => ['parts' => [['text' => $this->instruksiSistem()]]],
+            'contents' => [[
+                'role' => 'user',
+                'parts' => [
+                    ['inline_data' => ['mime_type' => $mimeType, 'data' => base64_encode($isiGambar)]],
+                    ['text' => $this->instruksiPengguna($petunjukAlat)],
+                ],
+            ]],
+            'generationConfig' => $this->konfigurasiGenerasi(),
+        ];
+        $mulai = hrtime(true);
+
+        // Paralel lewat pool (juga untuk satu panggilan, supaya jalurnya satu): total tetap
+        // ~30 + 1 + 30 s seperti satu panggilan, di bawah batas klien mobile 75 s.
+        $respons = Http::pool(function (Pool $pool) use ($jumlah, $apiKey, $url, $badan): array {
+            $permintaan = [];
+            for ($i = 0; $i < $jumlah; $i++) {
+                $permintaan[] = $pool->as('run'.($i + 1))
+                    ->baseUrl((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com'))
+                    ->withHeaders(['x-goog-api-key' => $apiKey])
+                    ->acceptJson()
+                    ->asJson()
+                    ->timeout($this->batasWaktu())
+                    ->connectTimeout(10)
+                    // Satu kali coba ulang, HANYA untuk 429/5xx (beban/kuota sesaat di sisi Google). Waktu
+                    // habis (`ConnectionException`) TIDAK diulang: HP punya jalur cadangan.
+                    ->retry(2, 1000, fn (Throwable $e): bool => $e instanceof RequestException
+                        && in_array($e->response->status(), self::STATUS_COBA_ULANG, true), throw: false)
+                    ->post($url, $badan);
+            }
+
+            return $permintaan;
+        });
+
+        $durasi = $this->durasi($mulai);
+        $sukses = [];
+        $sebab = [];
+        $tokenMasuk = null;
+        $tokenKeluar = null;
+        for ($i = 1; $i <= $jumlah; $i++) {
+            $hasil = $this->olahSatu($respons['run'.$i] ?? null);
+            if ($hasil['input_tokens'] !== null) {
+                $tokenMasuk = (int) $tokenMasuk + $hasil['input_tokens'];
+            }
+            if ($hasil['output_tokens'] !== null) {
+                $tokenKeluar = (int) $tokenKeluar + $hasil['output_tokens'];
+            }
+            if ($hasil['data'] !== null) {
+                $sukses[] = $hasil['data'];
+            } else {
+                $sebab[] = $hasil['sebab'];
+            }
+        }
+
+        if ($sukses === []) {
+            throw new PembacaAwanGagal($sebab[0] ?? 'tidak_diketahui', $model, $durasi);
+        }
+
+        $data = match (true) {
+            count($sukses) === 2 => self::gabung($sukses[0], $sukses[1]),
+            $jumlah === 2 => self::tandaiRaguSemua($sukses[0]),
+            default => $sukses[0],
+        };
+
+        return [
+            'data' => $data,
+            'model' => $model,
+            'durasi_ms' => $durasi,
+            'input_tokens' => $tokenMasuk,
+            'output_tokens' => $tokenKeluar,
+            // Untuk jejak: satu dari dua run gagal (kode pendek tanpa isi).
+            'sebab' => $sebab === [] ? null : 'satu_run_gagal:'.$sebab[0],
+        ];
+    }
+
+    /**
+     * Satu respons pool -> data kontrak atau sebab gagal, plus token bila ada.
+     *
+     * @return array{data: array<string, mixed>|null, sebab: string, input_tokens: int|null, output_tokens: int|null}
+     */
+    private function olahSatu(mixed $resp): array
+    {
+        $gagal = fn (string $sebab, array $json = []): array => ['data' => null, 'sebab' => $sebab, ...self::token($json)];
+
+        if ($resp instanceof ConnectionException) {
+            return $gagal('koneksi');
+        }
+        if (! $resp instanceof Response) {
+            return $gagal('tidak_diketahui');
+        }
+        if ($resp->failed()) {
+            return $gagal('http_'.$resp->status());
+        }
+
+        $json = (array) $resp->json();
+        $alasan = (string) ($json['candidates'][0]['finishReason'] ?? '');
+        // `MAX_TOKENS` = JSON terpotong; lebih baik gagal daripada mengisi sel dari JSON separuh.
+        if ($alasan !== '' && $alasan !== 'STOP') {
+            return $gagal('selesai_'.strtolower($alasan), $json);
+        }
+
+        $data = $this->uraiJawaban($resp);
+        if ($data === null) {
+            return $gagal('jawaban_bukan_skema', $json);
+        }
+
+        return ['data' => self::rapikan($data), 'sebab' => '', ...self::token($json)];
+    }
+
+    /**
+     * Gabung dua bacaan per POSISI (tabel ke-i, baris ke-j, kolom ke-k; identitas per label dan
+     * urutan kemunculannya). Kerangka selalu dari run 1; tidak ada sel yang diambil atau dikarang
+     * dari run 2 di luar kerangka itu. Sel tanpa pasangan posisi (struktur beda) = ragu.
+     *
+     * @param  array<string, mixed>  $a  run 1 (bentuk kontrak)
+     * @param  array<string, mixed>  $b  run 2 (bentuk kontrak)
+     * @return array<string, mixed>
+     */
+    public static function gabung(array $a, array $b): array
+    {
+        $identitasB = [];
+        foreach ($b['identitas'] as $baris) {
+            $identitasB[$baris['label']][] = $baris;
+        }
+        $terpakai = [];
+        $identitas = [];
+        foreach ($a['identitas'] as $baris) {
+            $ke = $terpakai[$baris['label']] = ($terpakai[$baris['label']] ?? -1) + 1;
+            $pasangan = $identitasB[$baris['label']][$ke] ?? null;
+            if ($pasangan === null) {
+                $identitas[] = ['label' => $baris['label'], 'nilai' => $baris['nilai'], 'ragu' => true];
+
+                continue;
+            }
+            $sama = $baris['nilai'] === $pasangan['nilai'];
+            $identitas[] = [
+                'label' => $baris['label'],
+                // Satu kosong, satu berisi = tidak tahu mana yang benar: null.
+                'nilai' => ! $sama && ($baris['nilai'] === null || $pasangan['nilai'] === null) ? null : $baris['nilai'],
+                'ragu' => ! $sama || $baris['ragu'] || $pasangan['ragu'],
+            ];
+        }
+
+        // Tabel dipasangkan per ISI, bukan per indeks: dua run sering memecah tabel berbeda (3 vs 4
+        // tabel, baris judul/sub-judul bergeser). Kedua run diratakan jadi satu daftar baris
+        // berurutan lintas tabel, lalu baris disejajarkan ([sejajarkanBaris]). Kerangka tetap run 1.
+        $barisB = [];
+        foreach ($b['tabel'] as $t) {
+            foreach ($t['baris'] as $sel) {
+                $barisB[] = $sel;
+            }
+        }
+        $barisA = [];
+        foreach ($a['tabel'] as $t) {
+            foreach ($t['baris'] as $sel) {
+                $barisA[] = $sel;
+            }
+        }
+        $pasangan = self::sejajarkanBaris($barisA, $barisB);
+
+        $tabel = [];
+        $n = 0;
+        foreach ($a['tabel'] as $t) {
+            $baris = [];
+            foreach ($t['baris'] as $sel) {
+                $baris[] = isset($pasangan[$n])
+                    ? self::gabungBaris($sel, $barisB[$pasangan[$n]])
+                    : array_map(fn (array $s): array => self::gabungSel($s, null), $sel);
+                $n++;
+            }
+            $tabel[] = ['judul' => $t['judul'], 'kolom' => $t['kolom'], 'baris' => $baris];
+        }
+
+        return [
+            'nama_alat' => $a['nama_alat'],
+            'judul' => $a['judul'],
+            'identitas' => $identitas,
+            'tabel' => $tabel,
+        ];
+    }
+
+    /** Ambang kemiripan baris (rasio sel berisi yang sama, sejajar dari kanan). */
+    private const AMBANG_BARIS_SAMA = 0.5;
+
+    /**
+     * Sejajarkan baris run 1 dan run 2 (LCS berbobot, Needleman-Wunsch tanpa penalti celah):
+     * dua baris hanya boleh berpasangan bila [kemiripanBaris] >= ambang; urutan dijaga. Pasangan
+     * diutamakan dari celah (skor 1 + kemiripan), jadi baris sub-judul/judul tambahan di salah
+     * satu run menjadi celah tanpa menggeser pasangan sesudahnya.
+     *
+     * @param  list<list<array<string, mixed>>>  $a
+     * @param  list<list<array<string, mixed>>>  $b
+     * @return array<int, int> indeks baris run 1 => indeks baris run 2
+     */
+    private static function sejajarkanBaris(array $a, array $b): array
+    {
+        $na = count($a);
+        $nb = count($b);
+        $skor = array_fill(0, $na + 1, array_fill(0, $nb + 1, 0.0));
+        $mirip = [];
+        for ($i = 1; $i <= $na; $i++) {
+            for ($j = 1; $j <= $nb; $j++) {
+                $terbaik = max($skor[$i - 1][$j], $skor[$i][$j - 1]);
+                $m = self::kemiripanBaris($a[$i - 1], $b[$j - 1]);
+                if ($m !== null) {
+                    $mirip[$i][$j] = $m;
+                    $terbaik = max($terbaik, $skor[$i - 1][$j - 1] + 1 + $m);
+                }
+                $skor[$i][$j] = $terbaik;
+            }
+        }
+
+        $pasangan = [];
+        for ($i = $na, $j = $nb; $i > 0 && $j > 0;) {
+            if (isset($mirip[$i][$j]) && abs($skor[$i][$j] - ($skor[$i - 1][$j - 1] + 1 + $mirip[$i][$j])) < 1e-9) {
+                $pasangan[$i - 1] = $j - 1;
+                $i--;
+                $j--;
+            } elseif ($skor[$i - 1][$j] >= $skor[$i][$j - 1]) {
+                $i--;
+            } else {
+                $j--;
+            }
+        }
+
+        // Isi celah: di antara dua jangkar (dan di ujung), celah yang jumlah barisnya SAMA di kedua
+        // run dipasangkan per posisi. Tanpa ini baris yang isinya beda (mis. "0.0" lawan "6.0")
+        // gagal ambang dan jadi tanpa pasangan, sehingga sel kosong-lawan-berisi di baris itu tidak
+        // pernah ditandai: itu salah diam. Dipasangkan, perbedaannya justru ditandai ragu.
+        ksort($pasangan);
+        $hasil = $pasangan;
+        $sebelumA = -1;
+        $sebelumB = -1;
+        // `+`, bukan spread: spread menomori ulang kunci integer.
+        foreach ($pasangan + [$na => $nb] as $i => $j) {
+            $celah = $i - $sebelumA - 1;
+            if ($celah > 0 && $celah === $j - $sebelumB - 1) {
+                for ($t = 1; $t <= $celah; $t++) {
+                    $hasil[$sebelumA + $t] = $sebelumB + $t;
+                }
+            }
+            $sebelumA = $i;
+            $sebelumB = $j;
+        }
+        ksort($hasil);
+
+        return $hasil;
+    }
+
+    /**
+     * Kemiripan dua baris, atau null bila tidak boleh dipasangkan. Sel dibandingkan sejajar dari
+     * KANAN (kolom nilai di kanan; kolom nomor/label di kiri sering hilang di salah satu run).
+     * Rasio = sel berisi yang teksnya sama / sel berisi terbanyak di salah satu baris. Boleh
+     * dipasangkan bila rasio >= ambang, atau sel berisi pertama (label) identik. Dua baris yang
+     * sama-sama kosong boleh dipasangkan dengan kemiripan 0.
+     *
+     * @param  list<array<string, mixed>>  $a
+     * @param  list<array<string, mixed>>  $b
+     */
+    private static function kemiripanBaris(array $a, array $b): ?float
+    {
+        $isiA = array_values(array_filter($a, fn (array $s): bool => ! $s['kosong']));
+        $isiB = array_values(array_filter($b, fn (array $s): bool => ! $s['kosong']));
+        if ($isiA === [] && $isiB === []) {
+            return 0.0;
+        }
+        if ($isiA === [] || $isiB === []) {
+            return null;
+        }
+
+        $sama = 0;
+        $na = count($a);
+        $nb = count($b);
+        for ($k = 1; $k <= min($na, $nb); $k++) {
+            $x = $a[$na - $k];
+            $y = $b[$nb - $k];
+            if (! $x['kosong'] && ! $y['kosong'] && $x['teks'] !== null && $x['teks'] === $y['teks']) {
+                $sama++;
+            }
+        }
+        $rasio = $sama / max(count($isiA), count($isiB));
+
+        $labelSama = $isiA[0]['teks'] !== null && $isiA[0]['teks'] === $isiB[0]['teks'];
+
+        return $rasio >= self::AMBANG_BARIS_SAMA || $labelSama ? $rasio : null;
+    }
+
+    /**
+     * Sel dua baris yang berpasangan. Jumlah kolom sama: per posisi. Beda: sel berisi yang teksnya
+     * sama dipasangkan lewat LCS (urutan dijaga), sisanya dibandingkan sejajar dari kanan bila
+     * lawannya juga belum terpakai; yang tetap tanpa pasangan = ragu bila berisi.
+     *
+     * @param  list<array<string, mixed>>  $a
+     * @param  list<array<string, mixed>>  $b
+     * @return list<array<string, mixed>>
+     */
+    private static function gabungBaris(array $a, array $b): array
+    {
+        $na = count($a);
+        $nb = count($b);
+        if ($na === $nb) {
+            return array_map(fn (array $x, array $y): array => self::gabungSel($x, $y), $a, $b);
+        }
+
+        $kunci = fn (array $s): ?string => $s['kosong'] || $s['teks'] === null ? null : $s['teks'];
+        $l = array_fill(0, $na + 1, array_fill(0, $nb + 1, 0));
+        for ($i = $na - 1; $i >= 0; $i--) {
+            for ($j = $nb - 1; $j >= 0; $j--) {
+                $l[$i][$j] = $kunci($a[$i]) !== null && $kunci($a[$i]) === $kunci($b[$j])
+                    ? $l[$i + 1][$j + 1] + 1
+                    : max($l[$i + 1][$j], $l[$i][$j + 1]);
+            }
+        }
+        $cocok = [];
+        for ($i = 0, $j = 0; $i < $na && $j < $nb;) {
+            if ($kunci($a[$i]) !== null && $kunci($a[$i]) === $kunci($b[$j])) {
+                $cocok[$i] = $j;
+                $i++;
+                $j++;
+            } elseif ($l[$i + 1][$j] >= $l[$i][$j + 1]) {
+                $i++;
+            } else {
+                $j++;
+            }
+        }
+
+        $terpakai = array_flip($cocok);
+        // Run 1 lebih lebar dan SEMUA sel yang cocok konsisten dengan sejajar-kanan (geser = selisih
+        // lebar): run 2 hanya tidak membaca kolom di KIRI (nomor/label; kolom nilai di kanan). Sel yang
+        // menjorok kiri itu dibiarkan apa adanya; sel kanan tetap dibandingkan satu per satu, jadi
+        // nilai yang beda tetap ragu. Selain kasus ini, sel tanpa pasangan yang berisi = ragu.
+        $geser = $na - $nb;
+        $kiriTerverifikasi = $geser > 0 && $cocok !== []
+            && array_filter($cocok, fn (int $j, int $i): bool => $i - $j !== $geser, ARRAY_FILTER_USE_BOTH) === [];
+        $hasil = [];
+        foreach ($a as $i => $sel) {
+            if (isset($cocok[$i])) {
+                $hasil[] = self::gabungSel($sel, $b[$cocok[$i]]);
+
+                continue;
+            }
+            if ($kiriTerverifikasi && $i < $na - $nb) {
+                $hasil[] = $sel;
+
+                continue;
+            }
+            $kanan = $i - ($na - $nb);
+            $lawan = $kanan >= 0 && $kanan < $nb && ! isset($terpakai[$kanan]) ? $b[$kanan] : null;
+            $hasil[] = self::gabungSel($sel, $lawan);
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * @param  array{teks: string|null, kosong: bool, dicoret: bool, ragu: bool}  $a
+     * @param  array{teks: string|null, kosong: bool, dicoret: bool, ragu: bool}|null  $b
+     * @return array{teks: string|null, kosong: bool, dicoret: bool, ragu: bool}
+     */
+    private static function gabungSel(array $a, ?array $b): array
+    {
+        if ($b === null) {
+            // Tanpa pasangan: sel berisi tidak terverifikasi; sel kosong tetap kosong apa adanya.
+            return $a['kosong'] ? $a : array_replace($a, ['ragu' => true]);
+        }
+        if ($a['kosong'] && $b['kosong']) {
+            return ['teks' => null, 'kosong' => true, 'dicoret' => false, 'ragu' => $a['ragu'] || $b['ragu']];
+        }
+        if ($a['kosong'] !== $b['kosong']) {
+            // Satu run melihat kosong, yang lain berisi: tidak terverifikasi.
+            return ['teks' => null, 'kosong' => false, 'dicoret' => $a['dicoret'] || $b['dicoret'], 'ragu' => true];
+        }
+
+        return [
+            'teks' => $a['teks'],
+            'kosong' => false,
+            'dicoret' => $a['dicoret'] || $b['dicoret'],
+            'ragu' => $a['teks'] !== $b['teks'] || $a['dicoret'] !== $b['dicoret'] || $a['ragu'] || $b['ragu'],
+        ];
+    }
+
+    /**
+     * Hanya satu bacaan yang berhasil: tidak ada pembanding, jadi semua sel dan nilai identitas
+     * yang berisi ditandai ragu. Sel kosong tetap kosong.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function tandaiRaguSemua(array $data): array
+    {
+        foreach ($data['identitas'] as $n => $baris) {
+            if ($baris['nilai'] !== null) {
+                $data['identitas'][$n]['ragu'] = true;
+            }
+        }
+        foreach ($data['tabel'] as $i => $t) {
+            foreach ($t['baris'] as $j => $sel) {
+                foreach ($sel as $k => $s) {
+                    if (! $s['kosong']) {
+                        $data['tabel'][$i]['baris'][$j][$k]['ragu'] = true;
+                    }
+                }
+            }
+        }
+
+        return $data;
+    }
+
+    /** @return array<string, mixed> */
+    private function konfigurasiGenerasi(): array
+    {
+        $konfig = [
+            'responseMimeType' => 'application/json',
+            'responseJsonSchema' => self::skema(),
+            // Batas sendiri, bukan `GEMINI_MAX_TOKENS` jalur lain. Termasuk token berpikir.
+            'maxOutputTokens' => max(256, (int) config('services.gemini.pindai_maks_token', 8192)),
+        ];
+
+        // `minimal` didukung gemini-3.6-flash, 3.5-flash-lite, 3.1-flash-lite; TIDAK oleh
+        // gemini-3.8-flash / Gemini 4 (400). Env kosong = pakai bawaan model.
+        $tingkat = trim((string) config('services.gemini.pindai_thinking', 'minimal'));
+        if ($tingkat !== '') {
+            $konfig['thinkingConfig'] = ['thinkingLevel' => $tingkat];
+        }
+
+        return $konfig;
+    }
+
+    /**
+     * Jumlah token dari `usageMetadata` untuk mengukur biaya per foto. Token berpikir
+     * (`thoughtsTokenCount`) ditagih sebagai keluaran, jadi dijumlahkan ke `output_tokens`.
+     *
+     * @param  array<string, mixed>  $json
+     * @return array{input_tokens: int|null, output_tokens: int|null}
+     */
+    private static function token(array $json): array
+    {
+        $u = is_array($json['usageMetadata'] ?? null) ? $json['usageMetadata'] : [];
+        $angka = static fn (string $k): ?int => is_int($u[$k] ?? null) ? $u[$k] : null;
+
+        $kandidat = $angka('candidatesTokenCount');
+        $pikir = $angka('thoughtsTokenCount');
+
+        return [
+            'input_tokens' => $angka('promptTokenCount'),
+            'output_tokens' => $kandidat === null && $pikir === null ? null : (int) $kandidat + (int) $pikir,
+        ];
+    }
+
+    /**
+     * JSON Schema RINGKAS untuk `generationConfig.responseJsonSchema` (subset yang didukung
+     * Gemini: type, properties, required, items). Semua properti `required` dan tanpa null
+     * supaya grammar-nya sempit; "tidak ada" ditulis string kosong.
+     *
+     * @return array<string, mixed>
+     */
+    public static function skema(): array
+    {
+        $teks = ['type' => 'string'];
+
+        return [
+            'type' => 'object',
+            'properties' => [
+                'a' => $teks + ['description' => 'instrument name as written, "" if none'],
+                't' => $teks + ['description' => 'sheet title / form code as printed, "" if none'],
+                'i' => [
+                    'type' => 'array',
+                    'description' => 'identity fields outside tables: [label, value-code]',
+                    'items' => ['type' => 'array', 'items' => $teks],
+                ],
+                'tb' => [
+                    'type' => 'array',
+                    'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'j' => $teks + ['description' => 'table title, "" if none'],
+                            'k' => ['type' => 'array', 'items' => $teks, 'description' => 'column headers'],
+                            'b' => [
+                                'type' => 'array',
+                                'description' => 'rows; each row = list of cell codes, one per column',
+                                'items' => ['type' => 'array', 'items' => $teks],
+                            ],
+                        ],
+                        'required' => ['j', 'k', 'b'],
+                    ],
+                ],
+            ],
+            'required' => ['a', 't', 'i', 'tb'],
+        ];
+    }
+
+    /**
+     * Ekspansi jawaban ringkas model ke kontrak `POST /api/v1/pindai-lembar`. Tidak mengarang
+     * isi: field yang hilang atau bertipe salah menjadi null / daftar kosong, dan sel yang
+     * bentuknya tidak dikenal menjadi "tidak terbaca" (ragu), tidak pernah kosong.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{nama_alat: string|null, judul: string|null, identitas: list<array<string, mixed>>, tabel: list<array<string, mixed>>}
+     */
+    public static function rapikan(array $data): array
+    {
+        $identitas = [];
+        foreach (self::daftar($data['i'] ?? null) as $pasangan) {
+            $pasangan = self::daftar($pasangan);
+            $label = self::teks($pasangan[0] ?? null);
+            if ($label === null) {
+                continue;
+            }
+            [$nilai, $ragu] = self::nilaiBertanda($pasangan[1] ?? '');
+            $identitas[] = ['label' => $label, 'nilai' => $nilai, 'ragu' => $ragu];
+        }
+
+        $tabel = [];
+        foreach (self::daftar($data['tb'] ?? null) as $t) {
+            if (! is_array($t)) {
+                continue;
+            }
+            $kolom = [];
+            foreach (self::daftar($t['k'] ?? null) as $k) {
+                $kolom[] = self::teks($k) ?? '';
+            }
+            $baris = [];
+            foreach (self::daftar($t['b'] ?? null) as $b) {
+                $sel = [];
+                foreach (self::daftar($b) as $kode) {
+                    $sel[] = self::sel($kode);
+                }
+                $baris[] = $sel;
+            }
+            $tabel[] = ['judul' => self::teks($t['j'] ?? null), 'kolom' => $kolom, 'baris' => $baris];
+        }
+
+        return [
+            'nama_alat' => self::teks($data['a'] ?? null),
+            'judul' => self::teks($data['t'] ?? null),
+            'identitas' => $identitas,
+            'tabel' => $tabel,
+        ];
+    }
+
+    /**
+     * Satu kode sel -> bentuk kontrak. Lihat tabel kode di docblock kelas.
+     *
+     * @return array{teks: string|null, kosong: bool, dicoret: bool, ragu: bool}
+     */
+    public static function sel(mixed $kode): array
+    {
+        if (! is_string($kode)) {
+            // null, angka JSON (bentuk tulisannya sudah hilang, mis. "1,50"), objek: tidak terbaca.
+            return ['teks' => null, 'kosong' => false, 'dicoret' => false, 'ragu' => true];
+        }
+
+        $sisa = trim($kode);
+        if ($sisa === '') {
+            return ['teks' => null, 'kosong' => true, 'dicoret' => false, 'ragu' => false];
+        }
+
+        [$teks, $dicoret, $ragu] = self::uraiPenanda($sisa);
+        if ($teks === null && ! $dicoret) {
+            // "~" saja: ada tulisan tetapi tidak terbaca. Wajib ragu, bukan kosong.
+            $ragu = true;
+        }
+
+        return ['teks' => $teks, 'kosong' => false, 'dicoret' => $dicoret, 'ragu' => $ragu];
+    }
+
+    /**
+     * Nilai identitas bertanda, kode yang sama dengan sel. Kontrak identitas tidak punya
+     * `dicoret`, jadi nilai yang dicoret (diganti atau tidak) ditandai `ragu` supaya dicek
+     * manusia; nilainya = pengganti, atau null bila tanpa pengganti.
+     *
+     * @return array{0: string|null, 1: bool}
+     */
+    private static function nilaiBertanda(mixed $kode): array
+    {
+        if (! is_string($kode)) {
+            return [null, true];
+        }
+        $sisa = trim($kode);
+        if ($sisa === '') {
+            return [null, false];
+        }
+        [$teks, $dicoret, $ragu] = self::uraiPenanda($sisa);
+
+        return [$teks, $ragu || $dicoret || $teks === null];
+    }
+
+    /**
+     * Penanda di DEPAN boleh berurutan apa pun dan berulang (`~x>`, `x>~`, `~~`). Penanda yang
+     * masih tersisa di tengah/akhir teks berarti model tidak mengikuti format: teks itu tidak bisa
+     * dipercaya utuh, jadi `ragu` dan penandanya dibuang dari teks (diulang sampai tidak ada,
+     * supaya `x~>` tidak menyisakan `x>`). Karakter lain tidak diubah.
+     *
+     * @return array{0: string|null, 1: bool, 2: bool} [teks, dicoret, ragu]
+     */
+    private static function uraiPenanda(string $sisa): array
+    {
+        $ragu = false;
+        $dicoret = false;
+        while (true) {
+            $sisa = ltrim($sisa);
+            if (str_starts_with($sisa, '~')) {
+                $ragu = true;
+                $sisa = substr($sisa, 1);
+            } elseif (str_starts_with($sisa, 'x>')) {
+                $dicoret = true;
+                $sisa = substr($sisa, 2);
+            } else {
+                break;
+            }
+        }
+
+        while (str_contains($sisa, '~') || str_contains($sisa, 'x>')) {
+            $ragu = true;
+            $sisa = str_replace(['~', 'x>'], '', $sisa);
+        }
+
+        return [self::teks($sisa), $dicoret, $ragu];
+    }
+
+    /** Hanya buang spasi di ujung; isi tidak diubah. String kosong / bukan string = null. */
+    private static function teks(mixed $nilai): ?string
+    {
+        if (! is_string($nilai)) {
+            return null;
+        }
+        $nilai = trim($nilai);
+
+        return $nilai === '' ? null : $nilai;
+    }
+
+    /** @return list<mixed> */
+    private static function daftar(mixed $nilai): array
+    {
+        return is_array($nilai) && array_is_list($nilai) ? $nilai : [];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function uraiJawaban(Response $resp): ?array
+    {
+        $teks = '';
+        foreach ((array) $resp->json('candidates.0.content.parts', []) as $bagian) {
+            // Bagian "thought" (bila ada) bukan jawaban.
+            if (is_array($bagian) && ($bagian['thought'] ?? false) !== true) {
+                $teks .= (string) ($bagian['text'] ?? '');
+            }
+        }
+
+        try {
+            $data = json_decode($teks, true, 64, JSON_THROW_ON_ERROR);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return is_array($data) && ! array_is_list($data) && array_key_exists('tb', $data) ? $data : null;
+    }
+
+    private function durasi(int $mulai): int
+    {
+        return (int) round((hrtime(true) - $mulai) / 1_000_000);
+    }
+
+    private function instruksiSistem(): string
+    {
+        return <<<'TXT'
+You transcribe photographed, HANDWRITTEN calibration worksheets for an accredited calibration laboratory.
+The transcription becomes evidence on official certificates, so a wrong number is far worse than a missing one.
+
+Rules (all mandatory):
+1. Transcribe EXACTLY what is written. Never infer, compute, complete, round, or "correct" any value.
+2. Keep every character as written: decimal comma vs decimal point, leading/trailing zeros, signs, units,
+   spaces inside numbers. Never convert letters to digits or digits to letters.
+3. Every cell and every identity value is written as a CODE string:
+   ""        the cell has no writing at all
+   "4,01"    clearly legible value, exactly as written
+   "~4,01"   prefix "~" when ANY character is not certain
+   "~"       something is written but it cannot be read. Do NOT guess a plausible number.
+   "x>4,02"  a value was struck out and replaced; write only the replacement after "x>"
+   "x>"      a value was struck out with no replacement
+   "~x>4,02" struck out and the replacement is uncertain
+4. Printed text (labels, column headers, titles) is transcribed as printed, without codes.
+5. "tb": one entry per printed table. "k" = column headers left to right. "b" = rows; each row has exactly one
+   cell code per column, in order, including blank cells (""). Do not drop or merge rows or columns.
+6. "i": [label, value-code] pairs for fields outside tables (customer, serial number, date, technician...),
+   in reading order. Signatures, stamps and initials are not values: use "".
+7. "a" = instrument name as written on the sheet, "t" = sheet title or form code; "" when absent.
+8. Output only the compact JSON that matches the schema. No extra text.
+TXT;
+    }
+
+    private function instruksiPengguna(?string $petunjukAlat): string
+    {
+        $teks = 'Transcribe this worksheet photo following the rules.';
+        $petunjukAlat = $petunjukAlat === null ? '' : trim($petunjukAlat);
+        if ($petunjukAlat !== '') {
+            // Petunjuk dari HP hanya konteks; "a" tetap harus dari kertasnya.
+            $teks .= "\nContext from the phone (may be wrong; do not copy it into \"a\" unless the sheet says so): "
+                .'the instrument is probably "'.str_replace('"', "'", mb_substr($petunjukAlat, 0, 120)).'".';
+        }
+
+        return $teks;
+    }
+}
