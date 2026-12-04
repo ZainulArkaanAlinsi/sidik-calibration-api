@@ -1153,6 +1153,22 @@ class PindaiLembarGeminiTest extends TestCase
         $this->assertNull($pindai['terakhir_pada']);
     }
 
+    public function test_health_pindai_dari_cache_tidak_rusak_jadi_incomplete_class(): void
+    {
+        // Production cache stores serialize values and refuse objects
+        // (`serializable_classes` = false). A cached stdClass came back as
+        // __PHP_Incomplete_Class in /api/health on 4 Dec 2026.
+        config(['cache.default' => 'array', 'cache.stores.array.serialize' => true, 'cache.serializable_classes' => false]);
+        Cache::forgetDriver('array');
+
+        $pertama = $this->getJson('/api/health')->json('pindai');
+        $kedua = $this->getJson('/api/health')->content();
+
+        $this->assertSame(0, $pertama['hari_ini']['total']);
+        $this->assertStringNotContainsString('__PHP_Incomplete_Class', $kedua);
+        $this->assertStringContainsString('"per_status":{}', $kedua);
+    }
+
     public function test_validasi_gagal_422_dicatat_dengan_sebab_tanpa_nilai(): void
     {
         $log = $this->tangkapLogPindai();

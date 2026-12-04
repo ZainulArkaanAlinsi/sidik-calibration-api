@@ -74,10 +74,35 @@ class JejakPindaiLembar
         // `/api/health` is public and unthrottled: cache the summary briefly so
         // repeated hits cost one query batch per 30 s, not one per request.
         try {
-            return Cache::remember('pindai-lembar:ringkas', 30, fn () => self::hitungRingkas());
+            // Cache holds plain arrays only: the cache store refuses to unserialize
+            // objects (`serializable_classes` = false), so stdClass would come back
+            // as __PHP_Incomplete_Class. Cast to objects after reading.
+            $ringkas = Cache::remember('pindai-lembar:ringkas', 30, fn () => self::hitungRingkas());
         } catch (Throwable) {
-            return self::hitungRingkas();
+            $ringkas = self::hitungRingkas();
         }
+
+        return self::jadikanObjek($ringkas);
+    }
+
+    /**
+     * Empty maps must serialize as JSON `{}`, not `[]`.
+     *
+     * @param  array<string, mixed>|null  $ringkas
+     * @return array<string, mixed>|null
+     */
+    private static function jadikanObjek(?array $ringkas): ?array
+    {
+        if (! is_array($ringkas['hari_ini'] ?? null)) {
+            return $ringkas;
+        }
+        foreach (['per_status', 'http'] as $k) {
+            if (is_array($ringkas['hari_ini'][$k] ?? null)) {
+                $ringkas['hari_ini'][$k] = (object) $ringkas['hari_ini'][$k];
+            }
+        }
+
+        return $ringkas;
     }
 
     private static function hitungRingkas(): ?array
@@ -104,8 +129,8 @@ class JejakPindaiLembar
             return [
                 'hari_ini' => [
                     'total' => array_sum($perStatus),
-                    'per_status' => (object) $perStatus,
-                    'http' => (object) $http,
+                    'per_status' => $perStatus,
+                    'http' => $http,
                 ],
                 'terakhir_pada' => $terakhir === null ? null : Carbon::parse($terakhir)->toIso8601String(),
             ];
