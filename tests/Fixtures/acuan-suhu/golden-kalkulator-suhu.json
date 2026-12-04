@@ -1,0 +1,698 @@
+{
+ "_sumber": "Masukan & hasil kalkulator suhu dari KODE LAMA (commit 9c1f717a, konstanta di calculator), direkam lewat dump hitungSesi saat menjalankan test paritas/suhu (306 panggilan, sha256 dump lama = baru db86465a...). Dipakai AcuanSuhuSemuaAlatTest: sesudah konstanta pindah ke data acuan, angka wajib identik.",
+ "kasus": {
+  "thermocouple": {
+   "kalkulator": "ThermocoupleCalculator",
+   "titik": [
+    {
+     "titik_ke": 1,
+     "titik_ukur": 50.0,
+     "no_probe": 1,
+     "standar": [
+      49.5,
+      49.5,
+      49.5,
+      49.5,
+      49.5
+     ],
+     "uut": [
+      49.9,
+      49.9,
+      49.9,
+      49.9,
+      49.9
+     ]
+    },
+    {
+     "titik_ke": 2,
+     "titik_ukur": 100.0,
+     "no_probe": 2,
+     "standar": [
+      99.0,
+      99.0,
+      99.0,
+      99.0,
+      99.0
+     ],
+     "uut": [
+      99.9,
+      99.9,
+      99.9,
+      99.9,
+      99.9
+     ]
+    },
+    {
+     "titik_ke": 3,
+     "titik_ukur": 150.0,
+     "no_probe": 3,
+     "standar": [
+      148.6,
+      148.6,
+      148.6,
+      148.6,
+      148.6
+     ],
+     "uut": [
+      150.1,
+      150.1,
+      150.1,
+      150.1,
+      150.1
+     ]
+    }
+   ],
+   "spek": {
+    "merk_kalibrator": "yokogawa",
+    "tipe_sensor": "Type K",
+    "dryblock": "A",
+    "resolusi": 0.1,
+    "cmc": 0.84
+   },
+   "harapan": {
+    "ketidakpastian_gabungan": 0.3897571893713657,
+    "ketidakpastian_diperluas": 0.7686346190912235,
+    "faktor_cakupan_k": 1.9720858012419074,
+    "budget": [
+     [
+      "ketidakpastian_standar",
+      0.12,
+      true
+     ],
+     [
+      "ketidakpastian_sensor",
+      0.22,
+      true
+     ],
+     [
+      "stabilitas_cold_junction",
+      0.05773502691896258,
+      true
+     ],
+     [
+      "drift_standar",
+      0.012,
+      true
+     ],
+     [
+      "drift_sensor",
+      0.25,
+      true
+     ],
+     [
+      "ac_pick_up",
+      0.05773502691896258,
+      true
+     ],
+     [
+      "variasi_aksial",
+      0.11547005383792516,
+      true
+     ],
+     [
+      "variasi_antar_lubang",
+      0.07505553499465135,
+      true
+     ],
+     [
+      "daya_baca_indikator",
+      0.02886751345948129,
+      true
+     ]
+    ]
+   }
+  },
+  "tids_recorder": {
+   "kalkulator": "TidsCalculator",
+   "titik": [
+    {
+     "titik_ke": 1,
+     "titik_ukur": 0.0,
+     "no_sensor": 1,
+     "standar": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "uut": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "titik_ke": 2,
+     "titik_ukur": 60.0,
+     "no_sensor": 2,
+     "standar": [
+      60.1,
+      60.1,
+      60.1,
+      60.2,
+      60.2
+     ],
+     "uut": [
+      60.3,
+      60.34,
+      60.45,
+      60.47,
+      60.41
+     ]
+    },
+    {
+     "titik_ke": 3,
+     "titik_ukur": 100.0,
+     "no_sensor": 3,
+     "standar": [
+      92.8,
+      93.4,
+      94.5,
+      94.6,
+      94.6
+     ],
+     "uut": [
+      92.29,
+      92.85,
+      94.05,
+      94.09,
+      94.12
+     ]
+    },
+    {
+     "titik_ke": 4,
+     "titik_ukur": 200.0,
+     "no_sensor": 4,
+     "standar": [
+      193.0,
+      193.0,
+      193.1,
+      193.1,
+      193.1
+     ],
+     "uut": [
+      192.17,
+      192.19,
+      192.21,
+      192.24,
+      192.25
+     ]
+    }
+   ],
+   "spek": {
+    "keluarga_standar": "recorder",
+    "tipe_sensor": "Type K",
+    "dryblock": "A",
+    "resolusi": 0.01,
+    "cmc": 1.4,
+    "titik_es": [
+     0.2,
+     0.4
+    ]
+   },
+   "harapan": {
+    "ketidakpastian_gabungan": 0.882793231184355,
+    "ketidakpastian_diperluas": 1.749421665153015,
+    "faktor_cakupan_k": 1.981689033575837,
+    "budget": [
+     [
+      "ketidakpastian_standar",
+      0.415,
+      true
+     ],
+     [
+      "ketidakpastian_sensor",
+      0.22,
+      true
+     ],
+     [
+      "inhomogenitas_termokopel",
+      0.34641016151377546,
+      true
+     ],
+     [
+      "drift_standar",
+      0.2886751345948129,
+      true
+     ],
+     [
+      "drift_sensor",
+      0.3175426480542942,
+      true
+     ],
+     [
+      "daya_baca_uut",
+      0.002886751345948129,
+      true
+     ],
+     [
+      "keterulangan_pembacaan",
+      0.37202150475476453,
+      true
+     ],
+     [
+      "stabilitas_media",
+      0.0002886751345948129,
+      true
+     ],
+     [
+      "keseragaman_media",
+      0.2713546265191241,
+      true
+     ],
+     [
+      "self_heating_rtd",
+      0.0,
+      true
+     ],
+     [
+      "interpolasi",
+      0.19788162882115856,
+      true
+     ],
+     [
+      "drift_uut",
+      0.05773502691896258,
+      true
+     ]
+    ]
+   }
+  },
+  "tids_yokogawa": {
+   "kalkulator": "TidsCalculator",
+   "titik": [
+    {
+     "titik_ke": 1,
+     "titik_ukur": 0.0,
+     "no_sensor": 17,
+     "standar": [
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+     ],
+     "uut": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "titik_ke": 2,
+     "titik_ukur": 35.0,
+     "no_sensor": 17,
+     "standar": [
+      35.2,
+      35.2,
+      35.2,
+      35.2,
+      35.2
+     ],
+     "uut": [
+      35.0,
+      35.0,
+      35.0,
+      35.0,
+      35.0
+     ]
+    }
+   ],
+   "spek": {
+    "keluarga_standar": "yokogawa",
+    "tipe_sensor": "RTD",
+    "dryblock": "A",
+    "resolusi": 0.2,
+    "cmc": 0.86,
+    "titik_es": [
+     0.2,
+     0.4
+    ]
+   },
+   "harapan": {
+    "ketidakpastian_gabungan": 0.5799349761179393,
+    "ketidakpastian_diperluas": 1.1411020106856251,
+    "faktor_cakupan_k": 1.9676378519607742,
+    "budget": [
+     [
+      "ketidakpastian_standar",
+      0.36,
+      true
+     ],
+     [
+      "ketidakpastian_sensor",
+      0.03,
+      true
+     ],
+     [
+      "inhomogenitas_termokopel",
+      0.025259074277046132,
+      true
+     ],
+     [
+      "drift_standar",
+      0.041569219381653054,
+      true
+     ],
+     [
+      "drift_sensor",
+      0.28982983513319216,
+      true
+     ],
+     [
+      "daya_baca_uut",
+      0.05773502691896258,
+      true
+     ],
+     [
+      "keterulangan_pembacaan",
+      0.0,
+      true
+     ],
+     [
+      "stabilitas_media",
+      0.0002886751345948129,
+      true
+     ],
+     [
+      "keseragaman_media",
+      0.2713546265191241,
+      true
+     ],
+     [
+      "self_heating_rtd",
+      0.0,
+      true
+     ],
+     [
+      "interpolasi",
+      0.19788162882115856,
+      true
+     ],
+     [
+      "drift_uut",
+      0.05773502691896258,
+      true
+     ]
+    ]
+   }
+  },
+  "tits_measure": {
+   "kalkulator": "TitsCalculator",
+   "titik": [
+    {
+     "titik_ke": 1,
+     "titik_ukur": -20.0,
+     "pembacaan": [
+      -20.05,
+      -20.11,
+      -20.09,
+      -20.49,
+      -20.6,
+      -20.42
+     ]
+    },
+    {
+     "titik_ke": 2,
+     "titik_ukur": 10.0,
+     "pembacaan": [
+      9.85,
+      9.97,
+      9.89,
+      9.38,
+      9.45,
+      9.61
+     ]
+    },
+    {
+     "titik_ke": 3,
+     "titik_ukur": 50.0,
+     "pembacaan": [
+      50.16,
+      50.0,
+      50.02,
+      49.55,
+      49.56,
+      49.52
+     ]
+    },
+    {
+     "titik_ke": 4,
+     "titik_ukur": 100.0,
+     "pembacaan": [
+      100.3,
+      100.15,
+      100.2,
+      99.9,
+      99.75,
+      99.65
+     ]
+    },
+    {
+     "titik_ke": 5,
+     "titik_ukur": 200.0,
+     "pembacaan": [
+      199.7,
+      199.65,
+      199.75,
+      199.35,
+      199.4,
+      199.25
+     ]
+    },
+    {
+     "titik_ke": 6,
+     "titik_ukur": 400.0,
+     "pembacaan": [
+      399.85,
+      399.85,
+      399.8,
+      400.8,
+      399.8,
+      399.8
+     ]
+    },
+    {
+     "titik_ke": 7,
+     "titik_ukur": 600.0,
+     "pembacaan": [
+      600.7,
+      600.8,
+      600.6,
+      599.9,
+      600.1,
+      599.9
+     ]
+    },
+    {
+     "titik_ke": 8,
+     "titik_ukur": 800.0,
+     "pembacaan": [
+      800.8,
+      800.8,
+      800.9,
+      800.0,
+      800.0,
+      800.0
+     ]
+    },
+    {
+     "titik_ke": 9,
+     "titik_ukur": 1000.0,
+     "pembacaan": [
+      1000.1,
+      1000.0,
+      1000.1,
+      1000.1,
+      1000.1,
+      1000.1
+     ]
+    }
+   ],
+   "spek": {
+    "mode": "measure",
+    "merk_kalibrator": "yokogawa",
+    "tipe_sensor": "Type N",
+    "resolusi": 0.1,
+    "cmc": 0.83
+   },
+   "harapan": {
+    "ketidakpastian_gabungan": 0.34132617179986274,
+    "ketidakpastian_diperluas": 0.8521442185197098,
+    "faktor_cakupan_k": 2.4965686458387557,
+    "budget": [
+     [
+      "ketidakpastian_standar",
+      0.18,
+      true
+     ],
+     [
+      "drift_standar",
+      0.0069282032302755096,
+      true
+     ],
+     [
+      "resolusi_alat",
+      0.02886751345948129,
+      true
+     ],
+     [
+      "ac_pick_up",
+      0.11547005383792516,
+      true
+     ],
+     [
+      "pengulangan_pembacaan",
+      0.2643650674519664,
+      true
+     ]
+    ]
+   }
+  },
+  "tits_source": {
+   "kalkulator": "TitsCalculator",
+   "titik": [
+    {
+     "titik_ke": 1,
+     "titik_ukur": 0.0,
+     "pembacaan": [
+      4.9,
+      4.9,
+      4.9,
+      4.7,
+      4.7,
+      4.7
+     ]
+    },
+    {
+     "titik_ke": 2,
+     "titik_ukur": 100.0,
+     "pembacaan": [
+      104.6,
+      104.6,
+      104.6,
+      104.0,
+      104.0,
+      104.0
+     ]
+    },
+    {
+     "titik_ke": 3,
+     "titik_ukur": 300.0,
+     "pembacaan": [
+      304.3,
+      304.3,
+      304.3,
+      304.6,
+      304.6,
+      304.6
+     ]
+    },
+    {
+     "titik_ke": 4,
+     "titik_ukur": 500.0,
+     "pembacaan": [
+      503.9,
+      503.9,
+      503.9,
+      504.0,
+      504.0,
+      504.0
+     ]
+    },
+    {
+     "titik_ke": 5,
+     "titik_ukur": 700.0,
+     "pembacaan": [
+      704.5,
+      704.5,
+      704.5,
+      704.6,
+      704.6,
+      704.6
+     ]
+    },
+    {
+     "titik_ke": 6,
+     "titik_ukur": 900.0,
+     "pembacaan": [
+      904.1,
+      904.1,
+      904.1,
+      904.2,
+      904.2,
+      904.2
+     ]
+    },
+    {
+     "titik_ke": 7,
+     "titik_ukur": 1100.0,
+     "pembacaan": [
+      1103.8,
+      1103.8,
+      1103.8,
+      1103.9,
+      1103.9,
+      1103.9
+     ]
+    },
+    {
+     "titik_ke": 8,
+     "titik_ukur": 1200.0,
+     "pembacaan": [
+      1203.7,
+      1203.7,
+      1203.7,
+      1203.7,
+      1203.7,
+      1203.7
+     ]
+    }
+   ],
+   "spek": {
+    "mode": "source",
+    "merk_kalibrator": "yokogawa",
+    "tipe_sensor": "Type S",
+    "resolusi": 0.1,
+    "cmc": 1.2
+   },
+   "harapan": {
+    "ketidakpastian_gabungan": 0.36001666628088114,
+    "ketidakpastian_diperluas": 0.7418977273084958,
+    "faktor_cakupan_k": 2.0607316182681252,
+    "budget": [
+     [
+      "ketidakpastian_standar",
+      0.28,
+      true
+     ],
+     [
+      "drift_standar",
+      0.03233161507461905,
+      true
+     ],
+     [
+      "resolusi_alat",
+      0.02886751345948129,
+      true
+     ],
+     [
+      "ac_pick_up",
+      0.11547005383792516,
+      true
+     ],
+     [
+      "pengulangan_pembacaan",
+      0.18973665961010094,
+      true
+     ]
+    ]
+   }
+  }
+ }
+}

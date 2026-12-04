@@ -19,7 +19,8 @@
    "varian": [
     "recorder"
    ]
-  }
+  },
+  "PERHITUNGAN U95%"
  ],
  "jangkar": [
   {
@@ -4666,12 +4667,39 @@
    "jalur": "cmc[2].u95",
    "tipe": "angka",
    "sel": "DATABASE!S7"
+  },
+  {
+   "jalur": "budget_tetap.recorder.u95_meter",
+   "tipe": "angka",
+   "sel": "Standar_Recorder!T30",
+   "varian": [
+    "recorder"
+   ]
+  },
+  {
+   "jalur": "budget_tetap.recorder.inhomogenitas",
+   "tipe": "angka",
+   "sel": "PERHITUNGAN U95%!N26",
+   "varian": [
+    "recorder"
+   ]
+  },
+  {
+   "jalur": "budget_tetap.interpolasi",
+   "tipe": "angka",
+   "sel": "PERHITUNGAN U95%!O34"
+  },
+  {
+   "jalur": "budget_tetap.self_heating_rtd",
+   "tipe": "angka",
+   "sel": "PERHITUNGAN U95%!O33"
   }
  ],
  "tidak_dipetakan": [
   "dryblock A/B (nama, serial, rentang, stabilitas, keseragaman) — tidak berasal dari satu sel master: nama gabungan merek+tipe ('PERHITUNGAN U95%'!Z9:AD10), dan serial B '1777952.1' di JSON vs 'DB-B-2' di master (AH10), serial A '321486.1' vs '321486-1' — temuan, dibawa dari versi dasar.",
   "cmc[*].min/maks — diturunkan dari teks rentang DATABASE!R5:R7; teksnya dijaga jangkar.",
-  "Tipe kalibrator yang seluruh kolomnya kosong/#REF! (Constant Type J, Yokogawa Type B/T/R/S) — tidak ada di JSON."
+  "Tipe kalibrator yang seluruh kolomnya kosong/#REF! (Constant Type J, Yokogawa Type B/T/R/S) — tidak ada di JSON.",
+  "budget_tetap.kalibrator.koef_inhomogenitas - koefisien 0,25% di dalam rumus PERHITUNGAN U95%!N26 workbook Yokogawa (=0.25%*MAX(set point)/2), bukan satu sel; dibawa dari dasar, ubah lewat versi data acuan."
  ],
  "format_sertifikat": {
   "bukti": "number_format sel lembar SERTIFIKAT .xlsm asli kedua master TIDS (sha256 di manifest-xlsm.json), dibaca 22 Okt 2026. Dipakai render (K-50-15, 22 Okt 2026) lewat CalibrationProfile::formatSertifikatMaster() / FormatSertifikatAcuan; tiap sel sama dengan format sel master yang dibekukan (StudioFormatSertifikatTest::test_entri_peta_sama_dengan_format_tiap_sel_master, fixture tests/Fixtures/peta-sel-xlsm/format-sertifikat.json); render diadu StudioFormatSertifikatTest.",

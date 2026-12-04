@@ -235,6 +235,45 @@ class TidsProfile extends CalibrationProfile
             ];
         }
 
+        // Komponen budget yang dulu konstanta TidsCalculator (4 Des 2026) — lihat TabelStandarTids::budgetTetap().
+        $lembar[] = [
+            'kode' => 'budget_tetap',
+            'label' => 'Budget tetap — interpolasi & self heating',
+            'jalur' => 'budget_tetap',
+            'jenis' => 'objek',
+            'kunci' => null,
+            'kolom' => [
+                $kolom('_sumber', 'Catatan sumber', 'teks', null, null),
+                $kolom('interpolasi', 'Ketidakpastian interpolasi', 'desimal', '°C', 'PERHITUNGAN U95%!O34'),
+                $kolom('self_heating_rtd', 'Self heating RTD', 'desimal', '°C', 'PERHITUNGAN U95%!O33'),
+            ],
+            'boleh_tambah_baris' => false,
+        ];
+        $lembar[] = [
+            'kode' => 'budget_tetap_recorder',
+            'label' => 'Budget tetap — Recorder',
+            'jalur' => 'budget_tetap/recorder',
+            'jenis' => 'objek',
+            'kunci' => null,
+            'kolom' => [
+                $kolom('u95_meter', 'U95 kalibrator (sel tetap)', 'desimal', '°C', "{$SR}!T30"),
+                $kolom('inhomogenitas', 'In-homogeneity termokopel', 'desimal', '°C', 'PERHITUNGAN U95%!N26'),
+            ],
+            'boleh_tambah_baris' => false,
+        ];
+        $lembar[] = [
+            'kode' => 'budget_tetap_kalibrator',
+            'label' => 'Budget tetap — Constant/Yokogawa',
+            'jalur' => 'budget_tetap/kalibrator',
+            'jenis' => 'objek',
+            'kunci' => null,
+            'kolom' => [
+                // Koefisien di dalam rumus N26 (=0.25%*MAX(set point)/2), bukan satu sel.
+                $kolom('koef_inhomogenitas', 'Koefisien in-homogeneity (× set point maks ÷ 2)', 'desimal', null, null),
+            ],
+            'boleh_tambah_baris' => false,
+        ];
+
         $lembar[] = [
             'kode' => 'cmc',
             'label' => 'CMC master',

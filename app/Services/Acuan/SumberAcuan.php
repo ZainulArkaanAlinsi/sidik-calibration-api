@@ -131,6 +131,33 @@ class SumberAcuan
             : $this->isiBerkas($berkasJson);
     }
 
+    /**
+     * Satu angka data acuan di `$jalur` (segmen dipisah `/`), dengan cadangan berkas JSON.
+     *
+     * Dipakai angka yang dulu konstanta kode di calculator (keputusan pemilik 4 Des 2026: data standar suhu bisa
+     * diubah lewat Studio, tidak ada nilai yang dikunci di kode). Versi yang sudah aktif SEBELUM kunci itu masuk ke
+     * berkas tidak punya kuncinya; untuk versi seperti itu nilainya diambil dari berkas JSON — nilai yang sama
+     * persis dengan konstanta lama, jadi angka sesi lama tidak bergeser. Versi yang punya kuncinya selalu menang.
+     *
+     * `null` hanya bila versi DAN berkas sama-sama tidak punya kunci itu; pemanggil wajib menolaknya.
+     */
+    public function nilai(string $kodeProfil, string $berkasJson, string $jalur): mixed
+    {
+        $gali = static function (array $isi) use ($jalur): mixed {
+            foreach (explode('/', $jalur) as $segmen) {
+                if (! is_array($isi) || ! array_key_exists($segmen, $isi)) {
+                    return null;
+                }
+
+                $isi = $isi[$segmen];
+            }
+
+            return $isi;
+        };
+
+        return $gali($this->isi($kodeProfil, $berkasJson)) ?? $gali($this->isiBerkas($berkasJson));
+    }
+
     /** Kosongkan cache statis. Untuk test. */
     public static function lupakanCache(): void
     {

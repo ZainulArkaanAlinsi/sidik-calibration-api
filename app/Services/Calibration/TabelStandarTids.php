@@ -350,6 +350,30 @@ class TabelStandarTids
     }
 
     /**
+     * Komponen budget tetap TIDS dari data acuan `tids` (`budget_tetap/...`) — dulu konstanta `TidsCalculator`,
+     * sejak 4 Des 2026 bisa diubah lewat Studio:
+     *
+     *   recorder/u95_meter               `Standar_Recorder!T30` (0,83 °C)
+     *   recorder/inhomogenitas           `PERHITUNGAN U95%!N26` workbook Recorder (0,6 °C)
+     *   kalibrator/koef_inhomogenitas    koefisien rumus `N26` workbook Yokogawa (0,25 %)
+     *   interpolasi                      `PERHITUNGAN U95%!O34` kedua master
+     *   self_heating_rtd                 `PERHITUNGAN U95%!O33` kedua master (0)
+     *
+     * Versi aktif lama tanpa kunci ini jatuh ke berkas JSON (`SumberAcuan::nilai`) — nilainya sama persis dengan
+     * konstanta lama. Tidak ada di versi maupun berkas = gagal keras.
+     */
+    public function budgetTetap(string $jalur): float
+    {
+        $nilai = app(SumberAcuan::class)->nilai('tids', database_path('data/tabel-standar-tids.json'), "budget_tetap/{$jalur}");
+
+        if (! is_numeric($nilai)) {
+            throw new RuntimeException("Data acuan tids `budget_tetap/{$jalur}` tidak ada atau bukan angka — sesi TIDS tidak boleh dihitung tanpa nilai ini.");
+        }
+
+        return (float) $nilai;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private static function muat(): array

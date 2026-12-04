@@ -201,6 +201,28 @@ class TabelKalibratorSuhu3Alat
         return is_numeric($nilai) ? (float) $nilai : null;
     }
 
+    /**
+     * Konstanta lab satu alat dari paket `suhu_3alat` — dulu konstanta di calculator, sejak 4 Des 2026 data acuan
+     * yang bisa diubah lewat Studio (satu versi berlaku untuk semua profil paket ini):
+     *
+     *   thermocouple/stabilitas_cold_junction   `PERHITUNGAN U95%!N22` (0,1 °C)
+     *   thermocouple/ac_pick_up                 `PERHITUNGAN U95%!N25` (0,1 °C)
+     *   thermometer_glass/resolusi_standar_bawaan  `DATABASE!V14` (0,1 °C; dipakai bila master `standards` kosong)
+     *
+     * Versi aktif lama yang belum punya kuncinya jatuh ke berkas JSON (`SumberAcuan::nilai`), yang nilainya sama
+     * persis dengan konstanta lama. Tidak ada di versi maupun berkas = gagal keras, bukan nol diam-diam.
+     */
+    public function konstanta(string $alat, string $kunci): float
+    {
+        $nilai = app(SumberAcuan::class)->nilai('suhu_3alat', database_path('data/tabel-master-suhu-3alat.json'), "{$alat}/{$kunci}");
+
+        if (! is_numeric($nilai)) {
+            throw new RuntimeException("Data acuan suhu_3alat `{$alat}/{$kunci}` tidak ada atau bukan angka — sesi tidak boleh dihitung tanpa nilai ini.");
+        }
+
+        return (float) $nilai;
+    }
+
     /** Drift probe sensor standar (`Tabel_Drift_Sensor`). */
     public function driftSensor(string $alat, string $tipeSensor): ?float
     {
@@ -420,6 +442,10 @@ class TabelKalibratorSuhu3Alat
                 $kolIndeks[] = $kolom('_yokogawa_dari_tautan_luar', 'Catatan tautan luar Yokogawa', 'teks', null, null);
                 $kolIndeks[] = $kolom('stabilitas_cold_junction', 'Stabilitas cold junction', 'desimal', '°C', 'PERHITUNGAN U95%!N22');
                 $kolIndeks[] = $kolom('ac_pick_up', 'AC pick-up', 'desimal', '°C', 'PERHITUNGAN U95%!N25');
+            }
+
+            if ($alat === self::ALAT_GLASS) {
+                $kolIndeks[] = $kolom('resolusi_standar_bawaan', 'Resolusi standar bawaan', 'desimal', '°C', 'DATABASE!V14');
             }
 
             $daftar[] = $lembar("{$alat}_umum", "{$n} — indeks & konstanta", $alat, 'objek', null, $kolIndeks);

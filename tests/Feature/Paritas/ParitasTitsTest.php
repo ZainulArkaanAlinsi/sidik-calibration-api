@@ -516,7 +516,7 @@ class ParitasTitsTest extends TestCase
 
         // Sisi master: `N22 = 'STANDAR KALIBRATOR'!Y8` (0,38; sel mati ke drift Constant Type N), ÷√3, ci 2, vi 1000001.
         $this->assertSamaExcel($m['sumber_nilai'], self::nilai($m['nilai']), 'N = Y8');
-        $this->assertEqualsWithDelta(TitsCalculator::DRIFT_MATI, self::nilai($m['nilai']), 1e-12);
+        $this->assertEqualsWithDelta((new TabelKalibratorSuhu)->konstanta('source', 'drift_mati'), self::nilai($m['nilai']), 1e-12);
         $this->assertEqualsWithDelta(TitsCalculator::CI_DRIFT_MATI, self::nilai($m['ci']), 1e-12);
         $this->assertEqualsWithDelta((float) TitsCalculator::VI_DRIFT_MATI, self::nilai($m['vi']), 1e-9);
         $this->assertSamaExcel($m['ui'], self::nilai($m['nilai']) / sqrt(3.0), 'ui master = 0,38/√3');

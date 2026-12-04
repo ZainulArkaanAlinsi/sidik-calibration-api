@@ -3303,5 +3303,17 @@
       "maks": 600.0,
       "u95": 3.1
     }
-  ]
+  ],
+  "budget_tetap": {
+    "_sumber": "Komponen budget TIDS yang dulu konstanta TidsCalculator (pindah ke data acuan 4 Des 2026, nilai sama persis). recorder.u95_meter = Standar_Recorder!T30 (PERHITUNGAN U95%!O24 workbook Recorder); recorder.inhomogenitas = PERHITUNGAN U95%!N26 workbook Recorder (literal); kalibrator.koef_inhomogenitas = koefisien 0,25% di rumus N26 workbook Yokogawa (=0.25%*MAX(set point)/2, bukan satu sel); interpolasi = PERHITUNGAN U95%!O34 kedua master (tautan luar [13]Sheet2!B7); self_heating_rtd = PERHITUNGAN U95%!O33 kedua master.",
+    "recorder": {
+      "u95_meter": 0.83,
+      "inhomogenitas": 0.6
+    },
+    "kalibrator": {
+      "koef_inhomogenitas": 0.0025
+    },
+    "interpolasi": 0.19788162882115856,
+    "self_heating_rtd": 0.0
+  }
 }

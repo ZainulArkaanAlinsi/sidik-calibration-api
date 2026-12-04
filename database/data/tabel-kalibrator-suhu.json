@@ -2007,5 +2007,15 @@
         }
       }
     }
+  },
+  "konstanta": {
+    "_sumber": "Konstanta budget TITS yang dulu konstanta TitsCalculator (pindah ke data acuan 4 Des 2026, nilai sama persis). ac_pick_up = PERHITUNGAN U95%!N22 (Measure) / N23 (Source); source.drift_mati = PERHITUNGAN U95%!N22 Source (komponen yang dibuang sejak 16 Sep 2026, hanya untuk jejak audit).",
+    "measure": {
+      "ac_pick_up": 0.2
+    },
+    "source": {
+      "ac_pick_up": 0.2,
+      "drift_mati": 0.38
+    }
   }
 }

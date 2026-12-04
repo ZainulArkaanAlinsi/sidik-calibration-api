@@ -129,33 +129,29 @@ class TidsCalculator
     /** Keluarga standar berbasis recorder — budget-nya beda di empat tempat. */
     public const KELUARGA_RECORDER = 'recorder';
 
-    /**
-     * `O24` workbook Recorder: `=Standar_Recorder!T30`, sel tetap. Lihat
-     * penyimpangan 1 di docblock kelas.
-     */
-    public const U95_METER_RECORDER_TETAP = 0.83;
+    // `O24` workbook Recorder (`=Standar_Recorder!T30`, sel tetap — penyimpangan 1 di docblock kelas), `N26`
+    // in-homogeneity Recorder, koefisien 0,25 % `N26` Constant/Yokogawa, `O33` self heating, dan `O34`
+    // interpolasi bukan konstanta kode lagi sejak 4 Des 2026: dibaca dari data acuan `tids` (`budget_tetap/...`)
+    // lewat `TabelStandarTids::budgetTetap()`, jadi bisa diubah dari Studio. Nilai awalnya sama persis.
 
     /** `O25` workbook Recorder: literal. Lihat penyimpangan 2. */
     public const U95_SENSOR_RECORDER_TETAP = 0.14;
 
-    /** `N26` workbook Recorder: literal in-homogeneity termokopel. */
-    public const INHOMOGENITAS_RECORDER = 0.6;
-
     /** `N27` workbook Recorder: `=Standar_Recorder!AM9`. Lihat penyimpangan 3. */
     public const DRIFT_METER_RECORDER_TETAP = -0.2;
 
-    /**
+    /*
      * `N26` workbook Constant/Yokogawa: `=0.25%*MAX(set point)/2`.
      *
      * Set point yang dipakai master `MAX('INPUT DATA'!L33:L34)` — DUA baris
      * pertama saja, bukan seluruh tabel. Di sini dipakai set point tertinggi
      * seluruh sesi; bedanya cuma muncul kalau baris ke-3 ke bawah lebih panas
      * dari dua baris pertama, dan di situ angka master justru yang terlalu
-     * kecil. Selisihnya dilaporkan lewat catatan audit.
+     * kecil. Selisihnya dilaporkan lewat catatan audit. Koefisiennya: data
+     * acuan `budget_tetap/kalibrator/koef_inhomogenitas`.
      */
-    public const KOEF_INHOMOGENITAS_KALIBRATOR = 0.0025;
 
-    /**
+    /*
      * `O34` kedua master: `=[13]Sheet2!$B$7` / `=[7]Sheet2!$B$7` — tautan ke
      * workbook luar yang TIDAK ikut dikirim. Nilai yang ke-cache di dua-duanya
      * sama persis, jadi dia konstanta lab, bukan turunan sesi.
@@ -170,11 +166,10 @@ class TidsCalculator
      * bawah 10⁵ pun meleset. Artinya dia angka TURUNAN DATA, bukan tetapan
      * metode. Ditulis di sini supaya jalan buntu ini tidak ditempuh dua kali:
      * satu-satunya cara menelusurinya adalah meminta workbook `[13]`-nya.
+     * Nilainya: data acuan `budget_tetap/interpolasi`.
      */
-    public const KETIDAKPASTIAN_INTERPOLASI = 0.19788162882115856;
 
-    /** `O33` kedua master: nol, dan tetap dijumlahkan sebagai nol. */
-    public const SELF_HEATING_RTD = 0.0;
+    // `O33` kedua master (self heating RTD): nol, tetap dijumlahkan — data acuan `budget_tetap/self_heating_rtd`.
 
     /** Ulangan tercetak di kertasnya, kedua tabel — `D22:I22` = 1..5. */
     public const PENGULANGAN_TERCETAK = 5;
@@ -499,12 +494,16 @@ class TidsCalculator
         $blok = $this->tabel->dryblock($dryblock);
         $sertakanTiga = self::TIGA_KOMPONEN_TERAKHIR[$keluarga] ?? true;
 
+        $u95MeterTetap = $this->tabel->budgetTetap('recorder/u95_meter');
+        $selfHeating = $this->tabel->budgetTetap('self_heating_rtd');
+        $interpolasi = $this->tabel->budgetTetap('interpolasi');
+
         [$u95Meter, $ketMeter] = $recorder
-            ? [self::U95_METER_RECORDER_TETAP, sprintf(
+            ? [$u95MeterTetap, sprintf(
                 'Sertifikat %s — master menunjuk sel TETAP `Standar_Recorder!T30` (%s °C), bukan tabel U95 '
                 .'per tipe sensor & kanal. Ditiru.',
                 $tercetak,
-                $this->angka(self::U95_METER_RECORDER_TETAP),
+                $this->angka($u95MeterTetap),
             )]
             : [$this->tabel->u95Meter($keluarga, $tipe, $indexMaks), null];
 
@@ -523,8 +522,8 @@ class TidsCalculator
         ];
 
         $inhomogenitas = $recorder
-            ? self::INHOMOGENITAS_RECORDER
-            : self::KOEF_INHOMOGENITAS_KALIBRATOR * $setPointMaks / 2.0;
+            ? $this->tabel->budgetTetap('recorder/inhomogenitas')
+            : $this->tabel->budgetTetap('kalibrator/koef_inhomogenitas') * $setPointMaks / 2.0;
 
         // D3 — dibetulkan 16 Sep 2026 (jawaban lab §16): master menunjuk
         // `Standar_Recorder!AM9`, sel di tabel KOREKSI, dan nilainya −0,2 °C.
@@ -652,11 +651,11 @@ class TidsCalculator
                 'sumber' => 'self_heating_rtd',
                 'keterangan' => sprintf(
                     'Self heating sensor RTD %s °C (÷√3)%s',
-                    $this->angka(self::SELF_HEATING_RTD),
+                    $this->angka($selfHeating),
                     $sertakanTiga ? '' : ' — TIDAK ikut dijumlah, `AC36` master berhenti di baris 32',
                 ),
                 'distribusi' => 'persegi',
-                'u' => self::SELF_HEATING_RTD / $sqrt3,
+                'u' => $selfHeating / $sqrt3,
                 'ci' => 1.0,
                 'vi' => self::VI_PERSEGI,
                 'disertakan' => $sertakanTiga,
@@ -666,11 +665,11 @@ class TidsCalculator
                 'keterangan' => sprintf(
                     'Ketidakpastian interpolasi %s °C (divisor 1 — satu-satunya komponen persegi yang nggak '
                     .'dibagi √3 di master)%s',
-                    $this->angka(self::KETIDAKPASTIAN_INTERPOLASI),
+                    $this->angka($interpolasi),
                     $sertakanTiga ? '' : ' — TIDAK ikut dijumlah, `AC36` master berhenti di baris 32',
                 ),
                 'distribusi' => 'persegi',
-                'u' => self::KETIDAKPASTIAN_INTERPOLASI,
+                'u' => $interpolasi,
                 'ci' => 1.0,
                 'vi' => self::VI_PERSEGI,
                 'disertakan' => $sertakanTiga,
@@ -779,7 +778,7 @@ class TidsCalculator
                         .'KOREKSI, sementara `Tabel_Drift_Recorder` yang ada & bernama berbunyi %s. Ditiru apa '
                         .'adanya supaya cocok dengan sertifikat yang sudah terbit. Kalau ketiganya dibaca dari '
                         .'tabel, U95 sesi ini jadi %s °C, bukan %s °C.',
-                        $this->angka(self::U95_METER_RECORDER_TETAP),
+                        $this->angka($this->tabel->budgetTetap('recorder/u95_meter')),
                         $tipe,
                         $u95MeterTabel === null ? '(kosong)' : $this->angka($u95MeterTabel),
                         $this->angka(self::U95_SENSOR_RECORDER_TETAP),

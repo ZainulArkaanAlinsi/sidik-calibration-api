@@ -101,14 +101,10 @@ use App\Services\StudentTDistribution;
  */
 class TitsCalculator
 {
-    /**
-     * Pengaruh AC Pick Up, `PERHITUNGAN U95%!N22 = 0.2` °C di kedua workbook.
-     *
-     * Konstanta karakteristik lab (induksi jala-jala 50 Hz ke kabel termokopel),
-     * bukan angka yang lahir dari sesi — karena itu hard-coded seperti di master,
-     * bukan dibaca dari data sesi.
-     */
-    public const AC_PICKUP = 0.2;
+    // Pengaruh AC Pick Up (`PERHITUNGAN U95%!N22` Measure / `N23` Source = 0,2 °C) dan Drift mati (`N22` Source =
+    // 0,38 °C) bukan konstanta kode lagi sejak 4 Des 2026: dibaca dari data acuan `kalibrator_suhu`
+    // (`konstanta/{mode}/ac_pick_up`, `konstanta/source/drift_mati`) lewat `TabelKalibratorSuhu::konstanta()`,
+    // jadi bisa diubah dari Studio. Nilai awalnya sama persis.
 
     /**
      * Pembagi komponen AC Pick Up: **√(√3) ≈ 1,3160740**, bukan √3.
@@ -178,9 +174,6 @@ class TitsCalculator
      * terbit dan sekarang menyebut angka versi master.
      */
     public const SERTAKAN_DRIFT_MATI = false;
-
-    /** Nilai komponen `Drift` mati itu — `'STANDAR KALIBRATOR'!Y8` (Constant Type N). */
-    public const DRIFT_MATI = 0.38;
 
     /** `ci` komponen `Drift` mati — `X22 = 2` di master. */
     public const CI_DRIFT_MATI = 2.0;
@@ -411,6 +404,7 @@ class TitsCalculator
     ): array {
         $sqrt3 = sqrt(3.0);
         $merkTercetak = TabelKalibratorSuhu::MERK_TERCETAK[$merk] ?? $merk;
+        $acPickUp = $this->tabel->konstanta($mode, 'ac_pick_up');
 
         $uStandar = $this->uStandar($mode, $merk, $tipeSensor, $hasilTitik);
         $drift = $this->tabel->drift($mode, $merk, $tipeSensor);
@@ -473,11 +467,11 @@ class TitsCalculator
                 'sumber' => 'drift_referensi_mati',
                 'keterangan' => sprintf(
                     'Drift tambahan %s °C (÷√3, ci %s) — sel mati master ke drift Constant Type N',
-                    $this->angka(self::DRIFT_MATI),
+                    $this->angka($this->tabel->konstanta($mode, 'drift_mati')),
                     $this->angka(self::CI_DRIFT_MATI),
                 ),
                 'distribusi' => 'persegi',
-                'u' => self::DRIFT_MATI / $sqrt3,
+                'u' => $this->tabel->konstanta($mode, 'drift_mati') / $sqrt3,
                 'ci' => self::CI_DRIFT_MATI,
                 'vi' => self::VI_DRIFT_MATI,
                 'disertakan' => true,
@@ -488,10 +482,10 @@ class TitsCalculator
             'sumber' => 'ac_pick_up',
             'keterangan' => sprintf(
                 'Pengaruh AC Pick Up %s °C (÷√3; master menulis ÷√(√3))',
-                $this->angka(self::AC_PICKUP),
+                $this->angka($acPickUp),
             ),
             'distribusi' => 'persegi',
-            'u' => self::AC_PICKUP / sqrt(3.0),
+            'u' => $acPickUp / sqrt(3.0),
             'ci' => 1.0,
             'vi' => self::VI_STANDAR,
             'disertakan' => true,
@@ -629,9 +623,10 @@ class TitsCalculator
         };
 
         // 1. AC Pick Up: berapa U-nya kalau pembaginya MASIH √(√3) seperti master.
+        $acPickUp = $this->tabel->konstanta($mode, 'ac_pick_up');
         $versiMaster = array_map(
             static fn (array $k): array => $k['sumber'] === 'ac_pick_up'
-                ? [...$k, 'u' => self::AC_PICKUP / self::PEMBAGI_AC_PICKUP_MASTER]
+                ? [...$k, 'u' => $acPickUp / self::PEMBAGI_AC_PICKUP_MASTER]
                 : $k,
             $dipakai,
         );
@@ -714,8 +709,9 @@ class TitsCalculator
 
         // 5. Komponen drift bersel mati, cuma ada di mode source milik master.
         if ($mode === TabelKalibratorSuhu::MODE_SOURCE) {
+            $driftMati = $this->tabel->konstanta($mode, 'drift_mati');
             $dengan = $this->agregasi([...$dipakai, [
-                'u' => self::DRIFT_MATI / sqrt(3.0),
+                'u' => $driftMati / sqrt(3.0),
                 'ci' => self::CI_DRIFT_MATI,
                 'vi' => self::VI_DRIFT_MATI,
             ]])['ketidakpastian_diperluas'];
@@ -728,7 +724,7 @@ class TitsCalculator
                     .'yang tidak dipakai sesi ini, dan tidak ikut berubah waktu tipe sensor diganti. '
                     .'Dibuang sejak 16 Sep 2026 (butir B-1, disetujui pemilik proyek, paraf MT '
                     .'menyusul): U95 hitung sekarang %s °C; dengan komponen master itu %s °C.',
-                    $this->angka(self::DRIFT_MATI),
+                    $this->angka($driftMati),
                     $this->angka($uHitung),
                     $this->angka($dengan),
                 ),

@@ -715,7 +715,7 @@ class ParitasTidsTest extends TestCase
         $tabel = new TabelStandarTids;
 
         $this->assertSame('Standar_Recorder!T30', $m['sumber_nilai']['sel']);
-        $this->assertSamaExcel($m['sumber_nilai'], TidsCalculator::U95_METER_RECORDER_TETAP, 'T30 = konstanta aplikasi');
+        $this->assertSamaExcel($m['sumber_nilai'], $tabel->budgetTetap('recorder/u95_meter'), 'T30 = data acuan aplikasi');
         $this->assertSamaExcel($m['ui'], $app['u'], 'ui meter = master (ditiru)');
         $this->assertSamaExcel($m['ui'], 0.83 / 2.0, 'ui = 0,83 / 2');
 
@@ -912,7 +912,7 @@ class ParitasTidsTest extends TestCase
     {
         $m = self::budgetMaster(self::w($kode))['interpolasi'];
 
-        $this->assertSamaExcel($m['nilai'], TidsCalculator::KETIDAKPASTIAN_INTERPOLASI, "{$kode} O34");
+        $this->assertSamaExcel($m['nilai'], (new TabelStandarTids)->budgetTetap('interpolasi'), "{$kode} O34");
         $this->assertSamaExcel($m['pembagi'], 1.0, "{$kode} Q34 divisor 1");
         $this->assertSame(
             self::nilai(self::budgetMaster(self::w('recorder'))['interpolasi']['nilai']),
