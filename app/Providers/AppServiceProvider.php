@@ -444,9 +444,10 @@ class AppServiceProvider extends ServiceProvider
         // jauh lebih ketat dari `dokumen-baca`. Batas per lembar ada di
         // controller (dihitung dari log), ini hanya pagar kecepatan per akun.
         $perMenitPengguna('ocr-halaman', 6);
-        // Pindai lembar tulisan tangan lewat Gemini (`POST /v1/pindai-lembar`): berbayar per panggilan.
+        // Pindai lembar tulisan tangan lewat Gemini (`POST /v1/pindai-lembar`): berbayar per panggilan,
+        // 10/menit per akun (pemilik 4 Des 2026: hemat, tidak membuat server macet).
         // Jawaban 429 membawa `kode` supaya HP jatuh ke ML Kit, bukan buntu.
-        RateLimiter::for('pindai-lembar-awan', fn (Request $request) => Limit::perMinute(30)
+        RateLimiter::for('pindai-lembar-awan', fn (Request $request) => Limit::perMinute(10)
             ->by('pindai-lembar-awan|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn () => response()->json([
                 'message' => 'Terlalu sering memindai lewat awan. Tunggu sebentar, atau baca di HP.',

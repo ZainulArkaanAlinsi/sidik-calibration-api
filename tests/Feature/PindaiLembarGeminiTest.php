@@ -93,10 +93,18 @@ class PindaiLembarGeminiTest extends TestCase
         ];
     }
 
+    /** Tiap foto bawaan BEDA isinya (ukuran beda), supaya cache hasil per sha256 tidak ikut campur. */
+    private int $nomorFoto = 0;
+
+    private function foto(): UploadedFile
+    {
+        return UploadedFile::fake()->image('lembar.jpg', 800 + ++$this->nomorFoto, 1100);
+    }
+
     private function kirim(?User $user = null, array $payload = []): TestResponse
     {
         return $this->actingAs(($user ?? $this->teknisi)->fresh())->post(self::URL, array_merge([
-            'foto' => UploadedFile::fake()->image('lembar.jpg', 800, 1100),
+            'foto' => $this->foto(),
         ], $payload), ['Accept' => 'application/json']);
     }
 
@@ -247,6 +255,93 @@ class PindaiLembarGeminiTest extends TestCase
         Cache::shouldReceive('increment')->once()->andReturn(false);
 
         $this->assertFalse(app(PembacaLembarGemini::class)->ambilJatahHarian());
+    }
+
+    public function test_slot_paralel_penuh_langsung_503_tanpa_gemini_dan_tanpa_memotong_kuota(): void
+    {
+        config(['services.gemini.maks_paralel' => 2, 'services.gemini.kuota_harian' => 1]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+        $ttl = app(PembacaLembarGemini::class)->ttlSlot();
+        // TTL lock >= batas waktu + 5 (di sini dua percobaan + jeda + koneksi + cadangan).
+        $this->assertGreaterThanOrEqual(30 + 5, $ttl);
+
+        // Dua panggilan lain sedang berjalan (dipegang pemilik lain).
+        $a = Cache::lock('pindai-lembar-gemini:slot:0', $ttl);
+        $b = Cache::lock('pindai-lembar-gemini:slot:1', $ttl);
+        $this->assertTrue($a->get());
+        $this->assertTrue($b->get());
+
+        $mulai = microtime(true);
+        $this->kirim()->assertStatus(503)->assertJsonPath('kode', 'pembaca_awan_tidak_aktif');
+        // Tidak menunggu slot.
+        $this->assertLessThan(5, microtime(true) - $mulai);
+        Http::assertNothingSent();
+        $this->assertSame('slot_penuh', WorksheetExtractionLog::query()->latest('id')->value('status'));
+
+        // Satu slot lepas: panggilan berikutnya jalan, dan kuota (1) belum terpotong oleh yang ditolak.
+        $a->release();
+        $this->kirim()->assertOk();
+        Http::assertSentCount(1);
+        $b->release();
+    }
+
+    public function test_slot_dilepas_sesudah_sukses_dan_sesudah_gagal(): void
+    {
+        config(['services.gemini.maks_paralel' => 1]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()
+            ->push($this->balasanGemini())
+            ->push(['error' => ['message' => 'bad']], 400)
+            ->push($this->balasanGemini()),
+        ]);
+
+        $this->kirim()->assertOk();
+        $this->kirim()->assertStatus(502);
+        // Satu slot saja: kalau yang gagal tidak melepasnya, ini 503.
+        $this->kirim()->assertOk();
+
+        $lock = Cache::lock('pindai-lembar-gemini:slot:0', 10);
+        $this->assertTrue($lock->get());
+        $lock->release();
+    }
+
+    public function test_foto_sama_tidak_dibayar_dua_kali(): void
+    {
+        config(['services.gemini.kuota_harian' => 1]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+        // Simpan objeknya: berkas fake hidup selama objeknya hidup.
+        $asli = $this->foto();
+        $isi = (string) file_get_contents($asli->getRealPath());
+        $foto = fn (): UploadedFile => UploadedFile::fake()->createWithContent('lembar.jpg', $isi);
+
+        $pertama = $this->kirim(payload: ['foto' => $foto()])->assertOk();
+        $kedua = $this->kirim(payload: ['foto' => $foto()])->assertOk();
+
+        // Gemini sekali, kuota (1) tidak terpotong oleh hit cache, isi jawaban sama.
+        Http::assertSentCount(1);
+        $this->assertSame($pertama->json('data.tabel'), $kedua->json('data.tabel'));
+        $this->assertSame(1200, $pertama->json('data.token_masuk'));
+        $this->assertSame(0, $kedua->json('data.token_masuk'));
+        $this->assertSame(0, $kedua->json('data.token_keluar'));
+        $this->assertSame(['sukses', 'cache'], WorksheetExtractionLog::query()->orderBy('id')->pluck('status')->all());
+
+        // Petunjuk lain = prompt lain = bukan hit; kuota 1 sudah terpakai -> 503.
+        $this->kirim(payload: ['foto' => $foto(), 'petunjuk_alat' => 'Termometer'])->assertStatus(503);
+
+        // Model lain = bukan hit.
+        config(['services.gemini.model' => 'gemini-3.5-flash-lite', 'services.gemini.kuota_harian' => 5]);
+        $this->kirim(payload: ['foto' => $foto()])->assertOk();
+        Http::assertSentCount(2);
+
+        // Yang tersimpan hanya JSON hasil, bukan foto.
+        $kunci = app(PembacaLembarGemini::class)->kunciHasil($isi, null);
+        $tersimpan = Cache::get($kunci);
+        $this->assertSame(['data', 'model'], array_keys($tersimpan));
+        $this->assertStringNotContainsString(base64_encode($isi), json_encode($tersimpan));
+        $this->assertStringNotContainsString($isi, json_encode($tersimpan));
+
+        // Kedaluwarsa 30 menit.
+        $this->travel(31)->minutes();
+        $this->assertNull(app(PembacaLembarGemini::class)->hasilTersimpan($kunci));
     }
 
     public function test_kuota_harian_habis_503_tanpa_memanggil_gemini_dan_pulih_besok(): void
@@ -464,11 +559,11 @@ class PindaiLembarGeminiTest extends TestCase
         $this->kirim()->assertOk();
     }
 
-    public function test_batas_laju_30_per_menit_per_akun(): void
+    public function test_batas_laju_10_per_menit_per_akun(): void
     {
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
 
-        for ($i = 0; $i < 30; $i++) {
+        for ($i = 0; $i < 10; $i++) {
             $this->kirim()->assertOk();
         }
         $this->kirim()->assertStatus(429)->assertJsonPath('kode', 'terlalu_sering');

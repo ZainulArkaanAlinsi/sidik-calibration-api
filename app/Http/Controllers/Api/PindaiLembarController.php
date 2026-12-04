@@ -57,41 +57,82 @@ class PindaiLembarController extends Controller
             ], 503);
         }
 
-        if (! $pembaca->ambilJatahHarian()) {
-            // Kuota harian server (`GEMINI_KUOTA_HARIAN`) habis: jawaban SAMA dengan kunci kosong,
-            // supaya HP jatuh ke ML Kit tanpa perlu kenal kode baru.
-            $this->hapusSementara($file);
-            $this->catat($user->id, $pembaca->model(), 'kuota_habis', null, $ukuran, null, null);
+        $mime = (string) $file->getMimeType();
+        $isi = (string) file_get_contents($file->getRealPath());
+        $this->hapusSementara($file);
+        $petunjuk = $data['petunjuk_alat'] ?? null;
+        $mulai = hrtime(true);
+
+        // Foto yang SAMA (isi + model + petunjuk) dalam 30 menit tidak dibayar dua kali: tidak
+        // memotong kuota, tidak memakai slot, tidak memanggil Gemini. Yang tersimpan hanya JSON hasil.
+        $kunciHasil = $pembaca->kunciHasil($isi, $petunjuk);
+        $tersimpan = $pembaca->hasilTersimpan($kunciHasil);
+        if ($tersimpan !== null) {
+            $durasi = (int) round((hrtime(true) - $mulai) / 1_000_000);
+            $this->catat($user->id, $tersimpan['model'], 'cache', null, $ukuran, $durasi, null);
+
+            return $this->jawab($tersimpan['data'], $tersimpan['model'], $durasi, 0, 0);
+        }
+
+        // Batas panggilan Gemini BERSAMAAN untuk seluruh server: satu panggilan bisa memegang thread
+        // PHP sampai ~65 s, dan container hanya punya sedikit thread. Penuh = langsung 503 (tanpa
+        // menunggu) supaya HP jatuh ke ML Kit dan thread lain tetap untuk request biasa.
+        $slot = $pembaca->ambilSlot();
+        if ($slot === null) {
+            $this->catat($user->id, $pembaca->model(), 'slot_penuh', null, $ukuran, null, null);
 
             return response()->json([
-                'message' => 'Jatah pembacaan awan hari ini sudah habis. Foto dibaca di HP.',
+                'message' => 'Pembaca awan sedang sibuk. Foto dibaca di HP.',
                 'kode' => 'pembaca_awan_tidak_aktif',
             ], 503);
         }
 
-        $mime = (string) $file->getMimeType();
-        $isi = (string) file_get_contents($file->getRealPath());
-        $this->hapusSementara($file);
-
         try {
-            $hasil = $pembaca->baca($isi, $mime, $data['petunjuk_alat'] ?? null);
-        } catch (PembacaAwanGagal $e) {
-            $this->catat($user->id, $e->model, 'gagal', $e->sebab, $ukuran, $e->durasiMs, null);
+            if (! $pembaca->ambilJatahHarian()) {
+                // Kuota harian server (`GEMINI_KUOTA_HARIAN`) habis: jawaban SAMA dengan kunci kosong,
+                // supaya HP jatuh ke ML Kit tanpa perlu kenal kode baru.
+                $this->catat($user->id, $pembaca->model(), 'kuota_habis', null, $ukuran, null, null);
 
-            return response()->json([
-                'message' => 'Pembaca awan sedang tidak bisa dipakai. Foto dibaca di HP atau isi manual.',
-                'kode' => 'pembaca_awan_gagal',
-            ], 502);
+                return response()->json([
+                    'message' => 'Jatah pembacaan awan hari ini sudah habis. Foto dibaca di HP.',
+                    'kode' => 'pembaca_awan_tidak_aktif',
+                ], 503);
+            }
+
+            try {
+                $hasil = $pembaca->baca($isi, $mime, $petunjuk);
+            } catch (PembacaAwanGagal $e) {
+                $this->catat($user->id, $e->model, 'gagal', $e->sebab, $ukuran, $e->durasiMs, null);
+
+                return response()->json([
+                    'message' => 'Pembaca awan sedang tidak bisa dipakai. Foto dibaca di HP atau isi manual.',
+                    'kode' => 'pembaca_awan_gagal',
+                ], 502);
+            }
+        } finally {
+            // Dilepas apa pun yang terjadi; bila proses mati di tengah jalan, TTL lock yang melepasnya.
+            $slot->release();
         }
 
+        $pembaca->simpanHasil($kunciHasil, $hasil['data'], $hasil['model']);
         $this->catat($user->id, $hasil['model'], 'sukses', null, $ukuran, $hasil['durasi_ms'], $hasil);
 
-        return response()->json(['data' => $hasil['data'] + [
-            'model' => $hasil['model'],
-            'durasi_ms' => $hasil['durasi_ms'],
-            // Untuk mengukur biaya per foto; jumlah saja, tanpa isi.
-            'token_masuk' => $hasil['input_tokens'],
-            'token_keluar' => $hasil['output_tokens'],
+        return $this->jawab($hasil['data'], $hasil['model'], $hasil['durasi_ms'], $hasil['input_tokens'], $hasil['output_tokens']);
+    }
+
+    /**
+     * `token_masuk`/`token_keluar` untuk mengukur biaya per foto (jumlah saja, tanpa isi).
+     * Hasil dari cache tidak ditagih: keduanya 0.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function jawab(array $data, string $model, int $durasi, ?int $tokenMasuk, ?int $tokenKeluar): JsonResponse
+    {
+        return response()->json(['data' => $data + [
+            'model' => $model,
+            'durasi_ms' => $durasi,
+            'token_masuk' => $tokenMasuk,
+            'token_keluar' => $tokenKeluar,
         ]]);
     }
 

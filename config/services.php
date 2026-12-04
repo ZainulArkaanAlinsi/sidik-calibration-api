@@ -183,6 +183,9 @@ return [
         // jalur lain, yang tidak diubah). Dijepit 5..30 s di `PembacaLembarGemini` supaya dua percobaan +
         // jeda tetap ~65 s, di bawah batas klien mobile 75 s.
         'pindai_timeout' => is_numeric(env('GEMINI_TIMEOUT')) ? (int) env('GEMINI_TIMEOUT') : 30,
+        // Panggilan Gemini BERSAMAAN untuk seluruh server (slot `Cache::lock`). Penuh = 503 langsung,
+        // supaya panggilan 30-65 s tidak memakan semua thread FrankenPHP. Minimal 1.
+        'maks_paralel' => is_numeric(env('GEMINI_MAKS_PARALEL')) ? (int) env('GEMINI_MAKS_PARALEL') : 2,
         'pindai_maks_token' => is_numeric(env('GEMINI_PINDAI_MAKS_TOKEN')) ? (int) env('GEMINI_PINDAI_MAKS_TOKEN') : 8192,
     ],
 

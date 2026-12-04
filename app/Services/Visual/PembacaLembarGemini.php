@@ -2,6 +2,7 @@
 
 namespace App\Services\Visual;
 
+use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
@@ -66,6 +67,9 @@ class PembacaLembarGemini
     /** Detik. Dua percobaan + jeda 1 s harus tetap di bawah batas klien mobile 75 s. */
     private const BATAS_WAKTU_MAKS = 30;
 
+    /** Foto yang sama dalam jendela ini tidak dibayar dua kali. */
+    private const MENIT_CACHE_HASIL = 30;
+
     public function aktif(): bool
     {
         return trim((string) config('services.gemini.api_key')) !== '';
@@ -104,6 +108,68 @@ class PembacaLembarGemini
     }
 
     /**
+     * Satu slot panggilan Gemini bersamaan (`services.gemini.maks_paralel`, bawaan 2) untuk seluruh
+     * server, lewat `Cache::lock` per nomor slot. Tidak menunggu: null = semua slot penuh.
+     *
+     * TTL lock = dua percobaan + jeda + koneksi + cadangan, jadi slot yang ditinggal proses yang
+     * mati tetap kembali sendiri; jalur normal melepasnya di `finally` pemanggil.
+     */
+    public function ambilSlot(): ?Lock
+    {
+        $jumlah = max(1, (int) config('services.gemini.maks_paralel', 2));
+        foreach (range(0, $jumlah - 1) as $nomor) {
+            $lock = Cache::lock('pindai-lembar-gemini:slot:'.$nomor, $this->ttlSlot());
+            if ($lock->get()) {
+                return $lock;
+            }
+        }
+
+        return null;
+    }
+
+    /** Detik. >= batas waktu + 5 sesuai syarat; dihitung untuk kasus terburuk dengan satu coba ulang. */
+    public function ttlSlot(): int
+    {
+        return 2 * $this->batasWaktu() + 1 + 2 * 10 + 5;
+    }
+
+    /**
+     * Kunci cache hasil: sha256 isi foto + model + petunjuk (petunjuk mengubah prompt). Kunci ini
+     * hanya dipakai sebagai nama baris cache, tidak pernah ditulis ke log.
+     */
+    public function kunciHasil(string $isiGambar, ?string $petunjukAlat): string
+    {
+        return 'pindai-lembar-gemini:hasil:'.hash('sha256', $this->model()."\0".trim((string) $petunjukAlat)."\0".$isiGambar);
+    }
+
+    /** @return array{data: array<string, mixed>, model: string}|null */
+    public function hasilTersimpan(string $kunci): ?array
+    {
+        $nilai = Cache::get($kunci);
+
+        return is_array($nilai) && is_array($nilai['data'] ?? null) && is_string($nilai['model'] ?? null) ? $nilai : null;
+    }
+
+    /**
+     * Simpan JSON hasil (bukan foto) 30 menit. Gagal menyimpan tidak boleh menggagalkan jawaban.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function simpanHasil(string $kunci, array $data, string $model): void
+    {
+        try {
+            Cache::put($kunci, ['data' => $data, 'model' => $model], now()->addMinutes(self::MENIT_CACHE_HASIL));
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    private function batasWaktu(): int
+    {
+        return min(self::BATAS_WAKTU_MAKS, max(5, (int) config('services.gemini.pindai_timeout', 30)));
+    }
+
+    /**
      * @return array{
      *     data: array<string, mixed>,
      *     model: string,
@@ -131,7 +197,7 @@ class PembacaLembarGemini
                 ->acceptJson()
                 ->asJson()
                 // Paling lama 30 + 1 + 30 s (~65 s dengan koneksi), di bawah batas klien mobile 75 s.
-                ->timeout(min(self::BATAS_WAKTU_MAKS, max(5, (int) config('services.gemini.pindai_timeout', 30))))
+                ->timeout($this->batasWaktu())
                 ->connectTimeout(10)
                 // Satu kali coba ulang, HANYA untuk 429/5xx (beban/kuota sesaat di sisi Google). Waktu habis
                 // (`ConnectionException`) TIDAK diulang: teknisi sudah menunggu selama `timeout`, dan HP punya
