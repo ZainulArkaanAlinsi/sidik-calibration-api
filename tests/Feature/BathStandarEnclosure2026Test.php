@@ -14,6 +14,10 @@ use App\Services\Acuan\PenentuVersiAcuan;
 use App\Services\Acuan\SumberAcuan;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\Enclosure\BathProfile;
+use App\Services\Calibration\Profiles\Enclosure\FurnaceProfile;
+use App\Services\Calibration\Profiles\Enclosure\InkubatorProfile;
+use App\Services\Calibration\Profiles\Enclosure\OvenProfile;
+use App\Services\Calibration\Profiles\Enclosure\RefrigeratorProfile;
 use App\Services\Calibration\TabelKalibratorEnclosure;
 use App\Support\JsonKanonik;
 use App\Support\PenandaMetode;
@@ -47,6 +51,15 @@ class BathStandarEnclosure2026Test extends TestCase
     private const U_MASTER_YOKOGAWA = [1.024774884704339, 1.0200965853416206, 1.0259328613705128, 1.0247748847043392];
 
     private const U95_MASTER_YOKOGAWA = 1.2;
+
+    /** Semua profil yang membaca paket acuan `enclosure` (`EnclosureProfileBase::kodePaketAcuan()`). */
+    private const PROFIL = [
+        'Bath' => BathProfile::class,
+        'Oven' => OvenProfile::class,
+        'Furnace' => FurnaceProfile::class,
+        'Inkubator' => InkubatorProfile::class,
+        'Refrigerator' => RefrigeratorProfile::class,
+    ];
 
     protected function setUp(): void
     {
@@ -97,7 +110,7 @@ class BathStandarEnclosure2026Test extends TestCase
      *
      * @return array{versi: ?PaketAcuanVersi, titik: list<array<string, mixed>>}
      */
-    private function hitungBath(string $kode, string $tanggal, string $opsi): array
+    private function hitungBath(string $kode, string $tanggal, string $opsi, string $alat = 'Bath'): array
     {
         $standarNama = ['yokogawa' => 'Temperature Calibrator Yokogawa CA 150 Handy Cal', 'recorder' => 'Temperature Recorder Graphtech GL840'];
         $w = self::fixtureParitas('enclosure')['sampel'][$kode];
@@ -108,9 +121,9 @@ class BathStandarEnclosure2026Test extends TestCase
             }
         }
         $kategori = EquipmentCategory::where('organization_id', 1)->where('nama', 'Suhu dan Kelembapan')->firstOrFail();
-        $eq = Equipment::factory()->create(['organization_id' => 1, 'equipment_category_id' => $kategori->id, 'nama_alat' => 'Bath', 'nama_alat_kemampuan' => 'Bath', 'satuan' => '°C', 'resolusi' => $res]);
+        $eq = Equipment::factory()->create(['organization_id' => 1, 'equipment_category_id' => $kategori->id, 'nama_alat' => $alat, 'nama_alat_kemampuan' => $alat, 'satuan' => '°C', 'resolusi' => $res]);
         $profil = app(CalibrationProfileRegistry::class)->untukAlat($eq);
-        $this->assertInstanceOf(BathProfile::class, $profil);
+        $this->assertInstanceOf(self::PROFIL[$alat], $profil);
         $standar = Standard::where('organization_id', 1)->where('nama', $standarNama[$kode])->firstOrFail();
 
         $titik = [];
@@ -129,7 +142,9 @@ class BathStandarEnclosure2026Test extends TestCase
         }
 
         ParameterKeputusanMetode::lupakan();
-        $this->pakaiPenetapan(BathProfile::KUNCI_RADIASI_PEMBEBANAN, $opsi, '2000-01-01');
+        if ($alat === 'Bath') {
+            $this->pakaiPenetapan(BathProfile::KUNCI_RADIASI_PEMBEBANAN, $opsi, '2000-01-01');
+        }
         $versi = app(PenentuVersiAcuan::class)->untukProfil(1, 'enclosure', new \DateTimeImmutable($tanggal));
         $hitung = fn () => app(ParameterKeputusanMetode::class)->untukTanggal($tanggal, fn () => $profil->hitungPerGrup($titik, $eq));
         $hasil = $versi === null ? $hitung() : app(SumberAcuan::class)->denganVersi($versi, $hitung);
@@ -137,6 +152,7 @@ class BathStandarEnclosure2026Test extends TestCase
 
         return ['versi' => $versi, 'titik' => array_map(static fn (array $h): array => [
             'u95' => (float) $h['ketidakpastian_diperluas'],
+            'u_hitung' => (float) $h['ketidakpastian_gabungan'] * (float) $h['faktor_cakupan_k'],
             'penanda' => PenandaMetode::baca($h['type_b_components']),
             'u_baku' => collect($h['type_b_components'])->filter(static fn ($k): bool => is_array($k) && array_key_exists('u_baku', $k))->pluck('u_baku', 'sumber')->all(),
             'catatan' => collect($h['type_b_components'])->filter(static fn ($k): bool => is_array($k) && isset($k['sumber']))->pluck('keterangan', 'sumber')->all(),
@@ -240,5 +256,76 @@ class BathStandarEnclosure2026Test extends TestCase
     public function test_berkas_json_lama_tidak_punya_edisi_sehingga_ragu_tetap(): void
     {
         $this->assertNull((new TabelKalibratorEnclosure)->edisiStandar());
+    }
+
+    /**
+     * Satu versi data standar = semua profil enclosure sekaligus. Kelima profil membaca paket `enclosure` yang sama
+     * (tidak ada salinan per alat), jadi versi 2026 yang aktif mengubah komponen standar dan U hitung mereka bersamaan,
+     * dan sesi 2024 tetap di versi 1 untuk semuanya.
+     *
+     * Paritas non-Bath: master 12 Nov dihitung ulang dengan `INPUT DATA!E5` = 1/2/4/5 (Oven/Furnace/Inkubator/
+     * Refrigerator; `DATABASE!R3:T10`). Keempatnya memberi U sama (beda dari Bath hanya baris radiasi/pembebanan
+     * `N31` = 0,1) dan dilaporkan = lantai CMC master (1,5 / 3 / 1,4 / 1,5).
+     */
+    public function test_satu_versi_standar_2026_berlaku_untuk_semua_profil_enclosure(): void
+    {
+        config(['acuan.sumber' => 'db']);
+        $this->aktifkan($this->siapkanDraf());
+
+        // Master 12 Nov, E5 = 1/2/4/5: Recorder `AC37/AC58/AC79`, Yokogawa `AC38/AC64/AC90/AC116`.
+        $uMasterRecorder = [1.3031432191123098, 1.3031432191123098, 1.3010040570586203];
+        $uMasterYokogawa = [1.22961809394001, 1.2282140293664772, 1.2340994440984554, 1.2348376520642994];
+        $cmcMaster = ['Oven' => 1.5, 'Furnace' => 3.0, 'Inkubator' => 1.4, 'Refrigerator' => 1.5];
+
+        $hitung = [];
+        foreach (array_keys(self::PROFIL) as $alat) {
+            foreach (['recorder', 'yokogawa'] as $kode) {
+                foreach (['lama' => '2024-06-01', 'baru' => '2026-12-10'] as $kapan => $tanggal) {
+                    $hitung[$alat][$kode][$kapan] = $this->hitungBath($kode, $tanggal, 'terbesar', $alat);
+                }
+            }
+        }
+
+        $acuan = $hitung['Bath'];
+        foreach ($hitung as $alat => $perKode) {
+            foreach ($perKode as $kode => $perKapan) {
+                $this->assertSame(1, $perKapan['lama']['versi']?->nomor_versi, "{$alat} {$kode}: sesi 2024 tetap versi 1");
+                $this->assertSame($acuan[$kode]['baru']['versi']?->id, $perKapan['baru']['versi']?->id, "{$alat} {$kode}: versi yang sama dengan Bath");
+
+                foreach ($perKapan['baru']['titik'] as $i => $t) {
+                    $sp = "{$alat} {$kode} SP".($i + 1);
+                    $lama = $perKapan['lama']['titik'][$i];
+                    // Komponen standar dan U hitung identik di kelima profil, dan bergeser bersama dari versi 1.
+                    foreach (['ketidakpastian_kalibrator', 'ketidakpastian_sensor', 'drift_kalibrator', 'drift_sensor'] as $k) {
+                        $this->assertSame($acuan[$kode]['baru']['titik'][$i]['u_baku'][$k], $t['u_baku'][$k], "{$sp} {$k} = Bath");
+                    }
+                    $this->assertSame($acuan[$kode]['baru']['titik'][$i]['u_hitung'], $t['u_hitung'], "{$sp} U hitung = Bath");
+                    $this->assertNotSame($lama['u_hitung'], $t['u_hitung'], "{$sp} ikut berubah oleh versi 2026");
+
+                    if ($kode === 'recorder') {
+                        $this->assertSame([0.315, 0.42, 0.23121387283236997, 0.31791907514450868], [
+                            $t['u_baku']['ketidakpastian_kalibrator'], $t['u_baku']['ketidakpastian_sensor'],
+                            $t['u_baku']['drift_kalibrator'], $t['u_baku']['drift_sensor'],
+                        ], "{$sp} = Z23/Z24/Z26/Z27 master");
+                    }
+
+                    if ($alat === 'Bath') {
+                        continue;
+                    }
+
+                    // Penyimpangan A-1 (÷√3) yang sama dengan Bath; SP3 recorder: master AG75 (#5b), pembanding SP1.
+                    if ($kode === 'recorder') {
+                        $this->assertEqualsWithDelta($uMasterRecorder[$i === 2 ? 0 : $i], $t['u_hitung'], 2e-4, "{$sp} U ~ master");
+                    } else {
+                        $this->assertGreaterThanOrEqual($uMasterYokogawa[$i] - 1e-5, $t['u_hitung'], "{$sp} U >= master");
+                        if ($i !== 2) {
+                            $this->assertEqualsWithDelta($uMasterYokogawa[$i], $t['u_hitung'], 1e-5, "{$sp} U ~ master");
+                        }
+                    }
+                    $this->assertSame($cmcMaster[$alat], $t['u95'], "{$sp} dilaporkan = lantai CMC master");
+                    $this->assertSame($cmcMaster[$alat], $lama['u95'], "{$sp} angka cetak versi 1 tidak bergeser");
+                }
+            }
+        }
     }
 }
