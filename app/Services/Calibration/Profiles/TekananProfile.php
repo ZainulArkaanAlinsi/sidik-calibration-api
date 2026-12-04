@@ -6,9 +6,11 @@ use App\Models\CalibrationCapability;
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\TabelStandarTekanan as Tabel;
 use App\Services\Calibration\TekananCalculator;
 use App\Support\LogMetodeTekananPiston as LogMetode;
+use App\Support\PenandaMetode;
 use App\Support\TataLetakSertifikat;
 use App\Support\TekananMentah as M;
 use Illuminate\Support\Carbon;
@@ -270,88 +272,57 @@ abstract class TekananProfile extends CalibrationProfile
         ]));
     }
 
+    /** Kunci saklar `parameter_metode` versi metode tekanan profil ini (`pressure_gauge.versi_metode`, dst.). */
+    public function kunciVersiMetode(): string
+    {
+        return $this->kode().'.versi_metode';
+    }
+
     /**
-     * Keputusan pemilik proyek 28 Sep 2026 (keputusan 2 di log metode): sesi
-     * yang memicu T-1/T-2/T-11 dihitung dua mode, tapi TIDAK terbit sampai
-     * Technical Manager menjawab P-1/P-2/P-11. Menghitung beda dari metode yang
-     * divalidasi berarti menerbitkan dari metode yang belum disahkan (ISO/IEC
-     * 17025 7.2.1.5); meniru berarti sadar menerbitkan koreksi bertanda
-     * terbalik. Dua-duanya ditahan, dua angkanya ditampilkan.
-     *
-     * Dibaca dari hasil hitung TERSIMPAN. Log yang menentukan apakah masih
-     * ditahan: begitu jawaban TM dicatat di versi baru, penahanannya lepas.
+     * Lepas tahan tahap 2 (keputusan pemilik 4 Des 2026): sesi yang memicu cacat master T-1/T-2/T-11 TIDAK lagi
+     * ditahan menunggu P-1/P-2/P-11. Angkanya dipilih saklar [kunciVersiMetode] (bawaan `terbesar`: U95 =
+     * max(versi master, versi benar), koreksi versi benar) dan titiknya diberi penanda "perlu dicek TM"
+     * ([PenandaMetode]). Yang masih ditahan: daftar config (kelas dasar) dan hasil tersimpan BASI, yaitu baris yang
+     * dihitung dengan pilihan yang memberi angka berbeda dari pilihan yang berlaku sekarang (baris sebelum 4 Des
+     * dihitung `benar`). Lepas lewat hitung ulang sesi.
      */
     public function penahanTerbit(CalibrationSession $sesi): array
     {
-        // Daftar `profil_ditahan` di config (hook yang sama, kelas dasar) tetap
-        // berlaku di samping penahanan log metode di bawah — melepas Tekanan
-        // butuh KEDUANYA.
         $dariConfig = parent::penahanTerbit($sesi);
 
-        $jejak = $sesi->uncertaintyCalculations
-            ->pluck('type_b_components')
-            ->filter(static fn (mixed $j): bool => is_array($j) && isset($j['tekanan_budget'], $j['versi_master']))
-            ->values();
-
-        if ($jejak->isEmpty()) {
+        if (! $sesi->exists) {
             return $dariConfig;
         }
 
-        $terpicu = array_values(array_unique(array_merge(...$jejak->map(
-            fn (array $j): array => $j['penyimpangan_terpicu'] ?? $this->penyimpanganTerpicu((string) $j['tekanan_budget']['varian']),
-        )->all())));
+        $kunci = $this->kunciVersiMetode();
+        $sekarang = app(ParameterKeputusanMetode::class)->nilai($kunci, $sesi->tanggal_kalibrasi ?? now());
 
-        $awal = $jejak->first();
-        $satuanKerja = (string) ($awal['tekanan_rantai']['satuan_kerja'] ?? '');
-        $uMaster = (float) $awal['versi_master']['u_hitung'];
-        $uBenar = (float) $awal['tekanan_budget']['u_hitung'];
-        $u95Master = (float) $awal['versi_master']['u95'];
-        $u95Benar = (float) $awal['tekanan_budget']['u95'];
-        // U hitung DAN U95 terbit: lantai CMC bisa menyamakan U95 kedua versi
-        // (sesi contoh DRUCK07G: dua-duanya 1,4561477 kPa) sementara U-nya
-        // berbeda — yang diputuskan TM metodenya, bukan cuma angka tercetak.
-        $angkaU95 = sprintf(
-            'Kalau master ditiru: U %s, U95 terbit %s %s. Kalau dibetulkan: U %s, U95 terbit %s %s.',
-            LogMetode::angka($uMaster),
-            LogMetode::angka($u95Master),
-            $satuanKerja,
-            LogMetode::angka($uBenar),
-            LogMetode::angka($u95Benar),
-            $satuanKerja,
-        );
+        return [...$dariConfig, ...$this->butirHasilBasiSaklar(
+            $sesi,
+            $kunci,
+            static function (array $j) use ($sekarang): ?string {
+                if (! isset($j['tekanan_budget'], $j['versi_master'])) {
+                    return null;
+                }
 
-        return [...$dariConfig, ...array_map(function (array $p) use ($jejak, $satuanKerja, $angkaU95, $uMaster, $uBenar, $u95Master, $u95Benar): array {
-            $titik = [];
-            $rinci = '';
+                $penanda = PenandaMetode::baca($j);
 
-            if ($p['kode'] === 'T-11') {
-                $titik = $jejak->map(static fn (array $j): array => [
-                    'setelan' => (float) $j['tekanan_rantai']['setelan'],
-                    'satuan' => (string) $j['tekanan_rantai']['satuan'],
-                    'master' => (float) $j['versi_master']['koreksi_standar_up_titik_ini'],
-                    'benar' => (float) $j['tekanan_rantai']['koreksi_standar_up'],
-                ])->all();
-                $rinci = ' Koreksi standar UP per titik (tiru master → dibetulkan, '.$satuanKerja.'): '.implode('; ', array_map(
-                    static fn (array $t): string => sprintf(
-                        '%s %s: %s → %s',
-                        LogMetode::angka($t['setelan']),
-                        $t['satuan'],
-                        LogMetode::angka($t['master'], true),
-                        LogMetode::angka($t['benar'], true),
-                    ),
-                    $titik,
-                )).'.';
-            }
+                if ($penanda !== null) {
+                    return (string) $penanda['pilihan'];
+                }
 
-            return LogMetode::butirTahan($p, $angkaU95.$rinci, [
-                'satuan_kerja' => $satuanKerja,
-                'u_master' => $uMaster,
-                'u_benar' => $uBenar,
-                'u95_master' => $u95Master,
-                'u95_benar' => $u95Benar,
-                'koreksi_up_per_titik' => $titik,
-            ]);
-        }, LogMetode::menahanTerbit(LogMetode::TEKANAN, $terpicu))];
+                // Baris sebelum 4 Des 2026: dihitung `benar`. Setara pilihan sekarang bila angkanya sama.
+                $u95Master = (float) $j['versi_master']['u95'];
+                $u95Benar = (float) $j['tekanan_budget']['u95'];
+                $terpicu = (array) ($j['penyimpangan_terpicu'] ?? []);
+
+                return match ($sekarang) {
+                    'terbesar' => $u95Master > $u95Benar ? 'benar' : 'terbesar',
+                    'master' => $terpicu === [] ? 'master' : 'benar',
+                    default => 'benar',
+                };
+            },
+        )];
     }
 
     public function punyaToleransi(): bool
@@ -509,12 +480,57 @@ abstract class TekananProfile extends CalibrationProfile
             }
         }
 
-        $uc = (float) $benar['uc'];
+        // Saklar versi metode (lepas tahan 4 Des 2026). Bawaan `terbesar`: U95 = max(master, benar) per sesi, koreksi
+        // versi benar (koreksi master T-11 membaca kolom U95). `master`: angka master seluruhnya. `benar`: perilaku
+        // 28 Sep sampai 4 Des 2026.
+        $kunciMetode = $this->kunciVersiMetode();
+        $pilihan = app(ParameterKeputusanMetode::class)->nilai($kunciMetode);
+        $sumberU = $pilihan === 'master' || ($pilihan === 'terbesar' && $u95KerjaMaster > $u95Kerja) ? 'master' : 'benar';
+        $versiU = $sumberU === 'master' ? $master : $benar;
+        $u95Pilih = $sumberU === 'master' ? $u95KerjaMaster : $u95Kerja;
+        $terpicu = $this->penyimpanganTerpicu($varian);
+        // Penanda hanya untuk cacat yang di log metode masih menunggu TM (`tahan_terbit`); jawaban TM di versi log
+        // baru menghapus penandanya pada hitung berikutnya.
+        $tahan = array_column(LogMetode::menahanTerbit(LogMetode::TEKANAN, $terpicu), 'kode');
+
+        if ($sumberU === 'master') {
+            $uUlangKerja = 0.0;
+            foreach ($master['komponen'] as $k) {
+                if ($k['sumber'] === 'pengulangan') {
+                    $uUlangKerja = (float) $k['u'];
+                }
+            }
+        }
+
+        $uc = (float) $versiU['uc'];
         $sekarang = Carbon::now();
         $hitungan = [];
 
         foreach ($benar['per_titik'] as $i => $p) {
             $pm = $master['per_titik'][$i];
+            $koreksi = $pilihan === 'master' ? $pm['koreksi_up_tampil'] : $p['koreksi_up_tampil'];
+            $penanda = PenandaMetode::buat(
+                $kunciMetode,
+                $pilihan,
+                $sumberU,
+                $tahan === [] ? [] : [sprintf(
+                    'Cacat master %s (pertanyaan TM P-1/P-2/P-11) belum dijawab; U95 memakai versi %s (saklar %s = %s)%s.',
+                    implode(', ', $tahan),
+                    $sumberU,
+                    $kunciMetode,
+                    $pilihan,
+                    in_array('T-11', $tahan, true) && $pilihan !== 'master'
+                        ? '; koreksi standar UP dihitung benar (master membaca kolom U95 sebagai koreksi)'
+                        : '',
+                )],
+                [
+                    'u95_master' => $u95KerjaMaster / (float) $benar['faktor'],
+                    'u95_benar' => $u95Kerja / (float) $benar['faktor'],
+                    'koreksi_master' => $pm['koreksi_up_tampil'],
+                    'koreksi_benar' => $p['koreksi_up_tampil'],
+                    'penyimpangan_terpicu' => $terpicu,
+                ],
+            );
 
             $hitungan[] = [
                 'titik_ke' => $p['titik_ke'],
@@ -529,17 +545,25 @@ abstract class TekananProfile extends CalibrationProfile
                 // dan standar terkoreksi kedua arah dicetak blok sertifikat
                 // `tekanan` dari jejak di bawah — tabel empat kolom bawaan
                 // cuma punya tempat untuk satu arah.
-                'error' => -$p['koreksi_up_tampil'],
-                'koreksi' => $p['koreksi_up_tampil'],
+                'error' => -$koreksi,
+                'koreksi' => $koreksi,
                 'standar_deviasi' => max($p['stdev_up'], $p['stdev_down']) / $f,
                 'jumlah_pengulangan' => 2 * TekananCalculator::PENGULANGAN,
                 'type_a' => $uUlangKerja / $f,
-                'type_b_components' => $this->jejakAudit($benar, $master, $p, $pm, $cmcKerja, $u95Kerja, $u95KerjaMaster, $varian, $temuanSesi),
+                'type_b_components' => [
+                    ...$this->jejakDenganPilihan(
+                        $this->jejakAudit($benar, $master, $p, $pm, $cmcKerja, $u95Kerja, $u95KerjaMaster, $varian, $temuanSesi),
+                        $pilihan,
+                        $pm,
+                    ),
+                    PenandaMetode::KUNCI => $penanda,
+                    'parameter_metode' => $this->jejakParameterMetode(),
+                ],
                 'type_b' => sqrt(max(0.0, $uc ** 2 - $uUlangKerja ** 2)) / $f,
                 'ketidakpastian_gabungan' => $uc / $f,
-                'faktor_cakupan_k' => $benar['k'],
-                'derajat_kebebasan_efektif' => $benar['veff'],
-                'ketidakpastian_diperluas' => $u95Kerja / $f,
+                'faktor_cakupan_k' => $versiU['k'],
+                'derajat_kebebasan_efektif' => $versiU['veff'],
+                'ketidakpastian_diperluas' => $u95Pilih / $f,
                 'toleransi' => null,
                 'keputusan' => null,
                 'metode' => $this->kodeMetodeIk(),
@@ -548,6 +572,25 @@ abstract class TekananProfile extends CalibrationProfile
         }
 
         return ['hitungan' => $hitungan, 'belum_dihitung' => []];
+    }
+
+    /**
+     * Pilihan `master`: kolom UP yang dicetak blok sertifikat (`tekanan_rantai`) memakai angka master titik ini
+     * (T-11 hanya mengubah arah UP). Angka versi benar tetap terbaca di penanda (`koreksi_benar`). Pilihan lain:
+     * jejak apa adanya.
+     *
+     * @param  array<string, mixed>  $jejak
+     * @param  array<string, mixed>  $pm
+     * @return array<string, mixed>
+     */
+    private function jejakDenganPilihan(array $jejak, string $pilihan, array $pm): array
+    {
+        if ($pilihan === 'master') {
+            $jejak['tekanan_rantai']['koreksi_up_tampil'] = $pm['koreksi_up_tampil'];
+            $jejak['tekanan_rantai']['standar_up_tampil'] = $pm['standar_up_tampil'];
+        }
+
+        return $jejak;
     }
 
     /**
@@ -982,7 +1025,11 @@ abstract class TekananProfile extends CalibrationProfile
                 'histeresis' => $r['histeresis_tampil'],
             ];
             $u95 = (float) $h->ketidakpastian_diperluas;
-            $k = $h->type_b_components['tekanan_budget']['k'] ?? (float) $h->faktor_cakupan_k;
+            // k versi yang menentukan U95 tersimpan (saklar versi metode, 4 Des 2026): versi master bila penanda
+            // menyebut `sumber_u95` = master, selain itu budget benar seperti sebelumnya.
+            $k = (PenandaMetode::baca($h->type_b_components)['sumber_u95'] ?? null) === 'master'
+                ? ($h->type_b_components['versi_master']['k'] ?? (float) $h->faktor_cakupan_k)
+                : ($h->type_b_components['tekanan_budget']['k'] ?? (float) $h->faktor_cakupan_k);
         }
 
         if ($baris === []) {

@@ -230,6 +230,14 @@ class CalibrationController extends Controller
                 $request->filled('equipment_id'),
                 fn ($query) => $query->where('equipment_id', $request->integer('equipment_id')),
             )
+            // `?perlu_cek_tm=1`: sesi yang punya titik bertanda "perlu dicek TM" (4 Des 2026, kolom terindeks
+            // `uncertainty_calculations.perlu_cek_tm`; `=0` = tanpa titik bertanda).
+            ->when(
+                $request->filled('perlu_cek_tm'),
+                fn ($query) => $request->boolean('perlu_cek_tm')
+                    ? $query->whereHas('uncertaintyCalculations', fn ($q) => $q->where('perlu_cek_tm', true))
+                    : $query->whereDoesntHave('uncertaintyCalculations', fn ($q) => $q->where('perlu_cek_tm', true)),
+            )
             // Sebelum `latest('id')`: peringkat pencarian harus mendahului urutan.
             ->tap(fn ($query) => $daftar->terapkan($query, $user->organization_id, $request->validated()))
             ->latest('id')

@@ -41,6 +41,15 @@ class ParameterKeputusanMetodeTest extends TestCase
         'timbangan.sumber_ui_koreksi_kg',
         'refractometer.sumber_resolusi',
         'proving_ring.pita_cmc',
+        // Lepas tahan tahap 2 (keputusan pemilik 4 Des 2026): Tekanan, Piston, dan Bath jadi saklar.
+        'pressure_gauge.versi_metode',
+        'vacuum_gauge.versi_metode',
+        'differential_pressure.versi_metode',
+        'piston_volume.versi_metode',
+        'piston_pipette.versi_metode',
+        'buret_digital.versi_metode',
+        'dispensett.versi_metode',
+        'bath.radiasi_pembebanan',
     ];
 
     protected function tearDown(): void

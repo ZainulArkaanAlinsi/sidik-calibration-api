@@ -100,13 +100,11 @@ return [
     |           bukan-gram ikut ditahan (`TimbanganProfile::penahanTerbit()`, R2-9).
     |
     | Satu hook untuk semuanya: `CalibrationProfile::penahanTerbit()`. Kelas dasarnya
-    | membaca daftar ini; Tekanan (`pressure_gauge`, `vacuum_gauge`,
-    | `differential_pressure`, TM-3) dan Piston sudah memakai hook yang sama untuk
-    | penahanan dari LOG METODE (`database/data/log-metode-tekanan-piston.json`) dan
-    | SENGAJA tidak ditulis ulang di sini: penahanan Tekanan bersyarat (hanya sesi
-    | yang memicu cacat master P-1/P-2/P-11; sesi SPMK tidak ditahan, keputusan
-    | pemilik 28 Sep 2026) dan lepasnya lewat jawaban TM di log, bukan lewat daftar
-    | ini. Menulis `pressure_gauge` di sini akan menahan SEMUA varian termasuk SPMK.
+    | membaca daftar ini. Tekanan (`pressure_gauge`, `vacuum_gauge`,
+    | `differential_pressure`) dan Piston dulu menahan sesi yang memicu cacat master
+    | lewat LOG METODE (`database/data/log-metode-tekanan-piston.json`); sejak 4 Des
+    | 2026 penahanan itu diganti saklar `<profil>.versi_metode` (bawaan `terbesar`)
+    | plus penanda `perlu_cek_tm`, dan yang masih ditahan hanya hasil tersimpan basi.
     | Tegaknya di tiga pintu yang memanggil `App\Services\PenahananProfil`:
     | `approve()` API, tombol Setujui panel, dan job penerbitan; ketujuh jenis alat
     | (empat di sini + tiga Tekanan) lewat pintu yang sama.
@@ -127,14 +125,12 @@ return [
         //  - proving_ring (TM-4): saklar `proving_ring.pita_cmc`, bawaan `master`;
         //  - picnometer (TM-7): kapasitas di bawah 12,5 mL (master #N/A) kini
         //    `belum_dihitung`, sisanya cetak sama dengan master (paritas #328).
+        // Dilepas 4 Des 2026 tahap 2 (keputusan pemilik yang sama, bawaan U95 terbesar
+        // dan titik ditandai `penanda_metode` / kolom `perlu_cek_tm` untuk Studio):
+        //  - bath (TM-8): saklar `bath.radiasi_pembebanan`, bawaan `terbesar`;
+        //  - Tekanan dan Piston (log metode P-1/P-2/P-11, V-7/V-11/V-12): saklar
+        //    `<profil>.versi_metode`, bawaan `terbesar` (bukan entri di sini).
         // Lihat docs/tahan-penerbitan-profil.md.
-
-        'bath' => [
-            'tm' => 'TM-8',
-            'alasan' => 'Bath: aturan master baru (radiasi dan pembebanan nol) belum masuk, dan tanpa data standar enclosure 2026 '
-                .'U95 tercetak di bawah master pada 7 dari 16 baris Yokogawa/Constant. Boleh terbit dengan data standar lama '
-                .'dan SP6 memakai M151 atau M180 belum dijawab TM.',
-        ],
 
     ],
 

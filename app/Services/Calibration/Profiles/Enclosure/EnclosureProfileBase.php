@@ -8,6 +8,7 @@ use App\Models\Equipment;
 use App\Models\Formula;
 use App\Models\RawMeasurement;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\EnclosureCalculator;
 use App\Services\Calibration\Profiles\BentukSertifikatSuhu;
 use App\Services\Calibration\Profiles\CalibrationProfile;
@@ -15,6 +16,7 @@ use App\Services\Calibration\TabelKalibratorEnclosure;
 use App\Support\FormatMasterSertifikat;
 use App\Support\GambarKhasSertifikat;
 use App\Support\GridSensorMentah;
+use App\Support\PenandaMetode;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
@@ -568,6 +570,79 @@ abstract class EnclosureProfileBase extends CalibrationProfile
     }
 
     /**
+     * Kunci saklar `parameter_metode` efek radiasi & pembebanan jenis ini, atau `null` (jenis tanpa saklar: aturan
+     * lama, tanpa penanda). Hanya [BathProfile] yang mengisinya (`bath.radiasi_pembebanan`, 4 Des 2026).
+     */
+    protected function kunciRadiasiPembebanan(): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Alasan "perlu dicek TM" tambahan untuk satu set point (mis. sel master yang diragukan). Bawaan kosong.
+     *
+     * @return list<string>
+     */
+    protected function raguTambahan(string $merk, int $titikKe): array
+    {
+        return [];
+    }
+
+    /**
+     * Satu set point dihitung menurut saklar [kunciRadiasiPembebanan]. Tanpa saklar: satu hitungan, penanda `null`
+     * (jenis lain tidak berubah satu byte). Dengan saklar: `aturan_jenis_lain` (radiasi & pembebanan seperti jenis
+     * lain), `nol_master_12nov` (keduanya nol), `terbesar` (bawaan: dua-duanya dihitung, dipilih U95 sertifikat yang
+     * lebih besar; seri = aturan jenis lain). Penanda menyimpan U95 kedua versi.
+     *
+     * @param  callable(array<string, mixed>): array<string, mixed>  $hitung
+     * @param  array<string, mixed>  $spek
+     * @return array{0: array<string, mixed>, 1: array<string, mixed>|null}
+     */
+    private function hitungDenganSaklar(callable $hitung, array $spek, string $merk, int $titikKe): array
+    {
+        $kunci = $this->kunciRadiasiPembebanan();
+
+        if ($kunci === null) {
+            return [$hitung($spek), null];
+        }
+
+        $pilihan = app(ParameterKeputusanMetode::class)->nilai($kunci);
+        $lain = $hitung([...$spek, 'radiasi_pembebanan_nol' => false]);
+        $nol = $hitung([...$spek, 'radiasi_pembebanan_nol' => true]);
+        $sumber = match ($pilihan) {
+            'nol_master_12nov' => 'nol_master_12nov',
+            'terbesar' => $nol['u95_sertifikat'] > $lain['u95_sertifikat'] ? 'nol_master_12nov' : 'aturan_jenis_lain',
+            default => 'aturan_jenis_lain',
+        };
+        $hasil = $sumber === 'nol_master_12nov' ? $nol : $lain;
+
+        $penanda = PenandaMetode::buat(
+            $kunci,
+            $pilihan,
+            $sumber,
+            [
+                sprintf(
+                    'Efek radiasi & pembebanan %s: master 12 Nov 2026 mengosongkannya, aturan jenis lain memakainya; '
+                    .'belum disahkan TM. U95 memakai versi %s (saklar %s = %s).',
+                    $this->namaAlatKemampuan(),
+                    $sumber,
+                    $kunci,
+                    $pilihan,
+                ),
+                ...$this->raguTambahan($merk, $titikKe),
+            ],
+            [
+                'u95_aturan_jenis_lain' => $lain['u95_sertifikat'],
+                'u95_nol_master_12nov' => $nol['u95_sertifikat'],
+                'u_hitung_aturan_jenis_lain' => $lain['ketidakpastian_diperluas'],
+                'u_hitung_nol_master_12nov' => $nol['ketidakpastian_diperluas'],
+            ],
+        );
+
+        return [$hasil, $penanda];
+    }
+
+    /**
      * Hitung seluruh sesi enclosure — satu baris hasil per SET POINT.
      *
      * Tiap `$titik` = satu set point, dan grid-nya (`sensor_grid` + `indikator`)
@@ -652,7 +727,7 @@ abstract class EnclosureProfileBase extends CalibrationProfile
                 continue;
             }
 
-            $hasil = ($this->kalkulator ??= new EnclosureCalculator($this->tabel))->hitungSetpoint(
+            $hitung = fn (array $spekHitung): array => ($this->kalkulator ??= new EnclosureCalculator($this->tabel))->hitungSetpoint(
                 array_map(static fn (array $s): array => [
                     'no' => (int) $s['no'],
                     'channel' => isset($s['channel']) ? (int) $s['channel'] : null,
@@ -660,9 +735,11 @@ abstract class EnclosureProfileBase extends CalibrationProfile
                 ], array_values($grid)),
                 array_map('floatval', array_values($indikator)),
                 (float) $t['titik_ukur'],
-                $spek,
+                $spekHitung,
                 (int) $t['titik_ke'],
             );
+
+            [$hasil, $penanda] = $this->hitungDenganSaklar($hitung, $spek, $merk, (int) $t['titik_ke']);
 
             // Koreksi yang nggak ketemu di tabel bikin set point ini nggak boleh
             // terbit — sebaran suhu & keseragaman yang tercetak ikut salah, bukan
@@ -757,7 +834,7 @@ abstract class EnclosureProfileBase extends CalibrationProfile
                 continue;
             }
 
-            $hitungan[] = $this->barisHitungan($hasil, $t['standard'], $kemampuan);
+            $hitungan[] = $this->barisHitungan($hasil, $t['standard'], $kemampuan, $penanda);
         }
 
         usort($hitungan, static fn (array $a, array $b): int => $a['titik_ke'] <=> $b['titik_ke']);
@@ -1267,7 +1344,7 @@ abstract class EnclosureProfileBase extends CalibrationProfile
      * @param  array<string, mixed>  $hasil
      * @return array<string, mixed>
      */
-    private function barisHitungan(array $hasil, Standard $standar, CalibrationCapability $kemampuan): array
+    private function barisHitungan(array $hasil, Standard $standar, CalibrationCapability $kemampuan, ?array $penanda = null): array
     {
         // Type B = RSS komponen yang IKUT & bukan "pengulangan" (aturan sama
         // dengan GumCalculator, biar kolom yang sama nggak beda arti).
@@ -1296,7 +1373,11 @@ abstract class EnclosureProfileBase extends CalibrationProfile
             'standar_deviasi' => $hasil['kestabilan'],
             'jumlah_pengulangan' => self::PENGULANGAN,
             'type_a' => $typeA,
-            'type_b_components' => $this->jejakAudit($hasil, $kemampuan),
+            'type_b_components' => [
+                ...$this->jejakAudit($hasil, $kemampuan),
+                ...($penanda === null ? [] : [PenandaMetode::barisDaftar($penanda)]),
+                ...$this->jejakParameterMetode(),
+            ],
             'type_b' => $typeB,
             'ketidakpastian_gabungan' => $hasil['ketidakpastian_gabungan'],
             'faktor_cakupan_k' => $hasil['faktor_cakupan_k'],

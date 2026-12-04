@@ -6,10 +6,12 @@ use App\Models\CalibrationCapability;
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\PistonVolumeCalculator as K;
 use App\Services\Calibration\TabelStandarPistonVolume as Tabel;
 use App\Support\Angka;
 use App\Support\LogMetodeTekananPiston as LogMetode;
+use App\Support\PenandaMetode;
 use App\Support\PistonVolumeMentah as M;
 use App\Support\TataLetakSertifikat;
 use Illuminate\Support\Carbon;
@@ -239,80 +241,55 @@ abstract class PistonVolumeProfile extends CalibrationProfile
         return LogMetode::versiTerakhir(LogMetode::PISTON);
     }
 
+    /** Kunci saklar `parameter_metode` versi metode profil ini (`piston_volume.versi_metode`, `piston_pipette.versi_metode`). */
+    public function kunciVersiMetode(): string
+    {
+        return $this->kode().'.versi_metode';
+    }
+
     /**
-     * Keputusan pemilik proyek 28 Sep 2026 (keputusan 3 di log metode): sesi
-     * yang MEMICU G-2/G-7/G-8 dihitung dua mode tapi tidak terbit sampai
-     * Technical Manager menjawab; sesi yang tidak memicunya — angka master &
-     * aplikasinya sama — tetap terbit. G-9 tidak menahan.
+     * Lepas tahan tahap 2 (keputusan pemilik 4 Des 2026): sesi yang memicu G-2/G-7/G-8 TIDAK lagi ditahan menunggu
+     * V-7/V-11/V-12. Angkanya dipilih saklar [kunciVersiMetode] (bawaan `terbesar`: U95 = max(master, benar), V20
+     * versi benar) dan titiknya diberi penanda "perlu dicek TM". Yang masih ditahan: daftar config (kelas dasar) dan
+     * hasil tersimpan BASI (baris sebelum 4 Des dihitung `benar`); lepas lewat hitung ulang sesi.
      */
     public function penahanTerbit(CalibrationSession $sesi): array
     {
-        // Daftar `profil_ditahan` di config (hook yang sama, kelas dasar) tetap
-        // berlaku di samping penahanan log metode di bawah.
         $dariConfig = parent::penahanTerbit($sesi);
 
-        $jejak = $sesi->uncertaintyCalculations
-            ->pluck('type_b_components')
-            ->filter(static fn (mixed $j): bool => is_array($j) && isset($j['piston_budget'], $j['versi_master']))
-            ->values();
-
-        if ($jejak->isEmpty()) {
+        if (! $sesi->exists) {
             return $dariConfig;
         }
 
-        $terpicu = array_values(array_unique(array_merge(...$jejak->map(
-            static fn (array $j): array => $j['penyimpangan_terpicu'] ?? [],
-        )->all())));
+        $kunci = $this->kunciVersiMetode();
+        $sekarang = app(ParameterKeputusanMetode::class)->nilai($kunci, $sesi->tanggal_kalibrasi ?? now());
 
-        $awal = $jejak->first();
-        $satuan = (string) (M::blokSesi($sesi->spesifikasi_alat)['satuan'] ?? 'ml');
-        $uMaster = (float) $awal['versi_master']['u_hitung_ml'];
-        $uBenar = (float) $awal['piston_budget']['u_hitung_ml'];
-        $u95Master = (float) $awal['versi_master']['u95'];
-        $u95Benar = (float) $awal['piston_budget']['u95'];
-        $cmcMaster = $awal['versi_master']['cmc_ml'];
-        $cmcBenar = $awal['piston_budget']['cmc_ml'];
-        $titik = $jejak->map(static fn (array $j): array => [
-            'label' => (string) $j['piston_rantai']['label'],
-            'master' => (float) $j['versi_master']['V20_ml_titik_ini'],
-            'benar' => (float) $j['piston_rantai']['V20_ml'],
-        ])->all();
+        return [...$dariConfig, ...$this->butirHasilBasiSaklar(
+            $sesi,
+            $kunci,
+            static function (array $j) use ($sekarang): ?string {
+                if (! isset($j['piston_budget'], $j['versi_master'])) {
+                    return null;
+                }
 
-        return [...$dariConfig, ...array_map(function (array $p) use ($satuan, $uMaster, $uBenar, $u95Master, $u95Benar, $cmcMaster, $cmcBenar, $titik): array {
-            // U hitung (ml) DAN U95 terbit (satuan alat): lantai CMC bisa
-            // menyamakan U95 kedua versi sementara U-nya berbeda.
-            $angka = sprintf(
-                'Kalau master ditiru: U %s ml, U95 terbit %s %s. Kalau dibetulkan: U %s ml, U95 terbit %s %s.',
-                LogMetode::angka($uMaster),
-                LogMetode::angka($u95Master),
-                $satuan,
-                LogMetode::angka($uBenar),
-                LogMetode::angka($u95Benar),
-                $satuan,
-            );
+                $penanda = PenandaMetode::baca($j);
 
-            $angka .= $p['kode'] === 'G-7'
-                ? sprintf(
-                    ' CMC master: %s; CMC pita kontinu: %s ml.',
-                    $cmcMaster === null ? '"cek range" (tanpa lantai)' : LogMetode::angka((float) $cmcMaster).' ml',
-                    $cmcBenar === null ? '-' : LogMetode::angka((float) $cmcBenar),
-                )
-                : ' V20 per titik (tiru master → dibetulkan, ml): '.implode('; ', array_map(
-                    static fn (array $t): string => sprintf('%s: %s → %s', $t['label'], LogMetode::angka($t['master']), LogMetode::angka($t['benar'])),
-                    $titik,
-                )).'.';
+                if ($penanda !== null) {
+                    return (string) $penanda['pilihan'];
+                }
 
-            return LogMetode::butirTahan($p, $angka, [
-                'satuan' => $satuan,
-                'u_master_ml' => $uMaster,
-                'u_benar_ml' => $uBenar,
-                'u95_master' => $u95Master,
-                'u95_benar' => $u95Benar,
-                'cmc_master_ml' => $cmcMaster,
-                'cmc_benar_ml' => $cmcBenar,
-                'v20_per_titik_ml' => $titik,
-            ]);
-        }, LogMetode::menahanTerbit(LogMetode::PISTON, $terpicu))];
+                // Baris sebelum 4 Des 2026: dihitung `benar`. Setara pilihan sekarang bila angkanya sama.
+                $u95Master = (float) $j['versi_master']['u95'];
+                $u95Benar = (float) $j['piston_budget']['u95'];
+                $v20Beda = abs((float) $j['versi_master']['V20_ml_titik_ini'] - (float) ($j['piston_rantai']['V20_ml'] ?? 0.0)) > 0.0;
+
+                return match ($sekarang) {
+                    'terbesar' => $u95Master > $u95Benar ? 'benar' : 'terbesar',
+                    'master' => $u95Master !== $u95Benar || $v20Beda ? 'benar' : 'master',
+                    default => 'benar',
+                };
+            },
+        )];
     }
 
     public function butuhBlokPiston(): bool
@@ -428,16 +405,48 @@ abstract class PistonVolumeProfile extends CalibrationProfile
         $temuanSesi = $this->temuanSesi($benar, $konteks);
         $terpicu = $this->kalk()->penyimpanganTerpicu($masukan);
         $kaliSatuan = (float) $benar['faktor_nominal'] === 1.0 ? 1.0 : 1000.0;
-        $uc = (float) $benar['uc'] * $kaliSatuan;
+        // Saklar versi metode (lepas tahan 4 Des 2026). Bawaan `terbesar`: U95 = max(master, benar), V20 versi benar
+        // (V20 master memakai sel tara-ulang yang salah, G-2/G-8). `master`: angka master seluruhnya. `benar`: perilaku
+        // 28 Sep sampai 4 Des 2026.
+        $kunciMetode = $this->kunciVersiMetode();
+        $pilihan = app(ParameterKeputusanMetode::class)->nilai($kunciMetode);
+        $u95Benar = (float) $benar['u95'];
+        $u95Master = (float) $master['u95'];
+        $sumberU = $pilihan === 'master' || ($pilihan === 'terbesar' && $u95Master > $u95Benar) ? 'master' : 'benar';
+        $versiU = $sumberU === 'master' ? $master : $benar;
+        $tahan = array_column(LogMetode::menahanTerbit(LogMetode::PISTON, $terpicu), 'kode');
+
+        $uc = (float) $versiU['uc'] * $kaliSatuan;
         // Bagian Type A dari komponen massa: s/2 masuk sebagai U (k=2) lalu
         // dibagi 2 → s/4, dikali ci massa. Disimpan untuk jejak saja.
-        $typeA = ((float) $benar['maks_stdev'] / 4) * (float) $benar['komponen'][0]['ci'] * $kaliSatuan;
-        $u95 = (float) $benar['u95'];
+        $typeA = ((float) $versiU['maks_stdev'] / 4) * (float) $versiU['komponen'][0]['ci'] * $kaliSatuan;
+        $u95 = $sumberU === 'master' ? $u95Master : $u95Benar;
         $sekarang = Carbon::now();
         $hitungan = [];
 
         foreach ($benar['per_titik'] as $i => $p) {
-            $v20 = (float) $p['V20'] * $kaliSatuan;
+            $pv = $pilihan === 'master' ? $master['per_titik'][$i] : $p;
+            $v20 = (float) $pv['V20'] * $kaliSatuan;
+            $penanda = PenandaMetode::buat(
+                $kunciMetode,
+                $pilihan,
+                $sumberU,
+                $tahan === [] ? [] : [sprintf(
+                    'Cacat master %s (pertanyaan TM V-7/V-11/V-12) belum dijawab; U95 memakai versi %s (saklar %s = %s)%s.',
+                    implode(', ', $tahan),
+                    $sumberU,
+                    $kunciMetode,
+                    $pilihan,
+                    $pilihan === 'master' ? '' : '; V20 dihitung benar',
+                )],
+                [
+                    'u95_master' => $u95Master,
+                    'u95_benar' => $u95Benar,
+                    'V20_master_ml' => (float) $master['per_titik'][$i]['V20'],
+                    'V20_benar_ml' => (float) $p['V20'],
+                    'penyimpangan_terpicu' => $terpicu,
+                ],
+            );
             $nominal = (float) $p['nominal'];
             $mpe = $this->mpeTitik($blok, (float) $p['nominal_ml'], $kaliSatuan);
             $error = $v20 - $nominal;
@@ -453,11 +462,15 @@ abstract class PistonVolumeProfile extends CalibrationProfile
                 'standar_deviasi' => (float) $p['stdev'],
                 'jumlah_pengulangan' => count($p['m']),
                 'type_a' => $typeA,
-                'type_b_components' => $this->jejakAudit($benar, $master, $i, $mpe, $blok, $temuanSesi, abs($error), $u95, $terpicu),
+                'type_b_components' => [
+                    ...$this->jejakAudit($benar, $master, $i, $mpe, $blok, $temuanSesi, abs($error), $u95, $terpicu),
+                    PenandaMetode::KUNCI => $penanda,
+                    'parameter_metode' => $this->jejakParameterMetode(),
+                ],
                 'type_b' => sqrt(max(0.0, $uc ** 2 - $typeA ** 2)),
                 'ketidakpastian_gabungan' => $uc,
-                'faktor_cakupan_k' => $benar['k'],
-                'derajat_kebebasan_efektif' => $benar['veff'],
+                'faktor_cakupan_k' => $versiU['k'],
+                'derajat_kebebasan_efektif' => $versiU['veff'],
                 'ketidakpastian_diperluas' => $u95,
                 // Vonis TIDAK terbit sampai aturan keputusan dijawab (V-6);
                 // MPE & vonis usulan ada di jejak `kesesuaian`.

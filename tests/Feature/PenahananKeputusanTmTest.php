@@ -9,6 +9,7 @@ use App\Services\Calibration\PistonVolumeCalculator;
 use App\Services\Calibration\TabelStandarTekanan as Tabel;
 use App\Services\CalibrationValidator;
 use App\Support\LogMetodeTekananPiston as LogMetode;
+use App\Support\PenandaMetode;
 use App\Support\PistonVolumeMentah as PM;
 use App\Support\TekananMentah as M;
 use Database\Seeders\DatabaseSeeder;
@@ -16,7 +17,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Keputusan pemilik proyek 28 Sep 2026 (keputusan 2 & 3 di
+ * DIGANTI keputusan pemilik 4 Des 2026 (lepas tahan tahap 2): sesi yang memicu cacat master tidak lagi ditahan.
+ * Angkanya dipilih saklar `<profil>.versi_metode` (bawaan `terbesar`) dan titiknya bertanda "perlu dicek TM"
+ * (`penanda_metode`, kolom `perlu_cek_tm`). Tes di bawah dulu mengunci penahanan; kini mengunci PENANDA dengan
+ * kasus yang sama: penanda ada, terbatas ke sesi yang memicunya, memuat dua angka, dan lepas lewat log.
+ *
+ * Teks lama, untuk sejarah: keputusan pemilik proyek 28 Sep 2026 (keputusan 2 & 3 di
  * `database/data/log-metode-tekanan-piston.json`): sesi yang memicu cacat
  * master yang belum diputuskan Technical Manager DIHITUNG dua mode, KEDUA
  * angkanya ditampilkan, tapi sertifikatnya TIDAK terbit.
@@ -56,16 +62,37 @@ class PenahananKeputusanTmTest extends TestCase
         ));
     }
 
-    /** @return list<string> */
+    /**
+     * Kode cacat master yang membuat titik sesi bertanda "perlu dicek TM" (4 Des 2026), dari penanda baris
+     * tersimpan. Sekaligus memastikan validator tidak lagi menahannya.
+     *
+     * @return list<string>
+     */
     private function penyimpangan(CalibrationSession $sesi): array
     {
-        $kode = array_map(fn (array $t): string => $t['konteks']['penyimpangan'], $this->ditahan($sesi));
+        $this->assertSame([], $this->ditahan($sesi), 'Lepas tahan 4 Des 2026: tidak ada temuan MENUNGGU_KEPUTUSAN_TM.');
+        $kode = [];
+
+        foreach ($sesi->fresh()->uncertaintyCalculations as $baris) {
+            $p = PenandaMetode::baca($baris->type_b_components);
+            $this->assertSame($p['perlu_cek_tm'], $baris->perlu_cek_tm, 'kolom = penanda');
+
+            if ($p['perlu_cek_tm']) {
+                foreach ($p['angka']['penyimpangan_terpicu'] as $k) {
+                    if (str_contains(implode(' ', $p['ragu']), $k)) {
+                        $kode[] = $k;
+                    }
+                }
+            }
+        }
+
+        $kode = array_values(array_unique($kode));
         sort($kode);
 
         return $kode;
     }
 
-    public function test_sesi_contoh_tekanan_ditahan_sesuai_varian_dan_kalibratornya(): void
+    public function test_sesi_contoh_tekanan_bertanda_sesuai_varian_dan_kalibratornya(): void
     {
         $this->seed(DatabaseSeeder::class);
 
@@ -76,39 +103,31 @@ class PenahananKeputusanTmTest extends TestCase
         $this->assertSame(['T-2'], $this->penyimpangan($this->sesi('DEMO-DP-ADT-001')));
     }
 
-    public function test_temuannya_error_memuat_kedua_angka_dan_approve_ditolak(): void
+    public function test_penanda_memuat_kedua_angka_dan_approve_berhasil(): void
     {
         $this->seed(DatabaseSeeder::class);
         $sesi = $this->sesi('DEMO-VG-07G-001');
-        $hasil = app(CalibrationValidator::class)->periksa($sesi->fresh());
-        $t2 = collect($this->ditahan($sesi))->firstWhere('konteks.penyimpangan', 'T-2');
+        $this->assertSame(['T-1', 'T-2'], $this->penyimpangan($sesi));
 
-        $this->assertFalse($hasil['boleh_terbit']);
-        $this->assertSame(CalibrationValidator::ERROR, $t2['tingkat']);
-        $this->assertSame('P-2', $t2['konteks']['pertanyaan']);
+        // Dua angka yang dibandingkan TM, dari hasil TERSIMPAN.
+        $baris = $sesi->uncertaintyCalculations()->orderBy('titik_ke')->first();
+        $jejak = $baris->type_b_components;
+        $p = PenandaMetode::baca($jejak);
+        $this->assertLessThan((float) $jejak['tekanan_budget']['u_hitung'], (float) $jejak['versi_master']['u_hitung'], 'T-2: pengulangan nol di master mengecilkan U.');
+        // Sesi ini: dua-duanya jatuh ke lantai CMC Vacum, jadi U95 tercetak sama walau metodenya beda.
+        $this->assertSame($p['angka']['u95_master'], $p['angka']['u95_benar']);
+        $this->assertEqualsWithDelta($p['angka']['u95_benar'], (float) $baris->ketidakpastian_diperluas, 1e-8);
+        $this->assertStringContainsString('P-1/P-2/P-11', $p['ragu'][0]);
 
-        // Dua angka yang dibandingkan admin — dari hasil TERSIMPAN.
-        $jejak = $sesi->uncertaintyCalculations()->first()->type_b_components;
-        $this->assertSame((float) $jejak['versi_master']['u_hitung'], $t2['konteks']['u_master']);
-        $this->assertSame((float) $jejak['tekanan_budget']['u_hitung'], $t2['konteks']['u_benar']);
-        $this->assertLessThan($t2['konteks']['u_benar'], $t2['konteks']['u_master'], 'T-2: pengulangan nol di master mengecilkan U.');
-        // Sesi ini: dua-duanya jatuh ke lantai CMC Vacum (1,4561477 kPa), jadi
-        // U95 TERCETAK sama walau metodenya beda — karena itu pesan wajib
-        // memuat U, bukan cuma U95.
-        $this->assertSame($t2['konteks']['u95_master'], $t2['konteks']['u95_benar']);
-        foreach (['u_master', 'u_benar', 'u95_benar'] as $k) {
-            $this->assertStringContainsString(LogMetode::angka($t2['konteks'][$k]), $t2['pesan'], $k);
-        }
-
-        // Tidak ada "setujui tetap" untuk ini.
-        $this->denganOrderNumber($sesi->id)->actingAs(User::where('role', User::ROLE_ADMIN)->firstOrFail())
+        // Tidak lagi ditahan: approve berhasil.
+        $this->denganOrderNumber($sesi->id)->sebagaiPemeriksaLain($sesi)
             ->postJson("/api/calibrations/{$sesi->id}/approve", ['nomor_sertifikat' => $this->nomorUji(), 'abaikan_peringatan' => true])
-            ->assertStatus(422);
-        $this->assertNull($sesi->fresh()->certificate()->first());
+            ->assertOk();
+        $this->assertSame(CalibrationSession::STATUS_DISETUJUI, $sesi->fresh()->status);
     }
 
-    /** T-11: koreksi standar UP bertanda terbalik — ditampilkan per titik. */
-    public function test_druck13g_vakum_menahan_t11_dengan_koreksi_per_titik(): void
+    /** T-11: koreksi standar UP bertanda terbalik. Bawaan `terbesar` mencetak koreksi benar; dua angka di penanda. */
+    public function test_druck13g_vakum_menandai_t11_dengan_koreksi_per_titik(): void
     {
         $this->seed(DatabaseSeeder::class);
         $alat = Equipment::where('serial_number', 'DEMO-VG-07G-001')->firstOrFail();
@@ -134,19 +153,18 @@ class PenahananKeputusanTmTest extends TestCase
         $sesi = CalibrationSession::findOrFail($id);
         $this->assertSame(['T-11', 'T-2'], $this->penyimpangan($sesi));
 
-        $t11 = collect($this->ditahan($sesi))->firstWhere('konteks.penyimpangan', 'T-11');
-        $titikNol = $t11['konteks']['koreksi_up_per_titik'][0];
+        $titikNol = $sesi->uncertaintyCalculations()->orderBy('titik_ke')->first();
+        $p = PenandaMetode::baca($titikNol->type_b_components);
 
-        $this->assertSame('P-11', $t11['konteks']['pertanyaan']);
-        $this->assertCount(3, $t11['konteks']['koreksi_up_per_titik']);
-        $this->assertSame(0.0, $titikNol['setelan']);
-        $this->assertEqualsWithDelta(0.077, $titikNol['master'], 1e-12, 'master: kolom U95 dipakai sebagai koreksi');
-        $this->assertEqualsWithDelta(-0.0613, $titikNol['benar'], 1e-12);
-        $this->assertStringContainsString('+0,077 → -0,0613', $t11['pesan']);
+        $this->assertSame(0.0, (float) $titikNol->titik_ukur);
+        $this->assertEqualsWithDelta(0.077, $p['angka']['koreksi_master'], 1e-12, 'master: kolom U95 dipakai sebagai koreksi');
+        $this->assertEqualsWithDelta(-0.0613, $p['angka']['koreksi_benar'], 1e-12);
+        $this->assertEqualsWithDelta(-0.0613, (float) $titikNol->koreksi, 1e-8, 'bawaan terbesar: koreksi versi benar');
+        $this->assertStringContainsString('koreksi standar UP dihitung benar', $p['ragu'][0]);
     }
 
-    /** Penahanannya ikut LOG: jawaban TM dicatat di versi baru → lepas, tanpa sunting kode. */
-    public function test_penahanan_lepas_begitu_log_mencatat_jawaban_tm(): void
+    /** Penandanya ikut LOG: jawaban TM dicatat di versi baru, hitung ulang, penanda lepas, tanpa sunting kode. */
+    public function test_penanda_lepas_begitu_log_mencatat_jawaban_tm(): void
     {
         $this->seed(DatabaseSeeder::class);
         $sesi = $this->sesi('DEMO-PG-13G-001');
@@ -161,6 +179,7 @@ class PenahananKeputusanTmTest extends TestCase
             }
         }
         LogMetode::pakai($log);
+        $this->artisan('kalibrasi:hitung-ulang', ['sesi' => [$sesi->id]])->assertSuccessful();
 
         $this->assertSame([], $this->penyimpangan($sesi));
     }
@@ -192,8 +211,8 @@ class PenahananKeputusanTmTest extends TestCase
         $this->assertSame([], $this->penyimpangan(CalibrationSession::findOrFail($id)));
     }
 
-    /** Piston: sesi contoh tidak memicu G-2/G-7/G-8, jadi TIDAK ditahan. */
-    public function test_sesi_contoh_piston_tidak_ditahan(): void
+    /** Piston: sesi contoh tidak memicu G-2/G-7/G-8, jadi tidak bertanda. */
+    public function test_sesi_contoh_piston_tidak_bertanda(): void
     {
         $this->seed(DatabaseSeeder::class);
 
@@ -205,8 +224,8 @@ class PenahananKeputusanTmTest extends TestCase
         }
     }
 
-    /** G-7: kapasitas di celah pita bulat master → ditahan, CMC kedua versi di pesan. */
-    public function test_piston_di_celah_pita_cmc_ditahan(): void
+    /** G-7: kapasitas di celah pita bulat master, bertanda (dulu ditahan); U95 bawaan = max dua versi. */
+    public function test_piston_di_celah_pita_cmc_bertanda(): void
     {
         $this->seed(DatabaseSeeder::class);
         $alat = Equipment::where('serial_number', 'DEMO-PP-FIX-001')->firstOrFail();
@@ -233,13 +252,14 @@ class PenahananKeputusanTmTest extends TestCase
         ])->assertCreated()->json('data.id');
 
         $sesi = CalibrationSession::findOrFail($id);
-        $g7 = collect($this->ditahan($sesi))->firstWhere('konteks.penyimpangan', 'G-7');
+        $this->assertSame(['G-7'], $this->penyimpangan($sesi), 'Kapasitas 1,5 ml jatuh di celah pita bulat master: bertanda.');
 
-        $this->assertNotNull($g7, 'Kapasitas 1,5 ml jatuh di celah pita bulat master — wajib ditahan.');
-        $this->assertSame('V-7', $g7['konteks']['pertanyaan']);
-        $this->assertNull($g7['konteks']['cmc_master_ml']);
-        $this->assertNotNull($g7['konteks']['cmc_benar_ml']);
-        $this->assertStringContainsString('"cek range"', $g7['pesan']);
+        $baris = $sesi->uncertaintyCalculations()->first();
+        $p = PenandaMetode::baca($baris->type_b_components);
+        $this->assertStringContainsString('V-7/V-11/V-12', $p['ragu'][0]);
+        $this->assertNull($baris->type_b_components['versi_master']['cmc_ml'], 'master: "cek range", tanpa lantai CMC');
+        $this->assertNotNull($baris->type_b_components['piston_budget']['cmc_ml']);
+        $this->assertEqualsWithDelta(max($p['angka']['u95_master'], $p['angka']['u95_benar']), (float) $baris->ketidakpastian_diperluas, 1e-8);
     }
 
     /** Syarat pemicu piston persis syarat cabang di `selisih()`/`cmcMaster()`. */

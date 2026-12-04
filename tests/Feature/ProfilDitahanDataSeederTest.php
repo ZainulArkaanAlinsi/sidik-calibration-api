@@ -44,10 +44,12 @@ class ProfilDitahanDataSeederTest extends TestCase
     /**
      * Lepas tahan 4 Des 2026 (keputusan pemilik): Timbangan kg, Proving Ring, dan
      * Picnometer tidak lagi ditahan; sesi contoh seeder mereka DISETUJUI penuh lewat
-     * approve API (status `disetujui`, job terbit). Tekanan tetap bersyarat (log
-     * metode), Bath tetap di config (tanpa sesi contoh seeder).
+     * approve API (status `disetujui`, job terbit). Tahap 2 (4 Des 2026): Tekanan
+     * juga dilepas (saklar `<profil>.versi_metode`, bawaan `terbesar`); tidak ada
+     * sesi contoh seeder yang ditahan. Approve Tekanan di ketiga pintu dijaga
+     * `LepasTahanTekananPistonBathTest`.
      */
-    public function test_data_seeder_tiga_jenis_alat_dilepas_bisa_disetujui_tekanan_tetap_ditahan(): void
+    public function test_data_seeder_semua_jenis_alat_dilepas_bisa_disetujui_termasuk_tekanan(): void
     {
         Queue::fake();
         $this->seed(DatabaseSeeder::class);
@@ -67,16 +69,12 @@ class ProfilDitahanDataSeederTest extends TestCase
             $this->assertNotContains(true, $perProfil[$kunci], "{$kunci} sudah dilepas 4 Des 2026, tapi masih ada sesi yang ditahan.");
         }
 
-        // Tekanan: ditahan SESI YANG MEMICU cacat master (log metode), bukan config.
+        // Tahap 2 (4 Des 2026): Tekanan tidak lagi ditahan log metode; tidak ada sesi seeder yang ditahan.
         foreach (['pressure_gauge', 'vacuum_gauge', 'differential_pressure'] as $kunci) {
-            $this->assertContains(true, $perProfil[$kunci] ?? [], "Tidak ada sesi {$kunci} dari seeder yang ditahan.");
+            $this->assertArrayHasKey($kunci, $perProfil, "Seeder tidak punya sesi {$kunci}.");
         }
 
         foreach ($perProfil as $kunci => $hasil) {
-            if (in_array($kunci, ['pressure_gauge', 'vacuum_gauge', 'differential_pressure', 'bath'], true)) {
-                continue;
-            }
-
             $this->assertNotContains(true, $hasil, "{$kunci} ikut tertahan.");
         }
 
@@ -112,38 +110,35 @@ class ProfilDitahanDataSeederTest extends TestCase
         }
     }
 
-    public function test_tekanan_tetap_bersyarat_dan_lepasnya_lewat_log_bukan_config(): void
+    /**
+     * Keputusan pemilik 4 Des 2026 (tahap 2) menggantikan keputusan 28 Sep 2026: sesi Tekanan yang memicu
+     * cacat master (DRUCK07G: T-1, T-2) tidak lagi ditahan menunggu P-1/P-2; approve berhasil, tanpa jejak
+     * penahanan, dan Tekanan tetap tidak ditulis di config.
+     */
+    public function test_tekanan_yang_memicu_cacat_master_tidak_lagi_ditahan(): void
     {
         $this->seed(DatabaseSeeder::class);
 
         $sesi = CalibrationSession::query()
             ->whereHas('equipment', fn ($q) => $q->where('serial_number', 'DEMO-VG-07G-001'))
             ->firstOrFail();
+        $this->assertEqualsCanonicalizing(['T-1', 'T-2'], $sesi->uncertaintyCalculations->first()->type_b_components['penyimpangan_terpicu']);
 
-        $respons = $this->denganOrderNumber($sesi->id)->sebagaiPemeriksaLain($sesi)
+        Queue::fake();
+        $this->denganOrderNumber($sesi->id)->sebagaiPemeriksaLain($sesi)
             ->postJson("/api/calibrations/{$sesi->id}/approve", ['nomor_sertifikat' => $this->nomorUji(), 'abaikan_peringatan' => true])
-            ->assertStatus(422)
-            ->assertJsonPath('kode', 'profil_ditahan')
-            ->assertJsonPath('profil', 'vacuum_gauge');
+            ->assertOk();
 
-        // Butir asal: log metode (T-1 dan T-2 untuk DRUCK07G), bukan config.
-        $this->assertEqualsCanonicalizing(['T-1', 'T-2'], array_column($respons->json('penahan'), 'penyimpangan'));
-        $this->assertStringContainsString('P-1', $respons->json('rujukan_tm'));
-        $this->assertStringContainsString('P-2', $respons->json('rujukan_tm'));
-        $this->assertArrayNotHasKey('vacuum_gauge', $this->daftarAsli, 'Tekanan sengaja tidak ada di config: penahanannya bersyarat (SPMK tidak ditahan).');
-
-        // Jejaknya sama dengan jenis alat lain.
-        $jejak = AuditLog::query()->where('action', AuditLog::ACTION_PENERBITAN_DITAHAN)->sole();
-        $this->assertSame('vacuum_gauge', $jejak->new_data['profil']);
-        $this->assertSame(PenahananProfil::PINTU_APPROVE_API, $jejak->new_data['pintu']);
+        $this->assertSame(CalibrationSession::STATUS_DISETUJUI, $sesi->fresh()->status);
+        $this->assertArrayNotHasKey('vacuum_gauge', $this->daftarAsli);
+        $this->assertSame(0, AuditLog::query()->where('action', AuditLog::ACTION_PENERBITAN_DITAHAN)->count());
     }
 
     /**
-     * Pratinjau dan simpan (hitung) TETAP jalan untuk jenis alat yang ditahan:
-     * yang ditolak hanya penerbitan. Dibuktikan di Tekanan DRUCK13G vakum, yang
-     * punya payload lembar lengkap, dan klien langsung diberi tahu di respons simpan.
+     * Pratinjau dan simpan Tekanan DRUCK13G vakum (memicu T-2 dan T-11). Sejak tahap 2 (4 Des 2026)
+     * sesinya tidak ditahan; titiknya bertanda "perlu dicek TM" di respons simpan.
      */
-    public function test_pratinjau_dan_simpan_tetap_jalan_untuk_jenis_alat_yang_ditahan(): void
+    public function test_pratinjau_dan_simpan_tekanan_vakum_tidak_ditahan_dan_bertanda(): void
     {
         $this->seed(DatabaseSeeder::class);
         $alat = Equipment::where('serial_number', 'DEMO-VG-07G-001')->firstOrFail();
@@ -169,8 +164,9 @@ class ProfilDitahanDataSeederTest extends TestCase
         $this->actingAs($teknisi)->postJson('/api/calibrations/preview', $badan)->assertOk();
 
         $simpan = $this->actingAs($teknisi)->postJson('/api/calibrations', $badan)->assertCreated();
-        $simpan->assertJsonPath('data.penerbitan_ditahan.ditahan', true);
-        $this->assertNotEmpty($simpan->json('data.penerbitan_ditahan.alasan'));
+        $simpan->assertJsonPath('data.penerbitan_ditahan.ditahan', false);
+        $simpan->assertJsonPath('data.titik.0.perlu_cek_tm', true);
+        $this->assertEqualsCanonicalizing(['T-2', 'T-11'], $simpan->json('data.titik.0.penanda_metode.angka.penyimpangan_terpicu'));
         $this->assertGreaterThan(0, CalibrationSession::findOrFail($simpan->json('data.id'))->uncertaintyCalculations()->count());
     }
 }

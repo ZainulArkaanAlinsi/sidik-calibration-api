@@ -300,8 +300,14 @@ class EnclosureCalculator
         $resolusiAlat = (float) $spek['resolusi_alat'];
         $resolusiStandar = (float) ($spek['resolusi_standar'] ?? self::RESOLUSI_STANDAR);
 
+        // Enclosure Bath pilihan `nol_master_12nov` (saklar `bath.radiasi_pembebanan`, 4 Des 2026): efek radiasi &
+        // pembebanan nol mengikuti master 12 Nov 2026 (Yokogawa `PERHITUNGAN U95%!N31 = IF($U$21="bath",0,0.6)`,
+        // `N32 = IF($U$21="bath",0,20/100*'PERHITUNGAN FC'!R42)`, diulang N57/N58 ... N161/N162; Recorder
+        // `DATABASE!V7:W7` Bath 0/0). Konduksi (`N33`) tidak berubah. Jenis lain tidak menyetel bendera ini.
+        $bathNol = (bool) ($spek['radiasi_pembebanan_nol'] ?? false);
+
         $budget = $this->budget(
-            $merk, $tipe, $calU95, $sensorU95Maks, $r41, $d41, $r42, $resolusiAlat, $resolusiStandar,
+            $merk, $tipe, $calU95, $sensorU95Maks, $r41, $d41, $r42, $resolusiAlat, $resolusiStandar, $bathNol,
         );
 
         $dipakai = array_values(array_filter($budget, static fn (array $k): bool => $k['disertakan']));
@@ -724,6 +730,7 @@ class EnclosureCalculator
         float $r42,
         float $resolusiAlat,
         float $resolusiStandar,
+        bool $bathNol = false,
     ): array {
         $sqrt3 = sqrt(3.0);
         $recorder = $merk === TabelKalibratorEnclosure::MERK_BERKANAL;
@@ -825,20 +832,24 @@ class EnclosureCalculator
             ],
             [
                 'sumber' => 'efek_radiasi',
-                'keterangan' => sprintf('Efek radiasi %s °C (÷√3)', $this->angka($recorder ? self::RADIASI_RECORDER : self::RADIASI_YOKO)),
+                'keterangan' => $bathNol
+                    ? 'Efek radiasi 0 °C — enclosure Bath (master 12 Nov 2026: Yokogawa N31, Recorder DATABASE!W7)'
+                    : sprintf('Efek radiasi %s °C (÷√3)', $this->angka($recorder ? self::RADIASI_RECORDER : self::RADIASI_YOKO)),
                 'distribusi' => 'persegi',
-                'u' => ($recorder ? self::RADIASI_RECORDER : self::RADIASI_YOKO) / $sqrt3,
+                'u' => ($bathNol ? 0.0 : ($recorder ? self::RADIASI_RECORDER : self::RADIASI_YOKO)) / $sqrt3,
                 'ci' => 1.0,
                 'vi' => $viRadiasi,
                 'disertakan' => true,
             ],
             [
                 'sumber' => 'efek_pembebanan',
-                'keterangan' => $recorder
-                    ? sprintf('Efek pembebanan %s °C (literal, ÷√3)', $this->angka(self::PEMBEBANAN_RECORDER))
-                    : sprintf('Efek pembebanan 20%% × %s °C (÷√3)', $this->angka($r42)),
+                'keterangan' => $bathNol
+                    ? 'Efek pembebanan 0 °C — enclosure Bath (master 12 Nov 2026: Yokogawa N32, Recorder DATABASE!V7)'
+                    : ($recorder
+                        ? sprintf('Efek pembebanan %s °C (literal, ÷√3)', $this->angka(self::PEMBEBANAN_RECORDER))
+                        : sprintf('Efek pembebanan 20%% × %s °C (÷√3)', $this->angka($r42))),
                 'distribusi' => 'persegi',
-                'u' => ($recorder ? self::PEMBEBANAN_RECORDER : self::FRAKSI_PEMBEBANAN * $r42) / $sqrt3,
+                'u' => ($bathNol ? 0.0 : ($recorder ? self::PEMBEBANAN_RECORDER : self::FRAKSI_PEMBEBANAN * $r42)) / $sqrt3,
                 'ci' => 1.0,
                 'vi' => $viPembebanan,
                 'disertakan' => true,

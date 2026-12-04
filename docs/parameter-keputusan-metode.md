@@ -24,6 +24,7 @@ disentuh.
 | Penetapan lewat Studio Web, sisi API (Studio Tahap 1, 25 Nov 2026) | SELESAI sisi API: tabel `parameter_metode_penetapan`, 4 endpoint di grup Studio, aturan D3 di server, kontrak di `docs/perintah-frontend-parameter-metode-studio.md`. Layar Studio Web belum (pekerjaan frontend) |
 | Suite MySQL penuh | belum dijalankan lokal (3 jam); gerbang CI |
 | Lepas tahan 4 Des 2026 (keputusan pemilik) | Parameter ke-15 `proving_ring.pita_cmc` (bawaan `master`). Bawaan `timbangan.sumber_ui_koreksi_kg` diubah ke `master`. PENGECUALIAN aturan "bawaan = kode @79280fc2": parameter yang profilnya DITAHAN boleh berbawaan setara master/konservatif, lalu tahannya dilepas. Tes: `ParameterMetodeProvingRingTest`, `ParameterMetodeTimbanganTest` |
+| Lepas tahan tahap 2, 4 Des 2026 (keputusan pemilik) | +8 parameter (jumlah 23): `pressure_gauge`, `vacuum_gauge`, `differential_pressure`, `piston_volume`, `piston_pipette`, `buret_digital`, `dispensett` `.versi_metode` (`terbesar` bawaan, `benar`, `master`) dan `bath.radiasi_pembebanan` (`terbesar` bawaan, `aturan_jenis_lain`, `nol_master_12nov`). Titik bergantung pertanyaan TM bertanda `penanda_metode` / kolom `perlu_cek_tm` (`App\Support\PenandaMetode`). Tes: `LepasTahanTekananPistonBathTest`, `LepasTahanTahap2DiferensialTest` |
 
 ## Yang ada sekarang
 
