@@ -75,15 +75,12 @@ tidak (NFR-12).
 | `bukan_pic_utama` | 403 | Aksi keanggotaan oleh staf. Dijawab SERAGAM untuk ID mana pun (milik sendiri, milik perusahaan lain, atau tidak ada): peran diperiksa sebelum ID dicari, supaya 403-vs-404 tidak membuka keberadaan ID | Sembunyikan tombolnya, jangan tampilkan lalu gagal |
 | `sudah_nonaktif` | 422 | Anggota sudah nonaktif | Muat ulang daftar |
 | `sandi_salah` | 422 | Sandi salah waktu menghapus akun | Tandai field sandi, akun tidak jadi dihapus |
-<<<<<<< HEAD
 | `tidak_ditemukan` | 404 | `POST /lacak` & tautan unduh lacak: kode salah/dicabut, pasangan seri+order tidak cocok, tanda tangan salah/kedaluwarsa (4 Des 2026, `docs/perintah-frontend-lacak-alat.md`) | Satu pesan saja; jangan tebak penyebabnya |
-=======
 | `token_google_tidak_sah` | 401 | `/masuk/google`: Firebase ID token tidak lolos verifikasi | Minta token baru, coba sekali lagi |
 | `email_google_belum_terverifikasi` | 403 | `/masuk/google`: email Google belum terverifikasi | Sarankan akun Google lain atau email + sandi |
 | `akun_belum_terdaftar` | 403 | `/masuk/google`: email belum punya akun pelanggan (`data.ada_undangan`) | "Minta undangan ke lab"; `ada_undangan` true → layar terima undangan |
 | `akun_google_bentrok` | 409 | `/masuk/google`: akun SIDIK terikat akun Google lain, atau sebaliknya | "Masuk dengan email + sandi, atau minta admin melepas ikatan Google" |
 | `masuk_google_tidak_tersedia` | 503 | `/masuk/google`: server belum disetel / Google tak terjangkau | Tawarkan email + sandi |
->>>>>>> origin/main
 
 ---
 
