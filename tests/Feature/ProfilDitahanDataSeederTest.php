@@ -62,29 +62,10 @@ class ProfilDitahanDataSeederTest extends TestCase
             $perProfil[$kode.($varian !== null ? ":{$varian}" : '')][] = $penahan->periksa($sesi) !== null;
         }
 
-        foreach (['timbangan:kg', 'timbangan:gram', 'timbangan:substitusi', 'proving_ring'] as $kunci) {
+        foreach (['timbangan:kg', 'timbangan:gram', 'timbangan:substitusi', 'proving_ring', 'picnometer'] as $kunci) {
             $this->assertArrayHasKey($kunci, $perProfil, "Seeder tidak punya sesi {$kunci}.");
             $this->assertNotContains(true, $perProfil[$kunci], "{$kunci} sudah dilepas 4 Des 2026, tapi masih ada sesi yang ditahan.");
         }
-
-        // Picnometer contoh seeder berkapasitas 1 mL: master `#N/A` (B11-PC2), jadi titiknya `belum_dihitung`
-        // dan sesinya ditahan B10-2 (`volumetric_luar_jangkauan`), BUKAN `profil_ditahan`. Ubah kapasitasnya ke
-        // 25 mL (nominal lampiran) dan hitung ulang: sesi itu lalu ikut disetujui di bawah.
-        $picno = CalibrationSession::query()->with('equipment')
-            ->whereHas('equipment', fn ($q) => $q->where('nama_alat_kemampuan', $registry->untukKode('picnometer')->namaAlatKemampuan()))
-            ->where('status', CalibrationSession::STATUS_MENUNGGU_APPROVAL)
-            ->firstOrFail();
-        $vonis = $penahan->periksa($picno);
-        $this->assertNotNull($vonis);
-        $this->assertSame(['volumetric_luar_jangkauan'], array_column($vonis['penahan'], 'penyimpangan'));
-
-        $spek = $picno->spesifikasi_alat;
-        $kunciBlok = array_key_first(array_filter($spek, static fn ($v): bool => is_array($v) && array_key_exists('kapasitas_ml', $v)));
-        $spek[$kunciBlok]['kapasitas_ml'] = 25.0;
-        $picno->forceFill(['spesifikasi_alat' => $spek])->save();
-        $this->artisan('kalibrasi:hitung-ulang', ['sesi' => [$picno->id]])->assertSuccessful();
-        $this->assertGreaterThan(0, $picno->uncertaintyCalculations()->count(), 'Picnometer 25 mL dihitung.');
-        $this->assertNull($penahan->periksa($picno->fresh()));
 
         // Tekanan: ditahan SESI YANG MEMICU cacat master (log metode), bukan config.
         foreach (['pressure_gauge', 'vacuum_gauge', 'differential_pressure'] as $kunci) {
@@ -92,8 +73,7 @@ class ProfilDitahanDataSeederTest extends TestCase
         }
 
         foreach ($perProfil as $kunci => $hasil) {
-            // Picnometer 1 mL: ditahan B10-2 (diperiksa di atas), bukan `profil_ditahan`.
-            if (in_array($kunci, ['pressure_gauge', 'vacuum_gauge', 'differential_pressure', 'bath', 'picnometer'], true)) {
+            if (in_array($kunci, ['pressure_gauge', 'vacuum_gauge', 'differential_pressure', 'bath'], true)) {
                 continue;
             }
 

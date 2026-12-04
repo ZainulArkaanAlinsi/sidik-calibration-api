@@ -1,0 +1,2744 @@
+{
+  "_digenerate_oleh": "docs/skrip/gen-fixture-paritas-batch11.py",
+  "_catatan": "Disalin dari nilai-cache workbook master (alamat sel di tiap nilai). Tanpa nama/alamat pelanggan, merk/seri alat pelanggan, nomor sertifikat, nomor order, tanggal, atau nama teknisi. Teks cetak = emulasi tampilan Excel untuk format 0/0.0..; format General tanpa teks. Jangan disunting dengan tangan.",
+  "workbook": {
+    "kg": {
+      "workbook": {
+        "berkas": "(New) Master Olda Timbangan kg.xlsm",
+        "sha256": "9c38b9bf339fa5160a6b8e5e9ac2bb6f16fb09c871832fa6d40e62912e775996"
+      },
+      "resolusi_M12": {
+        "sel": "SERTIFIKAT!M12",
+        "nilai": 0.02
+      },
+      "format_resolusi_M12": "0.00",
+      "keterulangan": [
+        {
+          "beban": {
+            "sel": "SERTIFIKAT!I19",
+            "nilai": 50.0,
+            "format": "General",
+            "teks": null,
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "stdev": {
+            "sel": "SERTIFIKAT!L19",
+            "nilai": 0.0063245553203355,
+            "format": "0.00",
+            "teks": "0.01",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "maks_beda": {
+            "sel": "SERTIFIKAT!W19",
+            "nilai": 0.01999999999999602,
+            "format": "0.00",
+            "teks": "0.02",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "beban": {
+            "sel": "SERTIFIKAT!I20",
+            "nilai": 100.0,
+            "format": "General",
+            "teks": null,
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "stdev": {
+            "sel": "SERTIFIKAT!L20",
+            "nilai": 0.006324555320339994,
+            "format": "0.00",
+            "teks": "0.01",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "maks_beda": {
+            "sel": "SERTIFIKAT!W20",
+            "nilai": 0.020000000000010232,
+            "format": "0.00",
+            "teks": "0.02",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      ],
+      "tare_L23": {
+        "sel": "SERTIFIKAT!L23",
+        "nilai": 0.0,
+        "format": "0.00",
+        "teks": "0.00",
+        "galat": null,
+        "nol_bertanda_minus": false
+      },
+      "akurasi": [
+        {
+          "titik_ke": 1,
+          "standar": {
+            "sel": "SERTIFIKAT!C28",
+            "nilai": 10.000007,
+            "format": "0.00",
+            "teks": "10.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L28",
+            "nilai": 7.000000000090267e-06,
+            "format": "0.00",
+            "teks": "0.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U28",
+            "nilai": 0.033,
+            "format": "0.000",
+            "teks": "0.033",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R27"
+        },
+        {
+          "titik_ke": 2,
+          "standar": {
+            "sel": "SERTIFIKAT!C29",
+            "nilai": 19.9997,
+            "format": "0.00",
+            "teks": "20.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L29",
+            "nilai": -0.0002999999999993008,
+            "format": "0.00",
+            "teks": "0.00",
+            "galat": null,
+            "nol_bertanda_minus": true
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U29",
+            "nilai": 0.033,
+            "format": "0.000",
+            "teks": "0.033",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R53"
+        },
+        {
+          "titik_ke": 3,
+          "standar": {
+            "sel": "SERTIFIKAT!C30",
+            "nilai": 29.999707,
+            "format": "0.00",
+            "teks": "30.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L30",
+            "nilai": -0.00029299999999921056,
+            "format": "0.00",
+            "teks": "0.00",
+            "galat": null,
+            "nol_bertanda_minus": true
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U30",
+            "nilai": 0.033,
+            "format": "0.000",
+            "teks": "0.033",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R79"
+        },
+        {
+          "titik_ke": 4,
+          "standar": {
+            "sel": "SERTIFIKAT!C31",
+            "nilai": 39.9994,
+            "format": "0.00",
+            "teks": "40.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L31",
+            "nilai": -0.020600000000001728,
+            "format": "0.00",
+            "teks": "-0.02",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U31",
+            "nilai": 0.033,
+            "format": "0.000",
+            "teks": "0.033",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R105"
+        },
+        {
+          "titik_ke": 5,
+          "standar": {
+            "sel": "SERTIFIKAT!C32",
+            "nilai": 49.999407000000005,
+            "format": "0.00",
+            "teks": "50.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L32",
+            "nilai": -0.020592999999998085,
+            "format": "0.00",
+            "teks": "-0.02",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U32",
+            "nilai": 0.033,
+            "format": "0.000",
+            "teks": "0.033",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R131"
+        },
+        {
+          "titik_ke": 6,
+          "standar": {
+            "sel": "SERTIFIKAT!C33",
+            "nilai": 59.9991,
+            "format": "0.00",
+            "teks": "60.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L33",
+            "nilai": -0.02090000000000458,
+            "format": "0.00",
+            "teks": "-0.02",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U33",
+            "nilai": 0.033,
+            "format": "0.000",
+            "teks": "0.033",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R157"
+        },
+        {
+          "titik_ke": 7,
+          "standar": {
+            "sel": "SERTIFIKAT!C34",
+            "nilai": 69.99910700000001,
+            "format": "0.00",
+            "teks": "70.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L34",
+            "nilai": -0.020892999999986728,
+            "format": "0.00",
+            "teks": "-0.02",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U34",
+            "nilai": 0.033,
+            "format": "0.000",
+            "teks": "0.033",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R183"
+        },
+        {
+          "titik_ke": 8,
+          "standar": {
+            "sel": "SERTIFIKAT!C35",
+            "nilai": 79.9988,
+            "format": "0.00",
+            "teks": "80.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L35",
+            "nilai": -0.041200000000003456,
+            "format": "0.00",
+            "teks": "-0.04",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U35",
+            "nilai": 0.033,
+            "format": "0.000",
+            "teks": "0.033",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R209"
+        },
+        {
+          "titik_ke": 9,
+          "standar": {
+            "sel": "SERTIFIKAT!C36",
+            "nilai": 89.99880700000001,
+            "format": "0.00",
+            "teks": "90.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L36",
+            "nilai": -0.04119299999999271,
+            "format": "0.00",
+            "teks": "-0.04",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U36",
+            "nilai": 0.033,
+            "format": "0.000",
+            "teks": "0.033",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R235"
+        },
+        {
+          "titik_ke": 10,
+          "standar": {
+            "sel": "SERTIFIKAT!C37",
+            "nilai": 99.9985,
+            "format": "0.00",
+            "teks": "100.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L37",
+            "nilai": -0.021499999999988972,
+            "format": "0.00",
+            "teks": "-0.02",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U37",
+            "nilai": 0.033,
+            "format": "0.000",
+            "teks": "0.033",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R261"
+        }
+      ],
+      "eksentrisitas": {
+        "beban_F40": {
+          "sel": "SERTIFIKAT!F40",
+          "nilai": 20.0,
+          "format": "General",
+          "teks": null,
+          "galat": null,
+          "nol_bertanda_minus": false
+        },
+        "maks_W42": {
+          "sel": "SERTIFIKAT!W42",
+          "nilai": 0.019999999999999574,
+          "format": "0.00",
+          "teks": "0.02",
+          "galat": null,
+          "nol_bertanda_minus": false
+        },
+        "selisih": [
+          {
+            "sel": "SERTIFIKAT!G42",
+            "nilai": 0.0,
+            "format": "0.00",
+            "teks": "0.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!J42",
+            "nilai": 0.0,
+            "format": "0.00",
+            "teks": "0.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!M42",
+            "nilai": -0.019999999999999574,
+            "format": "0.00",
+            "teks": "-0.02",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!P42",
+            "nilai": 0.0,
+            "format": "0.00",
+            "teks": "0.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!S42",
+            "nilai": 0.0,
+            "format": "0.00",
+            "teks": "0.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        ]
+      },
+      "histeresis": {
+        "beban": {
+          "sel": "SERTIFIKAT!N45",
+          "nilai": 20.0,
+          "format": "0.00",
+          "teks": "20.00",
+          "galat": null,
+          "nol_bertanda_minus": false
+        },
+        "batas": {
+          "sel": "SERTIFIKAT!U45",
+          "nilai": 0.02,
+          "format": "0.00",
+          "teks": "0.02",
+          "galat": null,
+          "nol_bertanda_minus": false
+        }
+      },
+      "lop": {
+        "sel": "SERTIFIKAT!O46",
+        "nilai": 0.07953615325627225,
+        "format": "0.00",
+        "teks": "0.08",
+        "galat": null,
+        "nol_bertanda_minus": false
+      },
+      "penimbangan": [
+        {
+          "titik_ke": 1,
+          "nominal": {
+            "sel": "SERTIFIKAT!C49",
+            "nilai": 10.000007,
+            "format": "0.00",
+            "teks": "10.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H49",
+            "nilai": 0.042507803452590504,
+            "format": "0.000",
+            "teks": "0.043",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 2,
+          "nominal": {
+            "sel": "SERTIFIKAT!C50",
+            "nilai": 19.9997,
+            "format": "0.00",
+            "teks": "20.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H50",
+            "nilai": 0.04467256165313366,
+            "format": "0.000",
+            "teks": "0.045",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 3,
+          "nominal": {
+            "sel": "SERTIFIKAT!C51",
+            "nilai": 29.999707,
+            "format": "0.00",
+            "teks": "30.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H51",
+            "nilai": 0.04467334519110403,
+            "format": "0.000",
+            "teks": "0.045",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 4,
+          "nominal": {
+            "sel": "SERTIFIKAT!C52",
+            "nilai": 39.9994,
+            "format": "0.00",
+            "teks": "40.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H52",
+            "nilai": 0.04675707627086861,
+            "format": "0.000",
+            "teks": "0.047",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 5,
+          "nominal": {
+            "sel": "SERTIFIKAT!C53",
+            "nilai": 49.999407000000005,
+            "format": "0.00",
+            "teks": "50.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H53",
+            "nilai": 0.04675856446437515,
+            "format": "0.000",
+            "teks": "0.047",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 6,
+          "nominal": {
+            "sel": "SERTIFIKAT!O49",
+            "nilai": 59.9991,
+            "format": "0.00",
+            "teks": "60.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W49",
+            "nilai": 0.048797927726667946,
+            "format": "0.000",
+            "teks": "0.049",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 7,
+          "nominal": {
+            "sel": "SERTIFIKAT!O50",
+            "nilai": 69.99910700000001,
+            "format": "0.00",
+            "teks": "70.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W50",
+            "nilai": 0.04880003434549503,
+            "format": "0.000",
+            "teks": "0.049",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 8,
+          "nominal": {
+            "sel": "SERTIFIKAT!O51",
+            "nilai": 79.9988,
+            "format": "0.00",
+            "teks": "80.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W51",
+            "nilai": 0.050772962236684475,
+            "format": "0.000",
+            "teks": "0.051",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 9,
+          "nominal": {
+            "sel": "SERTIFIKAT!O52",
+            "nilai": 89.99880700000001,
+            "format": "0.00",
+            "teks": "90.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W52",
+            "nilai": 0.050775666911077176,
+            "format": "0.000",
+            "teks": "0.051",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 10,
+          "nominal": {
+            "sel": "SERTIFIKAT!O53",
+            "nilai": 99.9985,
+            "format": "0.00",
+            "teks": "100.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W53",
+            "nilai": 0.0527026587609034,
+            "format": "0.000",
+            "teks": "0.053",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      ],
+      "k_Y54": {
+        "sel": "SERTIFIKAT!Y54",
+        "nilai": 1.9960083540252964,
+        "format": "0",
+        "teks": "2",
+        "galat": null,
+        "nol_bertanda_minus": false,
+        "rumus": "='PERHITUNGAN U95%-Weighing'!R20"
+      }
+    },
+    "gram": {
+      "workbook": {
+        "berkas": "(New) Master Olda Timbangan gram.xlsm",
+        "sha256": "ce1a3936a59d160d65c312b9034cffcfe2ebe6dc03ba318a9ccb13b5ff4666b1"
+      },
+      "resolusi_M12": {
+        "sel": "SERTIFIKAT!M12",
+        "nilai": 0.0001
+      },
+      "format_resolusi_M12": "0.0000",
+      "keterulangan": [
+        {
+          "beban": {
+            "sel": "SERTIFIKAT!I19",
+            "nilai": 25.0,
+            "format": "0.000",
+            "teks": "25.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "stdev": {
+            "sel": "SERTIFIKAT!L19",
+            "nilai": 3.16227766016101e-05,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "maks_beda": {
+            "sel": "SERTIFIKAT!W19",
+            "nilai": 9.999999999976694e-05,
+            "format": "0.0000",
+            "teks": "0.0001",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "beban": {
+            "sel": "SERTIFIKAT!I20",
+            "nilai": 50.0,
+            "format": "0.000",
+            "teks": "50.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "stdev": {
+            "sel": "SERTIFIKAT!L20",
+            "nilai": 3.1622776602733554e-05,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "maks_beda": {
+            "sel": "SERTIFIKAT!W20",
+            "nilai": 0.00010000000000331966,
+            "format": "0.0000",
+            "teks": "0.0001",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      ],
+      "tare_L23": {
+        "sel": "SERTIFIKAT!L23",
+        "nilai": 9.999999999976694e-05,
+        "format": "0.0000",
+        "teks": "0.0001",
+        "galat": null,
+        "nol_bertanda_minus": false
+      },
+      "akurasi": [
+        {
+          "titik_ke": 1,
+          "standar": {
+            "sel": "SERTIFIKAT!C28",
+            "nilai": 5.000032,
+            "format": "0.0000",
+            "teks": "5.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L28",
+            "nilai": 3.2000000000032e-05,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U28",
+            "nilai": 0.0005729798211108653,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R27"
+        },
+        {
+          "titik_ke": 2,
+          "standar": {
+            "sel": "SERTIFIKAT!C29",
+            "nilai": 9.999972,
+            "format": "0.0000",
+            "teks": "10.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L29",
+            "nilai": 0.00012199999999928934,
+            "format": "0.0000",
+            "teks": "0.0001",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U29",
+            "nilai": 0.0005763250855243265,
+            "format": "0.00000",
+            "teks": "0.00058",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R53"
+        },
+        {
+          "titik_ke": 3,
+          "standar": {
+            "sel": "SERTIFIKAT!C30",
+            "nilai": 15.000004,
+            "format": "0.0000",
+            "teks": "15.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L30",
+            "nilai": 4.000000000559112e-06,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U30",
+            "nilai": 0.0005739466379970136,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R79"
+        },
+        {
+          "titik_ke": 4,
+          "standar": {
+            "sel": "SERTIFIKAT!C31",
+            "nilai": 20.000001,
+            "format": "0.0000",
+            "teks": "20.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L31",
+            "nilai": 1.0000000010279564e-06,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U31",
+            "nilai": 0.0005731458013856497,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R105"
+        },
+        {
+          "titik_ke": 5,
+          "standar": {
+            "sel": "SERTIFIKAT!C32",
+            "nilai": 25.000033000000002,
+            "format": "0.0000",
+            "teks": "25.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L32",
+            "nilai": 3.300000000194814e-05,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U32",
+            "nilai": 0.0005736358494898132,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R131"
+        },
+        {
+          "titik_ke": 6,
+          "standar": {
+            "sel": "SERTIFIKAT!C33",
+            "nilai": 29.999973,
+            "format": "0.0000",
+            "teks": "30.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L33",
+            "nilai": -2.6999999999333113e-05,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": true
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U33",
+            "nilai": 0.0005742424745285679,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R157"
+        },
+        {
+          "titik_ke": 7,
+          "standar": {
+            "sel": "SERTIFIKAT!C34",
+            "nilai": 35.000005,
+            "format": "0.0000",
+            "teks": "35.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L34",
+            "nilai": 5.000000001587068e-06,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U34",
+            "nilai": 0.0005749704312221406,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R183"
+        },
+        {
+          "titik_ke": 8,
+          "standar": {
+            "sel": "SERTIFIKAT!C35",
+            "nilai": 40.000002,
+            "format": "0.0000",
+            "teks": "40.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L35",
+            "nilai": 2.0000000020559128e-06,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U35",
+            "nilai": 0.000573972094965808,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R209"
+        },
+        {
+          "titik_ke": 9,
+          "standar": {
+            "sel": "SERTIFIKAT!C36",
+            "nilai": 45.000034,
+            "format": "0.0000",
+            "teks": "45.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L36",
+            "nilai": 3.399999999942338e-05,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U36",
+            "nilai": 0.0005745954084231279,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R235"
+        },
+        {
+          "titik_ke": 10,
+          "standar": {
+            "sel": "SERTIFIKAT!C37",
+            "nilai": 50.00008,
+            "format": "0.0000",
+            "teks": "50.0001",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L37",
+            "nilai": 7.999999999697138e-05,
+            "format": "0.0000",
+            "teks": "0.0001",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U37",
+            "nilai": 0.0005733391810710938,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R261"
+        }
+      ],
+      "eksentrisitas": {
+        "beban_F40": {
+          "sel": "SERTIFIKAT!F40",
+          "nilai": 10.0,
+          "format": "0.000",
+          "teks": "10.000",
+          "galat": null,
+          "nol_bertanda_minus": false
+        },
+        "maks_W42": {
+          "sel": "SERTIFIKAT!W42",
+          "nilai": 9.999999999976694e-05,
+          "format": "0.0000",
+          "teks": "0.0001",
+          "galat": null,
+          "nol_bertanda_minus": false
+        },
+        "selisih": [
+          {
+            "sel": "SERTIFIKAT!G42",
+            "nilai": 0.0,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!J42",
+            "nilai": 0.0,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!M42",
+            "nilai": 0.0,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!P42",
+            "nilai": 9.999999999976694e-05,
+            "format": "0.0000",
+            "teks": "0.0001",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!S42",
+            "nilai": 0.0,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        ]
+      },
+      "histeresis": {
+        "beban": {
+          "sel": "SERTIFIKAT!L45",
+          "nilai": 20.0,
+          "format": "0.000",
+          "teks": "20.000",
+          "galat": null,
+          "nol_bertanda_minus": false
+        },
+        "batas": {
+          "sel": "SERTIFIKAT!R45",
+          "nilai": 0.0001,
+          "format": "0.0000",
+          "teks": "0.0001",
+          "galat": null,
+          "nol_bertanda_minus": false
+        }
+      },
+      "lop": {
+        "sel": "SERTIFIKAT!M46",
+        "nilai": 0.0007697925606457936,
+        "format": "0.00000",
+        "teks": "0.00077",
+        "galat": null,
+        "nol_bertanda_minus": false
+      },
+      "penimbangan": [
+        {
+          "titik_ke": 1,
+          "nominal": {
+            "sel": "SERTIFIKAT!C49",
+            "nilai": 5.000032,
+            "format": "0.000",
+            "teks": "5.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H49",
+            "nilai": 0.0005995625062945537,
+            "format": "0.00000",
+            "teks": "0.00060",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 2,
+          "nominal": {
+            "sel": "SERTIFIKAT!C50",
+            "nilai": 9.999972,
+            "format": "0.000",
+            "teks": "10.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H50",
+            "nilai": 0.0006028505919302884,
+            "format": "0.00000",
+            "teks": "0.00060",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 3,
+          "nominal": {
+            "sel": "SERTIFIKAT!C51",
+            "nilai": 15.000004,
+            "format": "0.000",
+            "teks": "15.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H51",
+            "nilai": 0.0006005315333069189,
+            "format": "0.00000",
+            "teks": "0.00060",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 4,
+          "nominal": {
+            "sel": "SERTIFIKAT!C52",
+            "nilai": 20.000001,
+            "format": "0.000",
+            "teks": "20.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H52",
+            "nilai": 0.0005997287350334007,
+            "format": "0.00000",
+            "teks": "0.00060",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 5,
+          "nominal": {
+            "sel": "SERTIFIKAT!C53",
+            "nilai": 25.000033000000002,
+            "format": "0.000",
+            "teks": "25.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H53",
+            "nilai": 0.000600220189495079,
+            "format": "0.00000",
+            "teks": "0.00060",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 6,
+          "nominal": {
+            "sel": "SERTIFIKAT!O49",
+            "nilai": 29.999973,
+            "format": "0.000",
+            "teks": "30.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W49",
+            "nilai": 0.0006008279631175325,
+            "format": "0.00000",
+            "teks": "0.00060",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 7,
+          "nominal": {
+            "sel": "SERTIFIKAT!O50",
+            "nilai": 35.000005,
+            "format": "0.000",
+            "teks": "35.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W50",
+            "nilai": 0.0006015574442190567,
+            "format": "0.00000",
+            "teks": "0.00060",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 8,
+          "nominal": {
+            "sel": "SERTIFIKAT!O51",
+            "nilai": 40.000002,
+            "format": "0.000",
+            "teks": "40.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W51",
+            "nilai": 0.0006005569324693832,
+            "format": "0.00000",
+            "teks": "0.00060",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 9,
+          "nominal": {
+            "sel": "SERTIFIKAT!O52",
+            "nilai": 45.000034,
+            "format": "0.000",
+            "teks": "45.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W52",
+            "nilai": 0.0006011813673106411,
+            "format": "0.00000",
+            "teks": "0.00060",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 10,
+          "nominal": {
+            "sel": "SERTIFIKAT!O53",
+            "nilai": 50.00008,
+            "format": "0.000",
+            "teks": "50.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W53",
+            "nilai": 0.0005999229373269732,
+            "format": "0.00000",
+            "teks": "0.00060",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      ],
+      "k_Y54": {
+        "sel": "SERTIFIKAT!Y54",
+        "nilai": 2.0048792881880577,
+        "format": "0",
+        "teks": "2",
+        "galat": null,
+        "nol_bertanda_minus": false,
+        "rumus": "='PERHITUNGAN U95%-Weighing'!R20"
+      }
+    },
+    "gram_29mei": {
+      "workbook": {
+        "berkas": "EXEL CALIBRATION SIDIK\\(New) Master Olda Timbangan gram.xlsm2.xlsm",
+        "sha256": "7b288cdbede9a1ccda69261ab20d5c61d3c8908b59f52206040a4533e7cb358d"
+      },
+      "resolusi_M12": {
+        "sel": "SERTIFIKAT!M12",
+        "nilai": 0.0001
+      },
+      "format_resolusi_M12": "0.0000",
+      "keterulangan": [
+        {
+          "beban": {
+            "sel": "SERTIFIKAT!I19",
+            "nilai": 25.0,
+            "format": "0.000",
+            "teks": "25.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "stdev": {
+            "sel": "SERTIFIKAT!L19",
+            "nilai": 3.1622776601610103e-05,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "maks_beda": {
+            "sel": "SERTIFIKAT!W19",
+            "nilai": 9.999999999976694e-05,
+            "format": "0.0000",
+            "teks": "0.0001",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "beban": {
+            "sel": "SERTIFIKAT!I20",
+            "nilai": 50.0,
+            "format": "0.000",
+            "teks": "50.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "stdev": {
+            "sel": "SERTIFIKAT!L20",
+            "nilai": 3.162277660273356e-05,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "maks_beda": {
+            "sel": "SERTIFIKAT!W20",
+            "nilai": 0.00010000000000331966,
+            "format": "0.0000",
+            "teks": "0.0001",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      ],
+      "tare_L23": {
+        "sel": "SERTIFIKAT!L23",
+        "nilai": 9.999999999976694e-05,
+        "format": "0.0000",
+        "teks": "0.0001",
+        "galat": null,
+        "nol_bertanda_minus": false
+      },
+      "akurasi": [
+        {
+          "titik_ke": 1,
+          "standar": {
+            "sel": "SERTIFIKAT!C28",
+            "nilai": 5.000032,
+            "format": "0.0000",
+            "teks": "5.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L28",
+            "nilai": 3.2000000000032e-05,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U28",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R27"
+        },
+        {
+          "titik_ke": 2,
+          "standar": {
+            "sel": "SERTIFIKAT!C29",
+            "nilai": 9.999972,
+            "format": "0.0000",
+            "teks": "10.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L29",
+            "nilai": 0.00012199999999928934,
+            "format": "0.0000",
+            "teks": "0.0001",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U29",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R53"
+        },
+        {
+          "titik_ke": 3,
+          "standar": {
+            "sel": "SERTIFIKAT!C30",
+            "nilai": 15.000004,
+            "format": "0.0000",
+            "teks": "15.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L30",
+            "nilai": 4.000000000559112e-06,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U30",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R79"
+        },
+        {
+          "titik_ke": 4,
+          "standar": {
+            "sel": "SERTIFIKAT!C31",
+            "nilai": 20.000001,
+            "format": "0.0000",
+            "teks": "20.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L31",
+            "nilai": 1.0000000010279564e-06,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U31",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R105"
+        },
+        {
+          "titik_ke": 5,
+          "standar": {
+            "sel": "SERTIFIKAT!C32",
+            "nilai": 25.000033000000002,
+            "format": "0.0000",
+            "teks": "25.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L32",
+            "nilai": 3.300000000194814e-05,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U32",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R131"
+        },
+        {
+          "titik_ke": 6,
+          "standar": {
+            "sel": "SERTIFIKAT!C33",
+            "nilai": 29.999973,
+            "format": "0.0000",
+            "teks": "30.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L33",
+            "nilai": -2.6999999999333113e-05,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": true
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U33",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R157"
+        },
+        {
+          "titik_ke": 7,
+          "standar": {
+            "sel": "SERTIFIKAT!C34",
+            "nilai": 35.000005,
+            "format": "0.0000",
+            "teks": "35.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L34",
+            "nilai": 5.000000001587068e-06,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U34",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R183"
+        },
+        {
+          "titik_ke": 8,
+          "standar": {
+            "sel": "SERTIFIKAT!C35",
+            "nilai": 40.000002,
+            "format": "0.0000",
+            "teks": "40.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L35",
+            "nilai": 2.0000000020559128e-06,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U35",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R209"
+        },
+        {
+          "titik_ke": 9,
+          "standar": {
+            "sel": "SERTIFIKAT!C36",
+            "nilai": 45.000034,
+            "format": "0.0000",
+            "teks": "45.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L36",
+            "nilai": 3.399999999942338e-05,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U36",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R235"
+        },
+        {
+          "titik_ke": 10,
+          "standar": {
+            "sel": "SERTIFIKAT!C37",
+            "nilai": 50.00008,
+            "format": "0.0000",
+            "teks": "50.0001",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L37",
+            "nilai": 7.999999999697138e-05,
+            "format": "0.0000",
+            "teks": "0.0001",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U37",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R261"
+        }
+      ],
+      "eksentrisitas": {
+        "beban_F40": {
+          "sel": "SERTIFIKAT!F40",
+          "nilai": 10.0,
+          "format": "0.000",
+          "teks": "10.000",
+          "galat": null,
+          "nol_bertanda_minus": false
+        },
+        "maks_W42": {
+          "sel": "SERTIFIKAT!W42",
+          "nilai": 9.999999999976694e-05,
+          "format": "0.0000",
+          "teks": "0.0001",
+          "galat": null,
+          "nol_bertanda_minus": false
+        },
+        "selisih": [
+          {
+            "sel": "SERTIFIKAT!G42",
+            "nilai": 0.0,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!J42",
+            "nilai": 0.0,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!M42",
+            "nilai": 0.0,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!P42",
+            "nilai": 9.999999999976694e-05,
+            "format": "0.0000",
+            "teks": "0.0001",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!S42",
+            "nilai": 0.0,
+            "format": "0.0000",
+            "teks": "0.0000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        ]
+      },
+      "histeresis": {
+        "beban": {
+          "sel": "SERTIFIKAT!L45",
+          "nilai": 20.0,
+          "format": "0.000",
+          "teks": "20.000",
+          "galat": null,
+          "nol_bertanda_minus": false
+        },
+        "batas": {
+          "sel": "SERTIFIKAT!R45",
+          "nilai": 0.0001,
+          "format": "0.0000",
+          "teks": "0.0001",
+          "galat": null,
+          "nol_bertanda_minus": false
+        }
+      },
+      "lop": {
+        "sel": "SERTIFIKAT!M46",
+        "nilai": 0.00029598404870807393,
+        "format": "0.00000",
+        "teks": "0.00030",
+        "galat": null,
+        "nol_bertanda_minus": false
+      },
+      "penimbangan": [
+        {
+          "titik_ke": 1,
+          "nominal": {
+            "sel": "SERTIFIKAT!C49",
+            "nilai": 5.000032,
+            "format": "0.000",
+            "teks": "5.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H49",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 2,
+          "nominal": {
+            "sel": "SERTIFIKAT!C50",
+            "nilai": 9.999972,
+            "format": "0.000",
+            "teks": "10.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H50",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 3,
+          "nominal": {
+            "sel": "SERTIFIKAT!C51",
+            "nilai": 15.000004,
+            "format": "0.000",
+            "teks": "15.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H51",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 4,
+          "nominal": {
+            "sel": "SERTIFIKAT!C52",
+            "nilai": 20.000001,
+            "format": "0.000",
+            "teks": "20.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H52",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 5,
+          "nominal": {
+            "sel": "SERTIFIKAT!C53",
+            "nilai": 25.000033000000002,
+            "format": "0.000",
+            "teks": "25.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H53",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 6,
+          "nominal": {
+            "sel": "SERTIFIKAT!O49",
+            "nilai": 29.999973,
+            "format": "0.000",
+            "teks": "30.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W49",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 7,
+          "nominal": {
+            "sel": "SERTIFIKAT!O50",
+            "nilai": 35.000005,
+            "format": "0.000",
+            "teks": "35.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W50",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 8,
+          "nominal": {
+            "sel": "SERTIFIKAT!O51",
+            "nilai": 40.000002,
+            "format": "0.000",
+            "teks": "40.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W51",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 9,
+          "nominal": {
+            "sel": "SERTIFIKAT!O52",
+            "nilai": 45.000034,
+            "format": "0.000",
+            "teks": "45.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W52",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 10,
+          "nominal": {
+            "sel": "SERTIFIKAT!O53",
+            "nilai": 50.00008,
+            "format": "0.000",
+            "teks": "50.000",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W53",
+            "nilai": 0.00057,
+            "format": "0.00000",
+            "teks": "0.00057",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      ],
+      "k_Y54": {
+        "sel": "SERTIFIKAT!Y54",
+        "nilai": 1.979438685093305,
+        "format": "0",
+        "teks": "2",
+        "galat": null,
+        "nol_bertanda_minus": false,
+        "rumus": "='PERHITUNGAN U95%-Weighing'!R20"
+      }
+    },
+    "sub": {
+      "workbook": {
+        "berkas": "(TERBARU) Master Olda Timbangan Subtitusi 291025.xlsm",
+        "sha256": "2a591844292b59499430b83376155feab21959933339321af416deec8ffeea34"
+      },
+      "resolusi_M12": {
+        "sel": "SERTIFIKAT!M12",
+        "nilai": 0.1
+      },
+      "format_resolusi_M12": "0.0",
+      "keterulangan": [
+        {
+          "beban": {
+            "sel": "SERTIFIKAT!I19",
+            "nilai": 1000.0,
+            "format": "General",
+            "teks": null,
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "stdev": {
+            "sel": "SERTIFIKAT!L19",
+            "nilai": 1.198364490607514e-13,
+            "format": "0.00",
+            "teks": "0.00",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "maks_beda": {
+            "sel": "SERTIFIKAT!W19",
+            "nilai": 0.0,
+            "format": "0.0",
+            "teks": "0.0",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "beban": {
+            "sel": "SERTIFIKAT!I20",
+            "nilai": 2000.0,
+            "format": "General",
+            "teks": null,
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "stdev": {
+            "sel": "SERTIFIKAT!L20",
+            "nilai": 0.03162277660165503,
+            "format": "0.00",
+            "teks": "0.03",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "maks_beda": {
+            "sel": "SERTIFIKAT!W20",
+            "nilai": 0.09999999999990905,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      ],
+      "tare_L23": {
+        "sel": "SERTIFIKAT!L23",
+        "nilai": 0.0,
+        "format": "0.0",
+        "teks": "0.0",
+        "galat": null,
+        "nol_bertanda_minus": false
+      },
+      "akurasi": [
+        {
+          "titik_ke": 1,
+          "standar": {
+            "sel": "SERTIFIKAT!C28",
+            "nilai": 200.00590000000003,
+            "format": "0.0",
+            "teks": "200.0",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L28",
+            "nilai": 0.005900000000025329,
+            "format": "0.0",
+            "teks": "0.0",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U28",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R28"
+        },
+        {
+          "titik_ke": 2,
+          "standar": {
+            "sel": "SERTIFIKAT!C29",
+            "nilai": 404.1059,
+            "format": "0.0",
+            "teks": "404.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L29",
+            "nilai": 1.511800000000079,
+            "format": "0.0",
+            "teks": "1.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U29",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R55"
+        },
+        {
+          "titik_ke": 3,
+          "standar": {
+            "sel": "SERTIFIKAT!C30",
+            "nilai": 601.7059,
+            "format": "0.0",
+            "teks": "601.7",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L30",
+            "nilai": 2.4177000000001385,
+            "format": "0.0",
+            "teks": "2.4",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U30",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R82"
+        },
+        {
+          "titik_ke": 4,
+          "standar": {
+            "sel": "SERTIFIKAT!C31",
+            "nilai": 802.1059,
+            "format": "0.0",
+            "teks": "802.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L31",
+            "nilai": 4.123600000000209,
+            "format": "0.0",
+            "teks": "4.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U31",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R109"
+        },
+        {
+          "titik_ke": 5,
+          "standar": {
+            "sel": "SERTIFIKAT!C32",
+            "nilai": 1001.9059,
+            "format": "0.0",
+            "teks": "1001.9",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L32",
+            "nilai": 5.679500000000303,
+            "format": "0.0",
+            "teks": "5.7",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U32",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R136"
+        },
+        {
+          "titik_ke": 6,
+          "standar": {
+            "sel": "SERTIFIKAT!C33",
+            "nilai": 1202.6059,
+            "format": "0.0",
+            "teks": "1202.6",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L33",
+            "nilai": 7.285400000000351,
+            "format": "0.0",
+            "teks": "7.3",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U33",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R163"
+        },
+        {
+          "titik_ke": 7,
+          "standar": {
+            "sel": "SERTIFIKAT!C34",
+            "nilai": 1401.9059000000002,
+            "format": "0.0",
+            "teks": "1401.9",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L34",
+            "nilai": 8.84130000000033,
+            "format": "0.0",
+            "teks": "8.8",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U34",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R190"
+        },
+        {
+          "titik_ke": 8,
+          "standar": {
+            "sel": "SERTIFIKAT!C35",
+            "nilai": 1601.4059000000002,
+            "format": "0.0",
+            "teks": "1601.4",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L35",
+            "nilai": 10.247200000000447,
+            "format": "0.0",
+            "teks": "10.2",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U35",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R217"
+        },
+        {
+          "titik_ke": 9,
+          "standar": {
+            "sel": "SERTIFIKAT!C36",
+            "nilai": 1802.2059000000002,
+            "format": "0.0",
+            "teks": "1802.2",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L36",
+            "nilai": 11.853100000000381,
+            "format": "0.0",
+            "teks": "11.9",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U36",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R244"
+        },
+        {
+          "titik_ke": 10,
+          "standar": {
+            "sel": "SERTIFIKAT!C37",
+            "nilai": 2002.5059,
+            "format": "0.0",
+            "teks": "2002.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "koreksi": {
+            "sel": "SERTIFIKAT!L37",
+            "nilai": 13.309000000000225,
+            "format": "0.0",
+            "teks": "13.3",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!U37",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "rumus_u95": "='PERHITUNGAN U95% - Correction'!R271"
+        }
+      ],
+      "eksentrisitas": {
+        "beban_F40": {
+          "sel": "SERTIFIKAT!F40",
+          "nilai": 200.0,
+          "format": "General",
+          "teks": null,
+          "galat": null,
+          "nol_bertanda_minus": false
+        },
+        "maks_W42": {
+          "sel": "SERTIFIKAT!W42",
+          "nilai": 0.19999999999998863,
+          "format": "0.0",
+          "teks": "0.2",
+          "galat": null,
+          "nol_bertanda_minus": false
+        },
+        "selisih": [
+          {
+            "sel": "SERTIFIKAT!G42",
+            "nilai": 0.0,
+            "format": "0.0",
+            "teks": "0.0",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!J42",
+            "nilai": -0.09999999999999432,
+            "format": "0.0",
+            "teks": "-0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!M42",
+            "nilai": 0.09999999999999432,
+            "format": "0.0",
+            "teks": "0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!P42",
+            "nilai": 0.0,
+            "format": "0.0",
+            "teks": "0.0",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          {
+            "sel": "SERTIFIKAT!S42",
+            "nilai": -0.09999999999999432,
+            "format": "0.0",
+            "teks": "-0.1",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        ]
+      },
+      "histeresis": {
+        "beban": {
+          "sel": "SERTIFIKAT!N45",
+          "nilai": 200.0,
+          "format": "0.0",
+          "teks": "200.0",
+          "galat": null,
+          "nol_bertanda_minus": false
+        },
+        "batas": {
+          "sel": "SERTIFIKAT!U45",
+          "nilai": 0.1,
+          "format": "0.0",
+          "teks": "0.1",
+          "galat": null,
+          "nol_bertanda_minus": false
+        }
+      },
+      "lop": {
+        "sel": "SERTIFIKAT!O46",
+        "nilai": 13.660610503200731,
+        "format": "0",
+        "teks": "14",
+        "galat": null,
+        "nol_bertanda_minus": false
+      },
+      "penimbangan": [
+        {
+          "titik_ke": 1,
+          "nominal": {
+            "sel": "SERTIFIKAT!C49",
+            "nilai": 200.00590000000003,
+            "format": "0.00",
+            "teks": "200.01",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H49",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 2,
+          "nominal": {
+            "sel": "SERTIFIKAT!C50",
+            "nilai": 404.1059,
+            "format": "0.00",
+            "teks": "404.11",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H50",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 3,
+          "nominal": {
+            "sel": "SERTIFIKAT!C51",
+            "nilai": 601.7059,
+            "format": "0.00",
+            "teks": "601.71",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H51",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 4,
+          "nominal": {
+            "sel": "SERTIFIKAT!C52",
+            "nilai": 802.1059,
+            "format": "0.00",
+            "teks": "802.11",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H52",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 5,
+          "nominal": {
+            "sel": "SERTIFIKAT!C53",
+            "nilai": 1001.9059,
+            "format": "0.00",
+            "teks": "1001.91",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!H53",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 6,
+          "nominal": {
+            "sel": "SERTIFIKAT!O49",
+            "nilai": 1202.6059,
+            "format": "0.00",
+            "teks": "1202.61",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W49",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 7,
+          "nominal": {
+            "sel": "SERTIFIKAT!O50",
+            "nilai": 1401.9059000000002,
+            "format": "0.00",
+            "teks": "1401.91",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W50",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 8,
+          "nominal": {
+            "sel": "SERTIFIKAT!O51",
+            "nilai": 1601.4059000000002,
+            "format": "0.00",
+            "teks": "1601.41",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W51",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 9,
+          "nominal": {
+            "sel": "SERTIFIKAT!O52",
+            "nilai": 1802.2059000000002,
+            "format": "0.00",
+            "teks": "1802.21",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W52",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        },
+        {
+          "titik_ke": 10,
+          "nominal": {
+            "sel": "SERTIFIKAT!O53",
+            "nilai": 2002.5059,
+            "format": "0.00",
+            "teks": "2002.51",
+            "galat": null,
+            "nol_bertanda_minus": false
+          },
+          "u95": {
+            "sel": "SERTIFIKAT!W53",
+            "nilai": 0.52,
+            "format": "0.0",
+            "teks": "0.5",
+            "galat": null,
+            "nol_bertanda_minus": false
+          }
+        }
+      ],
+      "k_Y54": {
+        "sel": "SERTIFIKAT!Y54",
+        "nilai": 1.996564418952312,
+        "format": "0",
+        "teks": "2",
+        "galat": null,
+        "nol_bertanda_minus": false,
+        "rumus": "='PERHITUNGAN U95%-Weighing'!R20"
+      }
+    },
+    "beda_gram_29mei_lawan_lama": [
+      {
+        "sel": "SERTIFIKAT!L19",
+        "lama": 3.16227766016101e-05,
+        "baru": 3.1622776601610103e-05,
+        "teks_lama": "0.0000",
+        "teks_baru": "0.0000"
+      },
+      {
+        "sel": "SERTIFIKAT!L20",
+        "lama": 3.1622776602733554e-05,
+        "baru": 3.162277660273356e-05,
+        "teks_lama": "0.0000",
+        "teks_baru": "0.0000"
+      },
+      {
+        "sel": "SERTIFIKAT!U28",
+        "lama": 0.0005729798211108653,
+        "baru": 0.00057,
+        "teks_lama": "0.00057",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!U29",
+        "lama": 0.0005763250855243265,
+        "baru": 0.00057,
+        "teks_lama": "0.00058",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!U30",
+        "lama": 0.0005739466379970136,
+        "baru": 0.00057,
+        "teks_lama": "0.00057",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!U31",
+        "lama": 0.0005731458013856497,
+        "baru": 0.00057,
+        "teks_lama": "0.00057",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!U32",
+        "lama": 0.0005736358494898132,
+        "baru": 0.00057,
+        "teks_lama": "0.00057",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!U33",
+        "lama": 0.0005742424745285679,
+        "baru": 0.00057,
+        "teks_lama": "0.00057",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!U34",
+        "lama": 0.0005749704312221406,
+        "baru": 0.00057,
+        "teks_lama": "0.00057",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!U35",
+        "lama": 0.000573972094965808,
+        "baru": 0.00057,
+        "teks_lama": "0.00057",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!U36",
+        "lama": 0.0005745954084231279,
+        "baru": 0.00057,
+        "teks_lama": "0.00057",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!U37",
+        "lama": 0.0005733391810710938,
+        "baru": 0.00057,
+        "teks_lama": "0.00057",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!M46",
+        "lama": 0.0007697925606457936,
+        "baru": 0.00029598404870807393,
+        "teks_lama": "0.00077",
+        "teks_baru": "0.00030"
+      },
+      {
+        "sel": "SERTIFIKAT!H49",
+        "lama": 0.0005995625062945537,
+        "baru": 0.00057,
+        "teks_lama": "0.00060",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!H50",
+        "lama": 0.0006028505919302884,
+        "baru": 0.00057,
+        "teks_lama": "0.00060",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!H51",
+        "lama": 0.0006005315333069189,
+        "baru": 0.00057,
+        "teks_lama": "0.00060",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!H52",
+        "lama": 0.0005997287350334007,
+        "baru": 0.00057,
+        "teks_lama": "0.00060",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!H53",
+        "lama": 0.000600220189495079,
+        "baru": 0.00057,
+        "teks_lama": "0.00060",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!W49",
+        "lama": 0.0006008279631175325,
+        "baru": 0.00057,
+        "teks_lama": "0.00060",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!W50",
+        "lama": 0.0006015574442190567,
+        "baru": 0.00057,
+        "teks_lama": "0.00060",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!W51",
+        "lama": 0.0006005569324693832,
+        "baru": 0.00057,
+        "teks_lama": "0.00060",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!W52",
+        "lama": 0.0006011813673106411,
+        "baru": 0.00057,
+        "teks_lama": "0.00060",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!W53",
+        "lama": 0.0005999229373269732,
+        "baru": 0.00057,
+        "teks_lama": "0.00060",
+        "teks_baru": "0.00057"
+      },
+      {
+        "sel": "SERTIFIKAT!Y54",
+        "lama": 2.0048792881880577,
+        "baru": 1.979438685093305,
+        "teks_lama": "2",
+        "teks_baru": "2"
+      }
+    ]
+  }
+}
