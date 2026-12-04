@@ -1764,6 +1764,14 @@
    "varian": [
     "thermohygro"
    ]
+  },
+  {
+   "jalur": "thermometer_glass.resolusi_standar_bawaan",
+   "tipe": "angka",
+   "sel": "DATABASE!V14",
+   "varian": [
+    "thermometer_glass"
+   ]
   }
  ],
  "tidak_dipetakan": [

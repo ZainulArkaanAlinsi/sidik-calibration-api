@@ -2490,7 +2490,8 @@
       "RTD": {
         "17": "RTD"
       }
-    }
+    },
+    "resolusi_standar_bawaan": 0.1
   },
   "thermohygro": {
     "_sumber": "Master_Olah_Data_Suhu__Kelembapan.xlsm (sesi 0312-CAL-624)",

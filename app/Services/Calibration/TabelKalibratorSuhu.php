@@ -136,6 +136,27 @@ class TabelKalibratorSuhu
     }
 
     /**
+     * Konstanta budget TITS per mode dari data acuan `kalibrator_suhu` (`konstanta/{mode}/{kunci}`) — dulu konstanta
+     * `TitsCalculator`, sejak 4 Des 2026 bisa diubah lewat Studio:
+     *
+     *   {measure,source}/ac_pick_up   `PERHITUNGAN U95%!N22` Measure / `N23` Source (0,2 °C)
+     *   source/drift_mati             `PERHITUNGAN U95%!N22` Source (0,38 °C; hanya jejak audit sejak 16 Sep 2026)
+     *
+     * Versi aktif lama tanpa kunci ini jatuh ke berkas JSON (`SumberAcuan::nilai`), nilainya sama persis dengan
+     * konstanta lama. Tidak ada di versi maupun berkas = gagal keras.
+     */
+    public function konstanta(string $mode, string $kunci): float
+    {
+        $nilai = app(SumberAcuan::class)->nilai('kalibrator_suhu', database_path('data/tabel-kalibrator-suhu.json'), "konstanta/{$mode}/{$kunci}");
+
+        if (! is_numeric($nilai)) {
+            throw new \RuntimeException("Data acuan kalibrator_suhu `konstanta/{$mode}/{$kunci}` tidak ada atau bukan angka — sesi TITS tidak boleh dihitung tanpa nilai ini.");
+        }
+
+        return (float) $nilai;
+    }
+
+    /**
      * Ketidakpastian drift kalibrator untuk tipe sensor ini (`STANDAR
      * KALIBRATOR!X7:AA13`).
      *

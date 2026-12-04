@@ -76,11 +76,9 @@ use InvalidArgumentException;
  */
 class ThermocoupleCalculator
 {
-    /** Stabilitas cold junction, `PERHITUNGAN U95%!N22 = 0.1` °C — konstanta lab. */
-    public const STABILITAS_COLD_JUNCTION = 0.1;
-
-    /** Pengaruh AC Pick-up, `N25 = 0.1` °C — konstanta lab (induksi jala-jala). */
-    public const AC_PICK_UP = 0.1;
+    // Stabilitas cold junction (`PERHITUNGAN U95%!N22`) dan AC pick-up (`N25`) bukan konstanta kode lagi sejak
+    // 4 Des 2026: dibaca dari data acuan `suhu_3alat` (`thermocouple/stabilitas_cold_junction`, `.../ac_pick_up`)
+    // lewat `TabelKalibratorSuhu3Alat::konstanta()`, jadi bisa diubah dari Studio.
 
     /** `vi` sertifikat kalibrator, sensor, cold junction & AC pick-up (`S20`–`S22`, `S25`). */
     public const VI_SERTIFIKAT = 200;
@@ -346,6 +344,8 @@ class ThermocoupleCalculator
         $sqrt3 = sqrt(3.0);
         $alat = TabelKalibratorSuhu3Alat::ALAT_THERMOCOUPLE;
         $merkTercetak = TabelKalibratorSuhu3Alat::MERK_TERCETAK[$merk] ?? $merk;
+        $stabilitasColdJunction = $this->tabel->konstanta($alat, 'stabilitas_cold_junction');
+        $acPickUp = $this->tabel->konstanta($alat, 'ac_pick_up');
 
         $u95Meter = $this->tabel->u95Kalibrator($alat, $merk, $tipe, $indexMaks);
 
@@ -388,9 +388,9 @@ class ThermocoupleCalculator
             ],
             [
                 'sumber' => 'stabilitas_cold_junction',
-                'keterangan' => sprintf('Stabilitas cold junction %s °C (÷√3)', $this->angka(self::STABILITAS_COLD_JUNCTION)),
+                'keterangan' => sprintf('Stabilitas cold junction %s °C (÷√3)', $this->angka($stabilitasColdJunction)),
                 'distribusi' => 'normal',
-                'u' => self::STABILITAS_COLD_JUNCTION / $sqrt3,
+                'u' => $stabilitasColdJunction / $sqrt3,
                 'ci' => 1.0,
                 'vi' => self::VI_SERTIFIKAT,
                 'disertakan' => true,
@@ -419,9 +419,9 @@ class ThermocoupleCalculator
             ],
             [
                 'sumber' => 'ac_pick_up',
-                'keterangan' => sprintf('Pengaruh AC Pick-up %s °C (÷√3)', $this->angka(self::AC_PICK_UP)),
+                'keterangan' => sprintf('Pengaruh AC Pick-up %s °C (÷√3)', $this->angka($acPickUp)),
                 'distribusi' => 'persegi',
-                'u' => self::AC_PICK_UP / $sqrt3,
+                'u' => $acPickUp / $sqrt3,
                 'ci' => 1.0,
                 'vi' => self::VI_AC_PICK_UP,
                 'disertakan' => true,

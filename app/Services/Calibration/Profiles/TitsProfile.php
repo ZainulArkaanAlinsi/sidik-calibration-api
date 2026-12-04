@@ -188,6 +188,38 @@ class TitsProfile extends CalibrationProfile
             }
         }
 
+        // Konstanta budget yang dulu konstanta TitsCalculator (4 Des 2026) — lihat TabelKalibratorSuhu::konstanta().
+        $lembar[] = [
+            'kode' => 'konstanta',
+            'label' => 'Konstanta budget — catatan',
+            'jalur' => 'konstanta',
+            'jenis' => 'objek',
+            'kunci' => null,
+            'kolom' => [$kolom('_sumber', 'Catatan sumber', 'teks', null, null)],
+            'boleh_tambah_baris' => false,
+        ];
+        $lembar[] = [
+            'kode' => 'konstanta_measure',
+            'label' => 'Measure — konstanta budget',
+            'jalur' => 'konstanta/measure',
+            'jenis' => 'objek',
+            'kunci' => null,
+            'kolom' => [$kolom('ac_pick_up', 'Pengaruh AC Pick Up', 'desimal', '°C', 'PERHITUNGAN U95%!N22')],
+            'boleh_tambah_baris' => false,
+        ];
+        $lembar[] = [
+            'kode' => 'konstanta_source',
+            'label' => 'Source — konstanta budget',
+            'jalur' => 'konstanta/source',
+            'jenis' => 'objek',
+            'kunci' => null,
+            'kolom' => [
+                $kolom('ac_pick_up', 'Pengaruh AC Pick Up', 'desimal', '°C', 'PERHITUNGAN U95%!N23'),
+                $kolom('drift_mati', 'Drift mati (jejak audit)', 'desimal', '°C', 'PERHITUNGAN U95%!N22'),
+            ],
+            'boleh_tambah_baris' => false,
+        ];
+
         return [
             'skema_versi' => 1,
             'sumber_json' => 'tabel-kalibrator-suhu.json',

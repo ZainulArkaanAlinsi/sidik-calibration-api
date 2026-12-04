@@ -308,8 +308,8 @@ class ThermometerGlassProfile extends ProfilSuhuPasangan
             'oilbath' => $oilbath,
             'resolusi' => (float) $equipment->resolusi,
             // `K17 = Resolusi STD` — daya baca KALIBRATOR, bukan UUT. Diambil
-            // dari master `standards`; kalau belum diisi dipakai 0,1 °C, angka
-            // yang tercetak di `DATABASE!V14` untuk kedua kalibrator lab.
+            // dari master `standards`; kalau belum diisi dipakai data acuan
+            // `thermometer_glass/resolusi_standar_bawaan` (`DATABASE!V14`, 0,1 °C).
             'resolusi_standar' => $this->resolusiStandar($standar),
             'cmc' => (float) $kemampuan->ketidakpastian_terbaik,
             'titik_es' => $konteks['titik_es'] ?? [],
@@ -627,7 +627,11 @@ class ThermometerGlassProfile extends ProfilSuhuPasangan
     {
         $resolusi = $standar?->getAttribute('resolusi');
 
-        return is_numeric($resolusi) && (float) $resolusi > 0.0 ? (float) $resolusi : 0.1;
+        // Cadangan `DATABASE!V14` (0,1 °C) dari data acuan `suhu_3alat` (`thermometer_glass/resolusi_standar_bawaan`),
+        // bukan literal kode sejak 4 Des 2026 — bisa diubah dari Studio.
+        return is_numeric($resolusi) && (float) $resolusi > 0.0
+            ? (float) $resolusi
+            : $this->tabel->konstanta(TabelKalibratorSuhu3Alat::ALAT_GLASS, 'resolusi_standar_bawaan');
     }
 
     /**

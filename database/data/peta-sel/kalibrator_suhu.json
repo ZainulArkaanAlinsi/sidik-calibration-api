@@ -8,7 +8,8 @@
   "Diverifikasi terhadap kedua .xlsm asli dengan docs/skrip/verifikasi-peta-xlsm.py 22 Okt 2026 (sha256 di peta-sel/manifest-xlsm.json)."
  ],
  "lembar_wajib": [
-  "STANDAR KALIBRATOR"
+  "STANDAR KALIBRATOR",
+  "PERHITUNGAN U95%"
  ],
  "jangkar": [
   {
@@ -609,6 +610,30 @@
    "tipe": "angka",
    "sel": "STANDAR KALIBRATOR!AA13",
    "bulat": 10
+  },
+  {
+   "jalur": "konstanta.measure.ac_pick_up",
+   "tipe": "angka",
+   "sel": "PERHITUNGAN U95%!N22",
+   "varian": [
+    "measure"
+   ]
+  },
+  {
+   "jalur": "konstanta.source.ac_pick_up",
+   "tipe": "angka",
+   "sel": "PERHITUNGAN U95%!N23",
+   "varian": [
+    "source"
+   ]
+  },
+  {
+   "jalur": "konstanta.source.drift_mati",
+   "tipe": "angka",
+   "sel": "PERHITUNGAN U95%!N22",
+   "varian": [
+    "source"
+   ]
   }
  ],
  "tidak_dipetakan": [

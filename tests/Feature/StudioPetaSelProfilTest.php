@@ -80,16 +80,16 @@ class StudioPetaSelProfilTest extends TestCase
             'enclosure' => ['enclosure', [['suhu_&_kelembapan/Master_Olah_Data_Suhu_Enclosure_Constant_Yokogawa', 'constant_yokogawa', 82]]],
             // Sieve: 13 kolom × 96 baris Tabel_MPE + 16 identitas + 3 koreksi + 3 U95 + 4 CMC.
             'sieve' => ['sieve', [['Sieve_Dial_Caliper_CSV (4)/Master_Olah_Data_Sieve_Mesh', null, 1274]]],
-            // TIDS Yokogawa: 22 tabel meter + 54 sensor kalibrator + 9 drift + index + 3 CMC;
-            // Recorder: 80 meter + 52 sensor + 4 drift + index + 3 CMC.
+            // TIDS Yokogawa: 22 tabel meter + 54 sensor kalibrator + 9 drift + index + 3 CMC + 2 budget tetap
+            // (O33/O34); Recorder: 80 meter + 52 sensor + 4 drift + index + 3 CMC + 4 budget tetap (+T30, N26).
             'tids' => ['tids', [
-                ['suhu_&_kelembapan/Master_Olah_Data_Suhu_TIDS_-_Yokogawa_K_N', 'yokogawa', 89],
-                ['suhu_&_kelembapan/Master_Olah_Data_Suhu_TIDS_-_Recorder__Graptech_', 'recorder', 140],
+                ['suhu_&_kelembapan/Master_Olah_Data_Suhu_TIDS_-_Yokogawa_K_N', 'yokogawa', 91],
+                ['suhu_&_kelembapan/Master_Olah_Data_Suhu_TIDS_-_Recorder__Graptech_', 'recorder', 144],
             ]],
-            // TITS: per mode 14 tabel titik (7 tipe × 2 kalibrator) + 13 drift.
+            // TITS: per mode 14 tabel titik (7 tipe × 2 kalibrator) + 13 drift + AC pick-up (Source + drift mati).
             'kalibrator_suhu' => ['kalibrator_suhu', [
-                ['suhu_&_kelembapan/Master_Olah_Data_Suhu_TITS_fungsi_Measure_utk_UUT', 'measure', 27],
-                ['suhu_&_kelembapan/Master_Olah_Data_Suhu_TITS_fungsi_Source_utk_UUT', 'source', 27],
+                ['suhu_&_kelembapan/Master_Olah_Data_Suhu_TITS_fungsi_Measure_utk_UUT', 'measure', 28],
+                ['suhu_&_kelembapan/Master_Olah_Data_Suhu_TITS_fungsi_Source_utk_UUT', 'source', 29],
             ]],
             // Chlorine Meter & DO Meter: U95 micropipette + labu ukur (faktor pengenceran).
             'chlorine_meter' => ['chlorine_meter', [['instrument-analiitk/Master_Olah_Data_Chlorine_Meter', null, 2]]],
@@ -106,10 +106,10 @@ class StudioPetaSelProfilTest extends TestCase
             // Autoklaf: 2 CMC + 3 × (S/N, resolusi, tabel) kalibrator suhu + S/N, resolusi, tabel Pressure Disk.
             'autoclave' => ['autoclave', [['instrument-analiitk/Master_Olah_Data_Autoclave', null, 14]]],
             // Suhu 3 alat: Thermocouple 5 tabel + 9 drift + 4 dryblock + 2 konstanta + CMC;
-            // Glass 7 tabel + 9 drift + 4 oilbath + tipe + CMC (22); Thermohygro 2 tabel + 10 angka + CMC.
+            // Glass 7 tabel + 9 drift + 4 oilbath + tipe + CMC + resolusi standar V14 (23); Thermohygro 2 tabel + 10 angka + CMC.
             'suhu_3alat' => ['suhu_3alat', [
                 ['suhu_&_kelembapan/Master_Olah_Data_Suhu_Thermocouple', 'thermocouple', 21],
-                ['suhu_&_kelembapan/Master_Olah_Data_Suhu_Thermometer_Glass', 'thermometer_glass', 22],
+                ['suhu_&_kelembapan/Master_Olah_Data_Suhu_Thermometer_Glass', 'thermometer_glass', 23],
                 ['suhu_&_kelembapan/Master_Olah_Data_Suhu___Kelembapan', 'thermohygro', 13],
             ]],
             // Timbangan: basis + e2 + f1 + 17 kode + 17 CMC (+ 17 rentang kg/substitusi) + drift keluarga.
