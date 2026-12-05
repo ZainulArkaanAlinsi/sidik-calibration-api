@@ -288,6 +288,15 @@ class AppServiceProvider extends ServiceProvider
             ], 429)));
         $perMenit('password-reset', 5);
 
+        // `POST /daftar` karyawan lab (keputusan pemilik 5 Des 2026): publik dan tiap
+        // panggilan sah menambah antrean admin, jadi 5/JAM per IP — angka di kontrak.
+        RateLimiter::for('daftar-lab', fn (Request $request) => Limit::perHour(5)
+            ->by('daftar-lab|'.$request->ip())
+            ->response(fn () => response()->json([
+                'kode' => 'terlalu_sering',
+                'message' => 'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi nanti.',
+            ], 429)));
+
         // --- Modul pelanggan (02-SRS NFR-02) ---------------------------------
         //
         // Angkanya dari NFR-02, bukan dikarang: masuk 10/menit per IP, OTP 5 per
@@ -398,31 +407,18 @@ class AppServiceProvider extends ServiceProvider
         // Kode akses lacak satu alat, sisi lab (4 Des 2026): buat/cabut per admin.
         $perMenitPengguna('kode-akses-alat', 20);
 
-        // Lacak SATU alat tanpa login (4 Des 2026). Jalur tebakan tanpa akun dan
-        // tanpa penghitung di database, jadi dua ember per IP sekaligus: 10/menit
-        // menahan semburan, 100/hari menahan penebakan pelan. Kodenya ~49,5 bit;
-        // dengan 100/hari per IP itu tidak terjangkau. Balasan ber-`kode` seperti
-        // limiter pelanggan lain (03-SDD §7).
-        //
-        // IP klien: `$request->ip()`. `trustProxies(at: '*')` di bootstrap/app.php
-        // mempercayai HANYA peer langsung (REMOTE_ADDR = proxy Render), jadi Symfony
-        // membaca X-Forwarded-For dari KANAN dan berhenti di entri pertama yang bukan
-        // proxy tepercaya: entri paling kanan, yang ditambahkan Render. Entri yang
-        // dipalsukan klien ada di kiri dan tidak pernah terbaca. Dijaga
-        // `LacakAlatKodeAksesTest::test_throttle_tidak_bisa_diakali_x_forwarded_for_palsu`.
-        $balasLacak = fn () => response()->json([
-            'kode' => 'terlalu_sering',
-            'message' => 'Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.',
-        ], 429);
-        RateLimiter::for('pelanggan-lacak', fn (Request $request) => [
-            Limit::perMinute(10)->by('pelanggan-lacak|menit|'.$request->ip())->response($balasLacak),
-            Limit::perDay(100)->by('pelanggan-lacak|hari|'.$request->ip())->response($balasLacak),
-        ]);
-        // Unduh lewat tautan bertanda tangan: longgar (satu lacak bisa memuat
-        // beberapa sertifikat), tetap per IP karena tanpa akun.
-        RateLimiter::for('pelanggan-lacak-unduh', fn (Request $request) => Limit::perMinute(30)
-            ->by('pelanggan-lacak-unduh|'.$request->ip())
-            ->response($balasLacak));
+        // Memutus akun mandiri yang menunggu (5 Des 2026): per admin, longgar.
+        $perMenitPengguna('akun-menunggu-putus', 30);
+
+        // Lacak alat perusahaan sendiri, SUDAH LOGIN (keputusan pemilik 5 Des 2026; lacak
+        // tanpa login 4 Des dicabut bersama ember per-IP dan ember unduh bertanda tangannya).
+        // Per ORANG, longgar: ini kolom cari, bukan jalur tebakan.
+        RateLimiter::for('pelanggan-lacak', fn (Request $request) => Limit::perMinute(30)
+            ->by('pelanggan-lacak|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
+            ->response(fn () => response()->json([
+                'kode' => 'terlalu_sering',
+                'message' => 'Terlalu banyak pencarian. Tunggu sebentar, lalu coba lagi.',
+            ], 429)));
 
         // Mencabut anggota perusahaan pelanggan dari aplikasi lab (18 Nov 2026,
         // menggantikan panel web). Memutus akses orang, jadi per akun dan longgar

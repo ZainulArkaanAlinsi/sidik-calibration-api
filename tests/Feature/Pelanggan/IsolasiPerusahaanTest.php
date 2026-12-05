@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\UndanganPelanggan;
 use App\Models\User;
+use App\Services\Pelanggan\PenerbitKodeAkses;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Routing\Route as RuteTerdaftar;
 use Illuminate\Support\Facades\Route as Router;
@@ -597,5 +598,46 @@ class IsolasiPerusahaanTest extends TestCase
 
         $this->assertSame(1, $garisWaktu()['total_dokumen']);
         $this->assertSame(1, $garisWaktu('?q=iso-a-garis-1')['total_dokumen']);
+    }
+
+    /**
+     * `GET /lacak?q=` (keputusan pemilik 5 Des 2026): nomor seri, nomor order (paket
+     * dan sesi), dan kode akses milik perusahaan B tidak pernah menemukan alat B dari
+     * akun A — `customer_id` dari `KonteksPerusahaan`, bukan dari request, jadi
+     * `customer_id`/`X-Perusahaan-Id` palsu pun tidak menembus.
+     */
+    public function test_lacak_tidak_menembus_perusahaan_lain(): void
+    {
+        $alatB = Equipment::factory()->create([
+            'organization_id' => $this->perusahaanB->organization_id,
+            'customer_id' => $this->perusahaanB->getKey(),
+            'serial_number' => 'SN-LACAK-B-77',
+        ]);
+        CalibrationSession::factory()->create([
+            'organization_id' => $this->perusahaanB->organization_id,
+            'equipment_id' => $alatB->getKey(),
+            'nomor_order' => 'PO-LACAK-B-1',
+        ]);
+        $orderB = Order::factory()->create([
+            'organization_id' => $this->perusahaanB->organization_id,
+            'customer_id' => $this->perusahaanB->getKey(),
+            'nomor' => 'ORD/LACAK/B/1',
+        ]);
+        OrderItem::factory()->create(['order_id' => $orderB->getKey(), 'equipment_id' => $alatB->getKey()]);
+        $kodeB = app(PenerbitKodeAkses::class)->terbitkan($alatB, $this->adminLab())['kode'];
+
+        foreach (['SN-LACAK-B-77', 'PO-LACAK-B-1', 'ORD/LACAK/B/1', $kodeB] as $q) {
+            $this->permintaanBaru();
+            $this->withHeaders($this->bearer($this->picA))
+                ->getJson('/api/pelanggan/v1/lacak?q='.urlencode($q).'&customer_id='.$this->perusahaanB->getKey())
+                ->assertOk()
+                ->assertJsonPath('meta.total', 0)
+                ->assertJsonPath('data', []);
+
+            $this->permintaanBaru();
+            $this->withHeaders($this->bearer($this->picA) + ['X-Perusahaan-Id' => (string) $this->perusahaanB->getKey()])
+                ->getJson('/api/pelanggan/v1/lacak?q='.urlencode($q))
+                ->assertNotFound();
+        }
     }
 }

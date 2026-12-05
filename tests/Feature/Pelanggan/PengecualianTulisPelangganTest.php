@@ -27,12 +27,11 @@ class PengecualianTulisPelangganTest extends TestCase
         'POST auth/terima-undangan',
         'POST auth/lupa-sandi',
         'POST auth/atur-ulang-sandi',
-        // Lacak satu alat tanpa login (keputusan pemilik 4 Des 2026). POST hanya
-        // supaya kode tidak tercetak di URL/log akses; tidak menulis data apa pun
-        // selain jejak audit.
-        'POST lacak',
+        // `POST lacak` (lacak tanpa login, 4 Des 2026) DICABUT keputusan pemilik
+        // 5 Des 2026 — diganti `GET lacak` yang perlu login.
         // "Masuk dengan Google" (Firebase Auth) — keputusan pemilik 4 Des 2026.
-        // Hanya menerbitkan token untuk akun yang sudah ada; tidak membuat akun.
+        // Sejak 5 Des 2026 juga MEMBUAT akun pelanggan `pending` tanpa perusahaan
+        // untuk email yang belum terdaftar (202, tanpa token).
         'POST masuk/google',
         // Sesi & akun sendiri.
         'POST auth/keluar',

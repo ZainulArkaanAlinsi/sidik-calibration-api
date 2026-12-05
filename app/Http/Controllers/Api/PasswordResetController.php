@@ -7,6 +7,7 @@ use App\Http\Requests\ForgotPasswordRequest;
 use App\Http\Requests\ResetPasswordRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 
 class PasswordResetController extends Controller
@@ -22,7 +23,14 @@ class PasswordResetController extends Controller
      */
     public function forgot(ForgotPasswordRequest $request): JsonResponse
     {
-        Password::sendResetLink($request->validated());
+        // Gagal kirim (SMTP salah/mati) TIDAK boleh jadi 500 (audit lupa sandi 5 Des 2026):
+        // email tak terdaftar tidak pernah mengirim apa pun, jadi 500 hanya muncul untuk email
+        // yang ADA — dan itu membuka daftar akun ke luar. Galatnya dicatat tanpa alamat email.
+        try {
+            Password::sendResetLink($request->validated());
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengirim email reset sandi lab.', ['galat' => $e::class]);
+        }
 
         return response()->json([
             'message' => 'Kalau email itu terdaftar, link reset password udah dikirim ke sana.',

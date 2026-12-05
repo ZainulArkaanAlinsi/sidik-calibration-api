@@ -14,11 +14,13 @@ use App\Mail\Pelanggan\KodeOtpEmail;
 use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\CustomerMember;
+use App\Models\Organization;
 use App\Models\OtpPelanggan;
 use App\Models\PersetujuanDokumen;
 use App\Models\UndanganPelanggan;
 use App\Models\User;
 use App\Notifications\Pelanggan\UndanganDitukarDiAkunAnda;
+use App\Services\AkunMenunggu;
 use App\Services\Pelanggan\Keanggotaan;
 use App\Services\Pelanggan\KodeOtp;
 use App\Services\Pelanggan\KodeUndangan;
@@ -32,6 +34,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
@@ -59,12 +62,21 @@ class AuthPelangganController extends Controller
 
     private const KUNCI_MASUK_DETIK = 15 * 60;
 
+    /** Akun baru lewat Google per IP per jam (keputusan pemilik 5 Des 2026). */
+    public const MAKS_AKUN_GOOGLE_PER_JAM = 5;
+
     public function __construct(
         private readonly KodeOtp $otp,
         private readonly TokenPelanggan $token,
+        private readonly AkunMenunggu $akunMenunggu,
     ) {}
 
     /*
+     * Keputusan pemilik 5 Des 2026: pendaftaran mandiri pelanggan hidup lagi, tapi
+     * HANYA lewat [masukGoogle()] (email terverifikasi Google) dan akunnya menunggu
+     * persetujuan admin tanpa melihat data apa pun. Rute `daftar`/`verifikasi-email`/
+     * `kirim-ulang-otp` versi lama TETAP tidak ada. Paragraf di bawah sejarah 18 Sep.
+     *
      * TIDAK ADA `daftar()`, `verifikasiEmail()`, `kirimUlangOtp()`.
      *
      * Ketiganya melayani pendaftaran mandiri, dan pendaftaran mandiri dicabut:
@@ -291,6 +303,17 @@ class AuthPelangganController extends Controller
             return $this->balasanAkunTertutup($alasanTertutup);
         }
 
+        // Akun mandiri yang belum disetujui tidak pernah dapat token, juga lewat
+        // sandi (mis. sesudah lupa-sandi -> atur-ulang-sandi). 403 + kode, bukan
+        // 202 seperti /masuk/google, supaya aplikasi lama menampilkan pesannya.
+        if ($user->status === User::STATUS_PENDING) {
+            return $this->tolak(
+                'akun_menunggu_persetujuan',
+                'Akun Anda masih menunggu persetujuan PT Sidik. Silakan masuk lagi setelah disetujui.',
+                403,
+            );
+        }
+
         return response()->json(['data' => $this->bungkusToken($user, $data['nama_perangkat'] ?? '')]);
     }
 
@@ -304,14 +327,20 @@ class AuthPelangganController extends Controller
      * status yang sama persis dengan [masuk()] (`alasanAkunTertutup()`), lalu
      * balasannya dirakit `bungkusToken()` yang sama.
      *
-     * **Tidak pernah membuat akun.** Akun pelanggan hanya lahir dari undangan
-     * (AGENTS.md §Akun Lahir dari Undangan). Undangan yang masih tertunda pun
-     * TIDAK ditukar otomatis di sini: penukaran butuh nama, telepon, sandi, dan
-     * persetujuan kebijakan privasi yang tercatat — tidak ada di token Google.
-     * Balasannya 403 `akun_belum_terdaftar` dengan petunjuk `ada_undangan`
-     * supaya aplikasi bisa mengarahkan ke layar terima undangan. Petunjuk itu
-     * hanya terlihat pemilik email yang terverifikasi Google, jadi tidak
-     * membuka daftar pelanggan ke orang luar.
+     * **Keputusan pemilik 5 Des 2026: email yang belum punya akun dibuatkan akun.**
+     * Akunnya `role=pelanggan`, `status=pending`, TANPA keanggotaan perusahaan,
+     * nama dari klaim `name` Google, sandi acak, uid langsung terikat. Balasannya
+     * `202 {status: menunggu_persetujuan}` TANPA token — akun itu tidak melihat
+     * data apa pun sampai admin menghubungkannya ke perusahaan lewat
+     * `/api/akun-menunggu/{user}/setujui` (ISO/IEC 17025 4.2). Masuk ulang sebelum
+     * disetujui: 202 yang sama, tanpa akun kedua.
+     *
+     * Satu pengecualian: email yang punya UNDANGAN tertunda tidak dibuatkan akun.
+     * Akun ber-sandi acak akan mengunci penukaran undangannya (`terimaUndangan()`
+     * menuntut sandi akun yang sudah ada), jadi balasannya tetap 403
+     * `akun_belum_terdaftar` + `ada_undangan: true` supaya aplikasi mengarahkan ke
+     * layar terima undangan. Petunjuk itu hanya terlihat pemilik email yang
+     * terverifikasi Google, jadi tidak membuka daftar pelanggan ke orang luar.
      *
      * `firebase_uid` diikat pada masuk Google pertama. Sesudahnya akun itu
      * hanya menerima uid yang sama, dan satu uid tidak bisa terikat ke dua akun.
@@ -319,7 +348,7 @@ class AuthPelangganController extends Controller
     public function masukGoogle(MasukGoogleRequest $request, VerifikasiTokenFirebase $firebase): JsonResponse
     {
         $data = $request->validated();
-        ['uid' => $uid, 'email' => $email] = $firebase->verifikasi((string) $data['id_token']);
+        ['uid' => $uid, 'email' => $email, 'nama' => $nama] = $firebase->verifikasi((string) $data['id_token']);
 
         $user = User::query()
             ->whereRaw('LOWER(email) = ?', [$email])
@@ -327,11 +356,15 @@ class AuthPelangganController extends Controller
             ->first();
 
         if ($user === null) {
-            return response()->json([
-                'kode' => 'akun_belum_terdaftar',
-                'message' => 'Email Google ini belum terdaftar sebagai akun SIDIK Pelanggan. Silakan minta undangan ke lab.',
-                'data' => ['ada_undangan' => $this->adaUndanganTertunda($email)],
-            ], 403);
+            if ($this->adaUndanganTertunda($email)) {
+                return response()->json([
+                    'kode' => 'akun_belum_terdaftar',
+                    'message' => 'Email Google ini punya undangan dari lab. Buka email undangan, lalu tukarkan kodenya.',
+                    'data' => ['ada_undangan' => true],
+                ], 403);
+            }
+
+            return $this->daftarLewatGoogle($request, $uid, $email, $nama);
         }
 
         if ($user->role !== User::ROLE_PELANGGAN) {
@@ -376,7 +409,72 @@ class AuthPelangganController extends Controller
             }
         }
 
+        // Akun mandiri yang belum disetujui: tidak pernah dapat token (5 Des 2026).
+        if ($user->status === User::STATUS_PENDING) {
+            return $this->balasanMenungguPersetujuan();
+        }
+
         return response()->json(['data' => $this->bungkusToken($user, $data['nama_perangkat'] ?? '')]);
+    }
+
+    /**
+     * Akun pelanggan baru dari "Masuk dengan Google" (keputusan pemilik 5 Des 2026).
+     * Tanpa keanggotaan perusahaan, tanpa token. Kabar ke admin/super admin dan
+     * `audit_logs` lewat `AkunMenunggu::catatPendaftaran()`; gagal kabar tidak
+     * menggagalkan pendaftaran.
+     *
+     * Ember tambahan per IP (`MAKS_AKUN_GOOGLE_PER_JAM`) di atas throttle
+     * `pelanggan-masuk`: tiap akun baru menambah antrean admin, jadi kelahiran akun
+     * dibatasi lebih ketat daripada percobaan masuk.
+     */
+    private function daftarLewatGoogle(MasukGoogleRequest $request, string $uid, string $email, string $nama): JsonResponse
+    {
+        $ember = 'pelanggan-google-akun-baru|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($ember, self::MAKS_AKUN_GOOGLE_PER_JAM)) {
+            return $this->tolak('terlalu_sering', 'Terlalu banyak pendaftaran dari jaringan ini. Coba lagi nanti.', 429);
+        }
+
+        if (User::query()->where('firebase_uid', $uid)->exists()) {
+            return $this->tolakUidBentrok();
+        }
+
+        $organisasi = Organization::query()->min('id');
+
+        if ($organisasi === null) {
+            Log::error('Masuk Google: belum ada organisasi lab, akun tidak bisa dibuat.');
+
+            return $this->tolak('masuk_google_tidak_tersedia', 'Masuk dengan Google sedang tidak tersedia. Coba lagi nanti.', 503);
+        }
+
+        try {
+            $akun = User::tanpaAudit(fn () => User::query()->forceCreate([
+                'organization_id' => (int) $organisasi,
+                'name' => $nama !== '' ? $nama : (string) strstr($email, '@', true),
+                'email' => $email,
+                'password' => Hash::make(Str::random(64)),
+                'role' => User::ROLE_PELANGGAN,
+                'status' => User::STATUS_PENDING,
+                'firebase_uid' => $uid,
+                'employee_id' => null,
+            ]));
+        } catch (UniqueConstraintViolationException) {
+            // Kalah balapan dengan request kembar: akun pertama yang menang, jawabannya sama.
+            return $this->balasanMenungguPersetujuan();
+        }
+
+        RateLimiter::hit($ember, 3600);
+        $this->akunMenunggu->catatPendaftaran($akun, AkunMenunggu::JALUR_GOOGLE_PELANGGAN);
+
+        return $this->balasanMenungguPersetujuan();
+    }
+
+    private function balasanMenungguPersetujuan(): JsonResponse
+    {
+        return response()->json([
+            'status' => 'menunggu_persetujuan',
+            'pesan' => 'Akun Anda sudah dibuat dan menunggu persetujuan PT Sidik. Kami akan menghubungkan akun ini ke perusahaan Anda; setelah itu silakan masuk lagi.',
+        ], 202);
     }
 
     /** `POST /auth/keluar` — cabut token yang sedang dipakai saja. */

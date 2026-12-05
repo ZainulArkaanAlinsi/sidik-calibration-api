@@ -1,12 +1,19 @@
 # Perintah frontend: Lacak satu alat dengan kode unik
 
+> **Keputusan pemilik 5 Des 2026 — lacak TANPA login DICABUT.** `POST /api/pelanggan/v1/lacak`
+> dan `GET /api/pelanggan/v1/lacak/sertifikat/{s}/unduh` sekarang `404`. Penggantinya
+> `GET /api/pelanggan/v1/lacak?q=` (perlu login pelanggan, hanya alat perusahaannya sendiri),
+> kontraknya di `docs/perintah-frontend-akun-mandiri.md` §Lacak. Sisi LAB (§1–§2: membuat,
+> melihat, dan mencabut kode akses) TETAP berlaku — kode akses kini salah satu kunci
+> pencarian `q`. Bagian publik di bawah §2 adalah sejarah 4 Des. Test: `LacakAlatTest`.
+
 Keputusan pemilik 4 Des 2026: pelanggan bisa melihat status dan sertifikat SATU ALAT tanpa login dan
 tanpa berulang kali meminta ke admin. Admin memberi kode unik untuk alat itu; kode berlaku per alat
 (bukan semua alat perusahaan) dan bisa dipakai berulang kali sampai dicabut atau diganti.
 
 Server: `KodeAksesAlatController` (lab), `Pelanggan\LacakAlatController` (publik),
 `Services\Pelanggan\PenerbitKodeAkses`, tabel `kode_akses_alat`. Dijaga
-`tests/Feature/Pelanggan/LacakAlatKodeAksesTest.php`.
+`tests/Feature/Pelanggan/LacakAlatTest.php`.
 
 ## 1. Kode
 

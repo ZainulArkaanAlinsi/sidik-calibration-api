@@ -19,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 use Sentry\Laravel\Integration;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -208,6 +209,18 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             if ($e->getPrevious() instanceof ModelNotFoundException || $e->getMessage() === '') {
+                return response()->json(['message' => 'Data yang dicari nggak ketemu.'], 404);
+            }
+
+            return null;
+        });
+
+        // `POST /pelanggan/v1/lacak` (lacak TANPA login) DICABUT 5 Des 2026 dan kontraknya
+        // menuntut 404 — bukan 405, yang muncul karena `GET /lacak` (perlu login) memakai
+        // path yang sama. Sengaja sesempit satu path: 405 di rute lain tidak disentuh.
+        // Dijaga `LacakAlatTest::test_lacak_publik_lama_dijawab_404`.
+        $exceptions->render(function (MethodNotAllowedHttpException $e, Request $request) {
+            if ($request->is('api/pelanggan/v1/lacak')) {
                 return response()->json(['message' => 'Data yang dicari nggak ketemu.'], 404);
             }
 
