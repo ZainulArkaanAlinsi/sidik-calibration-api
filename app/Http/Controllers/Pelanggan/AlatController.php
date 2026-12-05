@@ -12,6 +12,7 @@ use App\Services\Pelanggan\PengingatJatuhTempoPelanggan;
 use App\Services\Pencarian\PolaCari;
 use App\Support\Pelanggan\Konteks;
 use App\Support\Pelanggan\LingkupData;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -72,6 +73,18 @@ class AlatController extends Controller
             ->orderBy('nama_alat')
             ->paginate($data['per_page'] ?? 20);
 
+        return $this->responsDaftar($request, $lingkup, $alat);
+    }
+
+    /**
+     * Bentuk respons daftar alat — SATU tempat, dipakai `GET /alat` dan `GET /lacak`
+     * (keputusan pemilik 5 Des 2026: lacak memakai bentuk yang sama dengan daftar alat).
+     *
+     * @param  LengthAwarePaginator<int, Equipment>  $alat
+     */
+    public function responsDaftar(Request $request, LingkupData $lingkup, LengthAwarePaginator $alat): JsonResponse
+    {
+        $jendela = PengingatJatuhTempoPelanggan::TANGGA_HARI[0];
         $terakhir = $this->sertifikatTerakhir($lingkup, collect($alat->items())->pluck('id'));
         $konteksStatus = AlatPelangganResource::konteks($alat->items());
         $paketAktif = $this->paketAktif->untuk($lingkup, $alat->items());

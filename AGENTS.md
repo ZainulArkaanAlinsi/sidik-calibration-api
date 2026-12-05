@@ -361,6 +361,15 @@ menunjuk ke sana supaya jelas ke mana arahnya begitu berkasnya mendarat.
 6. **Migrasi untuk pelanggan hanya additive**, dan perubahan merusak pada
    `/pelanggan/v1` dilarang. Aplikasi yang sudah terpasang di ribuan HP tidak
    bisa disuruh ikut berubah hari itu juga; kalau memang harus, buat `/v2`.
+
+   **Keputusan pemilik 5 Des 2026 — pengecualian sadar.** Dua perubahan merusak di
+   `/pelanggan/v1` diputuskan pemilik, bukan kelalaian: (a) lacak TANPA login
+   (`POST /lacak`, `GET /lacak/sertifikat/{s}/unduh`) dicabut — 404 — diganti
+   `GET /lacak?q=` di grup akun terverifikasi; (b) `POST /masuk/google` untuk email
+   yang belum terdaftar tidak lagi 403 `akun_belum_terdaftar` melainkan 202
+   `{status: menunggu_persetujuan}` tanpa token (akun pending dibuat). Dua-duanya
+   tidak butuh migrasi. Kontrak: `docs/perintah-frontend-akun-mandiri.md`. Pengecualian
+   berikutnya tetap butuh keputusan baru.
 7. Rujukan lengkap: `docs/pelanggan/03-SDD.md`.
 
 ## Olah data — aturan keras
@@ -659,28 +668,48 @@ menghasilkan error apa pun.
 Konstantanya `User.php`, migrasi ENUM-nya
 `2026_09_16_100100_tambah_role_pelanggan_dan_status_pending_ke_users.php:44`.
 
-## Akun Lahir dari Undangan
+## Akun Mandiri (dulu "Akun Lahir dari Undangan")
 
-Tidak ada pendaftaran mandiri, di kedua sisi. Ini keputusan pemilik proyek
-(18 Sep 2026), dan yang dicabut adalah pintunya — bukan penjagaan di baliknya.
+**Keputusan pemilik 5 Des 2026** (menggantikan keputusan 18 Sep 2026 "tidak ada
+pendaftaran mandiri, di kedua sisi"): akun boleh lahir dari pendaftaran mandiri,
+tapi SELALU `status=pending` dan tidak melihat data apa pun sampai admin/super
+admin memutuskannya. Undangan pelanggan tetap jalan berdampingan.
 
-| Siapa | Akunnya lahir dari | Yang DICABUT |
+| Siapa | Akunnya lahir dari | Sebelum disetujui |
 | --- | --- | --- |
-| Orang lab (teknisi/admin/viewer) | admin membuatnya di panel Filament | `POST /register` |
-| Pelanggan | undangan berkode dari admin lab atau PIC utama, ditukar di `POST /pelanggan/v1/auth/terima-undangan` | `POST /pelanggan/v1/auth/daftar`, `/verifikasi-email`, `/kirim-ulang-otp` |
+| Orang lab | admin di panel/`POST /users` (aktif langsung), ATAU `POST /api/daftar` (pending, `role=teknisi`, throttle `daftar-lab` 5/jam per IP) | `POST /login` → 403 `akun_menunggu_persetujuan`; `EnsureUserHasRole` menolak non-aktif |
+| Pelanggan | undangan berkode (`POST /pelanggan/v1/auth/terima-undangan`), ATAU `POST /pelanggan/v1/masuk/google` untuk email Google terverifikasi yang belum punya akun (pending, TANPA keanggotaan perusahaan, sandi acak) | 202 `menunggu_persetujuan` TANPA token; rute data menuntut `pelanggan.aktif` + `perusahaan` |
 
-**Kenapa.** Yang lama tidak pernah memberi akses langsung — statusnya `pending`
-dan admin tetap harus menyetujui. Yang dicabut dua hal lain: antrean persetujuan
-yang bisa dibanjiri siapa pun dari internet, dan pemohon yang mengaku dari PT X
-lalu lolos karena admin sedang buru-buru. Undangan menutup dua-duanya sekaligus,
-karena yang menjamin seseorang berhak bukan klaim yang dia ketik sendiri,
-melainkan bahwa orang yang SUDAH berwenang mengirim kode ke alamat emailnya.
+Diputus lewat `GET /api/akun-menunggu`, `POST /api/akun-menunggu/{user}/setujui`
+(pelanggan: wajib `customer_id` organisasi sendiri → jadi anggota; lab: wajib `role`
+dari `User::rolesAkunBaru()`) dan `/tolak` (`nonaktif`, token dicabut). Satu pintu:
+`App\Services\AkunMenunggu` — transisi `UPDATE … WHERE status='pending'` (dua admin
+bersamaan → yang kedua 409), `audit_logs` (`akun_didaftarkan`/`akun_disetujui`/
+`akun_ditolak`, pelaku + alasan), dan kabar `AkunBaruMenunggu` (database + broadcast +
+push) ke admin & super admin aktif organisasi itu. Gagal kabar/push tidak menggagalkan
+pendaftaran.
 
-**Jangan dibangun ulang.** Kalau ada yang membaca `AuthPelangganController` dan
-merasa `terimaUndangan()` kurang lengkap tanpa `daftar()` — itu bukan kelupaan.
-Dijaga `PintuDaftarMandiriTertutupTest`, yang menguji lewat HTTP (bukan dengan
-membaca daftar rute) dan ikut menjaring rute baru mana pun yang namanya
-berakhiran `register` atau `daftar`.
+**Penjaga.** `PintuDaftarMandiriTertutupTest` (nama lama dipertahankan) sekarang
+menjaga: pintu lama (`/register`, `/pelanggan/v1/auth/daftar|verifikasi-email|
+kirim-ulang-otp`) tetap 404; rute pendaftaran hanya `api/daftar`; dan akun pending
+atau tanpa perusahaan ditolak di SETIAP rute data pelanggan (disapu dari router).
+`AkunMandiriTest` dan `MasukGoogleTest` menjaga alurnya.
+
+**Yang tidak dibangun ulang.** `POST /pelanggan/v1/auth/daftar` (pendaftaran pelanggan
+berformulir dengan klaim nama perusahaan) TETAP dicabut: alasan 18 Sep (pemohon
+mengaku dari PT X) masih berlaku, dan jalur Google tidak menerima klaim perusahaan
+apa pun — admin yang memilih perusahaannya. Email yang punya undangan tertunda tidak
+dibuatkan akun lewat Google (akun bersandi acak akan mengunci penukaran undangannya);
+balasannya tetap 403 `akun_belum_terdaftar` + `ada_undangan: true`.
+
+### Sejarah: keputusan 18 Sep 2026 (sudah diganti, dibiarkan untuk konteks)
+
+Dulu tidak ada pendaftaran mandiri di kedua sisi; yang dicabut `POST /register`
+dan `POST /pelanggan/v1/auth/daftar`, `/verifikasi-email`, `/kirim-ulang-otp`.
+Alasannya: antrean persetujuan yang bisa dibanjiri siapa pun dari internet, dan
+pemohon yang mengaku dari PT X lalu lolos karena admin sedang buru-buru. Keputusan
+5 Des menjawab yang pertama dengan throttle + ember per IP, dan yang kedua dengan
+tidak menerima klaim perusahaan sama sekali.
 
 **Kode undangan TIDAK cukup untuk akun yang sudah ada (12 Nov 2026).** Admin lab
 melihat kode polos undangannya, jadi kode hanya membuktikan "membaca email
@@ -709,9 +738,11 @@ melonggarkannya demi "konsultan lupa sandi" — jalannya `lupa-sandi`. Dijaga
   privasi, yang justru baru dikunci `restrictOnDelete` supaya tidak bisa
   terhapus (UU PDP). Antreannya memang tidak akan terisi lagi; membuang
   tabelnya demi kerapian berarti membuang bukti yang wajib disimpan.
-- **Status `pending`, `pending_email`, `pending_verifikasi`.** Tidak dipakai
-  akun baru, tapi baris lama bisa masih memakainya, dan jalur persetujuannya
-  (`PersetujuanAkunLabTest`) tetap harus bisa memutuskannya.
+- **Status `pending`, `pending_email`, `pending_verifikasi`.** `pending` dipakai
+  lagi sejak 5 Des 2026 (akun mandiri, lihat atas). `pending_email` dan
+  `pending_verifikasi` tidak dipakai akun baru, tapi baris lama bisa masih
+  memakainya, dan jalur persetujuannya (`PersetujuanAkunLabTest`,
+  `/admin/pengajuan-akun`) tetap harus bisa memutuskannya.
 
 **Satu hal yang belum tertutup.** Admin membuat akun orang lab sambil mengetik
 sandinya, jadi sandi awal itu diketahui admin. Belum ada mekanisme "wajib ganti

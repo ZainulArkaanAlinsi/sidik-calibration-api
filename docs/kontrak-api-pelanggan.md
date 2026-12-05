@@ -75,10 +75,10 @@ tidak (NFR-12).
 | `bukan_pic_utama` | 403 | Aksi keanggotaan oleh staf. Dijawab SERAGAM untuk ID mana pun (milik sendiri, milik perusahaan lain, atau tidak ada): peran diperiksa sebelum ID dicari, supaya 403-vs-404 tidak membuka keberadaan ID | Sembunyikan tombolnya, jangan tampilkan lalu gagal |
 | `sudah_nonaktif` | 422 | Anggota sudah nonaktif | Muat ulang daftar |
 | `sandi_salah` | 422 | Sandi salah waktu menghapus akun | Tandai field sandi, akun tidak jadi dihapus |
-| `tidak_ditemukan` | 404 | `POST /lacak` & tautan unduh lacak: kode salah/dicabut, pasangan seri+order tidak cocok, tanda tangan salah/kedaluwarsa (4 Des 2026, `docs/perintah-frontend-lacak-alat.md`) | Satu pesan saja; jangan tebak penyebabnya |
+| ~~`tidak_ditemukan`~~ | 404 | DICABUT 5 Des 2026 bersama `POST /lacak` publik (lihat §16) | — |
 | `token_google_tidak_sah` | 401 | `/masuk/google`: Firebase ID token tidak lolos verifikasi | Minta token baru, coba sekali lagi |
 | `email_google_belum_terverifikasi` | 403 | `/masuk/google`: email Google belum terverifikasi | Sarankan akun Google lain atau email + sandi |
-| `akun_belum_terdaftar` | 403 | `/masuk/google`: email belum punya akun pelanggan (`data.ada_undangan`) | "Minta undangan ke lab"; `ada_undangan` true → layar terima undangan |
+| `akun_belum_terdaftar` | 403 | `/masuk/google`: sejak 5 Des 2026 HANYA bila email punya undangan tertunda (`data.ada_undangan: true`) | Layar terima undangan |
 | `akun_google_bentrok` | 409 | `/masuk/google`: akun SIDIK terikat akun Google lain, atau sebaliknya | "Masuk dengan email + sandi, atau minta admin melepas ikatan Google" |
 | `masuk_google_tidak_tersedia` | 503 | `/masuk/google`: server belum disetel / Google tak terjangkau | Tawarkan email + sandi |
 
@@ -341,11 +341,13 @@ Throttle: **10 per menit per IP**, DAN **5 kegagalan per email → kunci 15 meni
 }
 ```
 
-### `POST /masuk/google` — Masuk dengan Google (additive, 4 Des 2026)
+### `POST /masuk/google` — Masuk dengan Google (4 Des 2026; akun baru sejak 5 Des 2026)
 
 Firebase Auth (project `sidik-kalibrasi`) hanya membuktikan pemilik email
-Google; akun tetap di server ini dan TIDAK pernah dibuat dari Google. Throttle
-sama dengan `/auth/masuk`; ikut sakelar `FITUR_PELANGGAN`.
+Google; akun tetap di server ini. **Keputusan pemilik 5 Des 2026:** email yang
+belum punya akun DIBUATKAN akun pelanggan `pending` tanpa perusahaan (lihat 202
+di bawah dan §16). Throttle sama dengan `/auth/masuk` + 5 akun baru/jam per IP;
+ikut sakelar `FITUR_PELANGGAN`.
 
 ```json
 { "id_token": "<Firebase ID token>", "nama_perangkat": "Pixel 8a Budi" }
@@ -365,7 +367,9 @@ besar ke akun yang sudah ada.
 |---|---|---|
 | 401 | `token_google_tidak_sah` | Tanda tangan / `alg` / `kid` / `aud` / `iss` / waktu / `sub` / penyedia tidak sah |
 | 403 | `email_google_belum_terverifikasi` | `email_verified` bukan `true` |
-| 403 | `akun_belum_terdaftar` | Tidak ada akun dengan email itu; `data.ada_undangan` (bool) |
+| **202** | — (`{"status":"menunggu_persetujuan","pesan":"..."}`) | Email belum punya akun → akun `pending` dibuat (nama dari Google, sandi acak, uid terikat), TANPA token. Akun pending yang sama masuk lagi → 202 yang sama, tanpa akun kedua |
+| 403 | `akun_belum_terdaftar` | Email belum punya akun TAPI punya undangan tertunda; `data.ada_undangan: true` → arahkan ke terima undangan (tidak ada akun dibuat) |
+| 429 | `terlalu_sering` | Lebih dari 5 akun baru dari satu IP dalam sejam |
 | 403 | `bukan_akun_pelanggan` · `akun_nonaktif` · `email_belum_diverifikasi` | Sama seperti `/auth/masuk` |
 | 409 | `akun_google_bentrok` | Akun terikat uid lain, atau uid terikat akun lain. Pesan: minta admin melepas ikatan Google |
 | 503 | `masuk_google_tidak_tersedia` | Project tidak disetel atau kunci Google tidak terambil |
@@ -1322,3 +1326,25 @@ PT B yang memuat alat PT A tidak menggeser `paket_siap_diambil` A dan tidak mela
 di alat A. Resource pelanggan tetap berdiri sendiri (tidak mewarisi Resource internal). Penjaga:
 `RingkasanBerandaPelangganTest`, `GarisWaktuAlatPelangganTest`, `TahapPaketTerkunciTest`, `IsolasiPerusahaanTest`
 (`test_ringkasan_beranda_dan_garis_waktu_alat_tidak_menembus_perusahaan_lain`), `PelacakanAlatPelangganTest`.
+
+---
+
+## 16. Akun mandiri & lacak di balik login (keputusan pemilik 5 Des 2026)
+
+**Keputusan pemilik 5 Des 2026** menggantikan "Akun Lahir dari Undangan" (18 Sep) dan
+"lacak tanpa login" (4 Des). Ini perubahan MERUSAK yang disengaja pada `/pelanggan/v1`
+(pengecualian sadar atas AGENTS.md §Modul Pelanggan butir 6). Panduan klien lengkap:
+`docs/perintah-frontend-akun-mandiri.md`.
+
+| Rute | Sebelum | Sekarang |
+|---|---|---|
+| `POST /lacak` (tanpa token) | 200/404/422/429 | **404** (dicabut) |
+| `GET /lacak/sertifikat/{s}/unduh` (tautan bertanda tangan) | PDF / 404 | **404** (dicabut; unduh lewat `GET /sertifikat/{id}/unduh` yang login) |
+| `GET /lacak?q=` | — | **BARU**, butuh token + akun aktif + perusahaan. `q` wajib (maks 120): nomor seri (longgar pemisah), nomor order (`orders.nomor` / `calibration_sessions.nomor_order`), atau kode akses alat dari admin. Bentuk respons = `GET /alat` (`data[]` + `meta`). Tidak ada hasil = 200 `data: []`. Throttle 30/menit per pengguna (`pelanggan-lacak`) |
+| `POST /masuk/google` email baru | 403 `akun_belum_terdaftar` | **202** `menunggu_persetujuan`, akun pending dibuat (lihat atas) |
+
+Akun pending/tanpa perusahaan: tidak ada token dari Google; kalau toh memegang token
+(mis. masuk email + sandi setelah atur ulang sandi), semua rute §3 menjawab 403
+`akun_belum_diverifikasi` atau 404 — dijaga `PintuDaftarMandiriTertutupTest` dengan
+menyapu seluruh rute dari router. Admin menghubungkan akun ke perusahaan lewat
+`POST /api/akun-menunggu/{user}/setujui` (`docs/kontrak-api.md`).

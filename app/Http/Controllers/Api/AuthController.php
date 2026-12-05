@@ -38,8 +38,11 @@ class AuthController extends Controller
 
         // Benteng aslinya ada di sini, bukan di UI — orang bisa nembak API
         // langsung pakai curl tanpa lewat app.
+        // `kode` stabil (keputusan pemilik 5 Des 2026, akun mandiri lewat `POST /daftar`):
+        // aplikasi bercabang pada kode ini, bukan pada kalimatnya.
         if ($user->status === User::STATUS_PENDING) {
             return response()->json([
+                'kode' => 'akun_menunggu_persetujuan',
                 'message' => 'Akun kamu belum disetujui admin. Tunggu konfirmasi dulu ya.',
             ], 403);
         }

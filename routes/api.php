@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\AkunMenungguController;
 use App\Http\Controllers\Api\Admin\OcrCloudStatusController;
 use App\Http\Controllers\Api\Admin\PelangganAlatController;
 use App\Http\Controllers\Api\Admin\PelangganIkatanGoogleController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Api\CalibrationMethodController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\CustomerController;
+use App\Http\Controllers\Api\DaftarLabController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DataAcuanAlurController;
 use App\Http\Controllers\Api\DataAcuanController;
@@ -65,6 +67,7 @@ use App\Services\Direktori\PilihanDriver;
 use App\Services\Pelanggan\PengingatJatuhTempoPelanggan;
 use App\Support\JejakPindaiLembar;
 use App\Support\KesehatanLayanan;
+use App\Support\StatusSurel;
 use App\Support\TriggerAppendOnlyAcuan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
@@ -418,6 +421,9 @@ Route::get('/health', fn (DirektoriPerusahaan $direktori, KesehatanLayanan $kese
     'kesehatan' => $kesehatan->blok(),
     // Jalur pindai Gemini: hitungan hari ini + waktu terakhir, TANPA PII (4 Des 2026). Lihat JejakPindaiLembar.
     'pindai' => JejakPindaiLembar::ringkas(),
+    // Mailer untuk lupa sandi lab & OTP pelanggan (5 Des 2026): nama transport + lengkap
+    // tidaknya konfigurasi. Tanpa host/user/sandi/kunci. Lihat App\Support\StatusSurel.
+    'surel' => StatusSurel::blok(),
 ], $kesehatan->kodeHttp()));
 
 // Limiter-nya BERNAMA (didaftarin di AppServiceProvider), bukan `throttle:5,1`.
@@ -425,8 +431,11 @@ Route::get('/health', fn (DirektoriPerusahaan $direktori, KesehatanLayanan $kese
 // salah password beberapa kali bikin /forgot-password ikut kena 429.
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
-// TIDAK ADA `/register`. Akun orang lab lahir dari panel admin, bukan dari
-// pendaftaran mandiri — lihat alasannya di §Akun Lahir dari Undangan (AGENTS.md).
+// TIDAK ADA `/register`. Keputusan pemilik 5 Des 2026 (menggantikan "Akun Lahir dari
+// Undangan" 18 Sep): karyawan lab boleh mendaftar sendiri lewat `POST /daftar`, akunnya
+// `pending` sampai admin/super admin menyetujui dan memilih perannya
+// (`/akun-menunggu`). Lihat AGENTS.md §Akun Mandiri dan docs/perintah-frontend-akun-mandiri.md.
+Route::post('/daftar', DaftarLabController::class)->middleware('throttle:daftar-lab');
 Route::post('/forgot-password', [PasswordResetController::class, 'forgot'])->middleware('throttle:password-reset');
 Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:password-reset');
 
@@ -1368,4 +1377,18 @@ Route::middleware(['auth:sanctum', 'aplikasi:internal', 'role:admin,super_admin'
         Route::get('/', [KodeAksesAlatController::class, 'show']);
         Route::post('/', [KodeAksesAlatController::class, 'store'])->middleware('throttle:kode-akses-alat');
         Route::delete('/', [KodeAksesAlatController::class, 'destroy'])->middleware('throttle:kode-akses-alat');
+    });
+
+/*
+| Akun mandiri yang menunggu persetujuan (keputusan pemilik 5 Des 2026): akun lab dari
+| `POST /daftar` dan akun pelanggan dari `POST /pelanggan/v1/masuk/google`. Admin & super
+| admin (lewat `EnsureUserHasRole::lolosTulisSuperAdmin`), organisasi sendiri. Token
+| aplikasi lab ATAU Studio — daftar ini nanti dikelola dari Sidik Studio.
+| Kontrak: docs/perintah-frontend-akun-mandiri.md.
+*/
+Route::middleware(['auth:sanctum', 'aplikasi:internal,studio', 'role:admin'])
+    ->prefix('akun-menunggu')->group(function () {
+        Route::get('/', [AkunMenungguController::class, 'index']);
+        Route::post('/{user}/setujui', [AkunMenungguController::class, 'setujui'])->middleware('throttle:akun-menunggu-putus');
+        Route::post('/{user}/tolak', [AkunMenungguController::class, 'tolak'])->middleware('throttle:akun-menunggu-putus');
     });

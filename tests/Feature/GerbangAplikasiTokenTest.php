@@ -241,9 +241,9 @@ class GerbangAplikasiTokenTest extends TestCase
             'pelanggan-foto',
             // Garis waktu sertifikat (12 Nov 2026).
             'pelanggan-garis-waktu',
-            // Lacak satu alat tanpa login (4 Des 2026).
+            // Lacak alat perusahaan sendiri, perlu login (5 Des 2026; ember unduh
+            // bertanda tangan `pelanggan-lacak-unduh` dicabut bersama lacak publik).
             'pelanggan-lacak',
-            'pelanggan-lacak-unduh',
         ];
 
         foreach ($wajib as $nama) {

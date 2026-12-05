@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Pelanggan;
 
+use App\Http\Controllers\Pelanggan\AuthPelangganController;
 use App\Models\AuditLog;
 use App\Models\CustomerMember;
 use App\Models\OtpPelanggan;
@@ -285,16 +286,60 @@ distinguished_name = req_dn
             ->assertJsonPath('kode', 'token_google_tidak_sah');
     }
 
-    public function test_email_tidak_terdaftar_403_tanpa_membuat_akun(): void
+    /**
+     * Keputusan pemilik 5 Des 2026: email Google yang belum punya akun DIBUATKAN akun
+     * `pending` tanpa perusahaan, dijawab 202 TANPA token; masuk ulang = 202 yang sama
+     * tanpa akun kedua. (Dulu: 403 `akun_belum_terdaftar`, tidak pernah membuat akun.)
+     */
+    public function test_email_tidak_terdaftar_dibuatkan_akun_pending_202_tanpa_token(): void
     {
         $jumlah = User::query()->count();
 
-        $this->masukGoogle($this->token(['email' => 'orang.asing@contoh.test']))
-            ->assertStatus(403)
-            ->assertJsonPath('kode', 'akun_belum_terdaftar')
-            ->assertJsonPath('data.ada_undangan', false);
+        $balasan = $this->masukGoogle($this->token(['email' => 'Orang.Baru@Contoh.test', 'name' => 'Orang Baru']))
+            ->assertStatus(202)
+            ->assertJsonPath('status', 'menunggu_persetujuan')
+            ->assertJsonMissingPath('data');
+        $this->assertIsString($balasan->json('pesan'));
 
-        $this->assertSame($jumlah, User::query()->count());
+        $akun = User::query()->where('email', 'orang.baru@contoh.test')->sole();
+        $this->assertSame(User::ROLE_PELANGGAN, $akun->role);
+        $this->assertSame(User::STATUS_PENDING, $akun->status);
+        $this->assertSame('Orang Baru', $akun->name);
+        $this->assertSame('uid-google-budi', $akun->firebase_uid);
+        $this->assertSame(0, CustomerMember::query()->where('user_id', $akun->id)->count());
+        $this->assertSame(0, PersonalAccessToken::query()->count());
+        $this->assertDatabaseHas('audit_logs', [
+            'entity_type' => 'users',
+            'entity_id' => $akun->id,
+            'action' => AuditLog::ACTION_AKUN_DIDAFTARKAN,
+        ]);
+
+        // Masuk lagi sebelum disetujui: 202 yang sama, tanpa akun kedua, tanpa token.
+        $this->masukGoogle($this->token(['email' => 'orang.baru@contoh.test']))
+            ->assertStatus(202)
+            ->assertJsonPath('status', 'menunggu_persetujuan');
+        $this->assertSame($jumlah + 1, User::query()->count());
+        $this->assertSame(0, PersonalAccessToken::query()->count());
+    }
+
+    public function test_akun_baru_tanpa_klaim_nama_memakai_bagian_depan_email(): void
+    {
+        $this->masukGoogle($this->token(['email' => 'tanpa.nama@contoh.test']))->assertStatus(202);
+
+        $this->assertSame('tanpa.nama', User::query()->where('email', 'tanpa.nama@contoh.test')->value('name'));
+    }
+
+    public function test_akun_baru_dibatasi_per_ip_per_jam(): void
+    {
+        for ($i = 0; $i < AuthPelangganController::MAKS_AKUN_GOOGLE_PER_JAM; $i++) {
+            $this->masukGoogle($this->token(['email' => "orang{$i}@contoh.test", 'sub' => "uid-{$i}"]))
+                ->assertStatus(202);
+        }
+
+        $this->masukGoogle($this->token(['email' => 'lebih@contoh.test', 'sub' => 'uid-lebih']))
+            ->assertStatus(429)
+            ->assertJsonPath('kode', 'terlalu_sering');
+        $this->assertDatabaseMissing('users', ['email' => 'lebih@contoh.test']);
     }
 
     public function test_undangan_tertunda_tidak_ditukar_otomatis_tapi_ditandai(): void

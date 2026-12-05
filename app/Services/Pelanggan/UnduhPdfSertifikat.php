@@ -9,9 +9,9 @@ use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Kirim PDF sertifikat ke PELANGGAN, plus jejak unduhnya — satu fungsi untuk dua pintu:
- * `GET /sertifikat/{id}/unduh` (anggota yang login) dan `GET /lacak/sertifikat/{id}/unduh`
- * (tautan bertanda tangan dari lacak kode, 4 Des 2026). Kepemilikan diperiksa PEMANGGIL sebelum ke sini.
+ * Kirim PDF sertifikat ke PELANGGAN, plus jejak unduhnya — dipakai `GET /sertifikat/{id}/unduh`
+ * (anggota yang login). Pintu kedua, `GET /lacak/sertifikat/{id}/unduh` (tautan bertanda tangan
+ * tanpa login, 4 Des 2026), DICABUT keputusan pemilik 5 Des 2026. Kepemilikan diperiksa PEMANGGIL.
  */
 class UnduhPdfSertifikat
 {
