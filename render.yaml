@@ -527,3 +527,8 @@ services:
         sync: false
       - key: PELANGGAN_INFO_PETUNJUK_PENGEMASAN
         sync: false
+      # Simulasi produksi (keputusan pemilik 5 Des 2026). KOSONG = pintu
+      # `/api/simulasi/*` mati (404). Diisi di dashboard hanya selama uji beban,
+      # lalu dikosongkan lagi. `sync: false`: nilainya tidak pernah di repo.
+      - key: SIMULASI_TOKEN
+        sync: false
