@@ -139,6 +139,19 @@ class AuditLog extends Model
     public const ACTION_AKUN_DIAKTIFKAN = 'akun_diaktifkan';
 
     /**
+     * Akun mandiri (keputusan pemilik 5 Des 2026): lahir lewat `POST /daftar` (lab) atau
+     * `POST /pelanggan/v1/masuk/google` (pelanggan), lalu disetujui/ditolak lewat
+     * `/akun-menunggu`. Entitasnya `users`; `new_data` memuat `jalur`, `role`, dan
+     * (saat diputus) `customer_id`/`alasan`/`peran_pelaku`. 16, 14, dan 12 karakter —
+     * muat di `string(20)`.
+     */
+    public const ACTION_AKUN_DIDAFTARKAN = 'akun_didaftarkan';
+
+    public const ACTION_AKUN_DISETUJUI = 'akun_disetujui';
+
+    public const ACTION_AKUN_DITOLAK = 'akun_ditolak';
+
+    /**
      * Percobaan menyetujui/menerbitkan sertifikat DITOLAK karena jenis alatnya
      * ditahan menunggu keputusan Technical Manager (`PenahananProfil`). Entitasnya
      * sesi; `new_data` memuat `pintu` (approve_api / approve_panel / job_terbit),

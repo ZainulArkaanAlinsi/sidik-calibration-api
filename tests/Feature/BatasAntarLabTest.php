@@ -145,10 +145,6 @@ class BatasAntarLabTest extends TestCase
         // Koreksi & foto pelat nama (1 Okt, §42) — batasnya perusahaan, bukan lab.
         'api/pelanggan/v1/koreksi/{koreksi}' => 'rute pelanggan — disapu IsolasiPerusahaanTest',
         'api/pelanggan/v1/foto/{foto}' => 'rute pelanggan — disapu IsolasiPerusahaanTest',
-        // Lacak alat tanpa login (4 Des 2026): tautan bertanda tangan, bukan token lab.
-        // Tanpa tanda tangan sah → 404 untuk siapa pun; disapu IsolasiPerusahaanTest dan
-        // LacakAlatKodeAksesTest::test_tautan_unduh_bertanda_tangan.
-        'api/pelanggan/v1/lacak/sertifikat/{sertifikat}/unduh' => 'tautan bertanda tangan — diuji LacakAlatKodeAksesTest',
 
         // Studio Data Acuan (8 Okt). Sapuan ini mengisi SEMUA `{param}` dengan
         // id yang sama, jadi `{lembar}/{kunci}/{kolom}` ikut jadi angka dan

@@ -51,7 +51,9 @@ pelanggan). Akun `pending_verifikasi` juga mendapat token ber-`kemampuan`
 |---|---|---|
 | 401 | `token_google_tidak_sah` | Token tidak lolos verifikasi (tanda tangan, aud/iss, kedaluwarsa, penyedia bukan `google.com`). Minta ulang token, coba sekali lagi. |
 | 403 | `email_google_belum_terverifikasi` | Akun Google emailnya belum terverifikasi. Sarankan akun lain atau email+sandi. |
-| 403 | `akun_belum_terdaftar` | Email Google belum punya akun SIDIK Pelanggan. Tampilkan "Minta undangan ke lab". `data.ada_undangan = true` berarti ada undangan aktif untuk email itu: arahkan ke layar Terima Undangan (kode dari email). |
+| **202** | — | **Keputusan pemilik 5 Des 2026.** Email belum punya akun → akun pelanggan `pending` dibuat, TANPA token. Badan: `{"status":"menunggu_persetujuan","pesan":"..."}`. Tampilkan layar "Akun Anda menunggu persetujuan PT Sidik" + tombol coba masuk lagi. Masuk lagi sebelum disetujui = 202 yang sama. Lihat `docs/perintah-frontend-akun-mandiri.md`. |
+| 403 | `akun_belum_terdaftar` | Sejak 5 Des 2026 HANYA bila email punya undangan tertunda (`data.ada_undangan = true`): arahkan ke layar Terima Undangan (kode dari email). |
+| 429 | `terlalu_sering` | Terlalu banyak akun baru dari jaringan ini (5/jam per IP). |
 | 403 | `bukan_akun_pelanggan` | Email milik akun internal lab. Arahkan ke aplikasi teknisi. |
 | 403 | `akun_nonaktif` | Sama seperti masuk email. |
 | 403 | `email_belum_diverifikasi` | Akun lama berstatus pending email. Hubungi PT Sidik. |

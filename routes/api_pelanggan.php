@@ -105,27 +105,18 @@ Route::middleware('fitur.pelanggan')->group(function () {
 
     // "Masuk dengan Google" (Firebase Auth, 4 Des 2026). Path mengikuti kontrak
     // yang disepakati dengan aplikasi (`/masuk/google`, bukan `/auth/...`).
-    // Throttle SAMA dengan `/auth/masuk`; tetap tidak pernah membuat akun.
+    // Throttle SAMA dengan `/auth/masuk`. Keputusan pemilik 5 Des 2026: email
+    // Google yang belum punya akun DIBUATKAN akun `pending` tanpa perusahaan dan
+    // dijawab 202 tanpa token (ember tambahan 5 akun baru/jam per IP di controller).
     Route::post('/masuk/google', [AuthPelangganController::class, 'masukGoogle'])
         ->middleware('throttle:pelanggan-masuk')
         ->name('pelanggan.masuk.google');
 
     /*
-     * --- Lacak SATU alat tanpa login (keputusan pemilik 4 Des 2026) -------
-     *
-     * Kode akses dari admin, atau nomor seri + nomor order bersama. Semua
-     * kegagalan dijawab 404 `tidak_ditemukan` yang seragam. Ember throttle
-     * sendiri (10/menit + 100/hari per IP) — jalur tebakan tanpa akun.
-     * Unduh memakai tautan bertanda tangan 15 menit dari respons lacak;
-     * tanda tangannya diperiksa controller (salah/kedaluwarsa → 404).
-     * Kontrak: docs/perintah-frontend-lacak-alat.md.
+     * Lacak TANPA login (`POST /lacak`, `GET /lacak/sertifikat/{s}/unduh`, 4 Des 2026)
+     * DICABUT — keputusan pemilik 5 Des 2026. Lacak sekarang `GET /lacak?q=` di grup
+     * akun terverifikasi di bawah, terkurung ke perusahaan pengguna sendiri.
      */
-    Route::post('/lacak', [LacakAlatController::class, 'lacak'])
-        ->middleware('throttle:pelanggan-lacak')
-        ->name('pelanggan.lacak');
-    Route::get('/lacak/sertifikat/{sertifikat}/unduh', [LacakAlatController::class, 'unduh'])
-        ->middleware('throttle:pelanggan-lacak-unduh')
-        ->name('pelanggan.lacak.sertifikat.unduh');
 
     /*
      * --- Butuh token, TERMASUK akun yang menunggu verifikasi --------------
@@ -211,6 +202,12 @@ Route::middleware('fitur.pelanggan')->group(function () {
         Route::get('/beranda', BerandaController::class)->name('pelanggan.beranda');
         Route::get('/alat', [AlatController::class, 'index'])->name('pelanggan.alat.index');
         Route::get('/alat/{alat}', [AlatController::class, 'show'])->name('pelanggan.alat.tampil');
+
+        // Lacak alat perusahaan sendiri (keputusan pemilik 5 Des 2026): nomor seri,
+        // nomor order, atau kode akses alat. Bentuk respons = `GET /alat`.
+        Route::get('/lacak', LacakAlatController::class)
+            ->middleware('throttle:pelanggan-lacak')
+            ->name('pelanggan.lacak');
         Route::get('/sertifikat', [SertifikatController::class, 'index'])->name('pelanggan.sertifikat.index');
         // WAJIB di atas `/sertifikat/{sertifikat}`: tanpa itu "garis-waktu" dibaca
         // sebagai ID sertifikat dan dijawab 404.

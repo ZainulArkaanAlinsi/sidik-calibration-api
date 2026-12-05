@@ -196,13 +196,57 @@ Kredensial salah → `401` `{ "message": "ID pegawai / email atau password salah
 > **`status` wajib: `aktif` / `pending` / `nonaktif`.**
 > **`employee_id` wajib unik** (dipakai buat login).
 
-**PENTING — akun `pending` WAJIB ditolak login di backend** dengan `403`:
+**PENTING — akun `pending` WAJIB ditolak login di backend** dengan `403`
+(`kode` stabil ditambah 5 Des 2026 — bercabanglah pada `kode`, bukan kalimatnya):
 ```json
-{ "message": "Akun kamu belum disetujui admin. Tunggu konfirmasi dulu ya." }
+{ "kode": "akun_menunggu_persetujuan", "message": "Akun kamu belum disetujui admin. Tunggu konfirmasi dulu ya." }
 ```
 Mobile juga nolak di sisi UI, **tapi itu nggak cukup** — orang bisa nembak API langsung pakai curl, jadi backend harus jadi benteng aslinya.
 
-### ~~`POST /api/register`~~ — DICABUT 18 Sep 2026
+### `POST /api/daftar` — pendaftaran mandiri karyawan lab (5 Des 2026)
+
+**Keputusan pemilik 5 Des 2026** (menggantikan pencabutan 18 Sep di bawah): karyawan
+lab baru boleh mendaftar sendiri. Akunnya `status=pending`, `role=teknisi`, organisasi
+lab tunggal; admin/super admin memilih perannya saat menyetujui (§2 "Akun menunggu").
+
+Request:
+```json
+{ "name": "Calon Teknisi", "email": "calon@lab.test", "password": "minimal8karakter",
+  "password_confirmation": "minimal8karakter", "employee_id": "SDK-0123", "departemen": "Kalibrasi Suhu" }
+```
+`employee_id` dan `departemen` opsional. Sandi min 8, maks 72 byte, wajib sama dengan konfirmasi.
+
+| HTTP | Isi |
+|---|---|
+| `201` | `{"status":"menunggu_persetujuan","message":"..."}` — juga untuk email/ID pegawai yang SUDAH terdaftar (tidak ada akun kedua; jawaban seragam supaya tidak bisa menyisir akun) |
+| `422` | validasi |
+| `429` | `{"kode":"terlalu_sering"}` — throttle `daftar-lab` **5/jam per IP** |
+
+Login sebelum disetujui → `403 akun_menunggu_persetujuan` (di atas). Pendaftaran memicu
+notifikasi `akun_menunggu` (database + push) ke admin & super admin — data push dan baris
+database memuat `tujuan: "akun_menunggu"` (persis, untuk deep link) — dan baris
+`audit_logs` `akun_didaftarkan`.
+
+### Akun menunggu — `GET /api/akun-menunggu` · `POST /{user}/setujui` · `POST /{user}/tolak` (5 Des 2026)
+
+Admin & super admin, token aplikasi lab ATAU Studio, organisasi sendiri. Memuat akun
+`pending` dari `POST /daftar` (lab) dan dari "Masuk dengan Google" pelanggan.
+
+- `GET /api/akun-menunggu?q=&jenis=pelanggan|lab&per_page=` → `data[]` `{id, name, email,
+  jenis, employee_id, departemen, created_at, role, status, lewat_google}`, terbaru
+  dulu; `meta {total, per_page, current_page, last_page}`. `q` mencari nama/email.
+- `POST /api/akun-menunggu/{user}/setujui` — pelanggan: `{customer_id}` wajib (perusahaan
+  organisasi sendiri; lain → 422) → akun aktif + anggota perusahaan. Lab: `{role}` wajib,
+  `admin` atau `teknisi` (`User::rolesAkunBaru()`). `200 {message, data}`.
+- `POST /api/akun-menunggu/{user}/tolak` `{alasan?}` (maks 500) → `nonaktif`, token dicabut.
+- Akun organisasi lain atau yang tidak `pending` → `404`. Diputus admin lain bersamaan →
+  `409 sudah_diputus`. Teknisi/viewer → `403`. Throttle `akun-menunggu-putus` 30/menit per admin.
+- Semua keputusan tercatat di `audit_logs` (`akun_disetujui` / `akun_ditolak`) dengan
+  pelaku, peran pelaku, `customer_id`/`role`, dan alasan.
+
+Panduan klien: `docs/perintah-frontend-akun-mandiri.md`.
+
+### ~~`POST /api/register`~~ — DICABUT 18 Sep 2026 (diganti `POST /api/daftar`, 5 Des 2026)
 
 Pendaftaran mandiri orang lab **tidak ada lagi**. Endpoint ini menjawab `404`.
 
@@ -243,6 +287,16 @@ Email nggak terdaftar → `404` `{ "message": "Email ini nggak terdaftar." }`
 
 ### `POST /api/reset-password`
 Dipakai dari link di email (deep link ke app).
+
+> **Dikunci 5 Des 2026 (kontrak aplikasi Lab PR #272):** tautan di email reset dibangun
+> `ResetPassword::createUrlUsing` = `RESET_PASSWORD_URL` (bawaan `sidik://reset-password`)
+> `?token=<token>&email=<email ter-urlencode>`; body `POST /reset-password` =
+> `{token, email, password, password_confirmation}`. Dijaga `PasswordResetTest`.
+>
+> ⚠️ **Audit 5 Des 2026 (`sidik-dokumentasi/2026-12-05/AUDIT-LUPA-SANDI.md`):** sampai
+> `origin/main` aplikasi Lab yang diperiksa, aplikasi belum mendaftarkan scheme `sidik://` dan
+> `resetPassword()`-nya tidak mengirim `token` (diperbaiki di sisi aplikasi lewat PR #272).
+> Panel `/admin` dan Studio tidak punya layar lupa sandi.
 
 Request — **`email` ikut dikirim**, ya:
 ```json

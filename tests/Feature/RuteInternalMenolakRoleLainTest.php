@@ -86,6 +86,9 @@ class RuteInternalMenolakRoleLainTest extends TestCase
         'api/login',
         'api/forgot-password',
         'api/reset-password',
+        // Pendaftaran mandiri karyawan lab (keputusan pemilik 5 Des 2026): akun lahir
+        // `pending`, throttle `daftar-lab`; dijaga AkunMandiriTest.
+        'api/daftar',
         'api/app/versi-terbaru',
         'api/verify/{qr_token}',
     ];

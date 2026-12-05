@@ -22,8 +22,9 @@ use stdClass;
  * `firebase.sign_in_provider` harus `google.com` — token dari penyedia lain
  * (anonim, email/sandi Firebase) tidak membuktikan apa pun soal email.
  *
- * Yang dikembalikan HANYA uid dan email (huruf kecil). Token dan klaim lain
- * tidak pernah ditulis ke log.
+ * Yang dikembalikan HANYA uid, email (huruf kecil), dan nama tampilan Google
+ * (`name`, boleh kosong — dipakai saat akun pelanggan baru dibuat, keputusan
+ * pemilik 5 Des 2026). Token dan klaim lain tidak pernah ditulis ke log.
  */
 class VerifikasiTokenFirebase
 {
@@ -39,7 +40,7 @@ class VerifikasiTokenFirebase
     private bool $baruDiambil = false;
 
     /**
-     * @return array{uid: string, email: string}
+     * @return array{uid: string, email: string, nama: string}
      *
      * @throws AksiPelangganDitolak 401 `token_google_tidak_sah` atau 503 `masuk_google_tidak_tersedia`
      */
@@ -131,7 +132,9 @@ class VerifikasiTokenFirebase
             throw $this->tidakSah('email');
         }
 
-        return ['uid' => $uid, 'email' => mb_strtolower(trim($email))];
+        $nama = is_string($klaim->name ?? null) ? trim(mb_substr($klaim->name, 0, 255)) : '';
+
+        return ['uid' => $uid, 'email' => mb_strtolower(trim($email)), 'nama' => $nama];
     }
 
     /**
