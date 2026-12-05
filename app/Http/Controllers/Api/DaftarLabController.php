@@ -41,6 +41,12 @@ class DaftarLabController extends Controller
 
         $organisasi = Organization::query()->min('id');
 
+        // Samakan waktu jawab: bcrypt dijalankan juga untuk email yang sudah ada,
+        // supaya lama jawaban tidak membedakan email terdaftar dari yang baru.
+        if ($sudahAda) {
+            Hash::make((string) $data['password']);
+        }
+
         if (! $sudahAda && $organisasi !== null) {
             try {
                 $akun = User::tanpaAudit(fn () => User::query()->create([

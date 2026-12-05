@@ -303,6 +303,17 @@ class AuthPelangganController extends Controller
             return $this->balasanAkunTertutup($alasanTertutup);
         }
 
+        // Akun mandiri yang belum disetujui tidak pernah dapat token, juga lewat
+        // sandi (mis. sesudah lupa-sandi -> atur-ulang-sandi). 403 + kode, bukan
+        // 202 seperti /masuk/google, supaya aplikasi lama menampilkan pesannya.
+        if ($user->status === User::STATUS_PENDING) {
+            return $this->tolak(
+                'akun_menunggu_persetujuan',
+                'Akun Anda masih menunggu persetujuan PT Sidik. Silakan masuk lagi setelah disetujui.',
+                403,
+            );
+        }
+
         return response()->json(['data' => $this->bungkusToken($user, $data['nama_perangkat'] ?? '')]);
     }
 

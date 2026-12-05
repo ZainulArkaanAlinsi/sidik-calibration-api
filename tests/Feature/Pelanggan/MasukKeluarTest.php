@@ -88,6 +88,22 @@ class MasukKeluarTest extends TestCase
             ->assertJsonPath('kode', 'email_belum_diverifikasi');
     }
 
+    /**
+     * Akun mandiri (Google, 5 Des 2026) yang belum disetujui tidak dapat token
+     * lewat sandi juga, mis. sesudah lupa-sandi -> atur-ulang-sandi.
+     */
+    public function test_akun_mandiri_menunggu_persetujuan_tidak_dapat_token_lewat_sandi(): void
+    {
+        $user = $this->pelanggan(User::STATUS_PENDING);
+
+        $this->masuk((string) $user->email)
+            ->assertStatus(403)
+            ->assertJsonPath('kode', 'akun_menunggu_persetujuan')
+            ->assertJsonMissingPath('data.token');
+
+        $this->assertSame(0, PersonalAccessToken::query()->where('tokenable_id', $user->id)->count());
+    }
+
     public function test_akun_nonaktif_ditolak(): void
     {
         $user = $this->pelanggan(User::STATUS_NONAKTIF);
