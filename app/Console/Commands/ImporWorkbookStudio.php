@@ -10,6 +10,7 @@ use App\Services\Studio\Workbook\ImporWorkbook;
 use App\Services\Studio\Workbook\KunciJenisWorkbook;
 use App\Services\Studio\Workbook\PembacaXlsmWorkbook;
 use App\Services\Studio\Workbook\PenyapuTempWorkbook;
+use App\Support\Simulasi;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Auth;
 use Throwable;
@@ -434,10 +435,10 @@ class ImporWorkbookStudio extends Command
             return $org;
         }
 
-        $jumlah = Organization::query()->count();
+        $jumlah = Simulasi::kecualikan(Organization::query(), 'organizations.id')->count();
 
         if ($jumlah === 1) {
-            return Organization::query()->first();
+            return Simulasi::kecualikan(Organization::query(), 'organizations.id')->orderBy('id')->first();
         }
 
         $this->error($jumlah === 0

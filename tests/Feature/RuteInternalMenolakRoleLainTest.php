@@ -102,6 +102,10 @@ class RuteInternalMenolakRoleLainTest extends TestCase
      */
     private const PREFIX_DILEWAT = [
         'api/pelanggan/',
+        // Pintu simulasi produksi (5 Des 2026): bukan untuk pengguna mana pun,
+        // dijaga token `SIMULASI_TOKEN` + header `X-Simulasi-Token` dan 404 bila
+        // mati/salah. Gerbangnya diuji `SimulasiProduksiTest`.
+        'api/simulasi/',
     ];
 
     private User $pelanggan;

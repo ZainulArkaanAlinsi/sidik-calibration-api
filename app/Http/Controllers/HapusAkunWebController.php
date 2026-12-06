@@ -48,7 +48,7 @@ class HapusAkunWebController extends Controller
      */
     public function tampil(): View
     {
-        return view('hapus-akun', ['organization' => Organization::query()->first()]);
+        return view('hapus-akun', ['organization' => Organization::query()->orderBy('id')->first()]);
     }
 
     public function kirim(Request $request, PenerimaNotifikasi $penerima): RedirectResponse

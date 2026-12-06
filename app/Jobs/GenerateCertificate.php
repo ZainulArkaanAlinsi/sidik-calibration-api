@@ -19,6 +19,7 @@ use App\Services\PenahananProfil;
 use App\Services\PenerimaNotifikasi;
 use App\Services\SertifikatSatuHalaman;
 use App\Services\SinkronJadwalAlat;
+use App\Support\Simulasi;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
@@ -79,10 +80,25 @@ class GenerateCertificate implements ShouldQueue
         public ?string $berlakuSampai = null,
         public ?string $nomorSertifikat = null,
         public ?int $revisiDariId = null,
-    ) {}
+    ) {
+        // Sertifikat organisasi SIMULASI (uji beban, 5 Des 2026) diparkir di
+        // antrean yang tidak dibaca worker produksi — tidak menyerobot PDF asli.
+        if (Simulasi::sesi($calibrationSessionId)) {
+            $this->onQueue(Simulasi::ANTREAN);
+        }
+    }
 
     public function handle(): void
     {
+        // Pagar kedua (antrean `sync` mengabaikan nama antrean): sertifikat
+        // simulasi tidak pernah dirender; barisnya tetap `menunggu_generate`
+        // sampai `bersihkan` menghapusnya.
+        if (Simulasi::sesi($this->calibrationSessionId)) {
+            Simulasi::parkirSertifikat($this->calibrationSessionId);
+
+            return;
+        }
+
         // Diambil dari container di dalam sini, bukan lewat parameter handle().
         // Job ini juga dipanggil langsung (`(new GenerateCertificate($id))->handle()`)
         // dari test & aksi panel admin — kalau dependensinya jadi parameter,

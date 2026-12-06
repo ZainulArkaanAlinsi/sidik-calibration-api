@@ -48,6 +48,7 @@ use App\Http\Controllers\Api\PindaiLembarController;
 use App\Http\Controllers\Api\ReminderController;
 use App\Http\Controllers\Api\RiwayatSertifikatAlatController;
 use App\Http\Controllers\Api\RoomController;
+use App\Http\Controllers\Api\SimulasiController;
 use App\Http\Controllers\Api\StandardController;
 use App\Http\Controllers\Api\Studio\HitungWorkbookController;
 use App\Http\Controllers\Api\Studio\ImporWorkbookController;
@@ -61,6 +62,7 @@ use App\Http\Controllers\Api\VerificationController;
 use App\Http\Controllers\Api\VersiAplikasiController;
 use App\Http\Controllers\Api\WorksheetExtractionController;
 use App\Http\Controllers\Api\WorksheetScanController;
+use App\Http\Middleware\PintuSimulasi;
 use App\Services\Direktori\DirektoriLokalDb;
 use App\Services\Direktori\DirektoriPerusahaan;
 use App\Services\Direktori\PilihanDriver;
@@ -449,6 +451,15 @@ Route::get('/app/versi-terbaru', VersiAplikasiController::class)
 // Verifikasi QR sertifikat — buat orang luar, tanpa auth (versi JSON-nya;
 // versi halaman webnya ada di routes/web.php).
 Route::get('/verify/{qr_token}', [VerificationController::class, 'show'])->middleware('throttle:verifikasi-json');
+
+// Simulasi produksi (keputusan pemilik 5 Des 2026). MATI bawaan: tanpa
+// `SIMULASI_TOKEN` atau dengan header `X-Simulasi-Token` yang salah, ketiganya 404.
+// Data palsu di organisasi `SIMULASI` saja. Lihat PintuSimulasi & SimulasiController.
+Route::prefix('simulasi')->middleware([PintuSimulasi::class, 'throttle:simulasi'])->group(function () {
+    Route::get('/status', [SimulasiController::class, 'status']);
+    Route::post('/siapkan', [SimulasiController::class, 'siapkan']);
+    Route::post('/bersihkan', [SimulasiController::class, 'bersihkan']);
+});
 
 /*
 |--------------------------------------------------------------------------

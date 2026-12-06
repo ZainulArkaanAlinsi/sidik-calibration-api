@@ -11,6 +11,7 @@ use App\Http\Middleware\PastikanAkunStudio;
 use App\Http\Middleware\PastikanAplikasi;
 use App\Http\Middleware\PelangganAktif;
 use App\Http\Middleware\PeranAnggota;
+use App\Http\Middleware\ThrottleSimulasi;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -72,6 +73,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'pelanggan.aktif' => PelangganAktif::class,
             'perusahaan' => KonteksPerusahaan::class,
             'peran' => PeranAnggota::class,
+            // Turunan ThrottleRequests: lalu lintas asli tidak berubah; hanya akun
+            // SIMULASI + X-Simulasi-Token sah yang melewati limiter (uji beban).
+            'throttle' => ThrottleSimulasi::class,
         ]);
 
         // Jaring pengaman isolasi antar-lab, dipasang di grup `api` supaya dia

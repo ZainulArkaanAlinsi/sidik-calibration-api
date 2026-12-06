@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Models\Concerns\Diaudit;
+use App\Support\Simulasi;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -241,8 +242,12 @@ class User extends Authenticatable implements FilamentUser
      */
     public function canAccessPanel(Panel $panel): bool
     {
+        // Akun simulasi (uji beban, 5 Des 2026) tidak pernah masuk panel: super
+        // admin di panel membaca LINTAS organisasi, dan sandi akun simulasi
+        // dibagikan ke operator uji — jangan sampai jadi pintu ke data lab asli.
         return in_array($this->role, [self::ROLE_ADMIN, self::ROLE_SUPER_ADMIN], true)
-            && $this->status === self::STATUS_AKTIF;
+            && $this->status === self::STATUS_AKTIF
+            && ! Simulasi::adalahAlamat($this->email);
     }
 
     /** @return BelongsTo<Organization, $this> */

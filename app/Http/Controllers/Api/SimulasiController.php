@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\CalibrationSession;
+use App\Models\Certificate;
+use App\Services\Simulasi\PembersihSimulasi;
+use App\Services\Simulasi\PenyiapSimulasi;
+use App\Services\Simulasi\SimulasiSibuk;
+use App\Support\Simulasi;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use RuntimeException;
+
+/**
+ * Simulasi produksi (keputusan pemilik 5 Des 2026). Rutenya hanya hidup bila
+ * `SIMULASI_TOKEN` terisi dan header `X-Simulasi-Token` cocok — lihat
+ * `App\Http\Middleware\PintuSimulasi`.
+ */
+class SimulasiController extends Controller
+{
+    public function siapkan(Request $request, PenyiapSimulasi $penyiap): JsonResponse
+    {
+        $bawaan = (array) config('simulasi.bawaan');
+
+        $data = $request->validate([
+            'tahap' => ['required', 'string', Rule::in(PenyiapSimulasi::TAHAP)],
+            'potongan' => ['sometimes', 'integer', 'min:1', 'max:1000'],
+            'atur_ulang_sandi' => ['sometimes', 'boolean'],
+            'super_admin' => ['sometimes', 'integer', 'min:0', 'max:10'],
+            'admin' => ['sometimes', 'integer', 'min:1', 'max:50'],
+            'teknisi' => ['sometimes', 'integer', 'min:1', 'max:200'],
+            'pelanggan' => ['sometimes', 'integer', 'min:1', 'max:500'],
+            'alat' => ['sometimes', 'integer', 'min:1', 'max:20000'],
+            'sesi' => ['sometimes', 'integer', 'min:0', 'max:5000'],
+        ]);
+
+        $jumlah = [];
+
+        foreach (array_keys($bawaan) as $kunci) {
+            $jumlah[$kunci] = (int) ($data[$kunci] ?? $bawaan[$kunci]);
+        }
+
+        $tahap = $data['tahap'];
+        $potongan = (int) ($data['potongan'] ?? config("simulasi.potongan.{$tahap}", 100));
+
+        try {
+            $hasil = $penyiap->jalankan($tahap, $jumlah, $potongan, (bool) ($data['atur_ulang_sandi'] ?? false));
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        }
+
+        return response()->json(['data' => $hasil]);
+    }
+
+    public function bersihkan(Request $request, PembersihSimulasi $pembersih): JsonResponse
+    {
+        try {
+            return response()->json(['data' => $pembersih->jalankan($request->boolean('kosongan'))]);
+        } catch (SimulasiSibuk $e) {
+            return response()->json(['message' => $e->getMessage(), 'kode' => 'simulasi_sibuk'], 409);
+        }
+    }
+
+    public function status(PenyiapSimulasi $penyiap): JsonResponse
+    {
+        $org = Simulasi::organisasi();
+
+        if ($org === null) {
+            return response()->json(['data' => ['organisasi' => null]]);
+        }
+
+        $id = (int) $org->getKey();
+
+        return response()->json(['data' => [
+            'organisasi' => $id,
+            'akun_aktif' => $penyiap->ringkasanAkun($id),
+            'pelanggan' => DB::table('customers')->where('organization_id', $id)->count(),
+            'alat' => DB::table('equipments')->where('organization_id', $id)->count(),
+            'sesi' => CalibrationSession::withTrashed()->where('organization_id', $id)
+                ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n),
+            'sertifikat' => Certificate::query()->where('organization_id', $id)
+                ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n),
+        ]]);
+    }
+}

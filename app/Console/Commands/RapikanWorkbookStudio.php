@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\WorkbookMaster;
 use App\Services\Studio\Workbook\JenisWorkbook;
 use App\Services\Studio\Workbook\KunciJenisWorkbook;
+use App\Support\Simulasi;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -226,10 +227,10 @@ class RapikanWorkbookStudio extends Command
             return $org;
         }
 
-        $jumlah = Organization::query()->count();
+        $jumlah = Simulasi::kecualikan(Organization::query(), 'organizations.id')->count();
 
         if ($jumlah === 1) {
-            return Organization::query()->first();
+            return Simulasi::kecualikan(Organization::query(), 'organizations.id')->orderBy('id')->first();
         }
 
         $this->error($jumlah === 0 ? 'Belum ada organisasi.' : "Ada {$jumlah} organisasi — sebutkan --organisasi=<id>.");
