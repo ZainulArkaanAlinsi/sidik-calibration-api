@@ -26,6 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
@@ -142,13 +143,14 @@ class SimulasiProduksiTest extends TestCase
     private function potretDataAsli(?int $simId): array
     {
         $lewati = ['migrations', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'sessions'];
-        $tabel = collect(DB::select("select name from sqlite_master where type = 'table' and name not like 'sqlite_%'"))
-            ->pluck('name')->reject(fn ($t) => in_array($t, $lewati, true));
+        // Lintas driver (SQLite lokal, MySQL di CI): jangan pakai sqlite_master/pragma.
+        $tabel = collect(Schema::getTables(Schema::getCurrentSchemaListing()))
+            ->pluck('name')->reject(fn ($t) => in_array($t, $lewati, true) || str_starts_with((string) $t, 'sqlite_'));
 
         $potret = [];
 
         foreach ($tabel as $t) {
-            $kolom = collect(DB::select("pragma table_info('{$t}')"))->pluck('name')->all();
+            $kolom = Schema::getColumnListing($t);
             $q = DB::table($t);
 
             if ($simId !== null && in_array('organization_id', $kolom, true)) {
