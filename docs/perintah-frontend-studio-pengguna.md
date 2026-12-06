@@ -142,6 +142,19 @@ Body (semua opsional kecuali `alasan`; yang tidak dikirim tidak berubah):
 - Sukses: `200 {message}`. Audit `action=dihapus` dengan `old_data` = isi baris, `new_data.alasan`,
   `peran_pelaku`.
 
+## 5. Standar acuan — `/api/studio/standards`
+
+Pembungkus `StandardController` lab (validasi, penyaring organisasi, 404 lintas lab sama persis). Gerbang `studio` + `role:super_admin`.
+
+| Aksi | Rute | Catatan |
+|---|---|---|
+| Daftar | `GET /studio/standards` | Semua standar lab, urut nama. Tanpa halaman (`meta` tidak ada). `?berlaku_saja=1` menyaring yang kedaluwarsa. |
+| Satu | `GET /studio/standards/{id}` | |
+| Tambah | `POST /studio/standards` | `nama` wajib. `serial_number` unik per lab. `faktor_cakupan` 1 sampai 5. |
+| Ubah | `PUT /studio/standards/{id}` | Parsial. Sesi lama TIDAK dihitung ulang; sertifikat terbit tidak berubah. |
+| Hapus | `DELETE /studio/standards/{id}` | Hapus-lunak. Sesi lama tetap menunjuk standar ini. |
+| Pulihkan | `POST /studio/standards/{id}/pulihkan` | `{id}` bukan model binding (baris terhapus). |
+
 ## Yang BELUM ada
 
 Tambah kemampuan baru lewat Studio (rute lab `POST /categories/{kode}/kemampuan` hanya nama dan tetap
