@@ -1,0 +1,330 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AuditLog;
+use App\Models\CalibrationCapability;
+use App\Models\CalibrationSession;
+use App\Models\Customer;
+use App\Models\Equipment;
+use App\Models\EquipmentCategory;
+use App\Models\Organization;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
+use Tests\Concerns\MasukSebagaiAkunStudio;
+use Tests\TestCase;
+
+/**
+ * Studio P1 — ubah/hapus angka CMC (`/api/studio/kemampuan`).
+ * Kontrak: `docs/perintah-frontend-studio-pengguna.md` §Kemampuan.
+ */
+class StudioKemampuanApiTest extends TestCase
+{
+    use MasukSebagaiAkunStudio, RefreshDatabase;
+
+    private Organization $lab;
+
+    private Organization $labLain;
+
+    private User $pemilik;
+
+    private EquipmentCategory $kategori;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->lab = Organization::factory()->create();
+        $this->labLain = Organization::factory()->create();
+        $this->pemilik = $this->akunLab($this->lab, User::ROLE_SUPER_ADMIN, 'pemilik@sidik.test');
+        $this->kategori = EquipmentCategory::factory()->create([
+            'organization_id' => $this->lab->id, 'kode' => 'panjang', 'nama' => 'Panjang',
+        ]);
+    }
+
+    private function kemampuan(array $atribut = [], ?EquipmentCategory $kat = null): CalibrationCapability
+    {
+        $kat ??= $this->kategori;
+
+        return CalibrationCapability::factory()->create([
+            'organization_id' => $kat->organization_id,
+            'equipment_category_id' => $kat->id,
+            'nama_alat' => 'Vernier Caliper',
+            'range_min' => 0, 'range_max' => 100,
+            'ketidakpastian_terbaik' => 0.05, 'satuan_ketidakpastian' => 'mm', 'faktor_cakupan' => 2,
+            ...$atribut,
+        ]);
+    }
+
+    /** Baris buatan admin (bukan salinan lampiran): tak butuh konfirmasi. */
+    private function kemampuanAdmin(array $atribut = []): CalibrationCapability
+    {
+        $k = $this->kemampuan($atribut);
+        $k->sumber = CalibrationCapability::SUMBER_ADMIN;
+        CalibrationCapability::tanpaAudit(fn () => $k->save());
+
+        return $k->fresh();
+    }
+
+    /** Jumlah baris audit hasil aksi Studio (diubah/dihapus); `dibikin` dari factory tidak dihitung. */
+    private function jejakTulis(): int
+    {
+        return AuditLog::where('entity_type', 'calibration_capabilities')
+            ->whereIn('action', [AuditLog::ACTION_DIUBAH, AuditLog::ACTION_DIHAPUS])->count();
+    }
+
+    /** Angka tersimpan sebuah sesi (uncertainty_calculations), untuk dibandingkan utuh. */
+    private function snapshotHitung(int $sesiId): string
+    {
+        return json_encode(DB::table('uncertainty_calculations')
+            ->where('calibration_session_id', $sesiId)->orderBy('id')->get()->all());
+    }
+
+    private function adaRiwayat(CalibrationCapability $k): CalibrationSession
+    {
+        $pt = Customer::factory()->create(['organization_id' => $k->organization_id]);
+        $alat = Equipment::factory()->create([
+            'organization_id' => $k->organization_id, 'customer_id' => $pt->id,
+            'equipment_category_id' => $k->equipment_category_id, 'nama_alat_kemampuan' => $k->nama_alat,
+        ]);
+
+        return CalibrationSession::factory()->create([
+            'organization_id' => $k->organization_id, 'equipment_id' => $alat->id,
+        ]);
+    }
+
+    public function test_ubah_angka_menulis_audit_lama_baru_pelaku_dan_alasan(): void
+    {
+        $k = $this->kemampuanAdmin();
+
+        $this->studio($this->pemilik, 'PUT', "/api/studio/kemampuan/{$k->id}", [
+            'ketidakpastian_terbaik' => 0.08, 'range_max' => 150, 'metode' => 'IK-99',
+            'alasan' => 'Revisi lampiran 2026',
+        ])->assertOk()->assertJsonPath('data.ketidakpastian_terbaik', 0.08);
+
+        $k->refresh();
+        $this->assertSame(0.08, $k->ketidakpastian_terbaik);
+        $this->assertSame(150.0, $k->range_max);
+        $this->assertSame('IK-99', $k->metode);
+
+        // Tepat SATU baris audit (audit otomatis model dimatikan), lengkap.
+        $baris = AuditLog::query()->where('entity_type', 'calibration_capabilities')
+            ->where('entity_id', $k->id)->where('action', AuditLog::ACTION_DIUBAH)->get();
+        $this->assertCount(1, $baris);
+        $a = $baris->first();
+        $this->assertSame($this->pemilik->id, $a->changed_by);
+        $this->assertSame($this->lab->id, $a->organization_id);
+        $this->assertEquals(0.05, $a->old_data['ketidakpastian_terbaik']);
+        $this->assertEquals(0.08, $a->new_data['ketidakpastian_terbaik']);
+        $this->assertEquals(100, $a->old_data['range_max']);
+        $this->assertEquals(150, $a->new_data['range_max']);
+        $this->assertSame('super_admin', $a->new_data['peran_pelaku']);
+        $this->assertSame('Revisi lampiran 2026', $a->new_data['alasan']);
+    }
+
+    public function test_validasi_angka_dan_alasan_wajib(): void
+    {
+        $k = $this->kemampuanAdmin();
+        $url = "/api/studio/kemampuan/{$k->id}";
+
+        $this->studio($this->pemilik, 'PUT', $url, ['ketidakpastian_terbaik' => 0.1])
+            ->assertStatus(422)->assertJsonValidationErrors('alasan');
+
+        foreach ([
+            ['ketidakpastian_terbaik' => 0, 'x' => 'ketidakpastian_terbaik'],
+            ['ketidakpastian_terbaik' => -1, 'x' => 'ketidakpastian_terbaik'],
+            ['ketidakpastian_terbaik' => 'abc', 'x' => 'ketidakpastian_terbaik'],
+            ['ketidakpastian_terbaik' => null, 'x' => 'ketidakpastian_terbaik'],
+            ['faktor_cakupan' => 0.5, 'x' => 'faktor_cakupan'],
+            ['faktor_cakupan' => 11, 'x' => 'faktor_cakupan'],
+            ['range_min' => 100, 'range_max' => 50, 'x' => 'range_max'],
+            ['range_min' => 50, 'range_max' => 50, 'x' => 'range_max'],
+            ['range_min' => 5, 'range_max' => null, 'x' => 'range_max'],
+        ] as $kasus) {
+            $kolom = $kasus['x'];
+            unset($kasus['x']);
+
+            $this->studio($this->pemilik, 'PUT', $url, $kasus + ['alasan' => 'uji validasi'])
+                ->assertStatus(422)->assertJsonValidationErrors($kolom);
+        }
+
+        $k->refresh();
+        $this->assertSame(0.05, $k->ketidakpastian_terbaik);
+        $this->assertSame(0.0, $k->range_min);
+        $this->assertSame(100.0, $k->range_max);
+        $this->assertSame(0, $this->jejakTulis());
+    }
+
+    public function test_tanpa_perubahan_tidak_menulis_audit(): void
+    {
+        $k = $this->kemampuanAdmin();
+
+        $this->studio($this->pemilik, 'PUT', "/api/studio/kemampuan/{$k->id}", [
+            'ketidakpastian_terbaik' => 0.05, 'alasan' => 'kirim ulang sama',
+        ])->assertOk()->assertJsonPath('message', 'Tidak ada perubahan.');
+
+        $this->assertSame(0, $this->jejakTulis());
+    }
+
+    public function test_baris_lampiran_akreditasi_butuh_konfirmasi_dan_k_tetap_2(): void
+    {
+        $k = $this->kemampuan(); // sumber akreditasi (bawaan factory)
+        $this->assertTrue($k->dariAkreditasi());
+        $url = "/api/studio/kemampuan/{$k->id}";
+
+        $this->studio($this->pemilik, 'PUT', $url, ['ketidakpastian_terbaik' => 0.2, 'alasan' => 'uji'])
+            ->assertStatus(422)->assertJsonPath('kode', 'konfirmasi_lampiran_wajib');
+        $this->assertSame(0.05, $k->fresh()->ketidakpastian_terbaik);
+
+        $this->studio($this->pemilik, 'PUT', $url, [
+            'faktor_cakupan' => 3, 'konfirmasi_lampiran' => true, 'alasan' => 'uji',
+        ])->assertStatus(422)->assertJsonValidationErrors('faktor_cakupan');
+
+        $this->studio($this->pemilik, 'PUT', $url, [
+            'ketidakpastian_terbaik' => 0.2, 'konfirmasi_lampiran' => true, 'alasan' => 'Lampiran revisi 2026',
+        ])->assertOk();
+        $this->assertSame(0.2, $k->fresh()->ketidakpastian_terbaik);
+
+        // Kolom bebas-lampiran (metode) tidak butuh konfirmasi.
+        $this->studio($this->pemilik, 'PUT', $url, ['metode' => 'IK-01', 'alasan' => 'uji'])->assertOk();
+    }
+
+    public function test_sertifikat_terbit_tidak_berubah_angka_tersimpan_utuh(): void
+    {
+        $k = $this->kemampuanAdmin();
+        $sesi = $this->adaRiwayat($k);
+        DB::table('uncertainty_calculations')->insert([
+            'calibration_session_id' => $sesi->id, 'titik_ke' => 1, 'titik_ukur' => 10, 'rata_rata' => 10.01,
+            'error' => 0.01, 'koreksi' => -0.01, 'jumlah_pengulangan' => 3, 'type_a' => 0.001, 'type_b' => 0.002,
+            'ketidakpastian_gabungan' => 0.0025, 'faktor_cakupan_k' => 2, 'ketidakpastian_diperluas' => 0.05,
+            'keputusan' => 'PASS', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $sebelum = $this->snapshotHitung($sesi->id);
+
+        $this->studio($this->pemilik, 'PUT', "/api/studio/kemampuan/{$k->id}", [
+            'ketidakpastian_terbaik' => 0.5, 'alasan' => 'uji tidak menyentuh riwayat',
+        ])->assertOk();
+
+        $this->assertSame($sebelum, $this->snapshotHitung($sesi->id));
+        $this->assertNotSame('[]', $sebelum);
+    }
+
+    public function test_hapus_409_bila_ada_riwayat_dan_hapus_lunak_beralasan_bila_tidak(): void
+    {
+        $dipakai = $this->kemampuanAdmin();
+        $this->adaRiwayat($dipakai);
+
+        $this->studio($this->pemilik, 'DELETE', "/api/studio/kemampuan/{$dipakai->id}", ['alasan' => 'uji hapus'])
+            ->assertStatus(409)
+            ->assertJsonPath('kode', 'kemampuan_dipakai_riwayat')
+            ->assertJsonPath('jumlah_sesi', 1);
+        $this->assertNull($dipakai->fresh()->deleted_at);
+
+        $bebas = $this->kemampuanAdmin(['nama_alat' => 'Micrometer']);
+        $this->studio($this->pemilik, 'DELETE', "/api/studio/kemampuan/{$bebas->id}", [])
+            ->assertStatus(422)->assertJsonValidationErrors('alasan');
+
+        $this->studio($this->pemilik, 'DELETE', "/api/studio/kemampuan/{$bebas->id}", ['alasan' => 'Salah entri'])
+            ->assertOk();
+        $this->assertSoftDeleted('calibration_capabilities', ['id' => $bebas->id]);
+
+        $a = AuditLog::query()->where('entity_id', $bebas->id)->where('action', AuditLog::ACTION_DIHAPUS)->sole();
+        $this->assertSame('Micrometer', $a->old_data['nama_alat']);
+        $this->assertSame('Salah entri', $a->new_data['alasan']);
+        $this->assertSame('super_admin', $a->new_data['peran_pelaku']);
+        $this->assertSame($this->pemilik->id, $a->changed_by);
+    }
+
+    public function test_hapus_baris_akreditasi_butuh_konfirmasi(): void
+    {
+        $k = $this->kemampuan(['nama_alat' => 'Sieve']);
+
+        $this->studio($this->pemilik, 'DELETE', "/api/studio/kemampuan/{$k->id}", ['alasan' => 'uji'])
+            ->assertStatus(422)->assertJsonPath('kode', 'konfirmasi_lampiran_wajib');
+        $this->assertNull($k->fresh()->deleted_at);
+
+        $this->studio($this->pemilik, 'DELETE', "/api/studio/kemampuan/{$k->id}", [
+            'alasan' => 'Lampiran dicabut', 'konfirmasi_lampiran' => true,
+        ])->assertOk();
+    }
+
+    public function test_isolasi_lab_404_dan_daftar_hanya_lab_sendiri(): void
+    {
+        $katLain = EquipmentCategory::factory()->create(['organization_id' => $this->labLain->id, 'kode' => 'massa', 'nama' => 'Massa']);
+        $milik = $this->kemampuanAdmin();
+        $asing = $this->kemampuan(['nama_alat' => 'Neraca'], $katLain);
+
+        $id = collect($this->studio($this->pemilik, 'GET', '/api/studio/kemampuan')->assertOk()->json('data'))
+            ->pluck('id')->all();
+        $this->assertSame([$milik->id], $id);
+
+        $this->studio($this->pemilik, 'GET', "/api/studio/kemampuan/{$asing->id}")->assertNotFound();
+        $this->studio($this->pemilik, 'PUT', "/api/studio/kemampuan/{$asing->id}", [
+            'ketidakpastian_terbaik' => 9, 'alasan' => 'uji lintas lab',
+        ])->assertNotFound();
+        $this->studio($this->pemilik, 'DELETE', "/api/studio/kemampuan/{$asing->id}", ['alasan' => 'uji lintas lab'])
+            ->assertNotFound();
+
+        $asing->refresh();
+        $this->assertSame(0.05, $asing->ketidakpastian_terbaik);
+        $this->assertNull($asing->deleted_at);
+        $this->assertSame(0, AuditLog::where('entity_type', 'calibration_capabilities')
+            ->whereIn('action', [AuditLog::ACTION_DIUBAH, AuditLog::ACTION_DIHAPUS])->count());
+    }
+
+    public function test_peran_selain_super_admin_403_dan_token_studio_tetap_403_di_rute_lab(): void
+    {
+        $k = $this->kemampuanAdmin();
+
+        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER] as $peran) {
+            $pengguna = $this->akunLab($this->lab, $peran, "{$peran}@sidik.test");
+
+            foreach ([$k->id, 99999999] as $id) {
+                $this->studio($pengguna, 'PUT', "/api/studio/kemampuan/{$id}", ['ketidakpastian_terbaik' => 9, 'alasan' => 'x'])->assertForbidden();
+                $this->studio($pengguna, 'DELETE', "/api/studio/kemampuan/{$id}", ['alasan' => 'x'])->assertForbidden();
+                $this->studio($pengguna, 'GET', "/api/studio/kemampuan/{$id}")->assertForbidden();
+            }
+            $this->studio($pengguna, 'GET', '/api/studio/kemampuan')->assertForbidden();
+        }
+
+        $this->assertSame(0.05, $k->fresh()->ketidakpastian_terbaik);
+
+        $this->studio($this->pemilik, 'GET', '/api/categories/panjang')
+            ->assertForbidden()->assertJsonPath('kode', 'bukan_aplikasi_ini');
+        $this->studio($this->pemilik, 'POST', '/api/categories/panjang/kemampuan', ['nama_alat' => 'Baru'])
+            ->assertForbidden()->assertJsonPath('kode', 'bukan_aplikasi_ini');
+    }
+
+    public function test_rute_kemampuan_bergerbang_studio_super_admin_dan_throttle(): void
+    {
+        $ditemukan = [];
+
+        foreach (Route::getRoutes()->getRoutes() as $rute) {
+            if (! str_starts_with($rute->uri(), 'api/studio/kemampuan')) {
+                continue;
+            }
+
+            $mw = $rute->gatherMiddleware();
+            $this->assertContains('studio', $mw);
+            $this->assertContains('role:super_admin', $mw);
+            $this->assertNotContains('aplikasi:internal', $mw);
+            $this->assertNotEmpty(array_filter($mw, fn ($m): bool => is_string($m) && str_starts_with($m, 'throttle:studio-')));
+
+            foreach ($rute->methods() as $m) {
+                if ($m !== 'HEAD') {
+                    $ditemukan[] = $m.' '.$rute->uri();
+                }
+            }
+        }
+
+        sort($ditemukan);
+        $this->assertSame([
+            'DELETE api/studio/kemampuan/{capability}',
+            'GET api/studio/kemampuan',
+            'GET api/studio/kemampuan/{capability}',
+            'PUT api/studio/kemampuan/{capability}',
+        ], $ditemukan);
+    }
+}

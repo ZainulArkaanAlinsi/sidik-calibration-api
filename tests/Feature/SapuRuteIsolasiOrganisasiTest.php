@@ -244,6 +244,10 @@ class SapuRuteIsolasiOrganisasiTest extends TestCase
             // lewat induk `{workbook}` (PenjagaOrganisasi di baris pertama);
             // lab lain → 404 diuji dengan gambar nyata di StudioGambarWorkbookTest.
             'gambar',
+            // Studio P1 (6 Des 2026): `/studio/kemampuan/{capability}` bergerbang
+            // `role:super_admin` (sapuan ini bertindak sebagai admin → 403 dulu).
+            // Lab lain → 404 + audit diuji `StudioKemampuanApiTest` dengan data nyata.
+            'capability',
         ];
 
         foreach ($bukanPemilikData as $nama) {

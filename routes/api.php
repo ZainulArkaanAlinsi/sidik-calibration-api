@@ -53,6 +53,7 @@ use App\Http\Controllers\Api\StandardController;
 use App\Http\Controllers\Api\Studio\HitungWorkbookController;
 use App\Http\Controllers\Api\Studio\ImporWorkbookController;
 use App\Http\Controllers\Api\Studio\ParameterMetodeController;
+use App\Http\Controllers\Api\Studio\StudioKemampuanController;
 use App\Http\Controllers\Api\Studio\StudioSesiController;
 use App\Http\Controllers\Api\Studio\WorkbookController;
 use App\Http\Controllers\Api\TechnicianController;
@@ -559,6 +560,96 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
             Route::match(['put', 'patch'], '/{equipment}', [EquipmentController::class, 'update']);
             // Soft delete (`Equipment` memakai `SoftDeletes`): baris tetap ada.
             Route::delete('/{equipment}', [EquipmentController::class, 'destroy']);
+        });
+    });
+
+    // Studio P1 pengelolaan (6 Des 2026) — pengganti panel Filament untuk pengguna,
+    // akun menunggu, pelanggan, dan kemampuan (CMC). Pola SAMA dengan `equipments`
+    // di atas: rute lab (`aplikasi:internal`) tetap menolak token `studio`
+    // (403 `bukan_aplikasi_ini`) dan TIDAK dilonggarkan; ini rute BARU yang
+    // memakai ulang controller + request lab, jadi validasi, penyaring
+    // `organization_id`, 404 lintas-lab, pemisahan wewenang, dan jejak audit
+    // sama persis. Gerbang: `studio` (di atas) + `role:super_admin` — keduanya
+    // jalan SEBELUM route-model-binding, jadi ID ada/tidak ada sama-sama 403 untuk
+    // peran lain. Aksi tercatat sebagai `super_admin` (peran akun yang login).
+    // Tulis memakai ember jatah sendiri (`studio-kelola-tulis`); rute tulis yang
+    // sudah punya jatah di Lab memakai jatah yang sama itu juga.
+    // Kontrak: docs/perintah-frontend-studio-pengguna.md.
+    Route::middleware('role:super_admin')->group(function () {
+        // Pengguna lab. `store` membuat akun ADMIN saja (aturan Lab, tak diperluas).
+        Route::prefix('users')->group(function () {
+            Route::get('/', [UserController::class, 'index'])
+                ->middleware('throttle:studio-baca');
+
+            Route::post('/', [UserController::class, 'store'])
+                ->middleware(['throttle:akun-lab-buat', 'throttle:studio-kelola-tulis']);
+            Route::put('/{user}', [UserController::class, 'update'])
+                ->middleware('throttle:studio-kelola-tulis');
+            Route::post('/{user}/nonaktifkan', [UserController::class, 'nonaktifkan'])
+                ->middleware(['throttle:akun-lab-status', 'throttle:studio-kelola-tulis']);
+            Route::post('/{user}/aktifkan', [UserController::class, 'aktifkan'])
+                ->middleware(['throttle:akun-lab-status', 'throttle:studio-kelola-tulis']);
+            Route::post('/{user}/approve', [UserController::class, 'approve'])
+                ->middleware('throttle:studio-kelola-tulis');
+            Route::post('/{user}/reject', [UserController::class, 'reject'])
+                ->middleware('throttle:studio-kelola-tulis');
+            Route::post('/{user}/reset-password', [UserController::class, 'resetPassword'])
+                ->middleware('throttle:studio-kelola-tulis');
+        });
+
+        // Akun mandiri yang menunggu persetujuan (lab + pelanggan).
+        // DUA PINTU, SENGAJA: `/api/akun-menunggu` (grup lab, `aplikasi:internal,studio` +
+        // `role:admin`) menerima token Studio sejak #339 dan dibiarkan; jalur `/studio/akun-menunggu`
+        // ini lebih sempit (super_admin saja) dan yang dipakai klien Studio. Kontrak yang sama.
+        Route::prefix('akun-menunggu')->group(function () {
+            Route::get('/', [AkunMenungguController::class, 'index'])
+                ->middleware('throttle:studio-baca');
+            Route::post('/{user}/setujui', [AkunMenungguController::class, 'setujui'])
+                ->middleware('throttle:akun-menunggu-putus');
+            Route::post('/{user}/tolak', [AkunMenungguController::class, 'tolak'])
+                ->middleware('throttle:akun-menunggu-putus');
+        });
+
+        // Pengajuan akun pelanggan (alur lama).
+        Route::prefix('admin/pengajuan-akun')->group(function () {
+            Route::get('/', [PengajuanAkunController::class, 'index'])
+                ->middleware('throttle:studio-baca');
+            Route::post('/{pengajuan}/setujui', [PengajuanAkunController::class, 'setujui'])
+                ->middleware('throttle:pelanggan-putus-pengajuan');
+            Route::post('/{pengajuan}/tolak', [PengajuanAkunController::class, 'tolak'])
+                ->middleware('throttle:pelanggan-putus-pengajuan');
+        });
+
+        // Pelanggan (PT). Hapus = hapus-lunak; ditolak 422 bila masih punya alat (aturan Lab).
+        Route::prefix('customers')->group(function () {
+            Route::get('/', [CustomerController::class, 'index'])
+                ->middleware('throttle:studio-baca');
+            Route::get('/{customer}', [CustomerController::class, 'show'])
+                ->middleware('throttle:studio-baca');
+
+            Route::middleware('throttle:studio-kelola-tulis')->group(function () {
+                Route::post('/', [CustomerController::class, 'store']);
+                Route::put('/{customer}', [CustomerController::class, 'update']);
+                Route::delete('/{customer}', [CustomerController::class, 'destroy']);
+                // `{id}` bukan model binding: binding tidak melihat baris terhapus.
+                Route::post('/{id}/pulihkan', [PemulihanDataController::class, 'pulihkan'])
+                    ->whereNumber('id')
+                    ->defaults('entitas', 'customers');
+            });
+        });
+
+        // Kemampuan kalibrasi (CMC) — lapis 1 AGENTS.md §Olah data. Struktur
+        // perhitungan tidak disentuh; sertifikat terbit tidak berubah.
+        Route::prefix('kemampuan')->group(function () {
+            Route::get('/', [StudioKemampuanController::class, 'index'])
+                ->middleware('throttle:studio-baca');
+            Route::get('/{capability}', [StudioKemampuanController::class, 'show'])
+                ->middleware('throttle:studio-baca');
+
+            Route::middleware('throttle:studio-kemampuan-tulis')->group(function () {
+                Route::put('/{capability}', [StudioKemampuanController::class, 'update']);
+                Route::delete('/{capability}', [StudioKemampuanController::class, 'destroy']);
+            });
         });
     });
 });

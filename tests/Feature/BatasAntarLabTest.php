@@ -129,6 +129,11 @@ class BatasAntarLabTest extends TestCase
         // diuji `StudioAlatApiTest` dengan data nyata di dua lab.
         'api/studio/equipments/{equipment}' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioAlatApiTest',
 
+        // Studio P1 pengelolaan (6 Des 2026): sama — gerbang `role:super_admin`, sapuan ini
+        // bertindak sebagai admin. Lab lain → 404 diuji dengan data nyata di dua lab.
+        'api/studio/customers/{customer}' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioPelangganApiTest',
+        'api/studio/kemampuan/{capability}' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioKemampuanApiTest',
+
         // Rute APLIKASI PELANGGAN (slice F). Batasnya PERUSAHAAN, bukan lab:
         // token internal (admin lab mana pun) sudah ditolak `aplikasi:pelanggan`
         // sebelum organisasi sempat ditanya, jadi sapuan di sini hijau karena

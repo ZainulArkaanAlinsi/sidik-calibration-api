@@ -564,6 +564,11 @@ class AppServiceProvider extends ServiceProvider
         // klien bisa menambah alat berurutan dari lembar; longgar untuk itu,
         // tetap berpagar terhadap skrip. Limiter yang tak terdaftar = tanpa batas.
         $perMenitPengguna('studio-alat-tulis', 60);
+        // Studio P1 pengelolaan (6 Des 2026): tulis pengguna & pelanggan lewat
+        // `/studio/*`. Satu akun, aksi manual per baris — longgar tapi berpagar.
+        // CMC lebih ketat: tiap tulisan mengubah angka yang dipakai sertifikat baru.
+        $perMenitPengguna('studio-kelola-tulis', 60);
+        $perMenitPengguna('studio-kemampuan-tulis', 20);
         // Studio tahap C — hitung ulang workbook (±0,5–3 s CPU & ±250 MB per
         // panggilan). Klien memanggil sesudah edit, bukan per ketukan.
         // Ember & kunci sama dengan `$perMenitPengguna`, tapi 429-nya MEMBAWA
