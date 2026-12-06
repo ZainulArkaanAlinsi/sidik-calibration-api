@@ -433,10 +433,19 @@ class PenyiapSimulasi
         // memanggil lagi, supaya request tidak menabrak `max_execution_time`.
         $batas = microtime(true) + (float) config('simulasi.batas_detik', 12);
 
+        // Satu query untuk semua sesi yang sudah ada. Sebelumnya satu query per sesi per panggilan:
+        // di DB jauh, anggaran waktu habis untuk memindai sesi lama dan tidak ada sesi baru lahir.
+        $sudahAda = CalibrationSession::withTrashed()
+            ->where('organization_id', $org->id)
+            ->where('client_request_id', 'like', $this->awalanUuid($org->id).'%')
+            ->get(['id', 'status', 'client_request_id'])
+            ->keyBy('client_request_id');
+        $jumlahSertifikat = DB::table('certificates')->where('organization_id', $org->id)->count();
+
         for ($s = 1; $s <= $target && $dibuat < $potongan && microtime(true) < $batas; $s++) {
             $kunci = $this->uuidSesi($org->id, $s);
             $bagian = $s % 20;
-            $ada = CalibrationSession::withTrashed()->where('organization_id', $org->id)->where('client_request_id', $kunci)->first(['id', 'status']);
+            $ada = $sudahAda->get($kunci);
 
             if ($ada === null) {
                 [$kode, $isi] = $this->api->kirim($teknisi[$s % $teknisi->count()], 'POST', '/api/calibrations', [
@@ -462,7 +471,7 @@ class PenyiapSimulasi
             // Seperempat disetujui — termasuk sesi yang lahir di panggilan
             // sebelumnya tetapi persetujuannya terpotong anggaran waktu.
             if ($bagian < 15 || $status !== CalibrationSession::STATUS_MENUNGGU_APPROVAL
-                || DB::table('certificates')->where('organization_id', $org->id)->count() >= self::MAKS_DISETUJUI) {
+                || $jumlahSertifikat >= self::MAKS_DISETUJUI) {
                 continue;
             }
 
@@ -480,6 +489,7 @@ class PenyiapSimulasi
 
             if ($kodeSetuju === 200) {
                 $disetujui++;
+                $jumlahSertifikat++;
             } else {
                 $gagal[] = ['sesi_ke' => $s, 'kode' => $kodeSetuju, 'pesan' => mb_substr((string) ($isiSetuju['message'] ?? ''), 0, 200)];
 
