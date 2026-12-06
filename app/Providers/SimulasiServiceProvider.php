@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Jobs\GenerateCertificate;
+use App\Services\Simulasi\ChannelManagerSimulasi;
 use App\Support\Simulasi;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Response as Psr7Response;
@@ -9,9 +11,12 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Events\MessageSending;
+use Illuminate\Notifications\ChannelManager;
 use Illuminate\Notifications\Events\NotificationSending;
+use Illuminate\Queue\Events\JobQueued;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Psr\Http\Message\RequestInterface;
@@ -23,7 +28,7 @@ use Symfony\Component\Mime\Address;
  *
  * Tiga pagar, semuanya di SATU pintu bersama, bukan di tiap pemanggil:
  *
- * 1. Notifikasi: saluran selain `database`/`broadcast` (push FCM, mail, dst.)
+ * 1. Notifikasi: saluran selain `database` (push FCM, mail, broadcast, dst.)
  *    dibatalkan untuk penerima simulasi. Lonceng di aplikasi tetap terisi supaya
  *    beban uji beban tetap realistis; yang keluar server tidak.
  * 2. Surel langsung (`Mail::to()`): dibatalkan bila salah satu penerimanya
@@ -39,11 +44,23 @@ use Symfony\Component\Mime\Address;
  */
 class SimulasiServiceProvider extends ServiceProvider
 {
-    /** Saluran notifikasi yang tetap jalan untuk penerima simulasi (tidak keluar server). */
-    private const SALURAN_DALAM = ['database', 'broadcast'];
+    /**
+     * Satu-satunya saluran notifikasi yang tetap jalan untuk penerima simulasi.
+     * `broadcast` ikut dibatalkan: `BroadcastNotificationCreated` diantrekan ke
+     * `default` dan akan menunda PDF sertifikat asli di worker produksi.
+     */
+    private const SALURAN_DALAM = ['database'];
 
     public function boot(): void
     {
+        // Menggantikan manajer notifikasi bawaan (lihat ChannelManagerSimulasi).
+        // Diganti di boot(), sesudah semua provider (termasuk
+        // NotificationServiceProvider kerangka) mendaftar. Repo ini tidak
+        // mendaftarkan kanal kustom lewat `Notification::extend`, jadi tidak ada
+        // driver yang hilang.
+        $this->app->singleton(ChannelManager::class, fn ($app) => new ChannelManagerSimulasi($app));
+        Notification::clearResolvedInstance(ChannelManager::class);
+
         Event::listen(NotificationSending::class, function (NotificationSending $event): ?bool {
             if (in_array($event->channel, self::SALURAN_DALAM, true)) {
                 return null;
@@ -83,6 +100,14 @@ class SimulasiServiceProvider extends ServiceProvider
                 return Create::promiseFor(new Psr7Response(503, ['Content-Type' => 'application/json'], '{"error":"simulasi: panggilan luar ditahan"}'));
             },
         );
+
+        // Antrean `database`/lainnya: job tidak pernah dijalankan worker produksi,
+        // jadi baris sertifikatnya ditandai menunggu saat job diparkir.
+        Event::listen(JobQueued::class, function (JobQueued $event): void {
+            if ($event->queue === Simulasi::ANTREAN && $event->job instanceof GenerateCertificate) {
+                Simulasi::parkirSertifikat($event->job->calibrationSessionId);
+            }
+        });
 
         RateLimiter::for('simulasi', fn (Request $request) => Limit::perMinute(30)->by('simulasi|'.$request->ip()));
     }

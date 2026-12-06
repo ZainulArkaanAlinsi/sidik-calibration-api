@@ -4,6 +4,7 @@ namespace App\Filament\Concerns;
 
 use App\Models\User;
 use App\Support\JejakLintasOrganisasi;
+use App\Support\Simulasi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -46,7 +47,9 @@ trait ScopesToOrganization
         if (User::yangLogin()?->isSuperAdmin()) {
             JejakLintasOrganisasi::catat(class_basename(static::getModel()));
 
-            return $kueri;
+            // Data palsu organisasi SIMULASI (uji beban) tidak dicampur ke
+            // layar super admin bersama data lab asli.
+            return Simulasi::kecualikan($kueri, static::getModel()::make()->getTable().'.organization_id');
         }
 
         return $kueri

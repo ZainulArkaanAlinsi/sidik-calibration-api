@@ -3,6 +3,7 @@
 namespace App\Services\Simulasi;
 
 use App\Models\AuditLog;
+use App\Models\Organization;
 use App\Models\User;
 use App\Support\Simulasi;
 use Closure;
@@ -10,6 +11,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -53,16 +55,25 @@ class PembersihSimulasi
         }
 
         $aktif = DB::table('users')->where('organization_id', $orgId)->where('status', User::STATUS_AKTIF)->count();
+        $jobBerjalan = $this->jobSertifikatBerjalan($orgId);
 
         if ($kosongan) {
             return [
                 'kosongan' => true,
                 'organisasi' => $orgId,
+                'job_sertifikat_berjalan' => $jobBerjalan,
                 'baris' => $hitung,
                 'total' => array_sum($hitung),
                 'akun_dimatikan' => $aktif,
-                'tidak_dihapus' => ['audit_logs', 'organizations (baris SIMULASI)', 'users (dimatikan)'],
+                'tidak_dihapus' => ['audit_logs', 'organizations (baris SIMULASI, dihapus lunak)', 'users (dimatikan)'],
             ];
+        }
+
+        // Job sertifikat simulasi yang sedang diproses / masih di antrean yang
+        // dibaca worker: menghapus barisnya sekarang membuat job itu menulis ke
+        // sertifikat yang hilang. Pemanggil diminta menunggu (409).
+        if ($jobBerjalan > 0) {
+            throw new SimulasiSibuk("Masih ada {$jobBerjalan} job sertifikat simulasi yang berjalan/antre di antrean worker. Tunggu lalu ulangi.");
         }
 
         $berkas = $this->berkas($orgId);
@@ -93,6 +104,10 @@ class PembersihSimulasi
             }
         }
 
+        // Organisasi dihapus LUNAK (hanya `deleted_at`): hapus keras akan ikut
+        // menghapus `audit_logs`-nya lewat FK berantai. Hilang dari hitungan
+        // organisasi aktif; `siapkan` memulihkannya.
+        Organization::tanpaAudit(fn () => $org->delete());
         Simulasi::lupakan();
 
         AuditLog::query()->create([
@@ -126,7 +141,15 @@ class PembersihSimulasi
         $sesi = fn () => DB::table('calibration_sessions')->where('organization_id', $orgId)->select('id');
         $morfPengguna = (new User)->getMorphClass();
 
-        return [
+        $langkah = [];
+
+        // Job sertifikat simulasi yang diparkir (`Simulasi::ANTREAN`, tidak dibaca
+        // worker produksi). Semua isi antrean itu milik simulasi.
+        if (config('queue.default') === 'database' && Schema::hasTable('jobs')) {
+            $langkah['jobs'] = fn () => DB::table('jobs')->where('queue', Simulasi::ANTREAN);
+        }
+
+        return $langkah + [
             'personal_access_tokens' => fn () => DB::table('personal_access_tokens')
                 ->where('tokenable_type', $morfPengguna)->whereIn('tokenable_id', $pengguna()),
             'notifications' => fn () => DB::table('notifications')
@@ -218,6 +241,36 @@ class PembersihSimulasi
 
             DB::table($tabel)->whereIn('id', $id)->delete();
         }
+    }
+
+    /**
+     * Job sertifikat milik sesi simulasi yang sedang dipegang worker
+     * (`reserved_at` terisi) atau antre di antrean SELAIN antrean parkir
+     * simulasi. Hanya untuk antrean `database`; antrean lain tidak bisa diintip.
+     */
+    public function jobSertifikatBerjalan(int $orgId): int
+    {
+        if (config('queue.default') !== 'database' || ! Schema::hasTable('jobs')) {
+            return 0;
+        }
+
+        $sesi = DB::table('calibration_sessions')->where('organization_id', $orgId)->pluck('id')->flip();
+        $jumlah = 0;
+
+        $calon = DB::table('jobs')
+            ->where(fn ($q) => $q->where('queue', '!=', Simulasi::ANTREAN)->orWhereNotNull('reserved_at'))
+            ->where(fn ($q) => $q->where('payload', 'like', '%GenerateCertificate%')->orWhere('payload', 'like', '%ReviseCertificate%'))
+            ->get(['payload']);
+
+        foreach ($calon as $job) {
+            $perintah = (string) (json_decode((string) $job->payload, true)['data']['command'] ?? '');
+
+            if (preg_match('/calibrationSessionId";i:(\d+)/', $perintah, $m) && $sesi->has((int) $m[1])) {
+                $jumlah++;
+            }
+        }
+
+        return $jumlah;
     }
 
     /** @return list<string> */

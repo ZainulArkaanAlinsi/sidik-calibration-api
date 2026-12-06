@@ -6,6 +6,7 @@ use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -46,17 +47,80 @@ final class Simulasi
         return Organization::withTrashed()
             ->where('nama', self::NAMA_ORGANISASI)
             ->get()
-            ->first(fn (Organization $org) => (bool) (($org->settings ?? [])[self::KUNCI_PENANDA] ?? false));
+            ->first(fn (Organization $org) => self::adalahOrganisasi($org));
     }
+
+    /**
+     * Antrean khusus job sertifikat simulasi. Worker produksi hanya membaca
+     * `default`, jadi job di sini tidak pernah merender PDF dan tidak pernah
+     * menyerobot antrean sertifikat sungguhan (satu worker, ±45 s per PDF).
+     */
+    public const ANTREAN = 'simulasi';
 
     public static function organisasiId(): ?int
     {
+        // Hanya hasil KETEMU yang diingat. Hasil kosong dicari ulang: worker
+        // berumur panjang yang pernah melihat "belum ada" tidak boleh terus
+        // menganggap organisasi simulasi tidak ada sesudah `siapkan`.
         if (! self::$sudahDicari) {
             self::$organisasiId = self::organisasi()?->getKey();
-            self::$sudahDicari = true;
+            self::$sudahDicari = self::$organisasiId !== null;
         }
 
         return self::$organisasiId;
+    }
+
+    public static function adalahOrganisasi(?Organization $org): bool
+    {
+        return $org !== null
+            && $org->nama === self::NAMA_ORGANISASI
+            && (bool) (($org->settings ?? [])[self::KUNCI_PENANDA] ?? false);
+    }
+
+    /**
+     * Baris sertifikat sesi simulasi yang dipesan `NomorSertifikat::pesan()`
+     * (status `gagal`, tanpa PDF) ditandai `menunggu_generate`: memang menunggu
+     * dan tidak pernah dirender, jadi tidak memunculkan tombol "Terbitkan ulang".
+     */
+    public static function parkirSertifikat(int $calibrationSessionId): void
+    {
+        if (! self::sesi($calibrationSessionId)) {
+            return;
+        }
+
+        DB::table('certificates')
+            ->where('calibration_session_id', $calibrationSessionId)
+            ->where('status', 'gagal')
+            ->whereNull('pdf_path')
+            ->update(['status' => 'menunggu_generate', 'updated_at' => now()]);
+    }
+
+    /** Sesi kalibrasi ini milik organisasi simulasi? */
+    public static function sesi(int $calibrationSessionId): bool
+    {
+        $id = self::organisasiId();
+
+        return $id !== null && (int) DB::table('calibration_sessions')->where('id', $calibrationSessionId)->value('organization_id') === $id;
+    }
+
+    /**
+     * Saring baris organisasi simulasi dari sebuah kueri (kolom `organization_id`
+     * atau `organizations.id`). Tanpa organisasi simulasi: kueri tidak diubah.
+     *
+     * @template T of \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder
+     *
+     * @param  T  $kueri
+     * @return T
+     */
+    public static function kecualikan($kueri, string $kolom)
+    {
+        $id = self::organisasiId();
+
+        if ($id === null) {
+            return $kueri;
+        }
+
+        return $kueri->where(fn ($q) => $q->where($kolom, '!=', $id)->orWhereNull($kolom));
     }
 
     public static function lupakan(): void

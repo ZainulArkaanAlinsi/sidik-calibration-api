@@ -6,6 +6,7 @@ use App\Jobs\GenerateCertificate;
 use App\Jobs\ReviseCertificate;
 use App\Models\CalibrationSession;
 use App\Models\Certificate;
+use App\Support\Simulasi;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -77,7 +78,9 @@ class SapuSertifikatTertunda extends Command
         // Sengaja LINTAS organisasi. Ini perintah pemeliharaan yang jalan dari
         // scheduler, bukan dari request seseorang — tidak ada organisasi yang
         // sedang "aktif" untuk disaring. Batasnya dijaga `--batas`, bukan scope.
-        $tersangkut = Certificate::query()
+        $tersangkut = Simulasi::kecualikan(Certificate::query(), 'certificates.organization_id')
+            // Sertifikat organisasi SIMULASI sengaja tetap `menunggu_generate`
+            // (tidak pernah dirender); jangan didorong ulang ke antrean.
             ->where('status', Certificate::STATUS_MENUNGGU_GENERATE)
             ->whereNull('pdf_path')
             ->where('updated_at', '<', now()->subMinutes($menit))

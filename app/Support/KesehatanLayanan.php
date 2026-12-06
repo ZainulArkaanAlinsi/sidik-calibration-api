@@ -222,7 +222,10 @@ final class KesehatanLayanan
             // dipotong ke 0 di bawah, jadi tidak pernah menua-nuakan hasil.
             $jobs = $this->agregat(
                 DB::connection(config("queue.connections.{$koneksi}.connection"))
-                    ->table((string) config("queue.connections.{$koneksi}.table", 'jobs')),
+                    ->table((string) config("queue.connections.{$koneksi}.table", 'jobs'))
+                    // Antrean parkir SIMULASI tidak dibaca worker: jobnya sengaja
+                    // menua dan tidak boleh membuat health menuduh antrean macet.
+                    ->where('queue', '!=', Simulasi::ANTREAN),
                 'count(*) as menunggu, min(case when reserved_at is null then available_at end) as tertua',
             );
 
@@ -275,7 +278,8 @@ final class KesehatanLayanan
         try {
             $menit = (int) config('kesehatan.sertifikat_menggantung_menit');
 
-            $q = DB::table('certificates')
+            // Sertifikat SIMULASI sengaja tidak pernah dirender; bukan "menggantung".
+            $q = Simulasi::kecualikan(DB::table('certificates'), 'certificates.organization_id')
                 ->where('status', 'menunggu_generate')
                 ->whereNull('pdf_path')
                 ->where('updated_at', '<', now()->subMinutes($menit))

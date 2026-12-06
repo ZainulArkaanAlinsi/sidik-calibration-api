@@ -43,6 +43,13 @@ class PenyiapSimulasi
 
     private const KATEGORI_GENERIK = 'sim-panjang';
 
+    /**
+     * Batas sesi contoh yang disetujui `siapkan`. Sertifikatnya tidak pernah
+     * dirender (antrean `Simulasi::ANTREAN`), tetapi tetap dibatasi kecil:
+     * cukup untuk layar daftar/unduh pelanggan, bukan untuk mengisi antrean.
+     */
+    public const MAKS_DISETUJUI = 5;
+
     public function __construct(
         private readonly PemanggilApiInternal $api,
         private readonly CalibrationProfileRegistry $registry,
@@ -322,8 +329,8 @@ class PenyiapSimulasi
 
     /**
      * Sesi contoh lewat API asli. Pembagian status (deterministik per nomor):
-     * 20% draf, 55% menunggu persetujuan, 25% disetujui (sertifikat diantrekan
-     * ke job yang sama dengan produksi).
+     * 20% draf, sisanya menunggu persetujuan, dan paling banyak
+     * `MAKS_DISETUJUI` yang disetujui (sertifikatnya diparkir, tidak dirender).
      *
      * @param  array<string, int>  $jumlah
      * @return array<string, mixed>
@@ -378,7 +385,8 @@ class PenyiapSimulasi
 
             // Seperempat disetujui — termasuk sesi yang lahir di panggilan
             // sebelumnya tetapi persetujuannya terpotong anggaran waktu.
-            if ($bagian < 15 || $status !== CalibrationSession::STATUS_MENUNGGU_APPROVAL) {
+            if ($bagian < 15 || $status !== CalibrationSession::STATUS_MENUNGGU_APPROVAL
+                || DB::table('certificates')->where('organization_id', $org->id)->count() >= self::MAKS_DISETUJUI) {
                 continue;
             }
 

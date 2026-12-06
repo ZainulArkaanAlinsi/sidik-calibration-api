@@ -21,7 +21,7 @@ return [
     'bawaan' => [
         'super_admin' => 2,
         'admin' => 5,
-        'teknisi' => 30,
+        'teknisi' => 50,
         'pelanggan' => 40,
         'alat' => 1500,
         'sesi' => 300,

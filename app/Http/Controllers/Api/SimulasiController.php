@@ -7,6 +7,7 @@ use App\Models\CalibrationSession;
 use App\Models\Certificate;
 use App\Services\Simulasi\PembersihSimulasi;
 use App\Services\Simulasi\PenyiapSimulasi;
+use App\Services\Simulasi\SimulasiSibuk;
 use App\Support\Simulasi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -57,7 +58,11 @@ class SimulasiController extends Controller
 
     public function bersihkan(Request $request, PembersihSimulasi $pembersih): JsonResponse
     {
-        return response()->json(['data' => $pembersih->jalankan($request->boolean('kosongan'))]);
+        try {
+            return response()->json(['data' => $pembersih->jalankan($request->boolean('kosongan'))]);
+        } catch (SimulasiSibuk $e) {
+            return response()->json(['message' => $e->getMessage(), 'kode' => 'simulasi_sibuk'], 409);
+        }
     }
 
     public function status(PenyiapSimulasi $penyiap): JsonResponse

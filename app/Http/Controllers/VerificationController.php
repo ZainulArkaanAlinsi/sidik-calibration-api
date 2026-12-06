@@ -48,7 +48,7 @@ class VerificationController extends Controller
         if (! $certificate) {
             return response()->view(
                 'verifikasi.tidak-ketemu',
-                ['organization' => Organization::first()],
+                ['organization' => Organization::query()->orderBy('id')->first()],
                 404,
             );
         }
@@ -178,6 +178,6 @@ class VerificationController extends Controller
 
     public function beranda(): View
     {
-        return view('beranda', ['organization' => Organization::first()]);
+        return view('beranda', ['organization' => Organization::query()->orderBy('id')->first()]);
     }
 }

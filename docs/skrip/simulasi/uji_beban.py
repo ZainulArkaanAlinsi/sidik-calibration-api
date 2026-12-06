@@ -11,14 +11,22 @@ k6 tidak terpasang di mesin kerja (dicek 5 Des 2026), jadi ini Python asyncio + 
 (`pip install httpx`).
 
 Token pintu simulasi dibaca dari env `SIMULASI_TOKEN` (TIDAK pernah dari argumen,
-supaya tidak tersimpan di riwayat shell). Sandi akun simulasi diminta baru di
-setiap `siapkan` (atur_ulang_sandi) dan hanya disimpan di memori proses ini.
+supaya tidak tersimpan di riwayat shell). Token yang sama dikirim di SETIAP
+permintaan (`X-Simulasi-Token`): server melewatkan limiter per-IP hanya untuk
+akun SIMULASI yang membawa token sah (`ThrottleSimulasi`). Limiter masuk/OTP tetap
+aktif; 429-nya dilaporkan terpisah. Sandi akun simulasi diminta baru di setiap
+`uji` (atur_ulang_sandi) dan hanya disimpan di memori proses ini.
+
+Pindai lembar (Gemini/Vision) TIDAK pernah dipanggil.
 
 Perintah:
   python uji_beban.py --url URL siapkan      # tanam data (bertahap, idempoten)
   python uji_beban.py --url URL uji          # siapkan(akun, sandi baru) + uji beban + laporan
   python uji_beban.py --url URL bersihkan    # hitung dulu (kosongan); hapus hanya dengan --ya
   python uji_beban.py --url URL status
+
+Bawaan `uji`: tahap 10,25,50,100,200 VU x 120 s, lalu ledakan 50 teknisi serentak.
+Batasi dengan --maks-vu (tahap di atasnya dipotong ke batas itu).
 """
 
 from __future__ import annotations
@@ -37,10 +45,14 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
-PERAN_PORSI = {"teknisi": 0.50, "admin": 0.15, "super_admin": 0.10, "pelanggan": 0.25}
+PERAN_PORSI = {"teknisi": 0.45, "pelanggan": 0.30, "admin": 0.15, "super_admin": 0.05, "publik": 0.05}
 BATAS_ERROR = 0.10
 BATAS_P95 = 15.0
 JENDELA_ABORT = 60.0
+SAMPEL_HEALTH_DETIK = 15
+# Minimum akun yang diminta pemilik (6 Des 2026).
+JUMLAH_MINIMUM = {"super_admin": 2, "admin": 5, "teknisi": 50, "pelanggan": 40, "alat": 300}
+TIDAK_DIUKUR = "persiapan"
 
 
 # ---------------------------------------------------------------- pencatat
@@ -56,14 +68,30 @@ class Catatan:
 
 
 @dataclass
+class SampelHealth:
+    waktu: float
+    tahap: str
+    kode: int
+    durasi: float
+    antrean_menunggu: int | None
+    antrean_tertua: int | None
+    sertifikat_tertunda: object
+
+
+@dataclass
 class Pencatat:
     baris: list[Catatan] = field(default_factory=list)
-    tahap: str = "persiapan"
+    health: list[SampelHealth] = field(default_factory=list)
+    tahap: str = TIDAK_DIUKUR
+    urutan_tahap: list[str] = field(default_factory=list)
     alasan_berhenti: str | None = None
-    berhenti: asyncio.Event = field(default_factory=asyncio.Event)
 
     def catat(self, titik: str, kode: int, durasi: float) -> None:
         self.baris.append(Catatan(time.monotonic(), self.tahap, titik, kode, durasi))
+
+    def mulai_tahap(self, nama: str) -> None:
+        self.tahap = nama
+        self.urutan_tahap.append(nama)
 
 
 def galat(kode: int) -> bool:
@@ -83,6 +111,13 @@ def persentil(nilai: list[float], p: float) -> float:
 # ---------------------------------------------------------------- klien
 
 
+def token_simulasi() -> str:
+    t = os.environ.get("SIMULASI_TOKEN", "")
+    if not t:
+        sys.exit("SIMULASI_TOKEN kosong. Setel env-nya (nilai sama dengan di Render) lalu ulangi.")
+    return t
+
+
 class Klien:
     def __init__(self, url: str, pencatat: Pencatat, timeout: float):
         self.url = url.rstrip("/")
@@ -90,8 +125,9 @@ class Klien:
         self.http = httpx.AsyncClient(
             base_url=self.url,
             timeout=timeout,
-            limits=httpx.Limits(max_connections=200, max_keepalive_connections=100),
-            headers={"Accept": "application/json", "User-Agent": "sidik-uji-beban/1.0"},
+            limits=httpx.Limits(max_connections=400, max_keepalive_connections=200),
+            headers={"Accept": "application/json", "User-Agent": "sidik-uji-beban/2.0",
+                     "X-Simulasi-Token": token_simulasi()},
         )
 
     async def panggil(self, titik: str, metode: str, jalur: str, token: str | None = None, **kw) -> httpx.Response | None:
@@ -111,17 +147,20 @@ class Klien:
         await self.http.aclose()
 
 
-def token_simulasi() -> str:
-    t = os.environ.get("SIMULASI_TOKEN", "")
-    if not t:
-        sys.exit("SIMULASI_TOKEN kosong. Setel env-nya (nilai sama dengan di Render) lalu ulangi.")
-    return t
+def data(r: httpx.Response | None) -> list | dict:
+    if r is None or r.status_code != 200:
+        return []
+    try:
+        isi = r.json()
+    except ValueError:
+        return []
+    return isi.get("data", []) if isinstance(isi, dict) else isi
 
 
 def pintu(url: str, metode: str, jalur: str, **kw) -> dict:
     r = httpx.request(metode, url.rstrip("/") + jalur, headers={"X-Simulasi-Token": token_simulasi(), "Accept": "application/json"}, timeout=120, **kw)
     if r.status_code == 404:
-        sys.exit("404: pintu simulasi mati (SIMULASI_TOKEN di server kosong/beda) atau URL salah.")
+        sys.exit("404: pintu simulasi mati (SIMULASI_TOKEN di server kosong/pendek/beda) atau URL salah.")
     if r.status_code >= 400:
         sys.exit(f"{r.status_code}: {r.text[:500]}")
     return r.json()["data"]
@@ -131,9 +170,9 @@ def pintu(url: str, metode: str, jalur: str, **kw) -> dict:
 
 
 def siapkan(url: str, jumlah: dict, atur_ulang_sandi: bool) -> str | None:
-    data = pintu(url, "POST", "/api/simulasi/siapkan", json={"tahap": "akun", "atur_ulang_sandi": atur_ulang_sandi, **jumlah})
-    sandi = data.get("sandi")
-    print(f"[akun] baru={data['akun_baru']} aktif={data['akun']}")
+    data_ = pintu(url, "POST", "/api/simulasi/siapkan", json={"tahap": "akun", "atur_ulang_sandi": atur_ulang_sandi, **jumlah})
+    sandi = data_.get("sandi")
+    print(f"[akun] baru={data_['akun_baru']} aktif={data_['akun']}")
     while True:
         d = pintu(url, "POST", "/api/simulasi/siapkan", json={"tahap": "alat", **jumlah})
         print(f"[alat] {d['alat']}/{d['target']}")
@@ -151,7 +190,8 @@ def siapkan(url: str, jumlah: dict, atur_ulang_sandi: bool) -> str | None:
 
 def bersihkan(url: str, ya: bool) -> None:
     d = pintu(url, "POST", "/api/simulasi/bersihkan?kosongan=1")
-    print(f"[kosongan] organisasi={d['organisasi']} total baris={d['total']} akun dimatikan={d.get('akun_dimatikan')}")
+    print(f"[kosongan] organisasi={d['organisasi']} total baris={d['total']} akun dimatikan={d.get('akun_dimatikan')}"
+          f" job sertifikat berjalan={d.get('job_sertifikat_berjalan')}")
     for t, n in d["baris"].items():
         if n:
             print(f"  {t}: {n}")
@@ -162,40 +202,62 @@ def bersihkan(url: str, ya: bool) -> None:
     print(f"[bersihkan] dihapus={h['total']} berkas={h.get('berkas_dihapus')} akun dimatikan={h.get('akun_dimatikan')}")
 
 
-# ---------------------------------------------------------------- skenario
+# ---------------------------------------------------------------- bersama: akun, token, referensi
 
 
 @dataclass
 class Bersama:
     sandi: str
+    jumlah: dict
     alat_generik: list[int] = field(default_factory=list)
+    alat_semua: list[int] = field(default_factory=list)
+    serial: list[str] = field(default_factory=list)
     standar: int | None = None
-    jumlah: dict = field(default_factory=dict)
+    qr_token: list[str] = field(default_factory=list)
     sedang_disetujui: set[int] = field(default_factory=set)
     nomor: int = 0
     run_id: str = field(default_factory=lambda: datetime.now().strftime("%m%d%H%M"))
+    token: dict[str, str] = field(default_factory=dict)
+    kunci: dict[str, asyncio.Lock] = field(default_factory=lambda: defaultdict(asyncio.Lock))
 
 
 def pikir(lo: float, hi: float, skala: float) -> float:
     return random.uniform(lo, hi) * skala
 
 
-async def masuk_lab(k: Klien, email: str, sandi: str) -> str | None:
-    r = await k.panggil("POST /login", "POST", "/api/login", json={"identifier": email, "password": sandi})
-    if r is None or r.status_code != 200:
+async def masuk(k: Klien, b: Bersama, email: str, pelanggan: bool = False) -> str | None:
+    """Satu token per akun, dipakai bersama semua VU akun itu (aplikasi juga login sekali).
+
+    Limiter masuk tetap aktif di server; 429 dicatat lalu dicoba lagi dengan jeda.
+    """
+    async with b.kunci[email]:
+        if email in b.token:
+            return b.token[email]
+        for coba in range(6):
+            if pelanggan:
+                r = await k.panggil("POST /pelanggan/auth/masuk", "POST", "/api/pelanggan/v1/auth/masuk", json={"email": email, "sandi": b.sandi})
+            else:
+                r = await k.panggil("POST /login", "POST", "/api/login", json={"identifier": email, "password": b.sandi})
+            if r is not None and r.status_code == 200:
+                isi = r.json()
+                t = (isi.get("data") or {}).get("token") or isi.get("token")
+                if t:
+                    b.token[email] = t
+                    return t
+            if r is not None and r.status_code == 429:
+                tunggu = float(r.headers.get("Retry-After", 10) or 10)
+                await asyncio.sleep(min(tunggu, 60) + random.uniform(0, 3))
+                continue
+            await asyncio.sleep(2 * (coba + 1))
         return None
-    return r.json()["data"]["token"]
 
 
-async def masuk_pelanggan(k: Klien, email: str, sandi: str) -> str | None:
-    r = await k.panggil("POST /pelanggan/auth/masuk", "POST", "/api/pelanggan/v1/auth/masuk", json={"email": email, "sandi": sandi})
-    if r is None or r.status_code != 200:
-        return None
-    d = r.json()
-    return (d.get("data") or {}).get("token") or d.get("token")
+def email_lab(peran: str, nomor: int) -> str:
+    awalan = {"teknisi": "teknisi", "admin": "admin", "super_admin": "sa"}[peran]
+    return f"{awalan}{nomor:03d}@simulasi.invalid"
 
 
-def muatan_sesi(b: Bersama) -> dict:
+def muatan_sesi(b: Bersama, status: str) -> dict:
     titik = []
     for nominal in (10.0, 100.0, 250.0):
         n = random.randint(3, 5)
@@ -205,7 +267,7 @@ def muatan_sesi(b: Bersama) -> dict:
         "standard_id": b.standar,
         "input_method": "manual",
         "client_request_id": str(uuid.uuid4()),
-        "status": "menunggu_approval",
+        "status": status,
         # Kemarin: server menolak tanggal kalibrasi di masa depan, dan jam klien bisa lebih cepat.
         "tanggal_kalibrasi": (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d"),
         "suhu_ruang": round(random.uniform(22.5, 24.5), 1),
@@ -215,58 +277,89 @@ def muatan_sesi(b: Bersama) -> dict:
 
 
 async def kenali_referensi(k: Klien, token: str, b: Bersama) -> None:
+    r = await k.panggil("GET /equipments?search", "GET", "/api/equipments", token, params={"search": "SIM-", "per_page": 100})
+    for a in data(r):
+        b.alat_semua.append(a["id"])
+        if a.get("serial_number"):
+            b.serial.append(a["serial_number"])
+        if str(a.get("nama_alat", "")).startswith("SIM-Mistar"):
+            b.alat_generik.append(a["id"])
     r = await k.panggil("GET /equipments?search", "GET", "/api/equipments", token, params={"search": "SIM-Mistar", "per_page": 100})
-    if r is not None and r.status_code == 200:
-        b.alat_generik = [a["id"] for a in r.json().get("data", []) if str(a.get("nama_alat", "")).startswith("SIM-Mistar")]
+    b.alat_generik = sorted(set(b.alat_generik) | {a["id"] for a in data(r) if str(a.get("nama_alat", "")).startswith("SIM-Mistar")})
     r = await k.panggil("GET /standards", "GET", "/api/standards", token, params={"per_page": 100})
-    if r is not None and r.status_code == 200:
-        for s in r.json().get("data", []):
-            if s.get("serial_number") == "SIM-STD-001":
-                b.standar = s["id"]
+    for s in data(r):
+        if s.get("serial_number") == "SIM-STD-001":
+            b.standar = s["id"]
+    r = await k.panggil("GET /certificates", "GET", "/api/certificates", token, params={"per_page": 100})
+    b.qr_token = [c["qr_token"] for c in data(r) if c.get("qr_token")]
+
+
+# ---------------------------------------------------------------- skenario per peran
 
 
 async def vu_teknisi(k: Klien, b: Bersama, nomor: int, skala: float, berhenti: asyncio.Event) -> None:
-    token = await masuk_lab(k, f"teknisi{nomor:03d}@simulasi.invalid", b.sandi)
+    token = await masuk(k, b, email_lab("teknisi", nomor))
     if not token:
         return
     while not berhenti.is_set():
-        await k.panggil("GET /equipments", "GET", "/api/equipments", token, params={"page": random.randint(1, 20)})
-        await asyncio.sleep(pikir(2, 6, skala))
-        await k.panggil("GET /calibrations", "GET", "/api/calibrations", token)
+        await k.panggil("GET /equipments", "GET", "/api/equipments", token, params={"page": random.randint(1, 15)})
+        await asyncio.sleep(pikir(2, 5, skala))
+        if b.alat_semua:
+            await k.panggil("GET /equipments/{id}", "GET", f"/api/equipments/{random.choice(b.alat_semua)}", token)
+        # Membuka lembar kerja (bentuk baku form) untuk alat berprofil; alat generik
+        # SIM-Mistar memang tidak punya lembar khusus (server menjawab 422).
+        berprofil = [e for e in b.alat_semua if e not in b.alat_generik]
+        await k.panggil("GET /calibrations/lembar-kerja", "GET", "/api/calibrations/lembar-kerja", token,
+                        params={"equipment_id": random.choice(berprofil)} if berprofil else None)
         await asyncio.sleep(pikir(10, 30, skala))  # mengisi lembar kerja
         if b.alat_generik and b.standar:
-            await k.panggil("POST /calibrations", "POST", "/api/calibrations", token, json=muatan_sesi(b))
+            muatan = muatan_sesi(b, "draft")
+            r = await k.panggil("POST /calibrations (draf)", "POST", "/api/calibrations", token, json=muatan)
+            sid = (r.json().get("data") or {}).get("id") if r is not None and r.status_code in (200, 201) else None
+            await asyncio.sleep(pikir(5, 15, skala))
+            if sid:
+                # Kirim pembacaan: lembar yang sama, status naik ke menunggu persetujuan.
+                await k.panggil("PUT /calibrations/{id} (kirim)", "PUT", f"/api/calibrations/{sid}", token,
+                                json={**muatan, "status": "menunggu_approval"})
+        await k.panggil("GET /calibrations", "GET", "/api/calibrations", token)
+        await k.panggil("GET /notifications/unread-count", "GET", "/api/notifications/unread-count", token)
         await asyncio.sleep(pikir(5, 15, skala))
 
 
 async def vu_admin(k: Klien, b: Bersama, nomor: int, skala: float, berhenti: asyncio.Event) -> None:
-    token = await masuk_lab(k, f"admin{nomor:03d}@simulasi.invalid", b.sandi)
+    token = await masuk(k, b, email_lab("admin", nomor))
     if not token:
         return
     while not berhenti.is_set():
         await k.panggil("GET /dashboard", "GET", "/api/dashboard", token)
         r = await k.panggil("GET /calibrations?status=menunggu", "GET", "/api/calibrations", token, params={"status": "menunggu_approval"})
-        calon = [s["id"] for s in (r.json().get("data", []) if r is not None and r.status_code == 200 else []) if s["id"] not in b.sedang_disetujui]
+        calon = [s["id"] for s in data(r) if s["id"] not in b.sedang_disetujui]
         await asyncio.sleep(pikir(5, 15, skala))  # membaca lembar
         if calon:
             sid = random.choice(calon)
             b.sedang_disetujui.add(sid)
             b.nomor += 1
+            await k.panggil("GET /calibrations/{id}", "GET", f"/api/calibrations/{sid}", token)
             await k.panggil("GET /calibrations/{id}/validasi", "GET", f"/api/calibrations/{sid}/validasi", token)
             await k.panggil("PATCH /calibrations/{id}/admin", "PATCH", f"/api/calibrations/{sid}/admin", token, json={"nomor_order": f"SIM-BEBAN-{b.run_id}-{b.nomor}"})
-            # Persetujuan = antre job sertifikat (dompdf) — jalur berat.
-            await k.panggil("POST /calibrations/{id}/approve", "POST", f"/api/calibrations/{sid}/approve", token, json={"nomor_sertifikat": f"SIM/BEBAN/{b.run_id}/{b.nomor:05d}"})
+            # Persetujuan: validasi + nomor + antre job. Job sertifikat simulasi diparkir
+            # di antrean `simulasi` (tidak pernah dirender) supaya PDF asli tidak tertunda.
+            await k.panggil("POST /calibrations/{id}/approve", "POST", f"/api/calibrations/{sid}/approve", token,
+                            json={"nomor_sertifikat": f"SIM/BEBAN/{b.run_id}/{b.nomor:05d}"})
+        await k.panggil("GET /akun-menunggu", "GET", "/api/akun-menunggu", token)
+        await k.panggil("GET /users", "GET", "/api/users", token)
+        await k.panggil("GET /notifications", "GET", "/api/notifications", token)
         await asyncio.sleep(pikir(10, 30, skala))
 
 
 async def vu_super_admin(k: Klien, b: Bersama, nomor: int, skala: float, berhenti: asyncio.Event) -> None:
-    token = await masuk_lab(k, f"sa{nomor:03d}@simulasi.invalid", b.sandi)
+    token = await masuk(k, b, email_lab("super_admin", nomor))
     if not token:
         return
     while not berhenti.is_set():
         for titik, jalur in (("GET /dashboard", "/api/dashboard"), ("GET /dashboard/tren", "/api/dashboard/tren"),
-                             ("GET /calibrations", "/api/calibrations"), ("GET /certificates", "/api/certificates"),
-                             ("GET /equipments", "/api/equipments")):
+                             ("GET /audit-logs", "/api/audit-logs"), ("GET /calibrations", "/api/calibrations"),
+                             ("GET /certificates", "/api/certificates")):
             await k.panggil(titik, "GET", jalur, token)
             await asyncio.sleep(pikir(3, 10, skala))
             if berhenti.is_set():
@@ -274,42 +367,49 @@ async def vu_super_admin(k: Klien, b: Bersama, nomor: int, skala: float, berhent
 
 
 async def vu_pelanggan(k: Klien, b: Bersama, nomor: int, skala: float, berhenti: asyncio.Event) -> None:
-    pt = nomor
-    token = await masuk_pelanggan(k, f"pelanggan{pt:03d}-1@simulasi.invalid", b.sandi)
+    token = await masuk(k, b, f"pelanggan{nomor:03d}-1@simulasi.invalid", pelanggan=True)
     if not token:
         return
     v = "/api/pelanggan/v1"
     while not berhenti.is_set():
         await k.panggil("GET /pelanggan/beranda", "GET", f"{v}/beranda", token)
         await asyncio.sleep(pikir(3, 8, skala))
-        await k.panggil("GET /pelanggan/alat", "GET", f"{v}/alat", token)
+        r = await k.panggil("GET /pelanggan/alat", "GET", f"{v}/alat", token)
+        alat = data(r)
+        if alat:
+            pilih = random.choice(alat)
+            await k.panggil("GET /pelanggan/alat/{id}", "GET", f"{v}/alat/{pilih['id']}", token)
+            kata = pilih.get("serial") or pilih.get("no_identifikasi") or "SIM-EQ"
+        else:
+            kata = "SIM-EQ"
+        await k.panggil("GET /pelanggan/lacak?q=", "GET", f"{v}/lacak", token, params={"q": kata})
         await asyncio.sleep(pikir(3, 8, skala))
         r = await k.panggil("GET /pelanggan/sertifikat", "GET", f"{v}/sertifikat", token)
-        daftar = r.json().get("data", []) if r is not None and r.status_code == 200 else []
-        if daftar:
-            sid = random.choice(daftar)["id"]
-            await k.panggil("GET /pelanggan/sertifikat/{id}/unduh", "GET", f"{v}/sertifikat/{sid}/unduh", token)
+        sertifikat = data(r)
+        if sertifikat:
+            s = random.choice(sertifikat)
+            await k.panggil("GET /pelanggan/sertifikat/{id}", "GET", f"{v}/sertifikat/{s['id']}", token)
+            # Unduh hanya bila berkasnya memang ada (sertifikat SIM tidak pernah dirender).
+            if s.get("pdf_tersedia") or s.get("bisa_diunduh") or s.get("status") == "terbit":
+                await k.panggil("GET /pelanggan/sertifikat/{id}/unduh", "GET", f"{v}/sertifikat/{s['id']}/unduh", token)
+        await k.panggil("GET /pelanggan/notifikasi", "GET", f"{v}/notifikasi", token)
         await asyncio.sleep(pikir(15, 40, skala))
 
 
-async def vu_pindai(k: Klien, b: Bersama, per_menit: float, berhenti: asyncio.Event) -> None:
-    """Opsional, sangat jarang. Server menahan panggilan Gemini untuk akun simulasi (503 buatan)."""
-    token = await masuk_lab(k, "teknisi001@simulasi.invalid", b.sandi)
-    if not token or per_menit <= 0:
-        return
-    # PNG 1x1 putih
-    png = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000"
-                        "1f15c4890000000d49444154789c63f8ffff3f0005fe02fea7d6a4f30000000049454e44ae426082")
+async def vu_publik(k: Klien, b: Bersama, nomor: int, skala: float, berhenti: asyncio.Event) -> None:
+    """Tanpa login: limiter per-IP tetap berlaku (tidak ada akun simulasi untuk dilewatkan)."""
     while not berhenti.is_set():
-        await asyncio.sleep(60 / per_menit)
-        await k.panggil("POST /v1/pindai-lembar", "POST", "/api/v1/pindai-lembar", token, files={"foto": ("x.png", png, "image/png")})
+        await k.panggil("GET /health", "GET", "/api/health")
+        await asyncio.sleep(pikir(5, 15, skala))
+        if b.qr_token:
+            await k.panggil("GET /verify/{qr}", "GET", f"/api/verify/{random.choice(b.qr_token)}")
+        await asyncio.sleep(pikir(10, 30, skala))
 
 
-PELAKU = {"teknisi": vu_teknisi, "admin": vu_admin, "super_admin": vu_super_admin, "pelanggan": vu_pelanggan}
-BAWAAN_JUMLAH = {"super_admin": 2, "admin": 5, "teknisi": 30, "pelanggan": 40}
+PELAKU = {"teknisi": vu_teknisi, "admin": vu_admin, "super_admin": vu_super_admin, "pelanggan": vu_pelanggan, "publik": vu_publik}
 
 
-# ---------------------------------------------------------------- penjaga & ledakan
+# ---------------------------------------------------------------- penjaga, health, ledakan
 
 
 async def penjaga(p: Pencatat, berhenti: asyncio.Event) -> None:
@@ -328,25 +428,47 @@ async def penjaga(p: Pencatat, berhenti: asyncio.Event) -> None:
             sejak = sejak or kini
             if kini - sejak >= JENDELA_ABORT:
                 p.alasan_berhenti = f"tahap {p.tahap}: error {rasio:.0%}, p95 {p95:.1f}s selama >=60 s"
-                print(f"!! BERHENTI OTOMATIS — {p.alasan_berhenti}")
+                print(f"!! BERHENTI OTOMATIS: {p.alasan_berhenti}")
                 berhenti.set()
-                p.berhenti.set()
         else:
             sejak = None
+
+
+async def pantau_health(url: str, p: Pencatat, timeout: float, berhenti: asyncio.Event) -> None:
+    """Sampel `/api/health` tiap 15 s, klien terpisah supaya tidak tercampur statistik titik."""
+    async with httpx.AsyncClient(base_url=url.rstrip("/"), timeout=timeout, headers={"Accept": "application/json"}) as http:
+        while not berhenti.is_set():
+            mulai = time.monotonic()
+            kode, antre, tertua, tertunda = 0, None, None, None
+            try:
+                r = await http.get("/api/health")
+                kode = r.status_code
+                isi = r.json()
+                kes = isi.get("kesehatan") or {}
+                antrean = kes.get("antrean") or {}
+                antre, tertua = antrean.get("menunggu"), antrean.get("tertua_detik")
+                tertunda = kes.get("sertifikat_tertunda")
+            except (httpx.HTTPError, ValueError):
+                pass
+            p.health.append(SampelHealth(time.monotonic(), p.tahap, kode, time.monotonic() - mulai, antre, tertua, tertunda))
+            try:
+                await asyncio.wait_for(berhenti.wait(), timeout=SAMPEL_HEALTH_DETIK)
+            except asyncio.TimeoutError:
+                pass
 
 
 async def ledakan(k: Klien, b: Bersama, jumlah: int) -> None:
     """Banyak teknisi menekan Kirim di detik yang sama."""
     token = []
     for i in range(jumlah):
-        t = await masuk_lab(k, f"teknisi{i % b.jumlah['teknisi'] + 1:03d}@simulasi.invalid", b.sandi)
+        t = await masuk(k, b, email_lab("teknisi", i % b.jumlah["teknisi"] + 1))
         if t:
             token.append(t)
     gerbang = asyncio.Event()
 
     async def kirim(t: str) -> None:
         await gerbang.wait()
-        await k.panggil("POST /calibrations (ledakan)", "POST", "/api/calibrations", t, json=muatan_sesi(b))
+        await k.panggil("POST /calibrations (ledakan)", "POST", "/api/calibrations", t, json=muatan_sesi(b, "menunggu_approval"))
 
     tugas = [asyncio.create_task(kirim(t)) for t in token]
     await asyncio.sleep(0.5)
@@ -357,52 +479,58 @@ async def ledakan(k: Klien, b: Bersama, jumlah: int) -> None:
 # ---------------------------------------------------------------- jalannya uji
 
 
+def daftar_tahap(teks: str, maks_vu: int) -> list[int]:
+    hasil: list[int] = []
+    for x in teks.split(","):
+        vu = min(int(x), maks_vu)
+        if vu > 0 and (not hasil or vu > hasil[-1]):
+            hasil.append(vu)
+    return hasil
+
+
 async def uji(args, sandi: str, jumlah: dict) -> Pencatat:
     p = Pencatat()
     k = Klien(args.url, p, args.timeout)
-    b = Bersama(sandi=sandi, jumlah={**BAWAAN_JUMLAH, **{kk: v for kk, v in jumlah.items() if kk in BAWAAN_JUMLAH}})
+    b = Bersama(sandi=sandi, jumlah={**JUMLAH_MINIMUM, **jumlah})
     berhenti = asyncio.Event()
 
-    tok = await masuk_lab(k, "admin001@simulasi.invalid", sandi)
+    tok = await masuk(k, b, "admin001@simulasi.invalid")
     if not tok:
-        sys.exit("Gagal masuk sebagai admin001@simulasi.invalid — data simulasi belum disiapkan atau sandi salah.")
+        sys.exit("Gagal masuk sebagai admin001@simulasi.invalid: data simulasi belum disiapkan atau sandi salah.")
     await kenali_referensi(k, tok, b)
     if not b.alat_generik or not b.standar:
         sys.exit("Alat generik SIM-Mistar / standar SIM-STD-001 tidak ditemukan. Jalankan `siapkan` dulu.")
 
     jaga = asyncio.create_task(penjaga(p, berhenti))
+    sehat = asyncio.create_task(pantau_health(args.url, p, args.timeout, berhenti))
     tugas: list[asyncio.Task] = []
-    hitung = defaultdict(int)
-    if args.pindai_per_menit > 0:
-        tugas.append(asyncio.create_task(vu_pindai(k, b, args.pindai_per_menit, berhenti)))
+    hitung: dict[str, int] = defaultdict(int)
 
-    tahap = [int(x) for x in args.tahap.split(",")]
-    for vu in tahap:
+    for vu in daftar_tahap(args.tahap, args.maks_vu):
         if berhenti.is_set():
             break
-        p.tahap = f"{vu} VU"
-        print(f"== tahap {p.tahap} ({args.durasi}s)")
+        p.mulai_tahap(f"{vu} VU")
+        print(f"== tahap {p.tahap} ({args.durasi:.0f}s)")
         while sum(hitung.values()) < vu:
             kurang = {peran: PERAN_PORSI[peran] * vu - hitung[peran] for peran in PERAN_PORSI}
             peran = max(kurang, key=kurang.get)
             hitung[peran] += 1
-            fungsi = PELAKU[peran]
-            nomor = (hitung[peran] - 1) % b.jumlah[peran] + 1
-            tugas.append(asyncio.create_task(fungsi(k, b, nomor, args.skala_pikir, berhenti)))
-            await asyncio.sleep(random.uniform(0.05, 0.4))  # naik bertahap, bukan serentak
+            nomor = (hitung[peran] - 1) % b.jumlah.get(peran, 1) + 1
+            tugas.append(asyncio.create_task(PELAKU[peran](k, b, nomor, args.skala_pikir, berhenti)))
+            await asyncio.sleep(random.uniform(0.02, 0.2))  # naik bertahap, bukan serentak
         try:
             await asyncio.wait_for(berhenti.wait(), timeout=args.durasi)
         except asyncio.TimeoutError:
             pass
 
     if not berhenti.is_set() and args.ledakan > 0:
-        p.tahap = f"ledakan {args.ledakan}"
+        p.mulai_tahap(f"ledakan {args.ledakan}")
         print(f"== ledakan: {args.ledakan} teknisi mengirim di detik yang sama")
         await ledakan(k, b, args.ledakan)
 
     berhenti.set()
     jaga.cancel()
-    await asyncio.gather(*tugas, return_exceptions=True)
+    await asyncio.gather(*tugas, sehat, return_exceptions=True)
     await k.tutup()
     return p
 
@@ -410,44 +538,138 @@ async def uji(args, sandi: str, jumlah: dict) -> Pencatat:
 # ---------------------------------------------------------------- laporan
 
 
+def ringkas(cs: list[Catatan]) -> dict:
+    d = [c.durasi for c in cs]
+    n = len(cs) or 1
+    return {"n": len(cs), "p50": persentil(d, .5), "p95": persentil(d, .95), "p99": persentil(d, .99),
+            "err": sum(galat(c.kode) for c in cs) / n, "r429": sum(c.kode == 429 for c in cs),
+            "r4xx": sum(400 <= c.kode < 500 and c.kode != 429 for c in cs)}
+
+
+def turun(acuan: dict, kini: dict) -> bool:
+    """Degradasi: error >1%, ATAU p95 >2x tahap pertama dan >1 s."""
+    return kini["err"] > 0.01 or (kini["p95"] > 2 * max(acuan["p95"], 0.001) and kini["p95"] > 1.0)
+
+
+def dugaan_sebab(titik: str, s: dict) -> str:
+    if s["r429"] and s["r429"] >= 0.2 * s["n"]:
+        return "limiter (429 dominan; limiter masuk/OTP sengaja tetap aktif)"
+    if "approve" in titik:
+        return "tulis berat: validasi ulang dari mentah + penomoran + antre job sertifikat (PDF tidak dirender untuk SIM)"
+    if "unduh" in titik:
+        return "baca berkas PDF dari arsip"
+    if "POST /calibrations" in titik or "PUT /calibrations" in titik:
+        return "tulis berat: hitung GUM + transaksi + notifikasi admin; kunci baris nomor sesi saat serentak"
+    if "audit-logs" in titik:
+        return "tabel audit besar: cek indeks (organization_id, created_at) dan paginasi"
+    if "dashboard" in titik:
+        return "agregasi COUNT/GROUP BY per permintaan: kandidat cache singkat atau indeks status"
+    if titik.startswith("GET") and "{" not in titik:
+        return "daftar: kandidat N+1 (eager load) atau indeks hilang; cek query log endpoint ini"
+    if titik.startswith("GET"):
+        return "detail: relasi yang dimuat; cek jumlah query per permintaan"
+    return "CPU/antrean permintaan (FrankenPHP 2 thread)"
+
+
 def laporan(p: Pencatat, args) -> str:
-    baris = p.baris
-    keluar = [f"# Laporan uji beban SIDIK — {datetime.now():%Y-%m-%d %H:%M}", "",
-              f"- Sasaran: `{args.url}`", f"- Tahap VU: {args.tahap}, {args.durasi} s per tahap, skala jeda {args.skala_pikir}",
-              f"- Total permintaan: {len(baris)}",
-              f"- Berhenti otomatis: {p.alasan_berhenti or 'tidak'}", "",
-              "## Per tahap", "", "| Tahap | Permintaan | Throughput (req/s) | Error (5xx/timeout) | 429 | p50 (s) | p95 (s) | p99 (s) |",
-              "|---|---:|---:|---:|---:|---:|---:|---:|"]
+    baris = [c for c in p.baris if c.tahap != TIDAK_DIUKUR]
+    tahap = [t for t in p.urutan_tahap if any(c.tahap == t for c in baris)]
+    keluar = [f"# Laporan uji beban SIDIK: {datetime.now():%Y-%m-%d %H:%M}", "",
+              f"- Sasaran: `{args.url}`",
+              f"- Tahap VU: {', '.join(tahap) or '-'} ({args.durasi:.0f} s per tahap, batas {args.maks_vu} VU, skala jeda {args.skala_pikir})",
+              f"- Porsi peran: " + ", ".join(f"{k} {v:.0%}" for k, v in PERAN_PORSI.items()),
+              f"- Total permintaan terukur: {len(baris)} (persiapan/login referensi tidak dihitung)",
+              f"- Berhenti otomatis: {p.alasan_berhenti or 'tidak'}",
+              "- Error = 5xx + timeout/jaringan. 429 dan 4xx lain dihitung terpisah, bukan error.", "",
+              "## Per tahap", "",
+              "| Tahap | Permintaan | Throughput (req/s) | Error | 429 | 4xx lain | p50 (s) | p95 (s) | p99 (s) |",
+              "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     per_tahap: dict[str, list[Catatan]] = defaultdict(list)
     for c in baris:
         per_tahap[c.tahap].append(c)
-    acuan_p95 = None
+    acuan = None
     mulai_turun = None
-    for nama, cs in per_tahap.items():
-        lama = max(c.waktu for c in cs) - min(c.waktu for c in cs) or 1
-        d = [c.durasi for c in cs]
-        err = sum(galat(c.kode) for c in cs) / len(cs)
-        p95 = persentil(d, 0.95)
-        keluar.append(f"| {nama} | {len(cs)} | {len(cs) / lama:.2f} | {err:.1%} | {sum(c.kode == 429 for c in cs)} | "
-                      f"{persentil(d, .5):.2f} | {p95:.2f} | {persentil(d, .99):.2f} |")
+    for nama in tahap:
+        cs = per_tahap[nama]
+        s = ringkas(cs)
+        lama = (max(c.waktu for c in cs) - min(c.waktu for c in cs)) or 1
+        keluar.append(f"| {nama} | {s['n']} | {s['n'] / lama:.2f} | {s['err']:.1%} | {s['r429']} | {s['r4xx']} | "
+                      f"{s['p50']:.2f} | {s['p95']:.2f} | {s['p99']:.2f} |")
         if not nama.startswith("ledakan"):
-            acuan_p95 = acuan_p95 or p95
-            if mulai_turun is None and (err > 0.01 or (acuan_p95 and p95 > 2 * acuan_p95 and p95 > 1.0)):
+            acuan = acuan or s
+            if mulai_turun is None and turun(acuan, s):
                 mulai_turun = nama
-    keluar += ["", f"**Degradasi mulai:** {mulai_turun or 'tidak terlihat pada tahap yang diuji'} "
-               "(kriteria: error >1% atau p95 >2x tahap pertama dan >1 s).", "",
-               "## Per titik", "", "| Titik | n | p50 (s) | p95 (s) | p99 (s) | Kode |", "|---|---:|---:|---:|---:|---|"]
+    keluar += ["", f"**Degradasi keseluruhan mulai:** {mulai_turun or 'tidak terlihat pada tahap yang diuji'} "
+               "(kriteria: error >1%, atau p95 >2x tahap pertama dan >1 s).", ""]
+
+    # Per titik, keseluruhan + tahap pertama yang menurun.
     per_titik: dict[str, list[Catatan]] = defaultdict(list)
     for c in baris:
         per_titik[c.titik].append(c)
+    ringkasan: dict[str, dict] = {}
+    keluar += ["## Per titik", "",
+               "| Titik | n | p50 (s) | p95 (s) | p99 (s) | Error | 429 | 4xx lain | Mulai turun |",
+               "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
     for nama in sorted(per_titik):
         cs = per_titik[nama]
-        d = [c.durasi for c in cs]
-        kode = defaultdict(int)
-        for c in cs:
-            kode["timeout/jaringan" if c.kode == 0 else str(c.kode)] += 1
-        keluar.append(f"| `{nama}` | {len(cs)} | {persentil(d, .5):.2f} | {persentil(d, .95):.2f} | {persentil(d, .99):.2f} | "
-                      + ", ".join(f"{k}x{v}" for k, v in sorted(kode.items())) + " |")
+        s = ringkas(cs)
+        acuan_t, awal_turun = None, None
+        for t in tahap:
+            if t.startswith("ledakan"):
+                continue
+            ct = [c for c in cs if c.tahap == t]
+            if len(ct) < 3:
+                continue
+            st = ringkas(ct)
+            acuan_t = acuan_t or st
+            if awal_turun is None and turun(acuan_t, st):
+                awal_turun = t
+        s["turun"] = awal_turun
+        ringkasan[nama] = s
+        keluar.append(f"| `{nama}` | {s['n']} | {s['p50']:.2f} | {s['p95']:.2f} | {s['p99']:.2f} | {s['err']:.1%} | "
+                      f"{s['r429']} | {s['r4xx']} | {awal_turun or '-'} |")
+
+    # Per titik per tahap (p95 / error / 429).
+    keluar += ["", "## Per titik per tahap (p95 s / error / 429)", "",
+               "| Titik | " + " | ".join(tahap) + " |", "|---|" + "---|" * len(tahap)]
+    for nama in sorted(per_titik):
+        sel = []
+        for t in tahap:
+            ct = [c for c in per_titik[nama] if c.tahap == t]
+            if not ct:
+                sel.append("-")
+                continue
+            st = ringkas(ct)
+            sel.append(f"{st['p95']:.2f} / {st['err']:.0%} / {st['r429']}")
+        keluar.append(f"| `{nama}` | " + " | ".join(sel) + " |")
+
+    # Health.
+    keluar += ["", f"## Sampel `/api/health` (tiap {SAMPEL_HEALTH_DETIK} s)", ""]
+    if p.health:
+        keluar += ["| Tahap | Sampel | Latensi p50 (s) | Latensi maks (s) | Non-200 | Antrean menunggu (maks) | Job tertua maks (s) |",
+                   "|---|---:|---:|---:|---:|---:|---:|"]
+        for t in ["persiapan", *tahap]:
+            hs = [h for h in p.health if h.tahap == t]
+            if not hs:
+                continue
+            antre = [h.antrean_menunggu for h in hs if h.antrean_menunggu is not None]
+            tertua = [h.antrean_tertua for h in hs if h.antrean_tertua is not None]
+            keluar.append(f"| {t} | {len(hs)} | {persentil([h.durasi for h in hs], .5):.2f} | {max(h.durasi for h in hs):.2f} | "
+                          f"{sum(h.kode != 200 for h in hs)} | {max(antre) if antre else 'tidak tersedia'} | "
+                          f"{max(tertua) if tertua else 'tidak tersedia'} |")
+        keluar += ["", "Latensi DB dan memori TIDAK diekspos `/api/health`; latensi di atas adalah waktu "
+                   "pulang-pergi health (termasuk satu query DB), bukan latensi DB murni."]
+    else:
+        keluar.append("Tidak ada sampel.")
+
+    # Celah / bottleneck.
+    keluar += ["", "## Celah/bottleneck", "",
+               "Urutan: titik dengan p95 tertinggi; 429 dan error ikut menaikkan peringkat. "
+               "Kolom sebab adalah DUGAAN dari pola endpoint, bukan hasil profiling; buktikan dengan query log / APM.", "",
+               "| # | Titik | p95 (s) | Error | 429 | Mulai turun | Dugaan sebab |", "|---:|---|---:|---:|---:|---|---|"]
+    skor = sorted(ringkasan.items(), key=lambda kv: kv[1]["p95"] * (1 + kv[1]["err"] * 10) + kv[1]["r429"] * 0.01, reverse=True)
+    for i, (nama, s) in enumerate(skor[:10], 1):
+        keluar.append(f"| {i} | `{nama}` | {s['p95']:.2f} | {s['err']:.1%} | {s['r429']} | {s['turun'] or '-'} | {dugaan_sebab(nama, s)} |")
     if baris:
         keluar += ["", f"Rata-rata latensi keseluruhan: {statistics.mean(c.durasi for c in baris):.2f} s."]
     return "\n".join(keluar) + "\n"
@@ -460,11 +682,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--url", required=True)
     ap.add_argument("perintah", choices=["status", "siapkan", "uji", "bersihkan"])
-    ap.add_argument("--tahap", default="5,15,30,50", help="jumlah VU per tahap")
-    ap.add_argument("--durasi", type=float, default=180, help="detik per tahap")
+    ap.add_argument("--tahap", default="10,25,50,100,200", help="jumlah VU per tahap")
+    ap.add_argument("--maks-vu", type=int, default=200, help="batas VU; tahap di atasnya dipotong ke batas ini")
+    ap.add_argument("--durasi", type=float, default=120, help="detik per tahap")
     ap.add_argument("--skala-pikir", type=float, default=1.0, help="pengali jeda berpikir (uji lokal: 0.1)")
-    ap.add_argument("--ledakan", type=int, default=20, help="teknisi yang mengirim serentak di akhir (0 = tidak)")
-    ap.add_argument("--pindai-per-menit", type=float, default=0, help="laju pindai lembar (bawaan 0 = tidak)")
+    ap.add_argument("--ledakan", type=int, default=50, help="teknisi yang mengirim serentak di akhir (0 = tidak)")
     ap.add_argument("--timeout", type=float, default=60)
     ap.add_argument("--laporan", default=None, help="berkas markdown keluaran")
     ap.add_argument("--ya", action="store_true", help="bersihkan sungguhan (tanpa ini hanya kosongan)")

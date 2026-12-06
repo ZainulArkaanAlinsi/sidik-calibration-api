@@ -57,7 +57,9 @@ final class JejakLintasOrganisasi
 
         // Cuma satu lab: tidak ada yang diseberangi, jadi tidak ada yang perlu
         // dicatat. Tabelnya kecil dan berindeks, jadi hitungan ini murah.
-        if (Organization::query()->count() <= 1) {
+        // Organisasi SIMULASI (uji beban, 5 Des 2026) tidak dihitung: dia bukan
+        // lab kedua, dan baris palsunya juga disaring dari lingkup panel.
+        if (Simulasi::kecualikan(Organization::query(), 'organizations.id')->count() <= 1) {
             return;
         }
 

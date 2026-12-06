@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\CalibrationSessions\CalibrationSessionResource;
+use App\Filament\Resources\Equipment\EquipmentResource;
+use App\Jobs\GenerateCertificate;
 use App\Models\CalibrationSession;
 use App\Models\Certificate;
 use App\Models\Customer;
@@ -14,14 +17,22 @@ use App\Models\User;
 use App\Notifications\SesiMenungguApproval;
 use App\Services\Push\PengirimPush;
 use App\Services\Simulasi\PenyiapSimulasi;
+use App\Support\JejakLintasOrganisasi;
 use App\Support\Simulasi;
 use Filament\Facades\Filament;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\ChannelManager;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
@@ -227,6 +238,9 @@ class SimulasiProduksiTest extends TestCase
         $sertifikat = Certificate::query()->where('organization_id', $simId)->pluck('nomor');
         $this->assertCount(5, $sertifikat);
         $this->assertTrue($sertifikat->every(fn ($n) => str_starts_with($n, 'SIM/CAL/')));
+        // Tidak pernah dirender: tetap menunggu, tanpa berkas PDF.
+        $this->assertSame(0, Certificate::query()->where('organization_id', $simId)
+            ->where(fn ($q) => $q->where('status', '!=', Certificate::STATUS_MENUNGGU_GENERATE)->orWhereNotNull('pdf_path'))->count());
 
         // Urutan organisasi asli tidak termakan: sesi asli berikutnya tetap nomor 2.
         $alatAsli = Equipment::query()->where('organization_id', $this->orgAsli->id)->firstOrFail();
@@ -270,6 +284,8 @@ class SimulasiProduksiTest extends TestCase
         // audit_logs simulasi tetap (append-only), organisasi tetap ada sebagai jangkarnya.
         $this->assertGreaterThanOrEqual($auditSim, DB::table('audit_logs')->where('organization_id', $simId)->count());
         $this->assertNotNull(Simulasi::organisasi());
+        // Baris organisasi dihapus LUNAK (FK berantai ke audit_logs tidak terpicu).
+        $this->assertSoftDeleted('organizations', ['id' => $simId]);
 
         // Akun simulasi mati: tidak bisa masuk dengan sandi lama.
         $this->assertSame(0, User::query()->where('organization_id', $simId)->where('status', User::STATUS_AKTIF)->count());
@@ -280,6 +296,134 @@ class SimulasiProduksiTest extends TestCase
         $ulang = $this->simulasi('POST', '/api/simulasi/siapkan', ['tahap' => 'akun', ...self::JUMLAH_KECIL])->assertOk()->json('data');
         $this->assertSame(0, $ulang['akun_baru']);
         $this->assertSame(11, User::query()->where('organization_id', $simId)->where('status', User::STATUS_AKTIF)->count());
+    }
+
+    public function test_limiter_hanya_dilewati_akun_simulasi_bertoken_sah_dan_login_tetap_dijaga(): void
+    {
+        $this->siapkanSemua();
+        RateLimiter::for('uji-simulasi', fn (Request $request) => Limit::perMinute(2)->by('uji-simulasi|'.$request->ip().'|'.$request->header('X-Skenario')));
+        Route::middleware(['api', 'auth:sanctum', 'throttle:uji-simulasi'])->get('/api/_uji-throttle', fn () => response()->json(['ok' => true]));
+
+        $sim = User::query()->where('email', 'teknisi001@simulasi.invalid')->firstOrFail();
+        $asli = User::factory()->create(['organization_id' => $this->orgAsli->id, 'role' => User::ROLE_TEKNISI]);
+        $tembak = function (User $user, ?string $token): array {
+            $skenario = uniqid('', true);
+            $kode = [];
+            for ($i = 0; $i < 4; $i++) {
+                Sanctum::actingAs($user, ['*']);
+                $kode[] = $this->getJson('/api/_uji-throttle', ['X-Skenario' => $skenario] + ($token === null ? [] : ['X-Simulasi-Token' => $token]))->status();
+            }
+
+            return $kode;
+        };
+
+        // Akun SIMULASI + token sah: limiter dilewati.
+        $this->assertSame([200, 200, 200, 200], $tembak($sim, self::TOKEN));
+        // Akun SIMULASI tanpa token / token salah: limiter berlaku.
+        $this->assertSame([200, 200, 429, 429], $tembak($sim, null));
+        $this->assertSame([200, 200, 429, 429], $tembak($sim, self::TOKEN.'x'));
+        // Akun ASLI walau membawa token sah: limiter berlaku.
+        $this->assertSame([200, 200, 429, 429], $tembak($asli, self::TOKEN));
+        // Token server kosong: tidak ada yang dilewatkan.
+        config(['simulasi.token' => '']);
+        $this->assertSame([200, 200, 429, 429], $tembak($sim, self::TOKEN));
+        config(['simulasi.token' => self::TOKEN]);
+
+        // Limiter masuk tetap aktif untuk akun SIMULASI bertoken: 10/menit per akun+IP.
+        Auth::forgetGuards();
+        $kodeMasuk = [];
+        for ($i = 0; $i < 11; $i++) {
+            $kodeMasuk[] = $this->postJson('/api/login', ['identifier' => 'teknisi001@simulasi.invalid', 'password' => 'salah-sekali'], ['X-Simulasi-Token' => self::TOKEN])->status();
+        }
+        $this->assertSame(429, end($kodeMasuk));
+        $this->assertNotContains(429, array_slice($kodeMasuk, 0, 10));
+    }
+
+    public function test_token_pendek_dianggap_mati(): void
+    {
+        config(['simulasi.token' => str_repeat('a', 31)]);
+
+        $this->simulasi('GET', '/api/simulasi/status', token: str_repeat('a', 31))->assertNotFound();
+    }
+
+    public function test_job_sertifikat_simulasi_tidak_pernah_masuk_antrean_default(): void
+    {
+        Queue::fake();
+
+        $this->siapkanSemua();
+
+        Queue::assertPushedOn(Simulasi::ANTREAN, GenerateCertificate::class);
+        Queue::assertPushed(GenerateCertificate::class, PenyiapSimulasi::MAKS_DISETUJUI);
+        Queue::assertNotPushed(GenerateCertificate::class, fn (GenerateCertificate $job) => $job->queue !== Simulasi::ANTREAN);
+
+        // Kontrol: sertifikat lab asli tetap di antrean bawaan.
+        $this->assertNull((new GenerateCertificate(CalibrationSession::query()->where('organization_id', $this->orgAsli->id)->value('id')))->queue);
+    }
+
+    public function test_bersihkan_409_selama_job_sertifikat_simulasi_masih_di_antrean_worker(): void
+    {
+        // Antrean sungguhan (`database`, seperti produksi): job SIM diparkir di
+        // antrean `simulasi`, tidak satu pun di `default`, sertifikat menunggu.
+        config(['queue.default' => 'database']);
+        $this->siapkanSemua();
+        $simId = Simulasi::organisasi()->id;
+        $this->assertSame(PenyiapSimulasi::MAKS_DISETUJUI, DB::table('jobs')->where('queue', Simulasi::ANTREAN)->count());
+        $this->assertSame(0, DB::table('jobs')->where('queue', '!=', Simulasi::ANTREAN)->count());
+        $this->assertSame(PenyiapSimulasi::MAKS_DISETUJUI, Certificate::query()->where('organization_id', $simId)
+            ->where('status', Certificate::STATUS_MENUNGGU_GENERATE)->whereNull('pdf_path')->count());
+
+        // Job & sertifikat SIMULASI yang diparkir menua selamanya; health produksi
+        // tidak boleh menyebutnya antrean macet / sertifikat menggantung.
+        $this->travel(3)->days();
+        $sehat = $this->getJson('/api/health')->json('kesehatan');
+        $this->assertSame(0, $sehat['antrean']['menunggu']);
+        $this->assertSame(0, $sehat['sertifikat_tertunda']);
+        $this->assertNotContains('antrean_macet', $sehat['alasan']);
+        $this->assertNotContains('sertifikat_menggantung', $sehat['alasan']);
+        $this->travelBack();
+
+        $sesiId = (int) CalibrationSession::query()->where('organization_id', $simId)->value('id');
+        $muatan = fn (string $antrean) => [
+            'queue' => $antrean,
+            'payload' => json_encode(['displayName' => GenerateCertificate::class, 'data' => ['command' => serialize(new GenerateCertificate($sesiId))]]),
+            'attempts' => 0, 'reserved_at' => null, 'available_at' => time(), 'created_at' => time(),
+        ];
+        $jobDefault = DB::table('jobs')->insertGetId($muatan('default'));
+        DB::table('jobs')->insert($muatan(Simulasi::ANTREAN));
+
+        $this->simulasi('POST', '/api/simulasi/bersihkan?kosongan=1')->assertOk()->assertJsonPath('data.job_sertifikat_berjalan', 1);
+        $this->simulasi('POST', '/api/simulasi/bersihkan')->assertStatus(409)->assertJsonPath('kode', 'simulasi_sibuk');
+        $this->assertGreaterThan(0, Equipment::query()->where('organization_id', $simId)->count(), '409 tidak boleh menghapus apa pun');
+
+        DB::table('jobs')->where('id', $jobDefault)->delete();
+        $this->simulasi('POST', '/api/simulasi/bersihkan')->assertOk()->assertJsonPath('data.baris.jobs', PenyiapSimulasi::MAKS_DISETUJUI + 1);
+        $this->assertSame(0, DB::table('jobs')->where('queue', Simulasi::ANTREAN)->count());
+    }
+
+    public function test_organisasi_simulasi_tidak_dihitung_lab_kedua_dan_tidak_tampil_di_panel_super_admin(): void
+    {
+        $this->siapkanSemua();
+        $simId = Simulasi::organisasi()->id;
+        $this->assertGreaterThan(0, CalibrationSession::query()->where('organization_id', $simId)->count());
+
+        $saAsli = User::factory()->create(['organization_id' => $this->orgAsli->id, 'role' => User::ROLE_SUPER_ADMIN]);
+        $this->actingAs($saAsli);
+        JejakLintasOrganisasi::lupakan();
+        $auditAwal = DB::table('audit_logs')->where('entity_type', 'akses_lintas_organisasi')->count();
+
+        $baris = CalibrationSessionResource::getEloquentQuery()->get();
+        $this->assertSame(0, $baris->where('organization_id', $simId)->count(), 'baris SIM- tidak boleh tercampur di panel');
+        $this->assertGreaterThan(0, $baris->count());
+        $this->assertSame(0, EquipmentResource::getEloquentQuery()->where('equipments.organization_id', $simId)->count());
+
+        // Satu lab asli + SIMULASI = tetap "satu lab": tidak ada jejak lintas organisasi.
+        $this->assertSame($auditAwal, DB::table('audit_logs')->where('entity_type', 'akses_lintas_organisasi')->count());
+
+        // Kontrol: lab kedua SUNGGUHAN tetap memicu pencatatan.
+        Organization::factory()->create(['nama' => 'Lab Kedua Asli']);
+        JejakLintasOrganisasi::lupakan();
+        CalibrationSessionResource::getEloquentQuery();
+        $this->assertSame($auditAwal + 1, DB::table('audit_logs')->where('entity_type', 'akses_lintas_organisasi')->count());
     }
 
     public function test_super_admin_simulasi_tidak_bisa_masuk_panel_lintas_organisasi(): void

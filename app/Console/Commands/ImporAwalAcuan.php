@@ -10,6 +10,7 @@ use App\Models\PaketAcuanVersi;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Support\JsonKanonik;
+use App\Support\Simulasi;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
@@ -457,7 +458,9 @@ class ImporAwalAcuan extends Command
         $opsi = $this->option('organisasi');
 
         if ($opsi === null || $opsi === '') {
-            return Organization::query()->orderBy('id')->get();
+            // Organisasi SIMULASI (uji beban) tidak diberi data acuan: paket acuan
+            // punya log append-only yang tidak bisa dibersihkan lagi.
+            return Simulasi::kecualikan(Organization::query(), 'organizations.id')->orderBy('id')->get();
         }
 
         if (! ctype_digit((string) $opsi)) {
