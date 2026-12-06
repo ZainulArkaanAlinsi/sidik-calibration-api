@@ -37,6 +37,11 @@ class UserController extends Controller
         // `role` divalidasi ke `User::roles()`: `super_admin` dan `pelanggan`
         // memang tidak pernah muncul di daftar ini, jadi memintanya 422 (bukan
         // daftar kosong yang kelihatan seperti "tidak ada orangnya").
+        // Alias `q` untuk `search` (Studio, 6 Des 2026; `search` tetap menang). Aditif.
+        if (! $request->filled('search') && $request->filled('q')) {
+            $request->merge(['search' => $request->query('q')]);
+        }
+
         $filter = $request->validate([
             'role' => ['sometimes', 'nullable', 'string', Rule::in(User::roles())],
             'search' => ['sometimes', 'nullable', 'string', 'max:100'],

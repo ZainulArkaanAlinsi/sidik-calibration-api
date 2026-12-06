@@ -271,6 +271,9 @@ class RuteInternalMenolakRoleLainTest extends TestCase
             // Rutenya `[0-9]+` dan gerbang `studio` jalan sebelum binding model, jadi
             // id yang tidak ada tetap menguji gerbangnya (403), bukan 404.
             'penetapan' => '1',
+            // Studio P1 (6 Des 2026): `/studio/kemampuan/{capability}`; gerbang jalan
+            // sebelum binding, jadi id yang tidak ada tetap menguji gerbangnya (403).
+            'capability' => '1',
             'penugasan' => (string) $penugasan->id,
             'penugasanItem' => (string) $barisPenugasan->id,
             'calibration' => (string) $sesi->id,
