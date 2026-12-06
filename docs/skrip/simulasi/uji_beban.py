@@ -170,9 +170,17 @@ def pintu(url: str, metode: str, jalur: str, **kw) -> dict:
 
 
 def siapkan(url: str, jumlah: dict, atur_ulang_sandi: bool) -> str | None:
-    data_ = pintu(url, "POST", "/api/simulasi/siapkan", json={"tahap": "akun", "atur_ulang_sandi": atur_ulang_sandi, **jumlah})
-    sandi = data_.get("sandi")
-    print(f"[akun] baru={data_['akun_baru']} aktif={data_['akun']}")
+    # Tahap akun bertahap: server berhenti di anggaran waktunya dan mengembalikan selesai=false.
+    # Sandi hanya dikirim pada panggilan yang menyetelnya; simpan yang terakhir non-null.
+    sandi = None
+    pertama = True
+    while True:
+        data_ = pintu(url, "POST", "/api/simulasi/siapkan", json={"tahap": "akun", "atur_ulang_sandi": atur_ulang_sandi and pertama, **jumlah})
+        sandi = data_.get("sandi") or sandi  # sandi terbaru yang disetel; panggilan lanjutan mengirim null
+        pertama = False
+        print(f"[akun] baru={data_['akun_baru']} aktif={data_['akun']}")
+        if data_.get("selesai", True):
+            break
     while True:
         d = pintu(url, "POST", "/api/simulasi/siapkan", json={"tahap": "alat", **jumlah})
         print(f"[alat] {d['alat']}/{d['target']}")

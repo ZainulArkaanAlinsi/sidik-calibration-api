@@ -26,12 +26,12 @@ use Illuminate\Http\Request;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -219,6 +219,44 @@ class SimulasiProduksiTest extends TestCase
 
         // Sandi yang dikembalikan sungguh bisa dipakai masuk lewat jalur biasa.
         $this->postJson('/api/login', ['identifier' => 'teknisi001@simulasi.invalid', 'password' => $sandi])
+            ->assertOk()->assertJsonStructure(['data' => ['token']]);
+    }
+
+    /**
+     * Produksi (0,1 CPU, DB jauh) menabrak batas 30 detik PHP waktu tahap akun jalan sekali jalan.
+     * Tahap itu sekarang berhenti di anggaran waktu dan dipanggil lagi sampai `selesai`.
+     */
+    public function test_tahap_akun_bertahap_anggaran_habis_lalu_dilanjutkan_dengan_sandi_yang_sama(): void
+    {
+        $this->nyalakan();
+        config(['simulasi.batas_detik' => 0]);
+
+        $habis = $this->simulasi('POST', '/api/simulasi/siapkan', ['tahap' => 'akun', ...self::JUMLAH_KECIL])
+            ->assertOk()->json('data');
+
+        $this->assertFalse($habis['selesai'], 'anggaran 0 detik tidak boleh dilaporkan selesai');
+        $this->assertSame(0, $habis['akun_baru']);
+
+        config(['simulasi.batas_detik' => 12]);
+
+        $penuh = $this->simulasi('POST', '/api/simulasi/siapkan', ['tahap' => 'akun', ...self::JUMLAH_KECIL])
+            ->assertOk()->json('data');
+
+        $this->assertTrue($penuh['selesai']);
+        $this->assertNotNull($penuh['sandi'], 'belum ada akun, jadi panggilan ini yang menyetel sandi');
+        $this->assertSame(11, $penuh['akun_baru']);
+
+        // Panggilan lanjutan tidak membuat akun kembar dan tidak menyetel ulang sandi.
+        $ulang = $this->simulasi('POST', '/api/simulasi/siapkan', ['tahap' => 'akun', ...self::JUMLAH_KECIL])
+            ->assertOk()->json('data');
+        $this->assertTrue($ulang['selesai']);
+        $this->assertNull($ulang['sandi']);
+        $this->assertSame(0, $ulang['akun_baru']);
+
+        // Semua akun berbagi satu hash sandi, dan sandinya bisa dipakai masuk.
+        $simId = (int) Organization::query()->where('nama', 'SIMULASI')->value('id');
+        $this->assertCount(1, User::query()->where('organization_id', $simId)->pluck('password')->unique());
+        $this->postJson('/api/login', ['identifier' => 'teknisi001@simulasi.invalid', 'password' => $penuh['sandi']])
             ->assertOk()->assertJsonStructure(['data' => ['token']]);
     }
 
