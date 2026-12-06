@@ -91,6 +91,11 @@ class PenyiapSimulasi
     }
 
     /**
+     * Tahap akun. Idempoten dan bertahap: satu panggilan berhenti di anggaran waktu
+     * (`simulasi.batas_detik`) dan mengembalikan `selesai=false`; panggil lagi sampai `selesai`.
+     * Sebelumnya semua dikerjakan dalam satu transaksi dengan ratusan query kecil ke database
+     * jarak jauh, dan menabrak batas 30 detik PHP (rollback → tidak ada akun sama sekali).
+     *
      * @param  array<string, int>  $jumlah
      * @return array<string, mixed>
      */
@@ -107,122 +112,183 @@ class PenyiapSimulasi
             $hash = Hash::make($sandi);
         }
 
+        // Akun baru pada panggilan lanjutan memakai hash bersama yang sudah ada, jadi
+        // satu sandi tetap berlaku untuk semua akun simulasi.
+        $hashBaru = $hash
+            ?? DB::table('users')->where('organization_id', $org->id)->value('password')
+            ?? Hash::make(Str::password(32));
+
         $sekarang = now();
+        $batas = microtime(true) + (float) config('simulasi.batas_detik', 12);
+
+        // Rencana lengkap diketahui di muka: satu pemeriksaan bentrok email lintas organisasi.
+        $rencana = $this->rencanaAkun($jumlah);
+        $bentrok = DB::table('users')->whereIn('email', array_column($rencana, 'email'))
+            ->where('organization_id', '!=', $org->id)->value('email');
+
+        if ($bentrok !== null) {
+            throw new RuntimeException("Email simulasi {$bentrok} dipakai akun di luar organisasi SIMULASI; berhenti.");
+        }
+
+        // Hidupkan lagi akun yang dimatikan `bersihkan` (satu query), dan pasang sandi baru bila diminta.
+        DB::table('users')->where('organization_id', $org->id)->where('status', '!=', User::STATUS_AKTIF)
+            ->update(['status' => User::STATUS_AKTIF, 'updated_at' => $sekarang]);
+
+        if ($hash !== null) {
+            DB::table('users')->where('organization_id', $org->id)->update(['password' => $hash, 'updated_at' => $sekarang]);
+        }
+
+        $ada = DB::table('users')->where('organization_id', $org->id)->pluck('id', 'email')->all();
+        $idPegawai = array_flip(DB::table('users')->where('employee_id', 'like', Simulasi::AWALAN.'%')->pluck('employee_id')->all());
+        $selesai = ! $this->habisAnggaran($batas) && $this->pastikanReferensi($org->id, $sekarang, $batas);
         $dibuat = 0;
 
-        DB::transaction(function () use ($org, $jumlah, $hash, $sekarang, &$dibuat): void {
-            $this->pastikanReferensi($org->id, $sekarang);
+        if ($selesai) {
+            $pt = DB::table('customers')->where('organization_id', $org->id)->pluck('id', 'nama')->all();
+            $anggota = [];
 
-            foreach ([
-                User::ROLE_SUPER_ADMIN => ['sa', $jumlah['super_admin']],
-                User::ROLE_ADMIN => ['admin', $jumlah['admin']],
-                User::ROLE_TEKNISI => ['teknisi', $jumlah['teknisi']],
-            ] as $role => [$awal, $n]) {
-                for ($i = 1; $i <= $n; $i++) {
-                    $nomor = str_pad((string) $i, 3, '0', STR_PAD_LEFT);
-                    $dibuat += $this->pastikanAkun($org->id, "{$awal}{$nomor}@".Simulasi::DOMAIN, Simulasi::AWALAN.ucfirst($awal)." {$nomor}", $role, Simulasi::AWALAN.strtoupper($awal).$nomor, $hash, $sekarang);
-                }
+            foreach (DB::table('customer_members')->where('organization_id', $org->id)->get(['customer_id', 'user_id']) as $m) {
+                $anggota[$m->customer_id.':'.$m->user_id] = true;
             }
 
-            for ($c = 1; $c <= $jumlah['pelanggan']; $c++) {
-                $nomor = str_pad((string) $c, 3, '0', STR_PAD_LEFT);
-                $nama = Simulasi::AWALAN."PT Pelanggan {$nomor}";
-                $customerId = DB::table('customers')->where('organization_id', $org->id)->where('nama', $nama)->value('id');
+            foreach ($rencana as $r) {
+                if ($this->habisAnggaran($batas)) {
+                    $selesai = false;
+                    break;
+                }
 
-                if ($customerId === null) {
-                    $customerId = DB::table('customers')->insertGetId([
+                if ($r['pt'] !== null && ! isset($pt[$r['pt']['nama']])) {
+                    $pt[$r['pt']['nama']] = DB::table('customers')->insertGetId([
                         'organization_id' => $org->id,
-                        'nama' => $nama,
-                        'nama_normal' => Str::lower($nama),
-                        'alamat' => 'Jl. Simulasi No. '.$c,
-                        'email' => "pt{$nomor}@".Simulasi::DOMAIN,
+                        'nama' => $r['pt']['nama'],
+                        'nama_normal' => Str::lower($r['pt']['nama']),
+                        'alamat' => $r['pt']['alamat'],
+                        'email' => $r['pt']['email'],
                         'sumber' => 'admin',
                         'created_at' => $sekarang,
                         'updated_at' => $sekarang,
                     ]);
                 }
 
-                // 1–2 akun pelanggan per PT (PT ganjil dapat dua).
-                $anggota = $c % 2 === 1 ? 2 : 1;
+                if (! isset($ada[$r['email']])) {
+                    $employeeId = $r['employee_id'];
 
-                for ($a = 1; $a <= $anggota; $a++) {
-                    $email = "pelanggan{$nomor}-{$a}@".Simulasi::DOMAIN;
-                    $dibuat += $this->pastikanAkun($org->id, $email, Simulasi::AWALAN."Pelanggan {$nomor}-{$a}", User::ROLE_PELANGGAN, null, $hash, $sekarang);
-                    $userId = (int) DB::table('users')->where('email', $email)->value('id');
+                    if ($employeeId !== null && isset($idPegawai[$employeeId])) {
+                        $employeeId = null;
+                    }
 
-                    if (! DB::table('customer_members')->where('customer_id', $customerId)->where('user_id', $userId)->exists()) {
+                    $ada[$r['email']] = DB::table('users')->insertGetId([
+                        'organization_id' => $org->id,
+                        'name' => $r['nama'],
+                        'email' => $r['email'],
+                        'email_verified_at' => $sekarang,
+                        'password' => $hashBaru,
+                        'role' => $r['role'],
+                        'status' => User::STATUS_AKTIF,
+                        'employee_id' => $employeeId,
+                        'department' => $r['role'] === User::ROLE_PELANGGAN ? null : 'Simulasi',
+                        'created_at' => $sekarang,
+                        'updated_at' => $sekarang,
+                    ]);
+                    $dibuat++;
+                }
+
+                if ($r['pt'] !== null) {
+                    $kunci = $pt[$r['pt']['nama']].':'.$ada[$r['email']];
+
+                    if (! isset($anggota[$kunci])) {
                         DB::table('customer_members')->insert([
                             'organization_id' => $org->id,
-                            'customer_id' => $customerId,
-                            'user_id' => $userId,
-                            'peran' => $a === 1 ? CustomerMember::PERAN_PIC_UTAMA : 'staf',
+                            'customer_id' => $pt[$r['pt']['nama']],
+                            'user_id' => $ada[$r['email']],
+                            'peran' => $r['pt']['peran'],
                             'status' => CustomerMember::STATUS_AKTIF,
                             'created_at' => $sekarang,
                             'updated_at' => $sekarang,
                         ]);
+                        $anggota[$kunci] = true;
                     }
                 }
             }
-        });
+        }
 
-        $this->catat($org->id, 'siapkan:akun', ['akun_baru' => $dibuat, 'sandi_diatur' => $hash !== null]);
+        $this->catat($org->id, 'siapkan:akun', ['akun_baru' => $dibuat, 'sandi_diatur' => $hash !== null, 'selesai' => $selesai]);
 
         return [
             'tahap' => 'akun',
-            'selesai' => true,
+            'selesai' => $selesai,
             'akun_baru' => $dibuat,
             // Sandi SATU untuk semua akun simulasi, hanya dikembalikan saat
-            // dibuat/diatur ulang. Tidak disimpan di mana pun selain hash-nya.
+            // dibuat/diatur ulang (panggilan pertama). Tidak disimpan selain hash-nya.
             'sandi' => $sandi,
             'catatan' => $sandi === null
-                ? 'Akun sudah ada; sandi tidak dikirim ulang. Pakai atur_ulang_sandi=1 untuk sandi baru.'
+                ? 'Sandi tidak dikirim ulang. Pakai atur_ulang_sandi=1 untuk sandi baru.'
                 : 'Simpan sandi ini sekarang. Tidak akan ditampilkan lagi.',
             'akun' => $this->ringkasanAkun($org->id),
         ];
     }
 
-    private function pastikanAkun(int $orgId, string $email, string $nama, string $role, ?string $employeeId, ?string $hash, mixed $sekarang): int
+    private function habisAnggaran(float $batas): bool
     {
-        $ada = DB::table('users')->where('email', $email)->first(['id', 'organization_id']);
-
-        if ($ada !== null) {
-            if ((int) $ada->organization_id !== $orgId) {
-                throw new RuntimeException("Email simulasi {$email} dipakai akun di luar organisasi SIMULASI; berhenti.");
-            }
-
-            // Hidupkan lagi akun yang dimatikan `bersihkan`, dan pasang sandi baru bila diminta.
-            DB::table('users')->where('id', $ada->id)->update(array_filter([
-                'status' => User::STATUS_AKTIF,
-                'password' => $hash,
-                'updated_at' => $sekarang,
-            ], fn ($v) => $v !== null));
-
-            return 0;
-        }
-
-        if ($employeeId !== null && DB::table('users')->where('employee_id', $employeeId)->exists()) {
-            $employeeId = null;
-        }
-
-        DB::table('users')->insert([
-            'organization_id' => $orgId,
-            'name' => $nama,
-            'email' => $email,
-            'email_verified_at' => $sekarang,
-            'password' => $hash ?? Hash::make(Str::password(32)),
-            'role' => $role,
-            'status' => User::STATUS_AKTIF,
-            'employee_id' => $employeeId,
-            'department' => $role === User::ROLE_PELANGGAN ? null : 'Simulasi',
-            'created_at' => $sekarang,
-            'updated_at' => $sekarang,
-        ]);
-
-        return 1;
+        return microtime(true) >= $batas;
     }
 
-    /** Kategori per profil + kategori generik + satu standar acuan (gauge block). */
-    private function pastikanReferensi(int $orgId, mixed $sekarang): void
+    /**
+     * Daftar akun yang harus ada, berurutan: peran lab dulu, lalu pelanggan per PT.
+     *
+     * @param  array<string, int>  $jumlah
+     * @return list<array{email: string, nama: string, role: string, employee_id: ?string, pt: ?array{nama: string, alamat: string, email: string, peran: string}}>
+     */
+    private function rencanaAkun(array $jumlah): array
+    {
+        $rencana = [];
+
+        foreach ([
+            User::ROLE_SUPER_ADMIN => ['sa', $jumlah['super_admin']],
+            User::ROLE_ADMIN => ['admin', $jumlah['admin']],
+            User::ROLE_TEKNISI => ['teknisi', $jumlah['teknisi']],
+        ] as $role => [$awal, $n]) {
+            for ($i = 1; $i <= $n; $i++) {
+                $nomor = str_pad((string) $i, 3, '0', STR_PAD_LEFT);
+                $rencana[] = [
+                    'email' => "{$awal}{$nomor}@".Simulasi::DOMAIN,
+                    'nama' => Simulasi::AWALAN.ucfirst($awal)." {$nomor}",
+                    'role' => $role,
+                    'employee_id' => Simulasi::AWALAN.strtoupper($awal).$nomor,
+                    'pt' => null,
+                ];
+            }
+        }
+
+        for ($c = 1; $c <= $jumlah['pelanggan']; $c++) {
+            $nomor = str_pad((string) $c, 3, '0', STR_PAD_LEFT);
+            // 1–2 akun pelanggan per PT (PT ganjil dapat dua).
+            $anggota = $c % 2 === 1 ? 2 : 1;
+
+            for ($a = 1; $a <= $anggota; $a++) {
+                $rencana[] = [
+                    'email' => "pelanggan{$nomor}-{$a}@".Simulasi::DOMAIN,
+                    'nama' => Simulasi::AWALAN."Pelanggan {$nomor}-{$a}",
+                    'role' => User::ROLE_PELANGGAN,
+                    'employee_id' => null,
+                    'pt' => [
+                        'nama' => Simulasi::AWALAN."PT Pelanggan {$nomor}",
+                        'alamat' => 'Jl. Simulasi No. '.$c,
+                        'email' => "pt{$nomor}@".Simulasi::DOMAIN,
+                        'peran' => $a === 1 ? CustomerMember::PERAN_PIC_UTAMA : 'staf',
+                    ],
+                ];
+            }
+        }
+
+        return $rencana;
+    }
+
+    /**
+     * Kategori per profil + kategori generik + satu standar acuan (gauge block).
+     * Mengembalikan false bila anggaran waktu habis sebelum semuanya ada.
+     */
+    private function pastikanReferensi(int $orgId, mixed $sekarang, float $batas): bool
     {
         $kategori = [self::KATEGORI_GENERIK => 'SIM-Panjang'];
 
@@ -230,16 +296,24 @@ class PenyiapSimulasi
             $kategori['sim-'.$profil->kode()] = Simulasi::AWALAN.$profil->namaAlatKemampuan();
         }
 
+        $ada = array_flip(DB::table('equipment_categories')->where('organization_id', $orgId)->pluck('kode')->all());
+        $baru = [];
+
         foreach ($kategori as $kode => $nama) {
-            if (! DB::table('equipment_categories')->where('organization_id', $orgId)->where('kode', $kode)->exists()) {
-                DB::table('equipment_categories')->insert([
+            if (! isset($ada[$kode])) {
+                $baru[] = [
                     'organization_id' => $orgId,
                     'kode' => $kode,
                     'nama' => $nama,
                     'created_at' => $sekarang,
                     'updated_at' => $sekarang,
-                ]);
+                ];
             }
+        }
+
+        // Satu INSERT untuk semua kategori yang belum ada.
+        if ($baru !== []) {
+            DB::table('equipment_categories')->insert($baru);
         }
 
         if (! DB::table('standards')->where('organization_id', $orgId)->where('serial_number', 'SIM-STD-001')->exists()) {
@@ -258,6 +332,8 @@ class PenyiapSimulasi
                 'updated_at' => $sekarang,
             ]);
         }
+
+        return ! $this->habisAnggaran($batas);
     }
 
     /**
