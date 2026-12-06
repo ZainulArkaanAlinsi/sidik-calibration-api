@@ -36,8 +36,14 @@ use Illuminate\Validation\ValidationException;
  *  - Alasan WAJIB. Jejak `audit_logs`: nilai lama + baru, pelaku, peran pelaku
  *    (`super_admin`), alasan. SATU baris per aksi: audit otomatis model
  *    (`Diaudit`) dimatikan di sini supaya tidak ada baris ganda tanpa alasan.
- *  - Sertifikat terbit TIDAK disentuh: `uncertainty_calculations` tersimpan dan
- *    tidak dihitung ulang. Perubahan hanya dibaca perhitungan BARU.
+ *  - Issued certificates keep stored numbers; pending sessions and
+ *    `kalibrasi:hitung-ulang` use the new CMC. Mengubah CMC tidak menulis
+ *    `uncertainty_calculations` mana pun dan tidak menghitung ulang apa pun;
+ *    sesi yang belum disetujui membaca CMC baru saat dihitung/disetujui, dan
+ *    `kalibrasi:hitung-ulang` pada sesi yang SUDAH terbit akan menimpa angka
+ *    tersimpannya dengan CMC baru (perintah itu memang jalur koreksi; ia kini
+ *    memberi PERINGATAN bila sesinya sudah punya sertifikat). Respons PUT memuat
+ *    `dampak` (hitungan saja) supaya Studio bisa menampilkannya sebelum/sesudah simpan.
  *  - Hapus = hapus-lunak, dan 409 `kemampuan_dipakai_riwayat` bila alat yang
  *    memakai nama kemampuan ini sudah punya sesi kalibrasi (riwayat bisa patah).
  *
@@ -168,6 +174,7 @@ class StudioKemampuanController extends Controller
         return response()->json([
             'message' => 'Kemampuan diperbarui.',
             'data' => $this->bentuk($capability->fresh()),
+            'dampak' => $this->dampak($capability),
         ]);
     }
 
@@ -255,6 +262,31 @@ class StudioKemampuanController extends Controller
         if ($galat !== []) {
             throw ValidationException::withMessages($galat);
         }
+    }
+
+    /**
+     * Sesi lab ini yang akan MEMBACA CMC baru: belum disetujui, pada alat yang
+     * bernama kemampuan sama. Hitungan saja (tanpa id/nama).
+     *
+     * @return array{sesi_belum_disetujui: int, per_status: array<string, int>}
+     */
+    private function dampak(CalibrationCapability $k): array
+    {
+        $perStatus = $this->sesiRiwayat($k)
+            ->withoutTrashed()
+            ->whereIn('status', [
+                CalibrationSession::STATUS_DRAFT,
+                CalibrationSession::STATUS_MENUNGGU_APPROVAL,
+                CalibrationSession::STATUS_MENUNGGU_PENGESAHAN,
+                CalibrationSession::STATUS_PERLU_REVISI,
+            ])
+            ->selectRaw('status, count(*) as jumlah')
+            ->groupBy('status')
+            ->pluck('jumlah', 'status')
+            ->map(fn ($n): int => (int) $n)
+            ->all();
+
+        return ['sesi_belum_disetujui' => array_sum($perStatus), 'per_status' => $perStatus];
     }
 
     /** Sesi (termasuk draf terarsip) pada alat lab ini yang bernama kemampuan sama. */

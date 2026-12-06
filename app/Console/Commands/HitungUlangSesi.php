@@ -230,12 +230,15 @@ class HitungUlangSesi extends Command
                 }
             }
 
+            $adaBeda = false;
+
             foreach ($baru as $h) {
                 $ke = (int) $h['titik_ke'];
                 $sebelum = $lama[$ke] ?? null;
                 $sesudah = (float) $h['ketidakpastian_diperluas'];
 
                 if ($sebelum !== null && abs($sebelum - $sesudah) > 1e-8) {
+                    $adaBeda = true;
                     $this->line(sprintf(
                         '  titik %2d: U95 %s → %s',
                         $ke,
@@ -243,6 +246,20 @@ class HitungUlangSesi extends Command
                         Angka::idRingkas($sesudah, 6),
                     ));
                 }
+            }
+
+            // Sesi yang SUDAH punya sertifikat: hitung ulang ini menimpa angka tersimpannya
+            // (jalur koreksi yang disengaja, lihat docblock), dan hasil barunya ikut dipengaruhi
+            // CMC/standar/data acuan yang berlaku SEKARANG — mis. CMC yang disunting dari Studio.
+            // Tidak diblokir (itu mematikan jalur koreksi `CAL/2026/08/0043`), tapi tidak boleh diam.
+            if ($adaBeda && $sesi->certificate !== null) {
+                $this->warn(sprintf(
+                    '  PERINGATAN: sesi ini sudah punya sertifikat (%s). Angka U95 tersimpannya %s di atas; '
+                    .'PDF/snapshot sertifikat tidak ikut berubah sampai `sertifikat:bangun-ulang`, dan itu '
+                    .'keputusan mutu terpisah. Pastikan perubahannya memang dimaksudkan (mis. CMC diubah).',
+                    $sesi->certificate->status,
+                    $kering ? 'bakal BERUBAH seperti' : 'BERUBAH seperti',
+                ));
             }
 
             if ($kering) {

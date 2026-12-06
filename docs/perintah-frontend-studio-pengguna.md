@@ -47,6 +47,10 @@ Lihat juga `docs/perintah-frontend-akun-mandiri.md`.
 
 Akun yang bukan `pending`, super admin, atau milik lab lain: `404`.
 
+**Dua pintu, sengaja.** `/api/akun-menunggu` (rute lab, `aplikasi:internal,studio` + `role:admin`, sejak #339)
+juga menerima token Studio; itu dibiarkan. `/api/studio/akun-menunggu` lebih sempit (hanya `super_admin`)
+dan SATU-SATUNYA yang boleh dipakai klien Studio. Payload keduanya identik.
+
 ## 3. Pelanggan — `/api/studio/customers`
 
 | Metode | Path | Catatan |
@@ -106,9 +110,27 @@ Body (semua opsional kecuali `alasan`; yang tidak dikirim tidak berubah):
   `konfirmasi_lampiran: true`, kalau tidak `422 {kode:"konfirmasi_lampiran_wajib"}`. UI sebaiknya
   menampilkan peringatan dulu (padanan sakelar "Buka kunci angka CMC" di panel).
 - Tidak ada yang berubah: `200 {message:"Tidak ada perubahan."}`, tanpa audit.
+- Respons sukses memuat `dampak: {sesi_belum_disetujui, per_status:{draft|menunggu_approval|menunggu_pengesahan|perlu_revisi: n}}`:
+  hitungan sesi lab ini yang belum disetujui pada alat bernama kemampuan sama, yang akan membaca CMC baru
+  saat dihitung/disetujui. Tampilkan ke pengguna.
 - Sukses: `200 {message, data}`. Audit: satu baris `audit_logs` (`entity_type=calibration_capabilities`,
   `action=diubah`, `old_data`/`new_data` hanya kolom yang berubah, `new_data.peran_pelaku=super_admin`,
   `new_data.alasan`, `changed_by`=pelaku).
+
+### Apa yang TIDAK dan YANG terpengaruh oleh perubahan CMC
+
+- **Sertifikat terbit mempertahankan angka tersimpan** (`uncertainty_calculations` tidak ditulis oleh PUT/DELETE,
+  dan dibaca apa adanya saat sertifikat dibuka).
+- **Sesi belum disetujui dan `kalibrasi:hitung-ulang` memakai CMC baru.** Hitung-ulang pada sesi yang
+  SUDAH punya sertifikat MENIMPA `uncertainty_calculations`-nya dengan CMC yang berlaku sekarang (terbukti di
+  `StudioKemampuanDampakTest`: U95 naik ke lantai baru). Perintah itu memang jalur koreksi angka salah;
+  sekarang ia mencetak `PERINGATAN: sesi ini sudah punya sertifikat ...`. PDF/snapshot sertifikat tidak
+  ikut berubah sampai `sertifikat:bangun-ulang` (keputusan mutu terpisah). Jangan menjalankan hitung-ulang
+  pada sesi terbit sesudah mengubah CMC kecuali memang itu maksudnya.
+- **Tidak semua profil membaca CMC dari tabel ini.** Profil yang lantai CMC-nya dari tabel data acuan/JSON
+  (mis. Dial Indicator, Micrometer, Jangka Sorong, Proving Ring) tidak berubah hitungannya oleh sunting di sini
+  (`DATA_ACUAN_SUMBER=json`); `dampak` menghitung sesi per nama alat tanpa membedakan itu, jadi anggap sebagai
+  batas atas.
 
 ### DELETE
 

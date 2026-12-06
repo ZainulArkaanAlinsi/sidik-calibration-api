@@ -1,0 +1,144 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CalibrationCapability;
+use App\Models\CalibrationSession;
+use App\Models\Certificate;
+use App\Models\Equipment;
+use App\Models\EquipmentCategory;
+use App\Models\Organization;
+use App\Models\Standard;
+use App\Models\User;
+use App\Support\HydrometerMentah;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\Concerns\MasukSebagaiAkunStudio;
+use Tests\TestCase;
+
+/**
+ * Dampak mengubah CMC dari Studio pada sesi yang sudah ada — PERILAKU NYATA, bukan harapan.
+ *
+ *  - `PUT /studio/kemampuan/{id}` TIDAK menulis `uncertainty_calculations` mana pun, dan
+ *    melaporkan `dampak` (hitungan sesi belum disetujui yang akan membaca CMC baru).
+ *  - `kalibrasi:hitung-ulang` pada sesi yang SUDAH punya sertifikat MENIMPA angka tersimpannya
+ *    dengan CMC baru (lantai CMC ikut berubah). Itu jalur koreksi yang disengaja; yang dijaga
+ *    di sini: dia tidak diam (PERINGATAN) dan sertifikatnya sendiri tidak disentuh.
+ *
+ * Memakai Hydrometer: lantai CMC-nya dibaca dari `calibration_capabilities` (DB). Profil yang
+ * lantainya dari tabel data acuan/JSON (mis. Dial Indicator) TIDAK terpengaruh sunting CMC di DB
+ * untuk hitungannya — dicatat di `docs/perintah-frontend-studio-pengguna.md`.
+ */
+class StudioKemampuanDampakTest extends TestCase
+{
+    use MasukSebagaiAkunStudio, RefreshDatabase;
+
+    /** @return array<string, mixed> */
+    private function payload(Equipment $alat): array
+    {
+        return [
+            'equipment_id' => $alat->id,
+            'standard_id' => Standard::query()->value('id'),
+            'input_method' => 'manual',
+            'tanggal_kalibrasi' => '2025-09-04',
+            'suhu_awal' => 20.4, 'suhu_akhir' => 20.5,
+            'kelembaban_awal' => 56, 'kelembaban_akhir' => 55,
+            'tekanan_awal' => 933.2, 'tekanan_akhir' => 933.1,
+            'measurements' => [
+                ['titik_ukur' => 0.610, 'hydro_massa' => [21.2727, 21.2726, 21.2856], 'hydro_suhu' => [20.6, 20.6, 20.6]],
+                ['titik_ukur' => 0.625, 'hydro_massa' => [22.7483, 22.7446, 22.7491], 'hydro_suhu' => [20.6, 20.6, 20.6]],
+                ['titik_ukur' => 0.650, 'hydro_massa' => [25.4602, 25.4608, 25.4621], 'hydro_suhu' => [20.7, 20.7, 20.7]],
+            ],
+            'spesifikasi_alat' => [
+                'rentang_ukur' => '0.600-0.650',
+                HydrometerMentah::KUNCI_SESI => [
+                    'pakai_beban_tambahan' => true, 'beban_tambahan' => 54.0052, 'massa_udara' => 39.9327,
+                    'tegangan_permukaan' => 17.5, 'satuan_tegangan' => 'mN/m',
+                    'suhu_acuan_alat' => 15, 'suhu_acuan_faktor' => 20,
+                    'diameter_stem' => [0.708, 0.710, 0.709], 'resolusi' => 0.0005, 'satuan_densitas' => 'g/ml',
+                ],
+            ],
+        ];
+    }
+
+    /** @return array<int, float> titik_ke => U95 tersimpan */
+    private function angkaTersimpan(int $sesiId): array
+    {
+        return DB::table('uncertainty_calculations')->where('calibration_session_id', $sesiId)
+            ->orderBy('titik_ke')->pluck('ketidakpastian_diperluas', 'titik_ke')
+            ->map(fn ($v): float => (float) $v)->all();
+    }
+
+    public function test_ubah_cmc_dilaporkan_dampaknya_dan_hitung_ulang_sesi_terbit_menimpa_angka_dengan_peringatan(): void
+    {
+        $org = Organization::factory()->create();
+        $kategori = EquipmentCategory::factory()->create(['organization_id' => $org->id, 'kode' => 'densitas', 'nama' => 'Densitas']);
+        $pita = null;
+
+        foreach ([[1.10, 1.70, 0.00070], [0.60, 1.00, 0.00051]] as [$min, $maks, $cmc]) {
+            $baris = CalibrationCapability::factory()->create([
+                'organization_id' => $org->id, 'equipment_category_id' => $kategori->id, 'nama_alat' => 'Hydrometer',
+                'range_min' => $min, 'range_max' => $maks, 'satuan' => 'g/mL', 'ketidakpastian_terbaik' => $cmc,
+                'satuan_ketidakpastian' => 'g/mL', 'faktor_cakupan' => 2, 'metode' => 'SIDIK-IK-CAL-0525 (Metode Cuckcow)',
+            ]);
+            $pita = $min === 0.60 ? $baris : $pita;
+        }
+
+        $alat = Equipment::factory()->create([
+            'organization_id' => $org->id, 'equipment_category_id' => $kategori->id,
+            'nama_alat' => 'Hydrometer Alla France L50', 'nama_alat_kemampuan' => 'Hydrometer',
+            'serial_number' => '350015', 'satuan' => 'g/ml', 'range_min' => 0.600, 'range_max' => 0.650, 'resolusi' => 0.0005,
+        ]);
+        Standard::factory()->create(['organization_id' => $org->id, 'nama' => 'Analytical Balance Fujitsu', 'satuan_ketidakpastian' => 'g']);
+        $teknisi = User::factory()->create(['organization_id' => $org->id, 'role' => User::ROLE_TEKNISI, 'status' => User::STATUS_AKTIF]);
+        $pemilik = $this->akunLab($org, User::ROLE_SUPER_ADMIN, 'pemilik@sidik.test');
+
+        // Dua sesi pada alat yang sama: satu akan "terbit", satu tetap menunggu approval.
+        $idTerbit = $this->actingAs($teknisi)->postJson('/api/calibrations', $this->payload($alat))->assertSuccessful()->json('data.id');
+        $idMenunggu = $this->actingAs($teknisi)->postJson('/api/calibrations', $this->payload($alat))->assertSuccessful()->json('data.id');
+        $this->app['auth']->forgetGuards();
+
+        $sesiTerbit = CalibrationSession::findOrFail($idTerbit);
+        Certificate::factory()->create(['organization_id' => $org->id, 'calibration_session_id' => $idTerbit]);
+        DB::table('calibration_sessions')->where('id', $idTerbit)->update(['status' => CalibrationSession::STATUS_DISETUJUI]);
+
+        $sebelum = $this->angkaTersimpan($idTerbit);
+        $sebelumMenunggu = $this->angkaTersimpan($idMenunggu);
+        $this->assertCount(3, $sebelum);
+
+        // Lantai CMC baru jauh di atas semua U95 sekarang.
+        $respons = $this->studio($pemilik, 'PUT', "/api/studio/kemampuan/{$pita->id}", [
+            'ketidakpastian_terbaik' => 0.5, 'konfirmasi_lampiran' => true, 'alasan' => 'uji dampak CMC',
+        ])->assertOk();
+
+        // Dampak: hanya sesi belum disetujui pada alat bernama sama; yang disetujui TIDAK terhitung.
+        $respons->assertJsonPath('dampak.sesi_belum_disetujui', 1)
+            ->assertJsonPath('dampak.per_status.'.CalibrationSession::STATUS_MENUNGGU_APPROVAL, 1);
+
+        // PUT tidak menyentuh angka tersimpan sama sekali.
+        $this->assertSame($sebelum, $this->angkaTersimpan($idTerbit));
+        $this->assertSame($sebelumMenunggu, $this->angkaTersimpan($idMenunggu));
+
+        // Hitung-ulang pada sesi TERBIT: dry-run memperingatkan dan tidak menulis...
+        $this->artisan('kalibrasi:hitung-ulang', ['sesi' => [$sesiTerbit->nomor_sesi], '--dry-run' => true])
+            ->expectsOutputToContain('PERINGATAN: sesi ini sudah punya sertifikat')
+            ->assertSuccessful();
+        $this->assertSame($sebelum, $this->angkaTersimpan($idTerbit));
+
+        // ...dan eksekusinya MENIMPA angka tersimpan: U95 naik ke lantai CMC baru.
+        $this->artisan('kalibrasi:hitung-ulang', ['sesi' => [$sesiTerbit->nomor_sesi]])
+            ->expectsOutputToContain('PERINGATAN: sesi ini sudah punya sertifikat')
+            ->assertSuccessful();
+
+        $sesudah = $this->angkaTersimpan($idTerbit);
+
+        foreach ($sesudah as $ke => $u) {
+            $this->assertGreaterThanOrEqual(0.5, $u, "titik {$ke}: lantai CMC baru tidak terbaca");
+            $this->assertGreaterThan($sebelum[$ke], $u);
+        }
+
+        // Sesi yang tidak dihitung ulang tetap utuh, dan sertifikatnya tetap terbit.
+        $this->assertSame($sebelumMenunggu, $this->angkaTersimpan($idMenunggu));
+        $this->assertSame(Certificate::STATUS_TERBIT, Certificate::where('calibration_session_id', $idTerbit)->value('status'));
+    }
+}

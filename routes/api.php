@@ -598,6 +598,9 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
         });
 
         // Akun mandiri yang menunggu persetujuan (lab + pelanggan).
+        // DUA PINTU, SENGAJA: `/api/akun-menunggu` (grup lab, `aplikasi:internal,studio` +
+        // `role:admin`) menerima token Studio sejak #339 dan dibiarkan; jalur `/studio/akun-menunggu`
+        // ini lebih sempit (super_admin saja) dan yang dipakai klien Studio. Kontrak yang sama.
         Route::prefix('akun-menunggu')->group(function () {
             Route::get('/', [AkunMenungguController::class, 'index'])
                 ->middleware('throttle:studio-baca');
