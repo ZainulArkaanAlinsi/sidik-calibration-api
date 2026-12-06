@@ -12,8 +12,10 @@ use App\Support\Simulasi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use RuntimeException;
+use Throwable;
 
 /**
  * Simulasi produksi (keputusan pemilik 5 Des 2026). Rutenya hanya hidup bila
@@ -51,6 +53,18 @@ class SimulasiController extends Controller
             $hasil = $penyiap->jalankan($tahap, $jumlah, $potongan, (bool) ($data['atur_ulang_sandi'] ?? false));
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 409);
+        } catch (Throwable $e) {
+            // Rute ini hanya hidup untuk pemanggil ber-token simulasi (PintuSimulasi), jadi galat
+            // aslinya boleh dikembalikan: produksi menyembunyikannya di balik "Server Error".
+            report($e);
+
+            return response()->json([
+                'message' => Str::limit($e->getMessage(), 600),
+                'kode' => 'simulasi_galat',
+                'tahap' => $tahap,
+                'jenis' => $e::class,
+                'lokasi' => basename($e->getFile()).':'.$e->getLine(),
+            ], 500);
         }
 
         return response()->json(['data' => $hasil]);
