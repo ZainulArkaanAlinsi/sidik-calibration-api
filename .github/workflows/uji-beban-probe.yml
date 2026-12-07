@@ -1,0 +1,35 @@
+name: Uji beban probe IP
+
+# Manual saja. Mengukur apakah IP runner GitHub ditantang Cloudflare (pintu depan Render)
+# saat permintaan paralel, sebelum beban besar disebar dari banyak runner. Hanya data
+# organisasi SIMULASI. Butuh secret SIMULASI_TOKEN.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Alamat API
+        default: https://sidik-calibration-api.onrender.com
+      paralel:
+        description: Permintaan paralel per putaran
+        default: "24"
+      putaran:
+        description: Jumlah putaran
+        default: "3"
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx
+      - name: Probe pintu depan
+        env:
+          SIMULASI_TOKEN: ${{ secrets.SIMULASI_TOKEN }}
+        run: python docs/skrip/simulasi/probe_tepi.py "${{ inputs.url }}" "${{ inputs.paralel }}" "${{ inputs.putaran }}"
