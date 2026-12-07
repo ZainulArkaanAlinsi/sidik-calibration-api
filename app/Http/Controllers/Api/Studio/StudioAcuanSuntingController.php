@@ -1,0 +1,439 @@
+<?php
+
+namespace App\Http\Controllers\Api\Studio;
+
+use App\Http\Controllers\Controller;
+use App\Models\PaketAcuan;
+use App\Models\PaketAcuanLog;
+use App\Models\PaketAcuanSuntingan;
+use App\Models\PaketAcuanVersi;
+use App\Services\Acuan\AlurVersiAcuan;
+use App\Services\Acuan\AlurVersiAcuanDitolak;
+use App\Services\Acuan\PenentuVersiAcuan;
+use App\Services\Acuan\SuntingSelAcuan;
+use App\Services\Calibration\CalibrationProfileRegistry;
+use App\Services\PenjagaOrganisasi;
+use App\Support\AlasanAksi;
+use App\Support\JsonKanonik;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use JsonException;
+
+/**
+ * Studio menyunting SEL Data Acuan — `/api/studio/data-acuan/*` (7 Des 2026).
+ *
+ * Hanya dua hal yang ditulis di sini: membuat DRAF dari versi berlaku sebuah
+ * paket, dan mengubah satu sel draf itu. Mengajukan, mensimulasikan, menolak,
+ * dan mengaktifkan tetap di rute `aplikasi:internal` (token Studio ditolak:
+ * pengesahan butuh orang kedua, BR-08); suntingan tercatat dengan `user_id`
+ * supaya `PemisahanWewenang` bisa menolak penyunting yang mengesahkan.
+ *
+ * Gerbang di routes: `studio` + `role:super_admin`, jalan SEBELUM binding.
+ * Versi/paket lab lain → 404 (`PenjagaOrganisasi`). Urutan kunci basis data:
+ * paket dulu, baru versi — sama dengan `AlurVersiAcuan` (tanpa deadlock).
+ */
+class StudioAcuanSuntingController extends Controller
+{
+    public function __construct(
+        private readonly CalibrationProfileRegistry $registry,
+        private readonly PenentuVersiAcuan $penentu,
+        private readonly SuntingSelAcuan $sunting,
+    ) {}
+
+    /** `POST paket/{kode}/draf` — draf `data` dari versi berlaku paket ini. */
+    public function buatDraf(Request $request, string $kode): JsonResponse
+    {
+        $organisasi = (int) $request->user()->organization_id;
+        $paket = PaketAcuan::query()->where('organization_id', $organisasi)->where('kode_profil', $kode)->first();
+        abort_if($paket === null, 404, 'Paket data acuan tidak ditemukan.');
+
+        $data = $request->validate([
+            'alasan' => ['required', 'string', 'min:3', 'max:'.AlasanAksi::MAKS],
+        ], ['alasan.required' => 'Alasan wajib diisi.', 'alasan.min' => 'Alasan minimal 3 karakter.']);
+
+        $skema = $this->registry->untukPaketAcuan($paket->kode_profil)?->skemaAcuan();
+
+        if ($skema === null) {
+            return $this->tolak('skema_tidak_ada', 'Profil paket ini tidak punya skema data acuan di kode.');
+        }
+
+        try {
+            return DB::transaction(function () use ($request, $paket, $organisasi, $data, $skema): JsonResponse {
+                // Kunci paket dulu (urutan yang sama dengan AlurVersiAcuan).
+                PaketAcuan::query()->whereKey($paket->id)->lockForUpdate()->first();
+
+                $ada = PaketAcuanVersi::query()
+                    ->where('paket_acuan_id', $paket->id)
+                    ->where('jenis', PaketAcuanVersi::JENIS_DATA)
+                    ->where('status', PaketAcuanVersi::STATUS_DRAF)
+                    ->orderBy('id')
+                    ->first();
+
+                if ($ada !== null) {
+                    return $this->json([
+                        'message' => "Paket ini sudah punya draf v{$ada->nomor_versi}; sunting draf itu atau buang dulu.",
+                        'kode' => 'draf_sudah_ada',
+                        'versi_id' => $ada->id,
+                        'nomor' => $ada->nomor_versi,
+                    ], 409);
+                }
+
+                $dasar = $this->penentu->untukProfil($organisasi, $paket->kode_profil, now());
+
+                if ($dasar === null) {
+                    return $this->tolak('tidak_ada_versi_berlaku', 'Paket ini belum punya versi berlaku untuk dijadikan dasar draf.');
+                }
+
+                if ((int) $dasar->skema_versi !== (int) $skema['skema_versi']) {
+                    return $this->tolak('skema_versi_beda', "Versi berlaku memakai skema v{$dasar->skema_versi}, kode sekarang v{$skema['skema_versi']}; draf tidak dibuat.");
+                }
+
+                $nomor = 1 + (int) $paket->versi()->where('jenis', PaketAcuanVersi::JENIS_DATA)->lockForUpdate()->max('nomor_versi');
+                $shaDasar = PenentuVersiAcuan::sha256($dasar);
+
+                $versi = PaketAcuanVersi::create([
+                    'paket_acuan_id' => $paket->id,
+                    'organization_id' => $paket->organization_id,
+                    'jenis' => PaketAcuanVersi::JENIS_DATA,
+                    'nomor_versi' => $nomor,
+                    'status' => PaketAcuanVersi::STATUS_DRAF,
+                    // Salinan byte kanonik dasar; `isi_sha256` baru dikunci saat diajukan.
+                    'isi' => (string) $dasar->isi,
+                    'skema_versi' => $paket->skema_versi,
+                    'dasar_versi_id' => $dasar->id,
+                    'alasan' => $data['alasan'],
+                    'rujukan' => [
+                        ['jenis' => 'dasar', 'nilai' => PenentuVersiAcuan::label($dasar), 'catatan' => 'isi disalin dari versi berlaku (sha256 '.$shaDasar.')'],
+                    ],
+                    'dibuat_oleh' => $request->user()->id,
+                ]);
+
+                AlurVersiAcuan::catat($versi, PaketAcuanLog::AKSI_DIBUAT, null, PaketAcuanVersi::STATUS_DRAF, $request->user()->id,
+                    $data['alasan'],
+                    sumber: ['asal' => 'studio_sunting_sel', 'dasar_versi_id' => $dasar->id, 'dasar_nomor' => $dasar->nomor_versi, 'isi_sha256' => $shaDasar],
+                );
+
+                return $this->json(['data' => $this->bentukVersi($versi, $paket)], 201);
+            });
+        } catch (UniqueConstraintViolationException) {
+            return $this->json([
+                'message' => 'Nomor versi bentrok dengan permintaan lain yang bersamaan; coba lagi.',
+                'kode' => 'nomor_versi_bentrok',
+            ], 409);
+        }
+    }
+
+    /** `PUT versi/{versi}/sel` — ubah SATU sel draf. */
+    public function sunting(Request $request, PaketAcuanVersi $versi): JsonResponse
+    {
+        PenjagaOrganisasi::pastikanSatu($request, $versi);
+
+        $data = $request->validate([
+            'lembar' => ['required', 'string', 'max:64'],
+            'kunci_baris' => ['present', 'nullable', 'string', 'max:128'],
+            'kolom' => ['required', 'string', 'max:64'],
+            'nilai' => ['present'],
+            'alasan' => ['required', 'string', 'min:3', 'max:'.AlasanAksi::MAKS],
+            'base_isi_sha256' => ['required', 'string', 'regex:/^[0-9a-f]{64}$/'],
+            'konfirmasi_kolom' => ['sometimes', 'boolean'],
+        ], [
+            'alasan.required' => 'Alasan wajib diisi.',
+            'alasan.min' => 'Alasan minimal 3 karakter.',
+            'base_isi_sha256.regex' => 'base_isi_sha256 harus 64 heksadesimal huruf kecil.',
+        ]);
+
+        try {
+            return DB::transaction(function () use ($request, $versi, $data): JsonResponse {
+                $v = $this->kunci($versi);
+
+                if ($v->jenis !== PaketAcuanVersi::JENIS_DATA) {
+                    return $this->tolak('jenis_tidak_didukung', 'Hanya versi data (lapis 1) yang bisa disunting di sini.');
+                }
+
+                if ($v->status !== PaketAcuanVersi::STATUS_DRAF) {
+                    return $this->json([
+                        'message' => "Hanya draf yang bisa disunting. Status sekarang: {$v->status}.",
+                        'kode' => 'bukan_draf',
+                        'rincian' => ['status' => $v->status],
+                    ], 409);
+                }
+
+                $shaSekarang = JsonKanonik::sha256((string) $v->isi);
+
+                if (! hash_equals($shaSekarang, $data['base_isi_sha256'])) {
+                    return $this->json([
+                        'message' => 'Draf sudah berubah sejak kamu memuatnya. Muat ulang isinya, lalu ulangi suntingan.',
+                        'kode' => 'draf_berubah',
+                        'hash_terbaru' => $shaSekarang,
+                    ], 409);
+                }
+
+                $skema = $this->registry->untukPaketAcuan((string) $v->paketAcuan?->kode_profil)?->skemaAcuan();
+
+                if ($skema === null) {
+                    return $this->tolak('skema_tidak_ada', 'Profil paket ini tidak punya skema data acuan di kode.');
+                }
+
+                if ((int) $v->skema_versi !== (int) $skema['skema_versi']) {
+                    return $this->tolak('skema_versi_beda', "Draf memakai skema v{$v->skema_versi}, kode sekarang v{$skema['skema_versi']}; tidak disunting.");
+                }
+
+                $hasil = $this->sunting->terapkan(
+                    (string) $v->isi,
+                    $skema,
+                    $data['lembar'],
+                    $data['kunci_baris'] ?? null,
+                    $data['kolom'],
+                    $request->json('nilai'),
+                    $this->literalNilai($request),
+                    (bool) ($data['konfirmasi_kolom'] ?? false),
+                );
+
+                $v->forceFill(['isi' => $hasil['isi'], 'lock_versi' => (int) $v->lock_versi + 1])->save();
+
+                $lama = SuntingSelAcuan::teksNilai($hasil['lama']);
+                $baru = SuntingSelAcuan::teksNilai($hasil['baru']);
+
+                PaketAcuanSuntingan::create([
+                    'paket_acuan_versi_id' => $v->id,
+                    'lembar' => $data['lembar'],
+                    'kunci_baris' => $hasil['kunci'],
+                    'kolom' => $data['kolom'],
+                    'nilai_lama' => $lama,
+                    'nilai_baru' => $baru,
+                    'sumber' => PaketAcuanSuntingan::SUMBER_KETIK,
+                    'alasan' => $data['alasan'],
+                    'user_id' => $request->user()->id,
+                ]);
+
+                $shaBaru = JsonKanonik::sha256($hasil['isi']);
+
+                AlurVersiAcuan::catat($v, PaketAcuanLog::AKSI_SUNTING, PaketAcuanVersi::STATUS_DRAF, PaketAcuanVersi::STATUS_DRAF,
+                    $request->user()->id, $data['alasan'], rincian: [
+                        'lembar' => $data['lembar'],
+                        'kunci_baris' => $hasil['kunci'],
+                        'kolom' => $data['kolom'],
+                        'nilai_lama' => $lama,
+                        'nilai_baru' => $baru,
+                        'isi_sha256_sebelum' => $shaSekarang,
+                        'isi_sha256_sesudah' => $shaBaru,
+                    ]);
+
+                return $this->json(['data' => [
+                    'versi_id' => $v->id,
+                    'isi_sha256' => $shaBaru,
+                    'sel' => [
+                        'lembar' => $data['lembar'],
+                        'kunci_baris' => $hasil['kunci'],
+                        'kolom' => $data['kolom'],
+                        'nilai_lama' => $hasil['lama'],
+                        'nilai_baru' => $hasil['baru'],
+                    ],
+                ]]);
+            });
+        } catch (AlurVersiAcuanDitolak $e) {
+            return $this->json([
+                'message' => $e->getMessage(),
+                'kode' => $e->kode,
+                ...($e->rincian === [] ? [] : ['rincian' => $e->rincian]),
+            ], $e->status);
+        }
+    }
+
+    /** `DELETE versi/{versi}` — membuang DRAF lewat `AlurVersiAcuan::tolak` (draf → dibuang; baris tetap ada). */
+    public function buang(Request $request, PaketAcuanVersi $versi, AlurVersiAcuan $alur): JsonResponse
+    {
+        PenjagaOrganisasi::pastikanSatu($request, $versi);
+
+        $data = $request->validate([
+            'alasan' => ['required', 'string', 'min:3', 'max:'.AlasanAksi::MAKS],
+        ], ['alasan.required' => 'Alasan wajib diisi.', 'alasan.min' => 'Alasan minimal 3 karakter.']);
+
+        try {
+            return DB::transaction(function () use ($request, $versi, $alur, $data): JsonResponse {
+                // Kunci + periksa status di transaksi yang SAMA: `tolak()` pada versi
+                // `diajukan` berarti menolak pengajuan, itu bukan urusan rute ini.
+                $v = $this->kunci($versi);
+
+                if ($v->status !== PaketAcuanVersi::STATUS_DRAF) {
+                    return $this->json([
+                        'message' => "Hanya draf yang bisa dibuang. Status sekarang: {$v->status}.",
+                        'kode' => 'bukan_draf',
+                        'rincian' => ['status' => $v->status],
+                    ], 409);
+                }
+
+                $hasil = $alur->tolak($v, $request->user(), $data['alasan']);
+
+                return $this->json(['data' => ['versi_id' => $hasil->id, 'status' => $hasil->status]]);
+            });
+        } catch (AlurVersiAcuanDitolak $e) {
+            return $this->json(['message' => $e->getMessage(), 'kode' => $e->kode], $e->status);
+        }
+    }
+
+    /**
+     * `GET versi/{versi}/hash` — hash isi SEKARANG (basis `base_isi_sha256`).
+     * Rute baca `/data-acuan/versi/{v}` mengisi `isi_sha256` hanya sesudah
+     * diajukan, jadi klien yang memuat ulang sebuah draf butuh jalan ini.
+     */
+    public function hash(Request $request, PaketAcuanVersi $versi): JsonResponse
+    {
+        PenjagaOrganisasi::pastikanSatu($request, $versi);
+
+        return $this->json(['data' => [
+            'versi_id' => $versi->id,
+            'status' => $versi->status,
+            'isi_sha256' => JsonKanonik::sha256((string) $versi->isi),
+        ]]);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /** Paket lalu versi, dikunci (urutan sama dengan AlurVersiAcuan::kunci). */
+    private function kunci(PaketAcuanVersi $versi): PaketAcuanVersi
+    {
+        $paketId = PaketAcuanVersi::query()->whereKey($versi->id)->value('paket_acuan_id');
+
+        PaketAcuan::withTrashed()->whereKey($paketId)->lockForUpdate()->first();
+
+        return PaketAcuanVersi::query()->with('paketAcuan')->lockForUpdate()->findOrFail($versi->id);
+    }
+
+    /** @return array<string, mixed> */
+    private function bentukVersi(PaketAcuanVersi $v, PaketAcuan $paket): array
+    {
+        return [
+            'versi_id' => $v->id,
+            'paket' => $paket->kode_profil,
+            'nomor' => $v->nomor_versi,
+            'status' => $v->status,
+            'dasar_versi_id' => $v->dasar_versi_id,
+            'isi_sha256' => JsonKanonik::sha256((string) $v->isi),
+        ];
+    }
+
+    /**
+     * Teks literal `nilai` dari badan JSON apa adanya (tingkat atas), supaya
+     * angka yang kehilangan digit saat jadi float bisa ditolak. Null bila
+     * `nilai` bukan literal angka atau badan bukan JSON objek.
+     */
+    private function literalNilai(Request $request): ?string
+    {
+        $mentah = $request->getContent();
+        $n = strlen($mentah);
+        $i = 0;
+        $ws = static function () use (&$i, $mentah, $n): void {
+            while ($i < $n && strpbrk($mentah[$i], " \t\r\n") !== false) {
+                $i++;
+            }
+        };
+        $lewatiString = static function () use (&$i, $mentah, $n): string {
+            $awal = $i;
+            $i++;
+
+            while ($i < $n && $mentah[$i] !== '"') {
+                $i += $mentah[$i] === '\\' ? 2 : 1;
+            }
+
+            $i++;
+
+            return substr($mentah, $awal, $i - $awal);
+        };
+
+        $ws();
+
+        if ($i >= $n || $mentah[$i] !== '{') {
+            return null;
+        }
+
+        $i++;
+        $hasil = null;
+
+        while ($i < $n) {
+            $ws();
+
+            if ($i >= $n || $mentah[$i] === '}') {
+                break;
+            }
+
+            if ($mentah[$i] === ',') {
+                $i++;
+
+                continue;
+            }
+
+            if ($mentah[$i] !== '"') {
+                return null;
+            }
+
+            try {
+                $kunci = json_decode($lewatiString(), true, 512, JSON_THROW_ON_ERROR);
+            } catch (JsonException) {
+                return null;
+            }
+
+            $ws();
+
+            if ($i >= $n || $mentah[$i] !== ':') {
+                return null;
+            }
+
+            $i++;
+            $ws();
+            $awal = $i;
+
+            if ($i < $n && $mentah[$i] === '"') {
+                $lewatiString();
+                $literal = null;
+            } elseif ($i < $n && ($mentah[$i] === '{' || $mentah[$i] === '[')) {
+                $dalam = 0;
+
+                while ($i < $n) {
+                    $c = $mentah[$i];
+
+                    if ($c === '"') {
+                        $lewatiString();
+
+                        continue;
+                    }
+
+                    $dalam += ($c === '{' || $c === '[') ? 1 : (($c === '}' || $c === ']') ? -1 : 0);
+                    $i++;
+
+                    if ($dalam === 0) {
+                        break;
+                    }
+                }
+
+                $literal = null;
+            } else {
+                while ($i < $n && strpbrk($mentah[$i], ",}] \t\r\n") === false) {
+                    $i++;
+                }
+
+                $literal = substr($mentah, $awal, $i - $awal);
+                $literal = preg_match('/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/', $literal) === 1 ? $literal : null;
+            }
+
+            if ($kunci === 'nilai') {
+                $hasil = $literal; // kunci ganda: yang terakhir menang, seperti json_decode
+            }
+        }
+
+        return $hasil;
+    }
+
+    private function tolak(string $kode, string $pesan, int $status = 422): JsonResponse
+    {
+        return $this->json(['message' => $pesan, 'kode' => $kode], $status);
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function json(array $data, int $status = 200): JsonResponse
+    {
+        return response()->json($data, $status, [], JSON_PRESERVE_ZERO_FRACTION);
+    }
+}

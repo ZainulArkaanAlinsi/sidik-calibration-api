@@ -40,6 +40,9 @@ class PaketAcuanLog extends Model
 
     public const AKSI_BUANG = 'buang';
 
+    /** Satu sel draf disunting lewat Studio (`PUT /studio/data-acuan/versi/{v}/sel`). */
+    public const AKSI_SUNTING = 'sunting';
+
     /** @return array<string, string> */
     protected function casts(): array
     {

@@ -569,6 +569,8 @@ class AppServiceProvider extends ServiceProvider
         // CMC lebih ketat: tiap tulisan mengubah angka yang dipakai sertifikat baru.
         $perMenitPengguna('studio-kelola-tulis', 60);
         $perMenitPengguna('studio-kemampuan-tulis', 20);
+        // Studio sunting sel Data Acuan: satu ketukan = satu sel; longgar untuk pengetikan beruntun, tetap berpagar.
+        $perMenitPengguna('studio-acuan-tulis', 120);
         // Studio tahap C — hitung ulang workbook (±0,5–3 s CPU & ±250 MB per
         // panggilan). Klien memanggil sesudah edit, bukan per ketukan.
         // Ember & kunci sama dengan `$perMenitPengguna`, tapi 429-nya MEMBAWA
