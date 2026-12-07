@@ -85,6 +85,21 @@ class Pencatat:
     tahap: str = TIDAK_DIUKUR
     urutan_tahap: list[str] = field(default_factory=list)
     alasan_berhenti: str | None = None
+    asal_429: dict[str, int] = field(default_factory=dict)
+
+    def catat_429(self, titik: str, r: httpx.Response) -> None:
+        """Bedakan 429 dari pintu depan (Cloudflare) dan dari Laravel. Hanya bentuk, tanpa isi rahasia."""
+        teks = (r.text or "")[:400]
+        if "Just a moment" in teks or "cf-mitigated" in r.headers:
+            asal = "cloudflare-tantangan"
+        elif "cf-ray" in r.headers and "message" not in teks:
+            asal = "cloudflare-lain"
+        elif "Too Many Attempts" in teks or "Terlalu banyak" in teks or "retry-after" in r.headers:
+            asal = "laravel" + (" (x-ratelimit)" if "x-ratelimit-limit" in r.headers else "")
+        else:
+            asal = "tak-dikenal"
+        kunci = f"{asal} :: {titik.split(' ')[0]}"
+        self.asal_429[kunci] = self.asal_429.get(kunci, 0) + 1
 
     def catat(self, titik: str, kode: int, durasi: float) -> None:
         self.baris.append(Catatan(time.monotonic(), self.tahap, titik, kode, durasi))
@@ -138,6 +153,8 @@ class Klien:
         try:
             r = await self.http.request(metode, jalur, headers=kepala, **kw)
             self.p.catat(titik, r.status_code, time.monotonic() - mulai)
+            if r.status_code == 429:
+                self.p.catat_429(titik, r)
             return r
         except (httpx.TimeoutException, httpx.TransportError):
             self.p.catat(titik, 0, time.monotonic() - mulai)
