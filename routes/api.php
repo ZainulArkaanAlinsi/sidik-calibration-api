@@ -688,6 +688,18 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 Route::delete('/versi/{versi}', [StudioAcuanSuntingController::class, 'buang']);
             });
         });
+
+        // Saklar fitur lab (7 Des 2026): controller lab dipakai ulang apa adanya
+        // (`OrganizationFiturController`). Tanpa parameter organisasi: yang dibaca/diubah
+        // SELALU lab pemilik token. PUT menetapkan daftar fitur yang MATI (menggantikan
+        // seluruhnya) + alasan, dan menulis audit seperti rute lab.
+        // Kontrak: docs/perintah-frontend-studio-fitur.md.
+        Route::prefix('fitur')->group(function () {
+            Route::get('/', [OrganizationFiturController::class, 'show'])
+                ->middleware('throttle:studio-baca');
+            Route::put('/', [OrganizationFiturController::class, 'update'])
+                ->middleware(['throttle:fitur-saklar', 'throttle:studio-kelola-tulis']);
+        });
     });
 });
 
