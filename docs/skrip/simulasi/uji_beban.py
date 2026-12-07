@@ -689,7 +689,7 @@ def laporan(p: Pencatat, args) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--url", required=True)
-    ap.add_argument("perintah", choices=["status", "siapkan", "uji", "bersihkan"])
+    ap.add_argument("perintah", choices=["status", "siapkan", "uji", "bersihkan", "sandi-baru"])
     ap.add_argument("--tahap", default="10,25,50,100,200", help="jumlah VU per tahap")
     ap.add_argument("--maks-vu", type=int, default=200, help="batas VU; tahap di atasnya dipotong ke batas ini")
     ap.add_argument("--durasi", type=float, default=120, help="detik per tahap")
@@ -698,6 +698,8 @@ def main() -> None:
     ap.add_argument("--timeout", type=float, default=60)
     ap.add_argument("--laporan", default=None, help="berkas markdown keluaran")
     ap.add_argument("--ya", action="store_true", help="bersihkan sungguhan (tanpa ini hanya kosongan)")
+    ap.add_argument("--sandi-ke", default=None, help="sandi-baru: tulis sandi baru ke berkas ini (tidak dicetak)")
+    ap.add_argument("--sandi-berkas", default=None, help="uji: baca sandi dari berkas ini dan JANGAN atur ulang (uji tersebar dari banyak runner)")
     for kunci in ("super_admin", "admin", "teknisi", "pelanggan", "alat", "sesi"):
         ap.add_argument(f"--{kunci.replace('_', '-')}", type=int, default=None)
     args = ap.parse_args()
@@ -710,10 +712,26 @@ def main() -> None:
         print("Sandi akun simulasi dibuat (tidak ditampilkan; `uji` meminta sandi baru sendiri)." if sandi else "Akun sudah ada.")
     elif args.perintah == "bersihkan":
         bersihkan(args.url, args.ya)
-    else:
+    elif args.perintah == "sandi-baru":
+        if not args.sandi_ke:
+            sys.exit("sandi-baru butuh --sandi-ke BERKAS.")
         sandi = siapkan(args.url, jumlah, atur_ulang_sandi=True)
         if not sandi:
             sys.exit("Server tidak mengembalikan sandi baru.")
+        with open(args.sandi_ke, "w", encoding="utf-8") as f:
+            f.write(sandi)
+        print("Sandi baru ditulis ke berkas (tidak ditampilkan).")
+    else:
+        if args.sandi_berkas:
+            # Uji tersebar: banyak runner memakai SATU sandi yang diatur sekali oleh job `siap`.
+            with open(args.sandi_berkas, encoding="utf-8") as f:
+                sandi = f.read().strip()
+            if not sandi:
+                sys.exit("Berkas sandi kosong.")
+        else:
+            sandi = siapkan(args.url, jumlah, atur_ulang_sandi=True)
+            if not sandi:
+                sys.exit("Server tidak mengembalikan sandi baru.")
         p = asyncio.run(uji(args, sandi, jumlah))
         teks = laporan(p, args)
         berkas = args.laporan or f"laporan-uji-beban-{datetime.now():%Y%m%d-%H%M}.md"
