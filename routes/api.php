@@ -638,6 +638,26 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
             });
         });
 
+        // Standar acuan lab (alat standar, sertifikat, kedaluwarsa). Hapus = hapus-lunak:
+        // sesi lama tetap menunjuk standar ini (ketertelusuran), dan sertifikat terbit
+        // tidak berubah walau angkanya disunting (aturan Lab di `StandardController`).
+        Route::prefix('standards')->group(function () {
+            Route::get('/', [StandardController::class, 'index'])
+                ->middleware('throttle:studio-baca');
+            Route::get('/{standard}', [StandardController::class, 'show'])
+                ->middleware('throttle:studio-baca');
+
+            Route::middleware('throttle:studio-kelola-tulis')->group(function () {
+                Route::post('/', [StandardController::class, 'store']);
+                Route::put('/{standard}', [StandardController::class, 'update']);
+                Route::delete('/{standard}', [StandardController::class, 'destroy']);
+                // `{id}` bukan model binding: binding tidak melihat baris terhapus.
+                Route::post('/{id}/pulihkan', [PemulihanDataController::class, 'pulihkan'])
+                    ->whereNumber('id')
+                    ->defaults('entitas', 'standards');
+            });
+        });
+
         // Kemampuan kalibrasi (CMC) — lapis 1 AGENTS.md §Olah data. Struktur
         // perhitungan tidak disentuh; sertifikat terbit tidak berubah.
         Route::prefix('kemampuan')->group(function () {
