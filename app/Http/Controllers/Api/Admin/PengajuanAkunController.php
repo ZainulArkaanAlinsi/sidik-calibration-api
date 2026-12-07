@@ -35,6 +35,10 @@ class PengajuanAkunController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        $data = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
         $status = (string) $request->query('status', PengajuanAkunPelanggan::STATUS_MENUNGGU);
 
         $kueri = PengajuanAkunPelanggan::query()
@@ -45,7 +49,7 @@ class PengajuanAkunController extends Controller
             ? $kueri->siapDitinjau()
             : $kueri->where('status', $status);
 
-        $halaman = $kueri->orderBy('created_at')->paginate(20);
+        $halaman = $kueri->orderBy('created_at')->paginate($data['per_page'] ?? 20);
 
         // Saran dihitung SEKALI per baris di sini, bukan di dalam resource:
         // resource yang menghitungnya sendiri bikin satu query kemiripan per

@@ -53,6 +53,28 @@ class SetujuiPengajuanRequest extends FormRequest
         ];
     }
 
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'customer_id.integer' => 'Pelanggan yang dipilih tidak valid.',
+            'customer_id.exists' => 'Pelanggan yang dipilih tidak ditemukan.',
+            'pelanggan_baru.array' => 'Data pelanggan baru tidak valid.',
+            'pelanggan_baru.nama.required_with' => 'Nama pelanggan wajib diisi.',
+            'pelanggan_baru.nama.string' => 'Nama pelanggan harus berupa teks.',
+            'pelanggan_baru.nama.max' => 'Nama pelanggan maksimal 255 karakter.',
+            'pelanggan_baru.nama.unique' => 'Nama pelanggan ini sudah terdaftar.',
+            'pelanggan_baru.alamat.string' => 'Alamat harus berupa teks.',
+            'pelanggan_baru.alamat.max' => 'Alamat maksimal 255 karakter.',
+            'pelanggan_baru.contact_person.string' => 'Contact person harus berupa teks.',
+            'pelanggan_baru.contact_person.max' => 'Contact person maksimal 255 karakter.',
+            'pelanggan_baru.telepon.string' => 'Telepon harus berupa teks.',
+            'pelanggan_baru.telepon.max' => 'Telepon maksimal 50 karakter.',
+            'pelanggan_baru.email.email' => 'Format email pelanggan tidak valid.',
+            'pelanggan_baru.email.max' => 'Email pelanggan maksimal 255 karakter.',
+        ];
+    }
+
     public function after(): array
     {
         return [function (Validator $validator): void {

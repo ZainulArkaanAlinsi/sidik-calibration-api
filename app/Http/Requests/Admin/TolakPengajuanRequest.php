@@ -29,6 +29,9 @@ class TolakPengajuanRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'alasan.required' => 'Alasan penolakan wajib diisi.',
+            'alasan.string' => 'Alasan penolakan harus berupa teks.',
+            'alasan.max' => 'Alasan penolakan maksimal 500 karakter.',
             'alasan.min' => 'Alasan penolakan minimal '.PengajuanAkunPelanggan::MIN_ALASAN_TOLAK
                 .' karakter — pemohon membacanya apa adanya.',
         ];
