@@ -134,6 +134,7 @@ class BatasAntarLabTest extends TestCase
         'api/studio/customers/{customer}' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioPelangganApiTest',
         'api/studio/kemampuan/{capability}' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioKemampuanApiTest',
         'api/studio/standards/{standard}' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioStandarApiTest',
+        'api/studio/data-acuan/versi/{versi}/hash' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioAcuanSuntingApiTest::test_lab_lain_dijawab_404_untuk_semua_rute',
 
         // Rute APLIKASI PELANGGAN (slice F). Batasnya PERUSAHAAN, bukan lab:
         // token internal (admin lab mana pun) sudah ditolak `aplikasi:pelanggan`

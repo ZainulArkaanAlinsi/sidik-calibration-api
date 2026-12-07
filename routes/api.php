@@ -53,6 +53,7 @@ use App\Http\Controllers\Api\StandardController;
 use App\Http\Controllers\Api\Studio\HitungWorkbookController;
 use App\Http\Controllers\Api\Studio\ImporWorkbookController;
 use App\Http\Controllers\Api\Studio\ParameterMetodeController;
+use App\Http\Controllers\Api\Studio\StudioAcuanSuntingController;
 use App\Http\Controllers\Api\Studio\StudioKemampuanController;
 use App\Http\Controllers\Api\Studio\StudioSesiController;
 use App\Http\Controllers\Api\Studio\WorkbookController;
@@ -669,6 +670,22 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
             Route::middleware('throttle:studio-kemampuan-tulis')->group(function () {
                 Route::put('/{capability}', [StudioKemampuanController::class, 'update']);
                 Route::delete('/{capability}', [StudioKemampuanController::class, 'destroy']);
+            });
+        });
+
+        // Sunting sel Data Acuan (7 Des 2026) — lapis 1 AGENTS.md §Olah data. Hanya
+        // membuat draf dan menyunting selnya; ajukan/simulasi/tolak/aktifkan TETAP di
+        // rute `aplikasi:internal` (token Studio ditolak, BR-08). BACA lewat
+        // `/api/data-acuan/*` yang sudah menerima token Studio.
+        // Kontrak: docs/perintah-frontend-studio-acuan.md.
+        Route::prefix('data-acuan')->group(function () {
+            Route::get('/versi/{versi}/hash', [StudioAcuanSuntingController::class, 'hash'])
+                ->middleware('throttle:studio-baca');
+
+            Route::middleware('throttle:studio-acuan-tulis')->group(function () {
+                Route::post('/paket/{kode}/draf', [StudioAcuanSuntingController::class, 'buatDraf']);
+                Route::put('/versi/{versi}/sel', [StudioAcuanSuntingController::class, 'sunting']);
+                Route::delete('/versi/{versi}', [StudioAcuanSuntingController::class, 'buang']);
             });
         });
     });
