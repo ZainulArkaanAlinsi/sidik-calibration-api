@@ -1,0 +1,91 @@
+name: Uji beban tersebar
+
+# Manual saja. Beban SIMULASI disebar dari beberapa runner GitHub (IP berbeda), karena pintu
+# depan Render (Cloudflare) menantang burst dari satu IP dan itu mengaburkan kapasitas aplikasi.
+# Satu job `siap` mengatur sandi akun simulasi SEKALI; tiap job `uji` memakai sandi itu.
+# Hanya data organisasi SIMULASI. Butuh secret SIMULASI_TOKEN. Tiap job berhenti sendiri bila
+# error >10% atau p95 >15 s selama 60 s (aturan harness). Total pengguna = jumlah job x VU per job.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Alamat API
+        default: https://sidik-calibration-api.onrender.com
+      runner:
+        description: Jumlah runner (1-10)
+        default: "6"
+      vu:
+        description: VU per runner (tahap bertingkat dipakai bila diisi koma, mis. 10,20)
+        default: "10"
+      durasi:
+        description: Detik per tahap
+        default: "120"
+
+permissions:
+  contents: read
+
+jobs:
+  siap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      daftar: ${{ steps.daftar.outputs.daftar }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx
+      - name: Daftar runner
+        id: daftar
+        run: |
+          n="${{ inputs.runner }}"
+          if ! [[ "$n" =~ ^[0-9]+$ ]] || [ "$n" -lt 1 ] || [ "$n" -gt 10 ]; then echo "runner harus 1-10"; exit 1; fi
+          echo "daftar=$(python3 -c "import json;print(json.dumps(list(range(1,$n+1))))")" >> "$GITHUB_OUTPUT"
+      - name: Atur sandi akun simulasi sekali
+        env:
+          SIMULASI_TOKEN: ${{ secrets.SIMULASI_TOKEN }}
+        run: python docs/skrip/simulasi/uji_beban.py --url "${{ inputs.url }}" sandi-baru --sandi-ke sandi.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sandi-simulasi
+          path: sandi.txt
+          retention-days: 1
+
+  uji:
+    needs: siap
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        nomor: ${{ fromJSON(needs.siap.outputs.daftar) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install httpx
+      - uses: actions/download-artifact@v4
+        with:
+          name: sandi-simulasi
+      - name: Uji beban (satu runner)
+        env:
+          SIMULASI_TOKEN: ${{ secrets.SIMULASI_TOKEN }}
+        run: |
+          set +e
+          python docs/skrip/simulasi/uji_beban.py --url "${{ inputs.url }}" uji \
+            --sandi-berkas sandi.txt --tahap "${{ inputs.vu }}" --durasi "${{ inputs.durasi }}" \
+            --ledakan 0 --laporan "laporan-${{ matrix.nomor }}.md" | tail -n 60
+          kode=${PIPESTATUS[0]}
+          echo "runner ${{ matrix.nomor }} selesai dengan kode $kode (2 = berhenti otomatis oleh aturan keselamatan)"
+          if [ -f "laporan-${{ matrix.nomor }}.md" ]; then
+            { echo "### Runner ${{ matrix.nomor }} (kode $kode)"; sed -n '1,/^## Per titik/p' "laporan-${{ matrix.nomor }}.md" | head -n 30; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: laporan-${{ matrix.nomor }}
+          path: laporan-${{ matrix.nomor }}.md
+          retention-days: 7
