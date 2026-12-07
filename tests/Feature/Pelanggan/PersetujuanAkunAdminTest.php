@@ -172,6 +172,50 @@ class PersetujuanAkunAdminTest extends TestCase
         Notification::assertNotSentTo($pengajuan->pemohon, AnggotaBaruBergabung::class);
     }
 
+    public function test_antrean_menghormati_per_page_dan_default_tetap_20(): void
+    {
+        for ($i = 0; $i < 3; $i++) {
+            $this->pemohon("PT Antre {$i}");
+        }
+        $header = $this->bearerInternal($this->adminLab());
+
+        $satu = $this->withHeaders($header)->getJson('/api/admin/pengajuan-akun?per_page=1')->assertOk();
+        $this->assertCount(1, $satu->json('data'));
+        $this->assertSame(1, $satu->json('meta.per_page'));
+        $this->assertSame(3, $satu->json('meta.total'));
+        $this->assertSame(3, $satu->json('meta.last_page'));
+
+        $this->withHeaders($header)->getJson('/api/admin/pengajuan-akun')
+            ->assertOk()
+            ->assertJsonPath('meta.per_page', 20)
+            ->assertJsonPath('meta.total', 3);
+    }
+
+    public function test_per_page_di_luar_rentang_ditolak_422(): void
+    {
+        $header = $this->bearerInternal($this->adminLab());
+
+        foreach (['0', '101', 'abc'] as $nilai) {
+            $this->withHeaders($header)->getJson("/api/admin/pengajuan-akun?per_page={$nilai}")
+                ->assertStatus(422)
+                ->assertJsonValidationErrors('per_page');
+        }
+    }
+
+    public function test_setujui_nama_pelanggan_kembar_berpesan_indonesia(): void
+    {
+        $pengajuan = $this->pemohon();
+        $this->perusahaan('PT Sudah Ada');
+
+        $balasan = $this->withHeaders($this->bearerInternal($this->adminLab()))
+            ->postJson("/api/admin/pengajuan-akun/{$pengajuan->id}/setujui", [
+                'pelanggan_baru' => ['nama' => 'PT Sudah Ada'],
+            ])
+            ->assertStatus(422);
+
+        $this->assertSame(['Nama pelanggan ini sudah terdaftar.'], $balasan->json('errors')['pelanggan_baru.nama']);
+    }
+
     public function test_setujui_dengan_pelanggan_baru_menandai_sumbernya(): void
     {
         $pengajuan = $this->pemohon();
