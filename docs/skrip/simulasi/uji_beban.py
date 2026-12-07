@@ -695,6 +695,9 @@ def laporan(p: Pencatat, args) -> str:
     skor = sorted(ringkasan.items(), key=lambda kv: kv[1]["p95"] * (1 + kv[1]["err"] * 10) + kv[1]["r429"] * 0.01, reverse=True)
     for i, (nama, s) in enumerate(skor[:10], 1):
         keluar.append(f"| {i} | `{nama}` | {s['p95']:.2f} | {s['err']:.1%} | {s['r429']} | {s['turun'] or '-'} | {dugaan_sebab(nama, s)} |")
+    if p.asal_429:
+        keluar += ["", "## Asal 429", "", "| Asal :: rute | Jumlah |", "|---|---:|"]
+        keluar += [f"| {k} | {v} |" for k, v in sorted(p.asal_429.items(), key=lambda kv: -kv[1])]
     if baris:
         keluar += ["", f"Rata-rata latensi keseluruhan: {statistics.mean(c.durasi for c in baris):.2f} s."]
     return "\n".join(keluar) + "\n"
