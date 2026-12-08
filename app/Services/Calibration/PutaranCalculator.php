@@ -2,6 +2,7 @@
 
 namespace App\Services\Calibration;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\GumCalculator;
 
 /**
@@ -64,6 +65,32 @@ class PutaranCalculator
 {
     /** Jumlah titik per blok budget — tiga kolom ukur per baris lembar master. */
     public const TITIK_PER_BLOK = 3;
+
+    /**
+     * Saklar Studio (T-7/T-8): `semua_titik` (BAWAAN, perilaku produksi) memakai seluruh baris drift
+     * kalibrator; `kolom_k_master` = Excel (`K35 = MAX(K13:K34)/2`, hanya 5 baris berrumus di kolom K).
+     */
+    public const PARAMETER_DRIFT_KALIBRATOR = 'putaran.drift_standar_kalibrator';
+
+    /**
+     * Saklar Studio (T-10): `max_sebaris` (BAWAAN, perilaku produksi) = simpangan baku terbesar sebaris blok;
+     * `sel_tunggal_master` = Excel blok 1 Centrifuge (`N13 = PERHITUNGAN!G34`, hanya titik pertama blok).
+     */
+    public const PARAMETER_PENGULANGAN_CENTRIFUGE_BLOK1 = 'centrifuge.pengulangan_blok1';
+
+    private function pengulanganBlok1SelTunggal(array $konteks): bool
+    {
+        return ($konteks['alat'] ?? null) === 'centrifuge'
+            && (int) ($konteks['blok_ke'] ?? 0) === 1
+            && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_PENGULANGAN_CENTRIFUGE_BLOK1) === 'sel_tunggal_master';
+    }
+
+    private function driftKalibrator(): float
+    {
+        return $this->tabel->driftSetengahLebar(
+            lengkap: app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_DRIFT_KALIBRATOR) !== 'kolom_k_master',
+        );
+    }
 
     /**
      * Ambang resolusi tachometer standar. Sampai 10000 rpm sertifikatnya
@@ -288,6 +315,12 @@ class PutaranCalculator
             }
         }
 
+        if ($this->pengulanganBlok1SelTunggal($konteks)) {
+            // Pilihan `sel_tunggal_master`: titik pertama blok saja (G34), seperti Excel.
+            $typeA = (float) $dihitung[0]['type_a'];
+            $nPengulangan = (int) $dihitung[0]['jumlah_pengulangan'];
+        }
+
         return [
             [
                 'sumber' => 'ketidakpastian_standar',
@@ -320,10 +353,10 @@ class PutaranCalculator
                 'sumber' => 'drift_standar',
                 'keterangan' => sprintf(
                     'Drift tachometer standar (setengah-lebar %s %s dari %d sertifikat)',
-                    $this->tabel->driftSetengahLebar(), $satuan, $this->tabel->jumlahSnapshotDrift(),
+                    $this->driftKalibrator(), $satuan, $this->tabel->jumlahSnapshotDrift(),
                 ),
                 'distribusi' => 'persegi',
-                'u' => $this->tabel->driftSetengahLebar() / $sqrt3,
+                'u' => $this->driftKalibrator() / $sqrt3,
                 'ci' => 1.0,
                 'vi' => 1_000_000.0,
             ],
@@ -462,7 +495,7 @@ class PutaranCalculator
             // Drift kalibrator: berlaku di SEMUA blok selain blok 5 Tachometer
             // (di blok itu master malah memakai 0, lihat atas).
             $driftMaster = $this->tabel->driftSetengahLebar(lengkap: false);
-            $driftApp = $this->tabel->driftSetengahLebar();
+            $driftApp = $this->driftKalibrator();
 
             if (abs($driftApp - $driftMaster) > 1e-12) {
                 $beda[] = [
@@ -481,7 +514,7 @@ class PutaranCalculator
             }
         }
 
-        if ($alat === 'centrifuge' && $blokKe === 1 && $dihitung !== []) {
+        if ($alat === 'centrifuge' && $blokKe === 1 && $dihitung !== [] && ! $this->pengulanganBlok1SelTunggal($konteks)) {
             // G34 = pengulangan kolom PERTAMA blok (titik dengan titik_ke terkecil) saja.
             $pertama = $dihitung[0];
 

@@ -70,6 +70,17 @@ class ParameterKeputusanMetodeTest extends TestCase
         'thermocouple.pita_cmc_celah',
         'thermometer_glass.pembagi_keterulangan_standar',
         'thermometer_glass.format_uut',
+        // Sapu paritas kelompok dimensi/mekanik/massa/tekanan (keputusan pemilik 8 Des 2026).
+        'jangka_sorong.pembagi_umur_drift',
+        'jangka_sorong.repeatability_depth',
+        'putaran.drift_standar_kalibrator',
+        'centrifuge.pengulangan_blok1',
+        'sieve.koreksi_standar',
+        'sieve.minimum_opening_calibration',
+        'gaya.kolom_drift_standar',
+        'timer_stopwatch.tabel_drift_reaksi',
+        'volumetrik.veff_penyebut',
+        'timbangan.ui_koreksi_substitusi',
     ];
 
     protected function tearDown(): void
@@ -331,7 +342,7 @@ class ParameterKeputusanMetodeTest extends TestCase
         $this->assertCount(1, $gerbang->barisJejakProfil('conductivity_meter'));
         $this->assertSame(['ph_meter.vonis_pass_fail'], $kunci('ph_meter'));
         $this->assertSame(['chlorine_meter.vonis_pass_fail'], $kunci('chlorine_meter'));
-        $this->assertSame(['timbangan.sumber_ui_koreksi_kg'], $kunci('timbangan'));
+        $this->assertSame(['timbangan.sumber_ui_koreksi_kg', 'timbangan.ui_koreksi_substitusi'], $kunci('timbangan'));
         $this->assertSame(['proving_ring.pita_cmc'], $kunci('proving_ring'));
         // Parameter `cetak` (tanggal terbit, tanda minus nol) tidak ikut: nilainya beku di snapshot.
         $this->assertSame(['turbidimeter.vonis_pass_fail'], $kunci('turbidimeter'));

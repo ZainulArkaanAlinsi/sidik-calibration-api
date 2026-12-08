@@ -172,3 +172,11 @@ py -3.12 -I -X utf8 docs/skrip/gen-fixture-paritas-jangka-sorong-conductivity.py
 ```
 
 Skrip berhenti bila rekonstruksi rantai menyimpang > 1e-11 dari cache. Hasil terakhir: Jangka Sorong 4,9e-12 (budget) / 1,4e-14 (drift K10); Conductivity 1,1e-12.
+
+## Sapu paritas 8 Des 2026: saklar Jangka Sorong
+
+Aturan tetap pemilik (8 Des 2026): selisih karena keputusan metode atau kesalahan master dijadikan saklar `parameter_metode`, bawaan = perilaku produksi, pilihan lain = ikut master, `penetapan` kosong.
+
+- **P-11 (drift /365 lawan /12).** Saklar `jangka_sorong.pembagi_umur_drift`: `hari_365` (bawaan) atau `master_12` (= `K10`; uc, veff, k, U Outside dan Inside = cache Excel, tes `test_saklar_pembagi_umur_master_12_*`). Pertanyaan TM: `/12` pada master membagi selisih HARI dengan 12 (kesalahan satuan); apakah /365 disahkan untuk sertifikat Jangka Sorong, termasuk kapasitas di atas 300 mm yang tanpa lantai CMC? Arah bawaan: U lebih kecil 0,24 % dari Excel, teks cetak sama.
+- **P-12 (repeatability Depth).** Saklar `jangka_sorong.repeatability_depth`: `stdev_terbesar` (bawaan) atau `master_nol` (= `K43` menunjuk sel kosong `AD121`; ui 0). Pertanyaan TM: apakah repeatability Depth memang dimaksudkan nol? Pilihan master MENURUNKAN U Depth bila bacaan bersebaran.
+- **P-10, P-14** tidak diberi saklar: P-10 = master membaca berkas LUAR (bukan metode yang bisa ditiru), P-14 = cacat rujukan kolom di sheet SERTIFIKAT master yang aplikasi sudah benar. **P-13** (lantai CMC 0,015 mm) tidak diberi saklar: master tidak menyambungkan lantai, tetapi lantai adalah batas lampiran akreditasi; tidak ada bukti bahwa menghapusnya diizinkan. Menunggu keputusan TM.

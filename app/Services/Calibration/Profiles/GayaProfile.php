@@ -6,6 +6,7 @@ use App\Models\CalibrationCapability;
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\GayaCalculator;
 use App\Services\Calibration\TabelStandarGaya;
 use App\Services\GumCalculator;
@@ -199,6 +200,20 @@ abstract class GayaProfile extends CalibrationProfile
 
     /** Workbook mana yang jadi sumber angka drift standar: `utm`, `load_cell`, `proving_ring`. */
     abstract public function sumberDrift(): string;
+
+    /**
+     * Saklar Studio B8-1/B8-2: `arah_beban` (BAWAAN, perilaku produksi) membaca kolom drift sesuai arah
+     * beban sesi; `kolom_tekan_master` = Excel (`PERHITUNGAN U95%!N13 = VLOOKUP(Z3; Tabel_Drift; 2; 0)` selalu
+     * kolom TEKAN, juga untuk beban Tarik).
+     */
+    public const PARAMETER_KOLOM_DRIFT = 'gaya.kolom_drift_standar';
+
+    protected function arahKolomDrift(string $arah): string
+    {
+        return app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_KOLOM_DRIFT) === 'kolom_tekan_master'
+            ? 'Push'
+            : $arah;
+    }
 
     /**
      * Kolom `Standard Value` di sertifikat: pakai Z (sesudah koreksi termal)
@@ -517,7 +532,7 @@ abstract class GayaProfile extends CalibrationProfile
             $rsdMaks,
             $rentangKn,
             (float) ($standarGaya['u95_persen'] ?? 0.0),
-            TabelStandarGaya::drift((string) $blok['standar'], (string) $arah, $this->sumberDrift()),
+            TabelStandarGaya::drift((string) $blok['standar'], $this->arahKolomDrift((string) $arah), $this->sumberDrift()),
         );
 
         $agregat = $this->gum()->agregasiBudget($komponen);

@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\Paritas;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\SieveCalculator;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -69,6 +71,13 @@ use Tests\TestCase;
 class ParitasSieveTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
 
     private const PARAMETER = ['warp', 'weft', 'kawat'];
 
@@ -98,7 +107,7 @@ class ParitasSieveTest extends TestCase
             }
         }
 
-        return (new SieveCalculator)->hitungSesi($opening, [
+        return app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => (new SieveCalculator)->hitungSesi($opening, [
             'tipe' => strtolower($m['tipe_teks']['nilai']),
             'nominal' => self::nilai($m['nominal']),
             'satuan' => $m['satuan_teks']['nilai'],
@@ -107,7 +116,7 @@ class ParitasSieveTest extends TestCase
             'suhu_ruang_rata_c' => (self::nilai($m['suhu_awal']) + self::nilai($m['suhu_akhir'])) / 2,
             'tanggal_kalibrasi' => new DateTimeImmutable($m['tanggal_kalibrasi']['nilai']),
             ...$ubahKonteks,
-        ]);
+        ]));
     }
 
     /** @return array<string, mixed> */
@@ -404,6 +413,42 @@ class ParitasSieveTest extends TestCase
         $this->assertSamaExcel($e['tabel_mpe']['kolom7_calibration'], $aplikasi, 'aplikasi: Calibration = kolom 7 Tabel_MPE');
         $this->assertGreaterThan($masterCalibration, $kolomCalibration, 'ini selisih nyata: 30 lawan 15');
         $this->assertSame(30.0, $aplikasi);
+    }
+
+    /**
+     * Saklar `sieve.koreksi_standar` (B8-3, sapu 8 Des 2026): bawaan `kolom_koreksi` = perilaku produksi
+     * (dikunci tes di atas); `nol_master` = Excel: koreksi 0, nilai tercetak (terkoreksi) = rata-rata, deviasi
+     * = `K_koreksi_tercetak` master, dan uc tetap sama.
+     */
+    public function test_saklar_koreksi_standar_nol_master_sama_dengan_sel_cetak_excel(): void
+    {
+        $this->pakaiPenetapan(SieveCalculator::PARAMETER_KOREKSI_STANDAR, 'nol_master', '2000-01-01');
+        $h = $this->hitung();
+
+        foreach (['warp', 'weft'] as $p) {
+            $e = self::excel($p);
+            $a = $h['parameter'][$p];
+
+            $this->assertSame(0.0, (float) $a['koreksi_standar'], "{$p}: koreksi standar 0");
+            $this->assertSamaExcel($e['sertifikat']['H_nilai_tercetak'], (float) $a['terkoreksi'], "{$p}: nilai tercetak = H master");
+            $this->assertSamaExcel($e['sertifikat']['K_koreksi_tercetak'], (float) $a['deviasi'], "{$p}: koreksi tercetak = K master");
+            $this->assertSamaExcel($e['budget']['uc'], (float) $a['ketidakpastian_gabungan'], "{$p}: uc");
+        }
+    }
+
+    /**
+     * Saklar `sieve.minimum_opening_calibration` (B8-4): `kolom_inspection_master` memberi 15 (= `F16` master
+     * untuk Calibration); bawaan tetap 30; tipe Inspection tak terpengaruh.
+     */
+    public function test_saklar_minimum_opening_calibration_kolom_inspection_master_sama_dengan_f16(): void
+    {
+        $e = self::wb()['excel'];
+        $this->assertSame(30.0, (float) $this->hitung(['tipe' => 'calibration'])['minimum_opening'], 'bawaan');
+
+        $this->pakaiPenetapan(SieveCalculator::PARAMETER_MINIMUM_OPENING_CALIBRATION, 'kolom_inspection_master', '2000-01-01');
+
+        $this->assertSamaExcel($e['tabel_mpe']['kolom6_inspection'], (float) $this->hitung(['tipe' => 'calibration'])['minimum_opening'], 'Calibration = kolom 6 master');
+        $this->assertSamaExcel($e['tabel_mpe']['kolom6_inspection'], (float) $this->hitung(['tipe' => 'inspection'])['minimum_opening'], 'Inspection tak berubah');
     }
 
     // ------------------------------------------------------------------ M-1 NOW()

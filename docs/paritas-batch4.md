@@ -129,3 +129,9 @@ Bawaan = perilaku produksi sekarang, pilihan lain = ikut master, `penetapan` kos
 - A-1 (`thermohygro.pembagi_akar_ganda`; bawaan `pembagi_benar`, pilihan `akar_ganda_master`). Pertanyaan TM (paraf MT atas keputusan 16 Sep 2026, H-10): delapan baris budget dibagi `Q` (GUM 4.3.7) atau `SQRT(Q)` seperti sel master.
 - B4-4 / k pecahan (`thermohygro.k_v_eff`; bawaan `pecahan`, pilihan `dipotong_master`). Pertanyaan TM: v_eff pecahan atau dipotong seperti `TINV` Excel (`AC29`). Berbeda dari saklar k kelompok lain karena master Thermohygro memakai TINV, bukan polinomial.
 - M63 `#REF!` tidak dibuat saklar: sel master mati (tidak ada angka untuk ditiru); aplikasi tetap mencetak U95 %RH yang benar.
+
+## Sapu paritas 8 Des 2026: saklar Tachometer dan Centrifuge
+
+- **T-7/T-8 (drift kalibrator kolom K).** Saklar `putaran.drift_standar_kalibrator`: `semua_titik` (bawaan, 2,75 rpm) atau `kolom_k_master` (`K35`, 2,25 rpm; uc, k, U, dan U95 cetak blok tak rusak = Excel, tes `test_saklar_drift_kolom_k_master_*`). Pertanyaan TM: apakah drift kalibrator memang dihitung dari seluruh 15 baris sertifikat (rumus kolom K tidak ikut tersalin di master)? Pilihan master MENURUNKAN U95 cetak di 9 blok.
+- **T-10 (Centrifuge blok 1, pengulangan satu sel).** Saklar `centrifuge.pengulangan_blok1`: `max_sebaris` (bawaan) atau `sel_tunggal_master` (`G34`). Pertanyaan TM: apakah blok 1 sengaja memakai titik pertama saja? Selisih cetak tidak ada.
+- **Belum diberi saklar:** T-9 (blok 5 Tachometer: pita `F15`, tautan luar drift, baris kosong) dan B4-2/B4-3 (daya baca blok 5, alamat pengulangan blok 6). Meniru ketiganya menurunkan U blok 5 di bawah lantai CMC dan butuh keputusan pita; ditahan sampai TM menjawab. Cetak U95 blok 5 sama (lantai 5,0).

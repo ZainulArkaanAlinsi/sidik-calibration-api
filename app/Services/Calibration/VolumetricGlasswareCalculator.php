@@ -4,6 +4,7 @@ namespace App\Services\Calibration;
 
 use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\GumCalculator;
+use App\Services\StudentTDistribution;
 use InvalidArgumentException;
 
 /**
@@ -55,6 +56,9 @@ use InvalidArgumentException;
  */
 class VolumetricGlasswareCalculator
 {
+    /** Saklar Studio K4: `jumlah` (bawaan, Welch-Satterthwaite penuh) atau `baris_akhir_master` (= Excel `K45`). */
+    public const PARAMETER_VEFF_PENYEBUT = 'volumetrik.veff_penyebut';
+
     /**
      * Densitas konvensional anak timbangan standar, g/mL.
      *
@@ -868,12 +872,21 @@ class VolumetricGlasswareCalculator
                 $komponen = self::komponenBudget($masukan);
                 $agregat = $gum->agregasiBudget($komponen);
 
+                // Saklar `volumetrik.veff_penyebut` (B11-PC1/K4): `baris_akhir_master` meniru `K45 = I45^4/K43`
+                // workbook Fixed (penyebut = baris terakhir saja); bawaan `jumlah` = Welch-Satterthwaite penuh.
+                $veffMaster = $p['keterulangan_di_budget']
+                    && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_VEFF_PENYEBUT) === 'baris_akhir_master';
+
+                if ($veffMaster) {
+                    $agregat = self::agregatVeffBarisAkhirMaster($agregat, $komponen);
+                }
+
                 // Pembanding K4: master LAMA membagi Veff dengan baris TERAKHIR
                 // (`K43`), bukan jumlahnya (`K44`). Di Rev.7 baris keterulangan
                 // hilang dan `K43` justru baris SUM — tidak ada selisih, jadi
                 // tidak ada pembanding.
                 $veffBarisAkhir = null;
-                if ($p['keterulangan_di_budget']) {
+                if ($p['keterulangan_di_budget'] && ! $veffMaster) {
                     $akhir = $komponen[array_key_last($komponen)];
                     $sukuAkhir = (($akhir['u'] * $akhir['ci']) ** 4) / $akhir['vi'];
                     $veffBarisAkhir = $sukuAkhir > 0 ? ($agregat['ketidakpastian_gabungan'] ** 4) / $sukuAkhir : null;
@@ -967,6 +980,32 @@ class VolumetricGlasswareCalculator
         }
 
         return ['boleh_terbit' => true, 'ditolak' => $ditolak, 'praolah' => $praolah, 'titik' => $hasil];
+    }
+
+    /**
+     * Veff master Fixed (K4): `I45^4 / K43` — penyebut hanya suku komponen TERAKHIR; k = TINV(0,05; floor(veff)).
+     *
+     * @param  array<string, mixed>  $agregat
+     * @param  list<array<string, mixed>>  $komponen
+     * @return array<string, mixed>
+     */
+    private static function agregatVeffBarisAkhirMaster(array $agregat, array $komponen): array
+    {
+        $akhir = $komponen[array_key_last($komponen)];
+        $suku = (($akhir['u'] * $akhir['ci']) ** 4) / $akhir['vi'];
+
+        if ($suku <= 0.0) {
+            return $agregat;
+        }
+
+        $veff = min(($agregat['ketidakpastian_gabungan'] ** 4) / $suku, 999_999_999_999.0);
+        $k = (new StudentTDistribution)->quantile(0.975, max(1.0, floor($veff)));
+
+        return [
+            'derajat_kebebasan_efektif' => $veff,
+            'faktor_cakupan_k' => $k,
+            'ketidakpastian_diperluas' => $k * $agregat['ketidakpastian_gabungan'],
+        ] + $agregat;
     }
 
     /** @param  list<float>  $x */

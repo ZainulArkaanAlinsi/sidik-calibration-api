@@ -1514,6 +1514,337 @@
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
       "dampak": "Hanya cetak kolom UUT Termometer Gelas; nilai tersimpan tidak berubah.",
       "penetapan": []
+    },
+    {
+      "kunci": "jangka_sorong.pembagi_umur_drift",
+      "profil": "jangka_sorong",
+      "lingkup": "hitung",
+      "judul": "Pembagi umur komponen drift standar Jangka Sorong (Outside dan Inside)",
+      "pertanyaan": "Umur Caliper Checker (hari) pada komponen drift dibagi 12 seperti sel master `PERHITUNGAN U95%!K10`, atau dibagi 365 hari karena satuan komponennya per tahun (paket keputusan 16 Sep 2026, paraf Manajer Teknis menyusul)?",
+      "butir_tm": [
+        "jangka_sorong#P-11"
+      ],
+      "pilihan": [
+        {
+          "kode": "hari_365",
+          "label": "Dibagi 365 hari (BAWAAN, perilaku produksi sejak 16 Sep 2026)",
+          "perilaku": "drift = (a + b x L)/1000 x (umur hari / 365); drift sekitar 30 kali lebih kecil dari master, U Outside dan Inside sekitar 0,24 % lebih kecil dari Excel pada sesi contoh (0,033196 lawan 0,033277 mm).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/JangkaSorongCalculator.php PEMBAGI_UMUR_HARI = 365 @79280fc2 (paket keputusan butir 5, 16 Sep 2026); docs/paritas-jangka-sorong-conductivity.md P-11",
+          "bukti_singkat": "kode: JangkaSorongCalculator::PEMBAGI_UMUR_HARI = 365"
+        },
+        {
+          "kode": "master_12",
+          "label": "Dibagi 12 seperti workbook master",
+          "perilaku": "drift = (a + b x L)/1000 x (umur hari / 12), identik `PERHITUNGAN U95%!K10`; uc, veff, k, U Outside dan Inside = Excel (J-30, J-35).",
+          "setara_master": "ya",
+          "bukti": "Master Olah Data Caliper 2026 (std caliper checker+gb).xlsm 'PERHITUNGAN U95%'!K10 = ((a + b x L)/1000) x ((NOW() - W14)/12), U!T10 = 1,1980e-3 mm; tests/Fixtures/paritas/jangka-sorong.json; docs/paritas-jangka-sorong-conductivity.md P-11",
+          "bukti_singkat": "workbook: `PERHITUNGAN U95%!K10` membagi umur (hari) dengan 12"
+        }
+      ],
+      "bawaan": "hari_365",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); /12 pada master = hari dibagi 12 (kesalahan satuan); JangkaSorongCalculator::PEMBAGI_UMUR_HARI = 365 @79280fc2",
+      "dampak": "Hanya Jangka Sorong Outside dan Inside (Depth tanpa faktor umur). Bawaan hari_365: U sekitar 0,24 % lebih kecil dari Excel, teks cetak U95 `0.033` sama. Pilihan master_12: U = Excel, drift terus naik menurut umur Caliper Checker. Pertanyaan untuk TM terbuka.",
+      "penetapan": []
+    },
+    {
+      "kunci": "jangka_sorong.repeatability_depth",
+      "profil": "jangka_sorong",
+      "lingkup": "hitung",
+      "judul": "Repeatability budget Depth Jangka Sorong",
+      "pertanyaan": "Komponen repeatability budget Depth memakai STDEV terbesar titik Depth dibagi akar 10, atau 0 seperti master (`U!K43 = PERHITUNGAN!AD121` menunjuk sel KOSONG, maksudnya `AI121`)?",
+      "butir_tm": [
+        "jangka_sorong#P-12"
+      ],
+      "pilihan": [
+        {
+          "kode": "stdev_terbesar",
+          "label": "STDEV terbesar titik Depth / akar 10 (BAWAAN, perilaku produksi)",
+          "perilaku": "ui repeatability = STDEV terbesar titik Depth / akar 10 (vi 9); U Depth naik begitu ada sebaran bacaan.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/JangkaSorongCalculator.php budgetDepth @79280fc2 (penyimpangan no. 2); docs/pertanyaan-lab-jangka-sorong.md §3",
+          "bukti_singkat": "kode: JangkaSorongCalculator::budgetDepth"
+        },
+        {
+          "kode": "master_nol",
+          "label": "Nol seperti sel master yang menunjuk sel kosong",
+          "perilaku": "ui repeatability Depth = 0 (vi tetap 9), = `U!K43` master; U Depth = Excel pada bacaan yang ada sebarannya.",
+          "setara_master": "ya",
+          "bukti": "Master Olah Data Caliper 2026 (std caliper checker+gb).xlsm 'PERHITUNGAN U95%'!K43 = PERHITUNGAN!AD121 (kosong, cache 0); STDEV terbesar di AI121; tests/Fixtures/paritas/jangka-sorong.json; docs/paritas-jangka-sorong-conductivity.md P-12",
+          "bukti_singkat": "workbook: `U!K43 -> PERHITUNGAN!AD121` sel kosong = 0"
+        }
+      ],
+      "bawaan": "stdev_terbesar",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); sel master menunjuk sel kosong (nol hantu); JangkaSorongCalculator::budgetDepth memakai STDEV terbesar @79280fc2",
+      "dampak": "Hanya Jangka Sorong Depth. Pada sampel (bacaan lokal identik per titik) tidak ada beda cetak. Pilihan master_nol MENURUNKAN U Depth bila ada sebaran bacaan (arah tidak aman); bawaan tidak berubah.",
+      "penetapan": []
+    },
+    {
+      "kunci": "putaran.drift_standar_kalibrator",
+      "profil": "tachometer",
+      "lingkup": "hitung",
+      "judul": "Drift standar kalibrator kelompok Putaran (Tachometer dan Centrifuge)",
+      "pertanyaan": "Drift kalibrator (Infrared Tachometer standar) memakai SELURUH 15 baris tabel `Drift Std Kalibrator` (setengah-lebar 2,75 rpm), atau hanya 5 baris yang kolom K-nya berrumus seperti sel master `K35 = MAX(K13:K34)/2` (2,25 rpm)?",
+      "butir_tm": [
+        "tachometer#T-7",
+        "centrifuge#T-7",
+        "docs/pertanyaan-lab-waktu-frekuensi.md §3"
+      ],
+      "pilihan": [
+        {
+          "kode": "semua_titik",
+          "label": "Seluruh baris drift berdata (BAWAAN, perilaku produksi)",
+          "perilaku": "drift setengah-lebar = MAX rentang seluruh baris / 2 (2,75 rpm); U95 di atas lantai CMC lebih besar dari Excel (Tachometer blok 1-4 dan Centrifuge blok 1-5).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/TabelStandarPutaran.php driftSetengahLebar(lengkap: true) @79280fc2; docs/paritas-batch4.md T-7, T-8",
+          "bukti_singkat": "kode: TabelStandarPutaran::driftSetengahLebar(true)"
+        },
+        {
+          "kode": "kolom_k_master",
+          "label": "Hanya 5 baris berrumus kolom K, seperti workbook",
+          "perilaku": "drift setengah-lebar = `K35 = MAX(K13:K34)/2` (2,25 rpm); uc, k, U, dan U95 cetak blok tak rusak = Excel.",
+          "setara_master": "ya",
+          "bukti": "Master Olda Tachometer.xlsm dan Master Olda Centrifuge.xlsm 'Drift Std Kalibrator'!K35 = MAX(K13:K34)/2, kolom K berrumus di baris 15, 18, 26, 28, 32; tests/Fixtures/paritas/tachometer.json, centrifuge.json; docs/paritas-batch4.md T-7",
+          "bukti_singkat": "workbook: `Drift Std Kalibrator!K35` = 2,25 rpm"
+        }
+      ],
+      "bawaan": "semua_titik",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); TabelStandarPutaran::driftSetengahLebar(lengkap: true) @79280fc2",
+      "dampak": "Tachometer dan Centrifuge (satu tabel). Bawaan: U95 cetak lebih besar dari Excel di 4 dari 6 blok Tachometer dan 5 dari 5 blok Centrifuge (arah aman). Pilihan kolom_k_master: angka cetak = Excel (U lebih kecil, arah tidak aman). Blok 5 Tachometer (tautan luar drift 0) tidak tersentuh saklar ini.",
+      "penetapan": []
+    },
+    {
+      "kunci": "centrifuge.pengulangan_blok1",
+      "profil": "centrifuge",
+      "lingkup": "hitung",
+      "judul": "Pengulangan blok 1 Centrifuge",
+      "pertanyaan": "Komponen pengulangan blok 1 Centrifuge memakai simpangan baku terbesar sebaris blok (seperti 5 blok lain dan Tachometer), atau hanya titik pertama blok seperti sel master `PERHITUNGAN U95%!N13 = PERHITUNGAN!G34`?",
+      "butir_tm": [
+        "centrifuge#T-10"
+      ],
+      "pilihan": [
+        {
+          "kode": "max_sebaris",
+          "label": "Simpangan baku terbesar sebaris blok (BAWAAN, perilaku produksi)",
+          "perilaku": "ui pengulangan = MAX(G34:L34) setara; sampel: 0,04 rpm, U sedikit lebih besar dari Excel, U95 cetak sama (2,6).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/PutaranCalculator.php budget @79280fc2; docs/paritas-batch4.md T-10",
+          "bukti_singkat": "kode: PutaranCalculator::budget (type_a terbesar blok)"
+        },
+        {
+          "kode": "sel_tunggal_master",
+          "label": "Titik pertama blok saja (G34), seperti workbook",
+          "perilaku": "ui pengulangan = simpangan baku titik pertama blok / akar n (0,02 rpm pada sampel); U dan k blok 1 = Excel.",
+          "setara_master": "ya",
+          "bukti": "Master Olda Centrifuge.xlsm 'PERHITUNGAN U95%'!N13 = PERHITUNGAN!G34 (satu sel; blok lain MAX() sebaris); tests/Fixtures/paritas/centrifuge.json; docs/paritas-batch4.md T-10",
+          "bukti_singkat": "workbook: `N13 = PERHITUNGAN!G34` satu sel"
+        }
+      ],
+      "bawaan": "max_sebaris",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); PutaranCalculator::budget memakai type_a terbesar blok @79280fc2",
+      "dampak": "Hanya Centrifuge blok 1. Bawaan: U lebih besar 0,0009 rpm dari Excel, cetak sama. Pilihan sel_tunggal_master: U = Excel (bisa lebih kecil bila sebaran terbesar bukan di titik pertama).",
+      "penetapan": []
+    },
+    {
+      "kunci": "sieve.koreksi_standar",
+      "profil": "sieve",
+      "lingkup": "hitung",
+      "judul": "Koreksi standar pada nilai terkoreksi Sieve",
+      "pertanyaan": "Nilai terkoreksi Sieve = rata-rata + koreksi standar dari kolom Koreksi tabel standar (kolom ke-4, sesi contoh +0,01 mm), atau rata-rata saja seperti master yang `VLOOKUP(..;3;0)` menunjuk kolom kosong?",
+      "butir_tm": [
+        "sieve#B8-3",
+        "docs/pertanyaan-lab-sieve.md §4"
+      ],
+      "pilihan": [
+        {
+          "kode": "kolom_koreksi",
+          "label": "Kolom Koreksi tabel standar (BAWAAN, perilaku produksi)",
+          "perilaku": "terkoreksi = rata-rata + koreksi kolom ke-4; nilai tercetak dan koreksi tercetak warp dan weft bergeser +0,01 mm dari Excel.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/SieveCalculator.php hitungParameter (titikKoreksi koreksi_mm) @79280fc2; docs/paritas-batch8.md B8-3",
+          "bukti_singkat": "kode: SieveCalculator koreksi_mm kolom ke-4"
+        },
+        {
+          "kode": "nol_master",
+          "label": "Koreksi 0 seperti workbook (kolom kosong)",
+          "perilaku": "koreksi standar = 0, terkoreksi = rata-rata; nilai tercetak (H20:H21) dan koreksi tercetak (K20:K21) = Excel.",
+          "setara_master": "ya",
+          "bukti": "Master Olah Data_Sieve Mesh.xlsm PERHITUNGAN!G82 dan J82 = VLOOKUP(indeks; Koreksi_Caliper; 3; 0) menunjuk STANDAR_KALIBRATOR!M17 (kosong); SERTIFIKAT!H20:H21, K20:K21; tests/Fixtures/paritas/sieve.json; docs/paritas-batch8.md B8-3",
+          "bukti_singkat": "workbook: `PERHITUNGAN!G82` kolom ke-3 kosong"
+        }
+      ],
+      "bawaan": "kolom_koreksi",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); SieveCalculator memakai kolom Koreksi @79280fc2",
+      "dampak": "Hanya Sieve. Mengubah angka CETAK nilai terkoreksi dan koreksi (warp, weft) sebesar koreksi standar; budget dan U95 tidak berubah. Vonis kawat memakai terkoreksi, jadi bisa berubah di batas toleransi.",
+      "penetapan": []
+    },
+    {
+      "kunci": "sieve.minimum_opening_calibration",
+      "profil": "sieve",
+      "lingkup": "hitung",
+      "judul": "Jumlah minimum opening Sieve tipe Calibration",
+      "pertanyaan": "Minimum opening tipe Calibration diambil dari kolom Calibration Tabel MPE (30 pada sesi contoh), atau dari kolom Inspection (15) seperti rumus master `INPUT DATA!F16`?",
+      "butir_tm": [
+        "sieve#B8-4",
+        "docs/pertanyaan-lab-sieve.md §5"
+      ],
+      "pilihan": [
+        {
+          "kode": "kolom_calibration",
+          "label": "Kolom Calibration Tabel MPE (BAWAAN, perilaku produksi)",
+          "perilaku": "minimum opening Calibration = kolom ke-7 (30); sertifikat mencetak kolom yang benar untuk tipenya.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/SieveCalculator.php minimumOpening @79280fc2; docs/pertanyaan-lab-sieve.md §5",
+          "bukti_singkat": "kode: SieveCalculator::minimumOpening"
+        },
+        {
+          "kode": "kolom_inspection_master",
+          "label": "Kolom Inspection untuk Calibration, seperti workbook",
+          "perilaku": "minimum opening Calibration = kolom ke-6 (15), = `F16` master (cabang Calibration juga VLOOKUP kolom 6); syarat jumlah opening lebih longgar.",
+          "setara_master": "ya",
+          "bukti": "Master Olah Data_Sieve Mesh.xlsm 'INPUT DATA'!F16 = IF(Z14=\"Calibration\",VLOOKUP(Z16,Tabel_MPE,6,0),...); STANDAR_KALIBRATOR!G60,H60; tests/Fixtures/paritas/sieve.json; docs/paritas-batch8.md B8-4",
+          "bukti_singkat": "workbook: `INPUT DATA!F16` kolom 6 untuk Calibration"
+        }
+      ],
+      "bawaan": "kolom_calibration",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); SieveCalculator::minimumOpening kolom Calibration @79280fc2",
+      "dampak": "Hanya Sieve tipe Calibration. Pilihan master MELONGGARKAN syarat jumlah opening minimum (15 lawan 30); U95 tidak berubah.",
+      "penetapan": []
+    },
+    {
+      "kunci": "gaya.kolom_drift_standar",
+      "profil": "utm",
+      "lingkup": "hitung",
+      "judul": "Kolom drift standar UTM dan Load Cell menurut arah beban",
+      "pertanyaan": "Drift standar untuk beban Tarik dibaca dari kolom Tarik tabel drift (BAWAAN), atau dari kolom TEKAN seperti sel master `PERHITUNGAN U95%!N13 = VLOOKUP(Z3; Tabel_Drift; 2; 0)` yang selalu kolom Tekan?",
+      "butir_tm": [
+        "utm#B8-1",
+        "load_cell#B8-2",
+        "docs/pertanyaan-lab-gaya.md G2"
+      ],
+      "pilihan": [
+        {
+          "kode": "arah_beban",
+          "label": "Kolom sesuai arah beban sesi (BAWAAN, perilaku produksi)",
+          "perilaku": "drift Tarik dari kolom Tarik (Load Cell 5 kN: UTM 0, Load Cell 0,04 %; 100 kN: 0,034272 %).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/Profiles/GayaProfile.php TabelStandarGaya::drift(standar, arah) @79280fc2; docs/paritas-batch8.md B8-1, B8-2",
+          "bukti_singkat": "kode: GayaProfile TabelStandarGaya::drift(arah sesi)"
+        },
+        {
+          "kode": "kolom_tekan_master",
+          "label": "Selalu kolom Tekan, seperti workbook",
+          "perilaku": "drift = nilai kolom Tekan walau beban Tarik (UTM 5 kN: 0,069282 %; 100 kN: 0,031834 %); uc, veff, k, U UTM dan Load Cell = Excel.",
+          "setara_master": "ya",
+          "bukti": "Master Olah Data_Gaya_UTM.xlsm dan Master Olah Data_Gaya_Load Cell.xlsm 'PERHITUNGAN U95%'!N13 = VLOOKUP(Z3; Tabel_Drift; 2; 0) atas STANDAR_LOADCELL!Q5:R7 (kolom Tekan); tests/Fixtures/paritas/utm.json, load-cell.json; docs/paritas-batch8.md B8-1, B8-2",
+          "bukti_singkat": "workbook: `N13` VLOOKUP kolom Tekan"
+        }
+      ],
+      "bawaan": "arah_beban",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); GayaProfile membaca kolom drift sesuai arah @79280fc2",
+      "dampak": "UTM dan Load Cell (bukan Proving Ring: bukti hanya dua workbook itu). Beda hanya pada beban Tarik; cetak sampel sama. Pilihan master memberi drift berbeda: lebih besar di 5 kN dan sedikit lebih kecil di 100 kN.",
+      "penetapan": []
+    },
+    {
+      "kunci": "timer_stopwatch.tabel_drift_reaksi",
+      "profil": "timer_stopwatch",
+      "lingkup": "hitung",
+      "judul": "Tabel drift dan reaksi operator Timer/Stopwatch",
+      "pertanyaan": "Drift standar dan uHRTB memakai seluruh baris sertifikat dan keempat operator (BAWAAN), atau hanya baris berrumus dan dua operator terakhir seperti sel master `K26 = MAX(K12:K25)` dan `N23 = MAX(N21:N22)`?",
+      "butir_tm": [
+        "timer_stopwatch#B11-T1",
+        "W-1",
+        "docs/pertanyaan-lab-waktu-frekuensi.md §3"
+      ],
+      "pilihan": [
+        {
+          "kode": "lengkap",
+          "label": "Seluruh baris drift dan empat operator (BAWAAN, perilaku produksi)",
+          "perilaku": "drift = MAX seluruh 13 sertifikat, uHRTB = rata-rata terbesar empat operator; uc 0,2058 lawan master 0,1932 s, U 0,4042 lawan 0,3797 s; U95 cetak tetap 0.8 (lantai CMC).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/TabelStandarWaktu.php driftMs(true), uHumanReactionRata(true) @79280fc2; docs/paritas-batch11.md B11-T1",
+          "bukti_singkat": "kode: TabelStandarWaktu::driftMs(true)"
+        },
+        {
+          "kode": "master",
+          "label": "Drift 4 baris berrumus dan uHRTB dua operator, seperti workbook",
+          "perilaku": "drift = `K26 = MAX(K12:K25)` (4 baris berrumus), uHRTB = `N23 = MAX(N21:N22)`; uc, k, U Set Point 1 = Excel (uHRTSD batas B11-T4).",
+          "setara_master": "ya",
+          "bukti": "Master Olda_Timer dan Stopwatch.xlsm 'PERHITUNGAN U95%'!K26 dan N23; tests/Fixtures/paritas/timer-stopwatch.json; docs/paritas-batch11.md B11-T1",
+          "bukti_singkat": "workbook: `K26`, `N23` tabel parsial"
+        }
+      ],
+      "bawaan": "lengkap",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); TabelStandarWaktu::driftMs(true) dan uHumanReactionRata(true) @79280fc2",
+      "dampak": "Hanya Timer/Stopwatch. Bawaan: uc dan U lebih besar dari Excel (arah aman), U95 cetak sama (lantai CMC 0,81 s). Pilihan master: U = Excel (lebih kecil). Pertanyaan TM B11-T5 (cetak 0.8 di bawah CMC 0,81) tetap terbuka.",
+      "penetapan": []
+    },
+    {
+      "kunci": "volumetrik.veff_penyebut",
+      "profil": "picnometer",
+      "lingkup": "hitung",
+      "judul": "Penyebut Welch-Satterthwaite v_eff glassware volumetrik Fixed (K4)",
+      "pertanyaan": "v_eff memakai penyebut JUMLAH suku (ui x ci)^4 / vi seluruh komponen (BAWAAN), atau hanya baris terakhir budget seperti sel master `I46 = (I45^4)/K43` (k mendekati 1,96)?",
+      "butir_tm": [
+        "picnometer#B11-PC1",
+        "K4",
+        "docs/pertanyaan-lab-volumetric.md no. 1"
+      ],
+      "pilihan": [
+        {
+          "kode": "jumlah",
+          "label": "Jumlah seluruh suku (BAWAAN, perilaku produksi)",
+          "perilaku": "veff = uc^4 / K44 (Welch-Satterthwaite penuh); k bergeser ke atas dari master, teks k cetak tetap 2.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/VolumetricGlasswareCalculator.php hitungSesi (GumCalculator::agregasiBudget) @79280fc2; docs/paritas-batch11.md B11-PC1",
+          "bukti_singkat": "kode: GumCalculator::agregasiBudget penyebut jumlah"
+        },
+        {
+          "kode": "baris_akhir_master",
+          "label": "Baris terakhir budget saja, seperti workbook",
+          "perilaku": "veff = `I46 = (I45^4)/K43`; k = TINV(0,05; floor(veff)) (`I47` 1,9602), U = `I48`; hanya untuk profil Fixed yang punya baris keterulangan di budget.",
+          "setara_master": "ya",
+          "bukti": "(NEW) Master Olah Data_Fixed Volumetric Glassware_2026.xlsm 'PERHITUNGAN U95%'!I46 = (I45^4)/K43, I47, I48; tests/Fixtures/paritas/batch11-picnometer.json; docs/paritas-batch11.md B11-PC1",
+          "bukti_singkat": "workbook: `I46 = (I45^4)/K43`"
+        }
+      ],
+      "bawaan": "jumlah",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); GumCalculator::agregasiBudget penyebut jumlah @79280fc2",
+      "dampak": "Berlaku bagi semua profil volumetrik Fixed 2026 yang budget-nya memuat baris keterulangan (Labu Ukur, Pipet Volume, Picnometer). Pilihan master memberi k lebih kecil (U lebih kecil, arah tidak aman); teks k cetak sama.",
+      "penetapan": []
+    },
+    {
+      "kunci": "timbangan.ui_koreksi_substitusi",
+      "profil": "timbangan",
+      "lingkup": "hitung",
+      "judul": "Komponen U koreksi di budget Weighing varian substitusi (TB4)",
+      "pertanyaan": "U koreksi masuk budget Weighing varian substitusi sebagai U / k (BAWAAN, GUM 4.3.3), atau U / akar 3 seperti master (k Weighing `Y54` 1,99656 lawan 1,99300)?",
+      "butir_tm": [
+        "timbangan#B11-TB4",
+        "docs/pertanyaan-lab-timbangan.md butir 3"
+      ],
+      "pilihan": [
+        {
+          "kode": "bagi_k",
+          "label": "U / k koreksi (BAWAAN, perilaku produksi sejak 16 Sep 2026)",
+          "perilaku": "ui koreksi = U koreksi / k koreksi (mengembalikan ketidakpastian baku); k Weighing 1,99300; U95 Weighing cetak sama (lantai CMC 0,52 kg).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/TimbanganCalculator.php budgetPenimbangan @79280fc2 (paket keputusan butir 3, 16 Sep 2026); docs/paritas-batch11.md B11-TB4",
+          "bukti_singkat": "kode: TimbanganCalculator::budgetPenimbangan U/k"
+        },
+        {
+          "kode": "bagi_akar3_master",
+          "label": "U / akar 3 seperti workbook",
+          "perilaku": "ui koreksi = U koreksi / akar 3 (pembagi distribusi persegi); k Weighing = `Y54` master 1,99656.",
+          "setara_master": "ya",
+          "bukti": "(TERBARU) Master Olda Timbangan Subtitusi 291025.xlsm 'PERHITUNGAN U95%-Weighing'!R20 dan Y54; tests/Fixtures/paritas/timbangan.json; docs/paritas-batch11.md B11-TB4",
+          "bukti_singkat": "workbook: `Y54` k 1,99656 dari U/akar3"
+        }
+      ],
+      "bawaan": "bagi_k",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); TimbanganCalculator::budgetPenimbangan memakai U/k @79280fc2",
+      "dampak": "Hanya Timbangan varian substitusi. Cetak U95 Weighing dan teks k sama di kedua pilihan (lantai CMC); nilai antara berbeda sedikit.",
+      "penetapan": []
     }
   ]
 }

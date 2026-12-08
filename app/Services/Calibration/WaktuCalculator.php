@@ -2,6 +2,7 @@
 
 namespace App\Services\Calibration;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\GumCalculator;
 
 /**
@@ -58,6 +59,18 @@ use App\Services\GumCalculator;
  */
 class WaktuCalculator
 {
+    /**
+     * Saklar Studio B11-T1 (W-1): `lengkap` (BAWAAN, perilaku produksi) memakai seluruh baris drift dan keempat
+     * operator reaksi; `master` = Excel (`K26 = MAX(K12:K25)` hanya 4 baris berrumus; `N23 = MAX(N21:N22)` hanya
+     * dua operator terakhir).
+     */
+    public const PARAMETER_TABEL_DRIFT_REAKSI = 'timer_stopwatch.tabel_drift_reaksi';
+
+    private function tabelLengkap(): bool
+    {
+        return app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_TABEL_DRIFT_REAKSI) !== 'master';
+    }
+
     public function __construct(
         private readonly TabelStandarWaktu $tabel = new TabelStandarWaktu,
         private ?GumCalculator $gum = null,
@@ -190,7 +203,7 @@ class WaktuCalculator
     private function budget(float $uSertifikat, float $sdDetik, int $n, float $resolusiUut): array
     {
         $sqrt3 = sqrt(3);
-        $driftDetik = $this->tabel->driftMs() / 1000.0;
+        $driftDetik = $this->tabel->driftMs($this->tabelLengkap()) / 1000.0;
 
         return [
             [
@@ -235,7 +248,7 @@ class WaktuCalculator
                 'sumber' => 'human_reaction_rata',
                 'keterangan' => 'Waktu reaksi operator, rata-rata terbesar dari 4 operator (uHRTB)',
                 'distribusi' => 'normal',
-                'u' => $this->tabel->uHumanReactionRata() / 2.0,
+                'u' => $this->tabel->uHumanReactionRata($this->tabelLengkap()) / 2.0,
                 'ci' => 1.0,
                 'vi' => 60.0,
             ],

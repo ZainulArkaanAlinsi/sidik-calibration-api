@@ -274,6 +274,18 @@ class ParitasTimbanganTest extends TestCase
         }
     }
 
+    /**
+     * Saklar `timbangan.ui_koreksi_substitusi` (B11-TB4, sapu 8 Des 2026): `bagi_akar3_master` memberi k Weighing
+     * = `Y54` master; bawaan `bagi_k` tetap berbeda (tes di atas) dan varian lain tak terpengaruh.
+     */
+    public function test_saklar_ui_koreksi_substitusi_bagi_akar3_master_sama_dengan_y54(): void
+    {
+        $this->pakaiPenetapan(TimbanganCalculator::PARAMETER_UI_KOREKSI_SUBSTITUSI, 'bagi_akar3_master', '2000-01-01');
+        $h = self::hitung('sub', '2026-12-08');
+
+        $this->assertKSamaExcel(self::wb('sub')['k_Y54'], (float) $h['titik'][0]['k_penimbangan'], 'substitusi k Y54 (U/akar3)');
+    }
+
     /** B11-TB2 = M-2: revisi gram 29 Mei 2026. Aplikasi = gram lama; sel yang beda di revisi dikunci. */
     #[Group('menunggu-keputusan-tm')]
     public function test_b11_tb2_gram_revisi_29_mei_beda_dari_aplikasi(): void
