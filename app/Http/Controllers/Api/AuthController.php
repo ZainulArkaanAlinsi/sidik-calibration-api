@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\MatriksIzin;
 use App\Services\Studio\AkunStudio;
 use App\Support\FiturSaklar;
+use App\Support\KonfigurasiVersi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -154,6 +155,8 @@ class AuthController extends Controller
             // Aditif; urut sesuai daftar resmi. Penjagaannya tetap di server:
             // rute fitur itu menjawab 503 `fitur_dimatikan`.
             'fitur_nonaktif' => FiturSaklar::nonaktif($user->organization),
+            // Stempel buram: berubah bila konfigurasi lab/izin berubah.
+            'konfigurasi_versi' => KonfigurasiVersi::untuk($user),
         ]]);
     }
 
