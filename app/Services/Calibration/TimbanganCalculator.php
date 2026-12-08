@@ -56,6 +56,12 @@ class TimbanganCalculator
      */
     public const PARAMETER_SUMBER_UI_KOREKSI_KG = 'timbangan.sumber_ui_koreksi_kg';
 
+    /**
+     * Saklar Studio B11-TB4: `bagi_k` (BAWAAN, perilaku produksi) = ui koreksi substitusi `U / k`;
+     * `bagi_akar3_master` = Excel (`U / akar 3`, k Weighing 1,99656 lawan 1,99300; U95 cetak sama).
+     */
+    public const PARAMETER_UI_KOREKSI_SUBSTITUSI = 'timbangan.ui_koreksi_substitusi';
+
     public function __construct(private readonly GumCalculator $gum = new GumCalculator) {}
 
     /**
@@ -565,9 +571,14 @@ class TimbanganCalculator
         $uMentah = $varian->turunanUKoreksi === VarianMasterTimbangan::U_KOREKSI_MENTAH
             && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_SUMBER_UI_KOREKSI_KG) === 'master';
 
+        $bagiAkar3 = $varian->turunanUKoreksi === VarianMasterTimbangan::U_KOREKSI_BAGI_AKAR3
+            && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_UI_KOREKSI_SUBSTITUSI) === 'bagi_akar3_master';
+
         $uKoreksi = $uMentah
             ? $koreksi['ketidakpastian_diperluas']
-            : $koreksi['ketidakpastian_diperluas'] / max($koreksi['faktor_cakupan_k'], 1e-9);
+            : ($bagiAkar3
+                ? $koreksi['ketidakpastian_diperluas'] / sqrt(3.0)
+                : $koreksi['ketidakpastian_diperluas'] / max($koreksi['faktor_cakupan_k'], 1e-9));
 
         return [
             [

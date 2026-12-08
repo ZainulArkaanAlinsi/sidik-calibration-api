@@ -4,12 +4,14 @@ namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\Profiles\TimerStopwatchProfile;
 use App\Services\Calibration\TabelStandarWaktu;
 use App\Services\Calibration\WaktuCalculator;
 use App\Support\TataLetakSertifikat;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -42,6 +44,14 @@ use Tests\TestCase;
 #[Group('paritas')]
 class ParitasTimerStopwatchTest extends TestCase
 {
+    use PenetapanParameterUji;
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
     use MenegakkanParitas;
 
     /** @return array<string, mixed> */
@@ -64,7 +74,7 @@ class ParitasTimerStopwatchTest extends TestCase
     /** @return array<string, mixed> */
     private static function hitung(array $t, ?TabelStandarWaktu $tabel = null): array
     {
-        return (new WaktuCalculator($tabel ?? new TabelStandarWaktu))->hitungTitik(
+        return app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => (new WaktuCalculator($tabel ?? new TabelStandarWaktu))->hitungTitik(
             [
                 'titik_ke' => $t['titik_ke'],
                 'titik_ukur' => self::nilai($t['set_point_menit']) * 60,
@@ -72,7 +82,7 @@ class ParitasTimerStopwatchTest extends TestCase
                 'uut' => $t['uut_ms'],
             ],
             ['resolusi_uut_detik' => self::nilai(self::wb()['budget_set_point_1']['resolusi_uut_detik']), 'cmc' => self::cmc()],
-        );
+        ));
     }
 
     private static function sesi(): CalibrationSession
@@ -187,6 +197,31 @@ class ParitasTimerStopwatchTest extends TestCase
             $this->assertSamaExcel($b['ui'][$k], (float) $r['budget'][$i]['u'], "ui {$k}");
         }
         // B11-T4: batas relatif 1e-9 (bukan 1e-11) karena uHRTSD dari tabel lapis 1 yang dibulatkan 10 desimal.
+        $this->assertSamaExcel($b['ui']['hrtsd'], (float) $r['budget'][5]['u'], 'ui hrtsd (B11-T4)', rel: 2e-9);
+        $this->assertSamaExcel($b['uc'], (float) $r['hasil']['ketidakpastian_gabungan'], 'uc AC15 (B11-T4)', rel: 1e-9);
+        $this->assertKSamaExcel($b['k'], (float) $r['hasil']['faktor_cakupan_k'], 'k AC17');
+        $this->assertUSamaExcel($b['U'], (float) $r['hasil']['ketidakpastian_diperluas'], 'U AC18');
+        $this->assertSamaExcel($b['u95_sertifikat'], (float) $r['hasil']['u95_sertifikat'], 'U95 AC20');
+    }
+
+    /**
+     * Saklar `timer_stopwatch.tabel_drift_reaksi` (B11-T1, sapu 8 Des 2026): `master` pada TABEL PRODUKSI
+     * memberi drift 4 baris dan uHRTB dua operator, jadi budget Set Point 1 = Excel (batas B11-T4 untuk uHRTSD);
+     * bawaan `lengkap` tetap lebih besar dari Excel.
+     */
+    public function test_saklar_tabel_drift_reaksi_master_memulihkan_budget_excel_pada_tabel_produksi(): void
+    {
+        $b = self::wb()['budget_set_point_1'];
+        $bawaan = self::hitung(self::wb()['titik'][0]);
+        $this->assertGreaterThan(self::nilai($b['uc']), (float) $bawaan['hasil']['ketidakpastian_gabungan'], 'bawaan: uc > Excel (B11-T1)');
+
+        $this->pakaiPenetapan(WaktuCalculator::PARAMETER_TABEL_DRIFT_REAKSI, 'master', '2000-01-01');
+        $r = self::hitung(self::wb()['titik'][0]);
+
+        foreach (['sertifikat', 'resolusi', 'drift', 'pengulangan', 'hrtb'] as $i => $k) {
+            $this->assertSamaExcel($b['ui'][$k], (float) $r['budget'][$i]['u'], "ui {$k}");
+        }
+
         $this->assertSamaExcel($b['ui']['hrtsd'], (float) $r['budget'][5]['u'], 'ui hrtsd (B11-T4)', rel: 2e-9);
         $this->assertSamaExcel($b['uc'], (float) $r['hasil']['ketidakpastian_gabungan'], 'uc AC15 (B11-T4)', rel: 1e-9);
         $this->assertKSamaExcel($b['k'], (float) $r['hasil']['faktor_cakupan_k'], 'k AC17');

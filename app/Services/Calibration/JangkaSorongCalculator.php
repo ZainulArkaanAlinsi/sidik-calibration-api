@@ -2,6 +2,7 @@
 
 namespace App\Services\Calibration;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\GumCalculator;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -72,6 +73,27 @@ class JangkaSorongCalculator
      * Paket keputusan butir 5, 16 Sep 2026 — lihat komponen drift di [budget].
      */
     public const PEMBAGI_UMUR_HARI = 365.0;
+
+    /** Pembagi umur drift workbook master (`PERHITUNGAN U95%!K10`), pilihan saklar `master_12` (bukan bawaan). */
+    public const PEMBAGI_UMUR_MASTER = 12.0;
+
+    /** Saklar Studio: `hari_365` (bawaan) atau `master_12` (= Excel, P-11). */
+    public const PARAMETER_PEMBAGI_UMUR = 'jangka_sorong.pembagi_umur_drift';
+
+    /** Saklar Studio: `stdev_terbesar` (bawaan) atau `master_nol` (= Excel, sel kosong `AD121`, P-12). */
+    public const PARAMETER_REPEATABILITY_DEPTH = 'jangka_sorong.repeatability_depth';
+
+    private function pembagiUmurDrift(): float
+    {
+        return app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_PEMBAGI_UMUR) === 'master_12'
+            ? self::PEMBAGI_UMUR_MASTER
+            : self::PEMBAGI_UMUR_HARI;
+    }
+
+    private function repeatabilityDepthMasterNol(): bool
+    {
+        return app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_REPEATABILITY_DEPTH) === 'master_nol';
+    }
 
     private ?GumCalculator $gum = null;
 
@@ -419,12 +441,12 @@ class JangkaSorongCalculator
         $ciSuhu = $lMaks * (float) $k['u_alpha_caliper_checker_per_c'];
         $ciMuai = $lMaks * $theta;
 
-        // Umur dibagi 365 HARI, bukan 12 seperti master: komponennya µm/tahun
-        // sementara selisih tanggalnya hari. Paket keputusan butir 5,
-        // 16 Sep 2026 (disetujui pemilik proyek; paraf MT menyusul). U95
-        // tercetak umumnya tertutup lantai CMC.
+        // Umur dibagi 365 HARI (bawaan saklar `jangka_sorong.pembagi_umur_drift`), bukan 12 seperti
+        // master (`K10`): komponennya µm/tahun sementara selisih tanggalnya hari. Paket keputusan
+        // butir 5, 16 Sep 2026 (disetujui pemilik proyek; paraf MT menyusul). Pilihan `master_12`
+        // = Excel. U95 tercetak umumnya tertutup lantai CMC.
         $drift = ((float) $k['drift_a_um'] + (float) $k['drift_b_um_per_mm'] * $lMaks) / 1000
-            * ($umurHari / self::PEMBAGI_UMUR_HARI);
+            * ($umurHari / $this->pembagiUmurDrift());
 
         $kepingMaks = max(array_map(static fn (array $t): int => max(1, count($t['nominal'])), $dihitung));
 
@@ -588,7 +610,9 @@ class JangkaSorongCalculator
         return [
             [
                 'sumber' => 'pengulangan', 'keterangan' => 'Repeatability — STDEV terbesar titik Depth',
-                'distribusi' => 't-student', 'u' => $sdMaks / sqrt($nPembagi), 'ci' => 1.0,
+                // P-12: master `K43 = PERHITUNGAN!AD121` menunjuk sel kosong, jadi 0. Saklar
+                // `jangka_sorong.repeatability_depth` = `master_nol` meniru itu; bawaan STDEV terbesar.
+                'distribusi' => 't-student', 'u' => $this->repeatabilityDepthMasterNol() ? 0.0 : $sdMaks / sqrt($nPembagi), 'ci' => 1.0,
                 'vi' => (float) ($nPembagi - 1), 'satuan' => 'mm',
             ],
             [

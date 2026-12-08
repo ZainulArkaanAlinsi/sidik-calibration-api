@@ -2,6 +2,7 @@
 
 namespace App\Services\Calibration;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\GumCalculator;
 use DateTimeInterface;
 
@@ -68,6 +69,12 @@ use DateTimeInterface;
  */
 class SieveCalculator
 {
+    /** Saklar Studio B8-4: `kolom_calibration` (bawaan) atau `kolom_inspection_master` (= Excel). */
+    public const PARAMETER_MINIMUM_OPENING_CALIBRATION = 'sieve.minimum_opening_calibration';
+
+    /** Saklar Studio B8-3: `kolom_koreksi` (bawaan) atau `nol_master` (= Excel, kolom koreksi master kosong). */
+    public const PARAMETER_KOREKSI_STANDAR = 'sieve.koreksi_standar';
+
     public const PARAMETER = ['warp', 'weft', 'kawat'];
 
     /** `PERHITUNGAN U95%!AC20/AC37/AC55` = 2 (K-50-15). */
@@ -104,6 +111,13 @@ class SieveCalculator
      */
     public static function minimumOpening(array $mpe, string $tipe, int|float|null $jumlahTotal = null): ?int
     {
+        // Saklar `sieve.minimum_opening_calibration` (B8-4): `kolom_calibration` (BAWAAN) atau
+        // `kolom_inspection_master` (= `INPUT DATA!F16`, kolom Inspection dipakai juga untuk Calibration).
+        if ($tipe === 'calibration'
+            && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_MINIMUM_OPENING_CALIBRATION) === 'kolom_inspection_master') {
+            $tipe = 'inspection';
+        }
+
         $mentah = $mpe['min_opening'][$tipe] ?? null;
 
         if ($mentah === 'all') {
@@ -376,7 +390,12 @@ class SieveCalculator
         $nilai = array_values($deret);
         $rata = array_sum($nilai) / count($nilai);
         $titikKoreksi = $this->tabel()->titikKoreksi($standar, $parameter, $rata);
-        $terkoreksi = $rata + (float) $titikKoreksi['koreksi_mm'];
+        // B8-3: bawaan membaca kolom Koreksi (ke-4); `nol_master` meniru `VLOOKUP(..;3;0)` master yang
+        // menunjuk kolom kosong, jadi koreksi 0 dan terkoreksi = rata-rata.
+        $koreksiStandar = app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_KOREKSI_STANDAR) === 'nol_master'
+            ? 0.0
+            : (float) $titikKoreksi['koreksi_mm'];
+        $terkoreksi = $rata + $koreksiStandar;
 
         $nominalParameter = $parameter === 'kawat' && is_numeric($mpe['kawat_preferred_mm'])
             ? (float) $mpe['kawat_preferred_mm']
@@ -427,7 +446,7 @@ class SieveCalculator
             'rata_rata' => $rata,
             'simpangan_baku' => $simpanganBaku,
             'titik_koreksi' => $titikKoreksi,
-            'koreksi_standar' => (float) $titikKoreksi['koreksi_mm'],
+            'koreksi_standar' => $koreksiStandar,
             'terkoreksi' => $terkoreksi,
             'nominal_parameter_mm' => $nominalParameter,
             'deviasi' => $deviasi,

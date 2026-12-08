@@ -3,6 +3,7 @@
 namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationSession;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\JangkaSorongCalculator;
 use App\Services\Calibration\Profiles\JangkaSorongProfile;
 use App\Services\Calibration\TabelStandarJangkaSorong;
@@ -12,6 +13,7 @@ use App\Support\TataLetakSertifikat;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -62,6 +64,13 @@ use Tests\TestCase;
 class ParitasJangkaSorongTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
 
     private const OFFSET = ['outside' => 0, 'inside' => 100, 'depth' => 200];
 
@@ -120,7 +129,7 @@ class ParitasJangkaSorongTest extends TestCase
     {
         [$titik, $konteks] = $this->masukan($depthDariCacheExcel, $ganti);
 
-        return (new JangkaSorongCalculator)->hitungSesi($titik, $konteks);
+        return app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => (new JangkaSorongCalculator)->hitungSesi($titik, $konteks));
     }
 
     /** @return array<string, array<string, mixed>> komponen app per `sumber` */
@@ -435,6 +444,54 @@ class ParitasJangkaSorongTest extends TestCase
             $dasar['grup']['depth']['ketidakpastian_diperluas'],
             $dariCache['grup']['depth']['ketidakpastian_diperluas'],
             'U Depth naik begitu ada sebaran',
+        );
+    }
+
+    /**
+     * Saklar `jangka_sorong.pembagi_umur_drift` (P-11, sapu 8 Des 2026): `master_12` = Excel `K10`. ui drift,
+     * uc, veff, k, dan U Outside dan Inside = cache Excel (batas 1e-8: pemotongan umur 0,06 detik, lihat
+     * [TOL_RASIO_DRIFT]); bawaan `hari_365` dikunci tes di atas.
+     */
+    public function test_saklar_pembagi_umur_master_12_sama_dengan_excel_outside_inside(): void
+    {
+        $this->pakaiPenetapan(JangkaSorongCalculator::PARAMETER_PEMBAGI_UMUR, 'master_12', '2000-01-01');
+        $hasil = $this->hitung();
+        $w = self::w();
+
+        foreach (['outside', 'inside'] as $grup) {
+            $g = $hasil['grup'][$grup];
+            $a = $w['excel']['agregat'][$grup];
+            $x = $w['excel']['komponen'][$grup]['drift_standar'];
+
+            $this->assertSamaExcel($x['ui'], (float) $this->budget($hasil, $grup)['drift_standar']['u'], "{$grup}: ui drift", rel: self::TOL_RASIO_DRIFT);
+            $this->assertSamaExcel($a['uc'], $g['ketidakpastian_gabungan'], "{$grup}: uc", rel: 1e-8);
+            $this->assertSamaExcel($a['veff'], (float) $g['derajat_kebebasan_efektif'], "{$grup}: v_eff", rel: 1e-6);
+            $this->assertKSamaExcel($a['k'], $g['faktor_cakupan_k'], "{$grup}: k");
+            $this->assertEqualsWithDelta(self::nilai($a['u_sertifikat']), $g['u95_sertifikat'], 1e-9, "{$grup}: U sertifikat = {$a['u_sertifikat']['sel']}");
+        }
+
+        // Depth tanpa faktor umur: tak terpengaruh saklar.
+        $depth = $hasil['grup']['depth'];
+        $this->assertSamaExcel($w['excel']['agregat']['depth']['uc'], $depth['ketidakpastian_gabungan'], 'depth: uc tetap');
+    }
+
+    /**
+     * Saklar `jangka_sorong.repeatability_depth` (P-12): `master_nol` = ui repeatability 0 (`K43` menunjuk sel
+     * kosong) walau bacaan punya sebaran (bacaan cache Excel); bawaan memakai STDEV terbesar.
+     */
+    public function test_saklar_repeatability_depth_master_nol_sama_dengan_k43(): void
+    {
+        $bawaan = $this->hitung(depthDariCacheExcel: true);
+        $this->assertGreaterThan(0.0, (float) $this->budget($bawaan, 'depth')['pengulangan']['u'], 'bawaan: ui > 0');
+
+        $this->pakaiPenetapan(JangkaSorongCalculator::PARAMETER_REPEATABILITY_DEPTH, 'master_nol', '2000-01-01');
+        $h = $this->hitung(depthDariCacheExcel: true);
+
+        $this->assertSame(0.0, (float) $this->budget($h, 'depth')['pengulangan']['u'], 'master_nol: ui repeatability = K43 = 0');
+        $this->assertLessThan(
+            $bawaan['grup']['depth']['ketidakpastian_diperluas'],
+            $h['grup']['depth']['ketidakpastian_diperluas'],
+            'master_nol: U Depth lebih kecil dari bawaan (arah tidak aman, hanya pilihan TM)',
         );
     }
 

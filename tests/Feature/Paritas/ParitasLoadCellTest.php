@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\Paritas;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\Profiles\GayaProfile;
 use App\Services\Calibration\Profiles\LoadCellProfile;
 use App\Services\Calibration\TabelStandarGaya;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitasGaya;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -72,6 +74,14 @@ use Tests\TestCase;
 class ParitasLoadCellTest extends TestCase
 {
     use MenegakkanParitasGaya;
+    use PenetapanParameterUji;
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
     use RefreshDatabase;
 
     protected static function namaFixture(): string
@@ -142,6 +152,24 @@ class ParitasLoadCellTest extends TestCase
         $this->assertGreaterThan(self::nilai($ag['uc_AC18']), (float) $h['ketidakpastian_gabungan']);
         $this->assertGreaterThan(self::nilai($ag['U_kn_AH21']), (float) $h['ketidakpastian_diperluas']);
         $this->assertLessThan(self::nilai($ag['k_AC20']), (float) $h['faktor_cakupan_k']);
+    }
+
+    /**
+     * Saklar `gaya.kolom_drift_standar` (B8-2, sapu 8 Des 2026): `kolom_tekan_master` membaca kolom TEKAN
+     * walau beban Tarik, jadi uc, veff, k, dan U Load Cell = sel master (`AC18:AC21`); bawaan `arah_beban` tetap
+     * dikunci tes-tes B8-2 lain.
+     */
+    public function test_saklar_kolom_drift_tekan_master_sama_dengan_excel(): void
+    {
+        $this->pakaiPenetapan(GayaProfile::PARAMETER_KOLOM_DRIFT, 'kolom_tekan_master', '2000-01-01');
+        $ag = self::wb()['excel']['budget']['agregat'];
+        $h = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => $this->hitung())[0];
+        $budget = $h['type_b_components']['gaya_budget'];
+
+        $this->assertSamaHitungUlang(self::nilai($ag['uc_AC18']), (float) $h['ketidakpastian_gabungan'], 'uc AC18');
+        $this->assertSamaHitungUlang(self::nilai($ag['veff_AC19']), (float) $h['derajat_kebebasan_efektif'], 'veff AC19');
+        $this->assertSamaHitungUlang(self::nilai($ag['k_AC20']), (float) $h['faktor_cakupan_k'], 'k AC20');
+        $this->assertSamaHitungUlang(self::nilai($ag['U_persen_AC21']), (float) $budget['u_persen'], 'U % AC21');
     }
 
     /**

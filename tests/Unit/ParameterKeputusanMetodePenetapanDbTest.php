@@ -274,8 +274,8 @@ class ParameterKeputusanMetodePenetapanDbTest extends TestCase
         $gerbang = $this->gerbang();
 
         $this->assertSame('semua_titik', $gerbang->nilai(self::KUNCI, '2099-12-31'));
-        // 41 sejak sapu paritas suhu (8 Des 2026): +15 saklar Suhu (k, Thermohygro, TITS, TIDS, Enclosure, Thermocouple, Termometer Gelas).
-        $this->assertCount(41, $gerbang->semua('2099-12-31'));
+        // 51 sejak sapu paritas mekanik (8 Des 2026): +10 saklar mekanik di atas 41 saklar sapu suhu.
+        $this->assertCount(51, $gerbang->semua('2099-12-31'));
     }
 
     public function test_tabel_belum_ada_dibaca_sebagai_bawaan_dan_diperingatkan_sekali(): void

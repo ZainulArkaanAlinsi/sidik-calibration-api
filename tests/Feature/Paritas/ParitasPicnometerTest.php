@@ -5,6 +5,7 @@ namespace Tests\Feature\Paritas;
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\EquipmentCategory;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\PicnometerProfile;
 use App\Services\Calibration\Profiles\VolumetricGlasswareProfile;
@@ -16,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
 use Tests\Concerns\MenyiapkanAlatAnalitik;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -47,7 +49,14 @@ class ParitasPicnometerTest extends TestCase
 {
     use MenegakkanParitas;
     use MenyiapkanAlatAnalitik;
+    use PenetapanParameterUji;
     use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
 
     protected function setUp(): void
     {
@@ -90,10 +99,10 @@ class ParitasPicnometerTest extends TestCase
     private static function tahap(): array
     {
         $m = self::wb()['masukan'];
-        $hasil = (new V)->hitungSesi('fixed', [[
+        $hasil = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => (new V)->hitungSesi('fixed', [[
             'titik_ke' => 1, 'nominal' => self::nilai(self::wb()['alat']['kapasitas_E15']),
             'kosong' => $m['kosong_g']['nilai'], 'isi' => $m['isi_g']['nilai'], 'suhu' => $m['suhu_air_c']['nilai'],
-        ]], self::blok(self::nilai(self::wb()['alat']['kapasitas_E15'])), null, V::parameterBawaan());
+        ]], self::blok(self::nilai(self::wb()['alat']['kapasitas_E15'])), null, V::parameterBawaan()));
 
         return $hasil['titik'][0];
     }
@@ -184,6 +193,22 @@ class ParitasPicnometerTest extends TestCase
         $this->assertSamaHitungUlang($uc ** 4 / self::nilai($b['K44_jumlah']), (float) $t['agregat']['derajat_kebebasan_efektif'], 'aplikasi veff = uc^4 / K44', rel: 1e-9);
         $this->assertGreaterThan(1.0, abs(self::nilai($b['veff_I46']) - (float) $t['agregat']['derajat_kebebasan_efektif']));
         $this->assertSame(self::wb()['sertifikat']['k_V23']['teks'], self::keTitik(TataLetakSertifikat::formatAngka((float) $t['agregat']['faktor_cakupan_k'], '0')));
+    }
+
+    /**
+     * Saklar `volumetrik.veff_penyebut` (B11-PC1/K4, sapu 8 Des 2026): `baris_akhir_master` = Excel `I46`
+     * (`I45^4/K43`): veff, k (`I47`), dan U (`I48`) sama dengan sel master; bawaan `jumlah` tetap beda (tes di atas).
+     */
+    public function test_saklar_veff_baris_akhir_master_sama_dengan_i46_i47_i48(): void
+    {
+        $b = self::wb()['budget'];
+        $this->pakaiPenetapan(V::PARAMETER_VEFF_PENYEBUT, 'baris_akhir_master', '2000-01-01');
+        $t = self::tahap();
+
+        $this->assertSamaExcel($b['uc_I45'], $t['agregat']['ketidakpastian_gabungan'], 'uc I45');
+        $this->assertSamaHitungUlang(self::nilai($b['veff_I46']), (float) $t['agregat']['derajat_kebebasan_efektif'], 'veff I46', rel: 1e-9);
+        $this->assertSamaHitungUlang(self::nilai($b['k_I47']), (float) $t['agregat']['faktor_cakupan_k'], 'k I47', rel: 1e-9);
+        $this->assertSamaHitungUlang(self::nilai($b['U_I48']), (float) $t['agregat']['ketidakpastian_diperluas'], 'U I48', rel: 1e-9);
     }
 
     /** Skenario kapasitas di dalam pita (25/37,5/50/75/100/150 mL): CMC aplikasi = emulasi `J49`. */

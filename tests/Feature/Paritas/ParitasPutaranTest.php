@@ -3,6 +3,7 @@
 namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationSession;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\Profiles\CentrifugeProfile;
 use App\Services\Calibration\Profiles\ProfilPutaran;
 use App\Services\Calibration\Profiles\TachometerProfile;
@@ -12,6 +13,7 @@ use App\Support\TataLetakSertifikat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -41,6 +43,13 @@ use Tests\TestCase;
 class ParitasPutaranTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
 
     private const KOMPONEN = ['ketidakpastian_standar', 'resolusi_standar', 'resolusi_alat', 'drift_standar', 'pengulangan_pembacaan'];
 
@@ -92,14 +101,14 @@ class ParitasPutaranTest extends TestCase
             'pembacaan' => array_map('floatval', $t['pembacaan']['nilai']),
         ], self::titikBlok($w, $blok));
 
-        return (new PutaranCalculator($versiMaster ? new TabelStandarPutaranVersiMasterParitas : new TabelStandarPutaran))->hitungBlok($titik, [
+        return app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => (new PutaranCalculator($versiMaster ? new TabelStandarPutaranVersiMasterParitas : new TabelStandarPutaran))->hitungBlok($titik, [
             // Resolusi UUT dibaca dari sel budget workbook (`N{r0+2} = resolusi x 0,5`), bukan diketik ulang.
             'resolusi_uut' => 2 * self::nilai($blok['komponen']['resolusi_alat']['u_mentah']),
             'cmc' => self::nilai($blok['agregat']['cmc']),
             'satuan' => 'rpm',
             'alat' => self::profil($alat)->kode(),
             'blok_ke' => $indeks + 1,
-        ]);
+        ]));
     }
 
     /**
@@ -579,6 +588,65 @@ class ParitasPutaranTest extends TestCase
         $this->assertEqualsWithDelta(self::nilai($blok['agregat']['k']), $h['faktor_cakupan_k'], 1e-6, 'selisih k kecil');
         $this->assertSame($blok['cetak_u95']['teks'], self::keTitik(TataLetakSertifikat::formatAngka($h['u95_sertifikat'], '0.0')), 'U95 tercetak sama');
         $this->assertSame($w['cetak_k']['teks'], self::keTitik(TataLetakSertifikat::formatAngka($h['faktor_cakupan_k'], '0')), 'k tercetak sama');
+    }
+
+    /**
+     * Saklar `putaran.drift_standar_kalibrator` (T-7/T-8, sapu 8 Des 2026): bawaan `semua_titik` = perilaku
+     * produksi (diuji tes-tes di atas, tak berubah); pilihan `kolom_k_master` pada TABEL PRODUKSI memberi drift
+     * K35 sehingga uc, veff, k, U, dan U95 cetak tiap blok tak rusak = Excel, dan selisih drift tidak lagi dicatat.
+     */
+    #[DataProvider('alat')]
+    public function test_saklar_drift_kolom_k_master_memulihkan_u_excel_pada_tabel_produksi(string $alat): void
+    {
+        $this->pakaiPenetapan(PutaranCalculator::PARAMETER_DRIFT_KALIBRATOR, 'kolom_k_master', '2000-01-01');
+        $w = self::w($alat);
+        $dicek = 0;
+
+        foreach ($w['blok'] as $i => $blok) {
+            if ($blok['rusak']) {
+                continue;
+            }
+
+            $konteks = "{$alat} blok ".($i + 1);
+            $h = $this->hitungBlok($alat, $i, versiMaster: false);
+            $a = $blok['agregat'];
+
+            $this->assertKomponenSamaExcel($blok, $h, $konteks);
+            $this->assertSamaExcel($a['uc'], $h['ketidakpastian_gabungan'], "{$konteks}: uc");
+            $this->assertKSamaExcel($a['k'], $h['faktor_cakupan_k'], "{$konteks}: k");
+            $this->assertUSamaExcel($a['u_hitung'], $h['ketidakpastian_diperluas'], "{$konteks}: U sebelum lantai");
+            $this->assertSame($blok['cetak_u95']['teks'], self::keTitik(TataLetakSertifikat::formatAngka($h['u95_sertifikat'], '0.0')), "{$konteks}: U95 cetak = {$blok['cetak_u95']['sel']}");
+            $this->assertArrayNotHasKey('putaran_drift_standar_kolom_k_tidak_lengkap', self::catatan($h), "{$konteks}: tak ada selisih drift");
+            $dicek++;
+        }
+
+        $this->assertGreaterThan(0, $dicek);
+    }
+
+    /**
+     * Saklar `centrifuge.pengulangan_blok1` (T-10): `sel_tunggal_master` memakai titik pertama blok saja (`G34`),
+     * jadi ui pengulangan, U, dan k blok 1 = Excel pada tabel versi master; bawaan `max_sebaris` tetap 2x Excel.
+     */
+    public function test_saklar_centrifuge_blok1_sel_tunggal_master_memulihkan_u_excel(): void
+    {
+        $w = self::w('centrifuge');
+        $blok = $w['blok'][0];
+
+        $bawaan = $this->hitungBlok('centrifuge', 0, versiMaster: true);
+        $this->assertArrayHasKey('putaran_pengulangan_blok1_sel_tunggal_g34', self::catatan($bawaan), 'bawaan: selisih tercatat');
+
+        $this->pakaiPenetapan(PutaranCalculator::PARAMETER_PENGULANGAN_CENTRIFUGE_BLOK1, 'sel_tunggal_master', '2000-01-01');
+        $h = $this->hitungBlok('centrifuge', 0, versiMaster: true);
+
+        $this->assertKomponenSamaExcel($blok, $h, 'centrifuge blok 1');
+        $this->assertSamaExcel($blok['agregat']['uc'], $h['ketidakpastian_gabungan'], 'uc');
+        $this->assertKSamaExcel($blok['agregat']['k'], $h['faktor_cakupan_k'], 'k');
+        $this->assertUSamaExcel($blok['agregat']['u_hitung'], $h['ketidakpastian_diperluas'], 'U sebelum lantai');
+        $this->assertArrayNotHasKey('putaran_pengulangan_blok1_sel_tunggal_g34', self::catatan($h));
+
+        // Blok lain tak terpengaruh saklar.
+        $blok2 = $this->hitungBlok('centrifuge', 1, versiMaster: true);
+        $this->assertKomponenSamaExcel($w['blok'][1], $blok2, 'centrifuge blok 2');
     }
 
     /**

@@ -144,3 +144,9 @@ Batas yang dipakai tugas ini: berhenti setelah 5 alat atau 3 kegagalan pada lang
 - Nilai master untuk Sieve tipe Calibration (B8-4) diturunkan dari teks rumus + sel tabel, bukan dari sel cache. Peninjau perlu menilai apakah penurunan itu cukup sebagai bukti.
 - Trait `MenegakkanParitasGaya` dipakai bersama oleh UTM dan Load Cell; perubahan padanya menggeser dua kelas tes sekaligus.
 - Tidak ada perubahan `app/`. Gate MySQL penuh (3 jam) belum dijalankan; CI yang menjalankan shard SQLite dan MySQL.
+
+## Sapu paritas 8 Des 2026: saklar UTM, Load Cell, Sieve
+
+- **B8-1/B8-2 (drift standar kolom Tekan).** Saklar `gaya.kolom_drift_standar` (profil jejak `utm`; berlaku juga Load Cell): `arah_beban` (bawaan) atau `kolom_tekan_master` (uc, veff, k, U = `AC18:AC21`, tes di `ParitasUtmTest` dan `ParitasLoadCellTest`). Pertanyaan TM (G2): apakah drift beban Tarik memang dibaca dari kolom Tarik? Pada Load Cell 100 kN pilihan master memberi U sedikit LEBIH KECIL (arah tidak aman). Proving Ring tidak ikut (belum ada bukti workbook-nya).
+- **B8-3 (koreksi standar Sieve).** Saklar `sieve.koreksi_standar`: `kolom_koreksi` (bawaan, +0,01 mm) atau `nol_master` (nilai tercetak `H20:H21` dan koreksi `K20:K21` = Excel). Pertanyaan TM: kolom koreksi ke-4 benar dan tanda +0,01 mm sesuai arah sertifikat kalibrator? Mengubah angka CETAK warp dan weft.
+- **B8-4 (minimum opening Calibration).** Saklar `sieve.minimum_opening_calibration`: `kolom_calibration` (bawaan, 30) atau `kolom_inspection_master` (15 = `F16`). Pertanyaan TM: konfirmasi bahwa `F16` untuk Calibration adalah salin-tempel (riset lab sudah menyatakannya). Pilihan master melonggarkan syarat; U95 tidak berubah.

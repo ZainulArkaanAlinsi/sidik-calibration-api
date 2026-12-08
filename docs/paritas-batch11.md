@@ -203,3 +203,9 @@ workbook = Pipet Volume 1 mL; data sampel dipakai sebagai Picnometer adalah SKEN
 - Suite MySQL penuh tidak dijalankan lokal; gate MySQL (CI 6 shard) tetap wajib sebelum modul disebut selesai.
 - Peninjau independen (LULUS) dan penjaga angka (ADA SELISIH, ditindaklanjuti di atas) sudah dijalankan pada head
   aa5e8991; perubahan putaran perbaikan belum ditinjau ulang.
+
+## Sapu paritas 8 Des 2026: saklar Timer, Timbangan, Picnometer
+
+- **B11-T1 (Timer, tabel drift dan reaksi).** Saklar `timer_stopwatch.tabel_drift_reaksi`: `lengkap` (bawaan) atau `master` (drift 4 baris `K26`, uHRTB dua operator `N23`; budget Set Point 1 = Excel). Pertanyaan TM: apakah drift dan reaksi operator memakai seluruh data (bukan hanya baris berrumus)? U95 cetak sama (lantai CMC). B11-T2 (titik hantu `30` ms dari sel kosong) dan B11-T3 (`#REF!`) tidak punya nilai untuk ditiru; B11-T4 (stdev tabel 10 desimal) tanpa dampak cetak; B11-T5 (cetak `0.8` di bawah CMC 0,81) tetap pertanyaan TM.
+- **B11-TB4 (Timbangan substitusi).** Saklar `timbangan.ui_koreksi_substitusi`: `bagi_k` (bawaan) atau `bagi_akar3_master` (k Weighing `Y54` 1,99656). Pertanyaan TM: koreksi diperluas dibagi `k` atau `akar 3`? Cetak sama. **B11-TB1** dan **B11-PR1** sudah saklar bawaan master sejak 4 Des. **B11-TB2** (revisi gram 29 Mei 2026) TIDAK dikerjakan: butuh varian master baru (24 sel cetak, 12 beda teks, LOP 0,00077 menjadi 0,00030 = turun) dan menurunkan angka, jadi menunggu TM.
+- **B11-PC1 (Picnometer, K4).** Saklar `volumetrik.veff_penyebut`: `jumlah` (bawaan) atau `baris_akhir_master` (`I46 = I45^4/K43`; veff, k `I47`, U `I48` = Excel). Pertanyaan TM: v_eff dengan penyebut jumlah suku (Welch-Satterthwaite) disahkan? Berlaku untuk semua profil volumetrik Fixed 2026 yang budget-nya memuat baris keterulangan. **PK-3** (angka mati 25,5 C, U95 termometer, template) tetap menunggu TM; bawaan = perilaku sekarang.
