@@ -49,3 +49,7 @@ Catatan (tidak ada selisih angka; semuanya sudah punya pertanyaan lab, tidak dit
 - Gelas Ukur (Graduated), Piston, Enclosure, TIDS/TITS: fixture terpisah.
 - Render PDF penuh dan Excel sertifikat; kunci perubahan dengan `tests/Unit/VolumetrikRev7WorkbookTest.php` (tujuh kasus tersemat, tidak disentuh di sini).
 - Gate MySQL penuh: wajib sebelum modul disebut selesai.
+
+## Sapu paritas 8 Des 2026: Volumetric Fixed
+
+**VF-1 (saklar `volumetrik_fixed.format_cetak`, kelas b).** Pertanyaan TM: tabel hasil sertifikat Labu Ukur dan Pipet Volume memakai satu format tetap master 143 (`tetap_143`, bawaan; Labu 200 mL `200.0 | 199.8513 | -0.1487 | 0.0440 | 2`) atau format sel per alat salinan Rev.7 (`per_alat_rev7`; `200.00 | 199.85 | -0.15 | 0.044 | 2`)? Dua master memuat format berbeda untuk alat yang sama (K-50-15 "persis master"), jadi bukan bug aplikasi. Pilihan `per_alat_rev7` hanya mengubah cetak (tujuh sampel = teks Excel); nominal Pipet Volume tanpa sampel master dan Picnometer tetap format tetap; peringatan angka cetak bergeser masih memakai desimal bawaan. Tes: `ParitasVolumetrikFixedTest::test_saklar_vf1_*`.

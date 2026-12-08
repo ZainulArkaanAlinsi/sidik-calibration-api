@@ -6,6 +6,7 @@ use App\Models\CalibrationCapability;
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\EquipmentCategory;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\LabuUkurProfile;
 use App\Services\Calibration\Profiles\PipetVolumeProfile;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
 use Tests\Concerns\MenyiapkanAlatAnalitik;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -40,6 +42,7 @@ class ParitasVolumetrikFixedTest extends TestCase
 {
     use MenegakkanParitas;
     use MenyiapkanAlatAnalitik;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     private const SAMPEL = ['LU-200-1', 'LU-250-1', 'LU-500-1', 'PV-0.5', 'PV-2', 'PV-3', 'PV-4'];
@@ -561,6 +564,44 @@ class ParitasVolumetrikFixedTest extends TestCase
             $this->assertSame($teksAplikasi, array_values($this->teksCetak($kunci)), "{$kunci}: teks cetak aplikasi");
 
             $this->assertNotSame($teksMaster, $teksAplikasi, "{$kunci}: teks cetak aplikasi berbeda dari master (SELISIH VF-1)");
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
+    /**
+     * VF-1 saklar `volumetrik_fixed.format_cetak` (kelas b): bawaan `tetap_143` tidak berubah; pilihan
+     * `per_alat_rev7` = format sel master tiap sampel (`SERTIFIKAT!E21/N21/S21/Q22/V23`) dan teks cetak = master.
+     */
+    public function test_saklar_vf1_bawaan_tak_berubah_dan_pilihan_rev7_sama_dengan_excel(): void
+    {
+        $tetap = ['standar' => '0.0', 'uut' => '0.0000', 'koreksi' => '0.0000', 'u95' => '0.0000', 'k' => '0'];
+        $sesi = (new CalibrationSession)->forceFill(['tanggal_kalibrasi' => '2026-12-10']);
+        $kunciSampel = ['LU-200-1', 'LU-250-1', 'LU-500-1', 'PV-0.5', 'PV-2', 'PV-3', 'PV-4'];
+
+        foreach ($kunciSampel as $kunci) {
+            $s = self::s($kunci);
+            $profil = app(CalibrationProfileRegistry::class)->untukAlat($this->alat($s));
+            $this->assertSame($tetap, $profil->formatKolomSertifikat($sesi, self::nilai($s['alat']['titik_ukur']), 'mL'), "{$kunci}: bawaan");
+        }
+
+        $this->pakaiPenetapan('volumetrik_fixed.format_cetak', 'per_alat_rev7', '2000-01-01');
+
+        foreach ($kunciSampel as $kunci) {
+            $s = self::s($kunci);
+            $profil = app(CalibrationProfileRegistry::class)->untukAlat($this->alat($s));
+            $format = $profil->formatKolomSertifikat($sesi, self::nilai($s['alat']['titik_ukur']), 'mL');
+
+            $this->assertSame(self::formatMaster($s), $format, "{$kunci}: format = sel master Rev.7");
+            $this->assertSame(
+                [$s['sertifikat']['nominal']['teks'], $s['sertifikat']['v20']['teks'], $s['sertifikat']['koreksi']['teks'], $s['sertifikat']['u95']['teks'], $s['sertifikat']['k']['teks']],
+                array_values($this->teksCetak($kunci, $format)),
+                "{$kunci}: teks cetak = Excel",
+            );
         }
     }
 

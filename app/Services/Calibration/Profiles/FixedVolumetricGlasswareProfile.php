@@ -3,6 +3,7 @@
 namespace App\Services\Calibration\Profiles;
 
 use App\Models\CalibrationSession;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\VolumetricGlasswareCalculator as V;
 
 /**
@@ -22,6 +23,9 @@ use App\Services\Calibration\VolumetricGlasswareCalculator as V;
 abstract class FixedVolumetricGlasswareProfile extends VolumetricGlasswareProfile
 {
     public const KODE_DOKUMEN = 'SIDIK-FM-CAL-0513_Rev.4';
+
+    /** Saklar VF-1: `tetap_143` (bawaan) | `per_alat_rev7` (format sel salinan workbook Rev.7). */
+    public const PARAMETER_FORMAT_CETAK = 'volumetrik_fixed.format_cetak';
 
     public function keluarga(): string
     {
@@ -63,7 +67,28 @@ abstract class FixedVolumetricGlasswareProfile extends VolumetricGlasswareProfil
      */
     public function formatKolomSertifikat(CalibrationSession $sesi, float $titikUkur, ?string $satuan = null): array
     {
+        // VF-1 (saklar `volumetrik_fixed.format_cetak`): `per_alat_rev7` = format sel
+        // `SERTIFIKAT!E21/N21/S21/Q22/V23` salinan Rev.7 per alat (hanya cetak). Nominal yang
+        // tidak punya sampel master jatuh ke format tetap.
+        if (app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_FORMAT_CETAK, $sesi->tanggal_kalibrasi) === 'per_alat_rev7') {
+            $rev7 = $this->formatPerAlatRev7($titikUkur);
+
+            if ($rev7 !== null) {
+                return $rev7;
+            }
+        }
+
         return ['standar' => '0.0', 'uut' => '0.0000', 'koreksi' => '0.0000', 'u95' => '0.0000', 'k' => '0'];
+    }
+
+    /**
+     * Format sel master Rev.7 per alat; `null` = tidak ada sampel master (pakai format tetap).
+     *
+     * @return array<string, string>|null
+     */
+    protected function formatPerAlatRev7(float $titikUkur): ?array
+    {
+        return null;
     }
 
     /**

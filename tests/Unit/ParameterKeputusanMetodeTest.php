@@ -97,6 +97,9 @@ class ParameterKeputusanMetodeTest extends TestCase
         'ph_meter.u_temperature',
         'piston_pipette.u95_tekanan_env',
         'viscometer.titik_koreksi_thermohygro',
+        'volumetrik_fixed.format_cetak',
+        'viscometer.resolusi_blok_1000',
+        'viscometer.ci_suhu_blok_tinggi',
     ];
 
     protected function tearDown(): void
