@@ -174,6 +174,30 @@ final class ParameterKeputusanMetode
     }
 
     /**
+     * Parameter yang TIDAK menulis baris jejak selama masih bawaan kode (tanpa penetapan berlaku), supaya keluaran
+     * sesi lama identik dengan sebelum saklar ada.
+     *
+     * @var list<string>
+     */
+    private const SENYAP_BAWAAN = [
+        'suhu.algoritma_k',
+        'thermohygro.k_v_eff',
+        'thermohygro.pembagi_akar_ganda',
+        'tits.pembagi_ac_pickup',
+        'tits.drift_mati_source',
+        'tids.u95_meter_recorder',
+        'tids.u95_sensor_recorder',
+        'tids.drift_meter_recorder',
+        'tids.tiga_komponen_yokogawa',
+        'enclosure.pembagi_pengulangan_recorder',
+        'enclosure.u95_kalibrator_sp3',
+        'thermocouple.keterulangan_di_budget',
+        'thermocouple.pita_cmc_celah',
+        'thermometer_glass.pembagi_keterulangan_standar',
+        'thermometer_glass.format_uut',
+    ];
+
+    /**
      * Baris jejak sesi untuk parameter `lingkup: hitung` milik profil `$kodeProfil`
      * pada tanggal lingkup. Kosong untuk profil tanpa parameter hitung — jadi
      * 40-an profil lain tidak berubah satu byte pun.
@@ -190,7 +214,15 @@ final class ParameterKeputusanMetode
 
         foreach ($this->muat()['parameter'] as $kunci => $p) {
             if ($p['profil'] === $kodeProfil && $p['lingkup'] === 'hitung') {
-                $baris[] = $this->putusan((string) $kunci)->barisJejak();
+                $putusan = $this->putusan((string) $kunci);
+
+                // Saklar kelompok suhu (8 Des 2026): bawaan kode = perilaku produksi sebelumnya, jejaknya identik
+                // satu byte. Baris baru baru muncul setelah ada penetapan yang berlaku.
+                if ($putusan->bawaan && in_array((string) $kunci, self::SENYAP_BAWAAN, true)) {
+                    continue;
+                }
+
+                $baris[] = $putusan->barisJejak();
             }
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\Calibration;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\GumCalculator;
 use App\Services\StudentTDistribution;
 
@@ -136,6 +137,12 @@ class EnclosureCalculator
      * audit dan diadu di test.
      */
     public const PEMBAGI_PENGULANGAN_RECORDER_MASTER = 1.3160740129524924;
+
+    /** Saklar ENC-1 `enclosure.pembagi_pengulangan_recorder`: `akar_3` (bawaan) | `akar_ganda_master` (`U29 = N29/SQRT(Q29)`). */
+    public const PARAMETER_PEMBAGI_PENGULANGAN_RECORDER = 'enclosure.pembagi_pengulangan_recorder';
+
+    /** Saklar ENC-2 `enclosure.u95_kalibrator_sp3`: `tabel_u95` (bawaan) | `drift_master` (`O75`, set point ke-3 Yokogawa/Constant). */
+    public const PARAMETER_U95_KALIBRATOR_SP3 = 'enclosure.u95_kalibrator_sp3';
 
     /** Resolusi STD Meter (`DATABASE!V13`/`W13` = 0,1 °C), dibagi 2 di budget. */
     public const RESOLUSI_STANDAR = 0.1;
@@ -297,6 +304,16 @@ class EnclosureCalculator
         $kanalTertinggi = $this->kanalDiIndex($hasilSensor, $indexTertinggi);
         $calU95 = $this->tabel->u95Meter($merk, $tipe, $indexTertinggi, $kanalTertinggi);
 
+        // ENC-2 (saklar `enclosure.u95_kalibrator_sp3`): `drift_master` = `PERHITUNGAN U95%!O75` blok SET POINT 3
+        // Constant/Yokogawa membaca `Tabel_Drift_Yokogawa` (bukan U95 kalibrator). Hanya set point ke-3 non-Recorder.
+        $sp3DriftMaster = $titikKe === 3
+            && $merk !== TabelKalibratorEnclosure::MERK_BERKANAL
+            && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_U95_KALIBRATOR_SP3) === 'drift_master';
+
+        if ($sp3DriftMaster) {
+            $calU95 = $this->tabel->driftMeter($merk, $tipe);
+        }
+
         $resolusiAlat = (float) $spek['resolusi_alat'];
         $resolusiStandar = (float) ($spek['resolusi_standar'] ?? self::RESOLUSI_STANDAR);
 
@@ -326,7 +343,7 @@ class EnclosureCalculator
             $catatan[] = $petaMaster;
         }
 
-        if ($titikKe === 3 && $merk !== TabelKalibratorEnclosure::MERK_BERKANAL) {
+        if ($titikKe === 3 && $merk !== TabelKalibratorEnclosure::MERK_BERKANAL && ! $sp3DriftMaster) {
             $catatan[] = $this->catatanSelKalibratorSp3($budget, $dipakai, $agg, $merk, $tipe);
         }
 
@@ -816,7 +833,9 @@ class EnclosureCalculator
                     ? sprintf('Pengulangan pembacaan standar %s °C (½·spread, ÷√3; master menulis ÷√(√3))', $this->angka($r41))
                     : sprintf('Pengulangan pembacaan standar %s °C (½·spread, ÷√3)', $this->angka($r41)),
                 'distribusi' => 'persegi',
-                'u' => $r41 / $sqrt3,
+                'u' => $recorder && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_PEMBAGI_PENGULANGAN_RECORDER) === 'akar_ganda_master'
+                    ? $r41 / self::PEMBAGI_PENGULANGAN_RECORDER_MASTER
+                    : $r41 / $sqrt3,
                 'ci' => 1.0,
                 'vi' => $viPengulanganStd,
                 'disertakan' => true,
@@ -894,8 +913,10 @@ class EnclosureCalculator
             return $agg;
         }
 
-        $k = ($this->t ??= new StudentTDistribution)
-            ->quantile(0.975, max(1.0, $agg['derajat_kebebasan_efektif']));
+        $k = FaktorCakupanSuhu::untuk(
+            $agg['derajat_kebebasan_efektif'],
+            $this->t ??= new StudentTDistribution,
+        );
 
         return $gum->agregasiBudget($komponen, $k);
     }
@@ -964,7 +985,8 @@ class EnclosureCalculator
         ];
 
         // 3. Pengulangan Standar Recorder: master ÷√(√3), kita ÷√3.
-        if ($merk === TabelKalibratorEnclosure::MERK_BERKANAL) {
+        if ($merk === TabelKalibratorEnclosure::MERK_BERKANAL
+            && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_PEMBAGI_PENGULANGAN_RECORDER) !== 'akar_ganda_master') {
             $versiMaster = array_map(
                 static fn (array $k): array => $k['sumber'] === 'pengulangan_standar'
                     ? [...$k, 'u' => $k['u'] * sqrt(3.0) / self::PEMBAGI_PENGULANGAN_RECORDER_MASTER]

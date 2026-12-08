@@ -7,6 +7,7 @@ use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\Formula;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\TabelKalibratorSuhu3Alat;
 use App\Services\Calibration\ThermometerGlassCalculator;
 use App\Support\TataLetakSertifikat;
@@ -184,6 +185,29 @@ class ThermometerGlassProfile extends ProfilSuhuPasangan
     public function desimalU95(): ?int
     {
         return 1;
+    }
+
+    /**
+     * Saklar B7-8 `thermometer_glass.format_uut`: `satu_desimal` (bawaan, perilaku produksi: satu desimal di semua
+     * titik) | `per_baris_master` (`SERTIFIKAT!J21:J23` format `0`, `J24:J25` format `0.0`: tiga titik terendah sesi
+     * tanpa desimal, sisanya satu desimal).
+     */
+    public const PARAMETER_FORMAT_UUT = 'thermometer_glass.format_uut';
+
+    public function formatKolomSertifikat(CalibrationSession $sesi, float $titikUkur, ?string $satuan = null): array
+    {
+        if (app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_FORMAT_UUT) !== 'per_baris_master') {
+            return [];
+        }
+
+        $urut = $sesi->uncertaintyCalculations
+            ->map(static fn ($baris): float => (float) $baris->titik_ukur)
+            ->unique()
+            ->sort()
+            ->values();
+        $peringkat = $urut->search(static fn (float $v): bool => abs($v - $titikUkur) < 1e-9);
+
+        return ['uut' => $peringkat !== false && $peringkat < 3 ? '0' : '0.0'];
     }
 
     /**

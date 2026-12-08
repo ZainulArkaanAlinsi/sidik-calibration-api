@@ -54,6 +54,22 @@ class ParameterKeputusanMetodeTest extends TestCase
         'height_gauge.pembagi_umur_drift',
         'dial_indicator.pembagi_umur_drift',
         'volumetrik_graduated.keterulangan_sel_kosong',
+        // Sapu paritas kelompok suhu (keputusan pemilik 8 Des 2026): bawaan = perilaku produksi, pilihan master tersedia.
+        'suhu.algoritma_k',
+        'thermohygro.k_v_eff',
+        'thermohygro.pembagi_akar_ganda',
+        'tits.pembagi_ac_pickup',
+        'tits.drift_mati_source',
+        'tids.u95_meter_recorder',
+        'tids.u95_sensor_recorder',
+        'tids.drift_meter_recorder',
+        'tids.tiga_komponen_yokogawa',
+        'enclosure.pembagi_pengulangan_recorder',
+        'enclosure.u95_kalibrator_sp3',
+        'thermocouple.keterulangan_di_budget',
+        'thermocouple.pita_cmc_celah',
+        'thermometer_glass.pembagi_keterulangan_standar',
+        'thermometer_glass.format_uut',
     ];
 
     protected function tearDown(): void

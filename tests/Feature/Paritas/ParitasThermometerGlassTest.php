@@ -3,10 +3,14 @@
 namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationCapability;
+use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\EquipmentCategory;
 use App\Models\Organization;
 use App\Models\Standard;
+use App\Models\UncertaintyCalculation;
+use App\Services\Acuan\ParameterKeputusanMetode;
+use App\Services\Calibration\FaktorCakupanSuhu;
 use App\Services\Calibration\Profiles\ThermometerGlassProfile;
 use App\Services\Calibration\ThermometerGlassCalculator;
 use App\Services\GumCalculator;
@@ -15,6 +19,7 @@ use App\Support\TataLetakSertifikat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -39,6 +44,7 @@ use Tests\TestCase;
 class ParitasThermometerGlassTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     /** Urutan baris 20..30 `PERHITUNGAN U95%`, sama dengan urutan `budget` aplikasi dan kunci fixture. */
@@ -714,5 +720,61 @@ class ParitasThermometerGlassTest extends TestCase
             $this->assertSame($uut['teks'].'.0', $app, 'SELISIH B7-8 titik '.($i + 1).": cetak UUT aplikasi vs {$uut['sel']}");
             $this->assertNotSame($uut['teks'], $app, 'SELISIH B7-8 titik '.($i + 1).': cetak aplikasi harus berbeda dari master');
         }
+    }
+
+    // ------------------------------------------------------------------ saklar parameter_metode (8 Des 2026)
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
+    /** B7-5 (`n_master`) + B7-6 (`polinomial_master`): uc, v_eff, k, U hitung = sel master `AC31..AC35`. */
+    public function test_saklar_master_b7_5_dan_k_polinomial_sama_excel_penuh(): void
+    {
+        $a = self::w()['agregat'];
+        $this->pakaiPenetapanBanyak([
+            ThermometerGlassCalculator::PARAMETER_PEMBAGI_STANDAR => 'n_master',
+            FaktorCakupanSuhu::PARAMETER => 'polinomial_master',
+        ]);
+        $h = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => $this->hitung());
+
+        // Batas 1e-9 relatif, bukan baku 1e-11: B7-7 (tabel koreksi probe 5 angka penting, selisih sampai 2,3e-10 mutlak)
+        // menggeser uc dan v_eff sekitar 1e-10; tidak ada hubungan dengan saklar ini (lihat bagian 4, SG-4 sampai SG-6).
+        $this->assertSamaExcel($a['uc'], (float) $h['ketidakpastian_gabungan'], 'uc saklar master (B7-7 <= 1e-9)', rel: 1e-9);
+        $this->assertSamaExcel($a['veff'], (float) $h['derajat_kebebasan_efektif'], 'v_eff saklar master (B7-7 <= 1e-9)', rel: 1e-9);
+        $this->assertKSamaExcel($a['k'], (float) $h['faktor_cakupan_k'], 'k polinomial = '.$a['k']['sel']);
+        $this->assertUSamaExcel($a['u_hitung'], (float) $h['ketidakpastian_diperluas'], 'U hitung saklar master');
+        $this->assertNotContains('pengulangan_standar_dibagi_n', array_column($h['catatan_audit'], 'kode'));
+    }
+
+    /**
+     * B7-8 pilihan `per_baris_master`: kolom UUT tiga titik terendah tanpa desimal, sisanya satu desimal; teks cetak =
+     * `SERTIFIKAT!J21:J25` di kelima titik. Bawaan (tanpa penetapan) tetap aturan lama: dijaga tes B7-8 di atas.
+     */
+    public function test_saklar_master_b7_8_format_uut_per_baris_sama_teks_sertifikat(): void
+    {
+        $hasil = $this->hitung()['titik'];
+        $sesi = new CalibrationSession;
+        $sesi->setRelation('uncertaintyCalculations', collect(array_map(
+            static fn (array $t): UncertaintyCalculation => (new UncertaintyCalculation)->forceFill(['titik_ukur' => $t['titik_ukur']]),
+            $hasil,
+        )));
+        $profil = new ThermometerGlassProfile;
+
+        $this->assertSame([], $profil->formatKolomSertifikat($sesi, (float) $hasil[0]['titik_ukur']), 'bawaan: aturan lama');
+
+        $this->pakaiPenetapanBanyak([ThermometerGlassProfile::PARAMETER_FORMAT_UUT => 'per_baris_master']);
+
+        app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', function () use ($hasil, $sesi, $profil): void {
+            foreach ($hasil as $i => $t) {
+                $uut = self::w()['titik'][$i]['sertifikat']['uut'];
+                $format = $profil->formatKolomSertifikat($sesi, (float) $t['titik_ukur'])['uut'];
+
+                $this->assertSame($uut['format'], $format, 'titik '.($i + 1).": format = {$uut['sel']}");
+                $this->assertSame($uut['teks'], self::keTitik(TataLetakSertifikat::formatAngka((float) $t['uut_terkoreksi'], $format)), 'titik '.($i + 1).": cetak UUT = {$uut['sel']}");
+            }
+        });
     }
 }

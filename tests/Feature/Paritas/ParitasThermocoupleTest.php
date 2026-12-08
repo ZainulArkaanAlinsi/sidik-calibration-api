@@ -7,6 +7,8 @@ use App\Models\Equipment;
 use App\Models\EquipmentCategory;
 use App\Models\Organization;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
+use App\Services\Calibration\FaktorCakupanSuhu;
 use App\Services\Calibration\Profiles\ThermocoupleProfile;
 use App\Services\Calibration\TabelKalibratorSuhu3Alat;
 use App\Services\Calibration\ThermocoupleCalculator;
@@ -16,6 +18,7 @@ use App\Support\TataLetakSertifikat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -43,6 +46,7 @@ use Tests\TestCase;
 class ParitasThermocoupleTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     /** Urutan baris 20..28 `PERHITUNGAN U95%`, sama dengan urutan `budget` aplikasi dan kunci fixture. */
@@ -736,6 +740,64 @@ class ParitasThermocoupleTest extends TestCase
             $this->assertSame('cmc', $konteks['sumber_u95'], "HIPOTETIS SELISIH B7-11 {$ke}: U95 aplikasi dari lantai CMC");
             $this->assertEqualsWithDelta($cmcApp, (float) $hitungan[0]['ketidakpastian_diperluas'], 1e-15, "HIPOTETIS SELISIH B7-11 {$ke}: U95 aplikasi = CMC");
             $this->assertGreaterThan(0.1, (float) $hitungan[0]['ketidakpastian_diperluas'] - (float) $c['u95_master'], "HIPOTETIS SELISIH B7-11 {$ke}: U95 aplikasi harus di atas U95 master");
+        }
+    }
+
+    // ------------------------------------------------------------------ saklar parameter_metode (8 Des 2026)
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
+    /** B7-9 pilihan master `polinomial_master`: uc, v_eff, k, dan U hitung = sel master (`AC30..AC33`). */
+    public function test_saklar_master_k_polinomial_sama_excel_penuh(): void
+    {
+        $a = self::w()['agregat'];
+        $this->pakaiPenetapanBanyak([FaktorCakupanSuhu::PARAMETER => 'polinomial_master']);
+        $h = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => $this->hitung());
+
+        $this->assertSamaExcel($a['uc'], (float) $h['ketidakpastian_gabungan'], 'uc saklar master');
+        $this->assertSamaExcel($a['veff'], (float) $h['derajat_kebebasan_efektif'], 'v_eff saklar master');
+        $this->assertKSamaExcel($a['k'], (float) $h['faktor_cakupan_k'], 'k polinomial = '.$a['k']['sel']);
+        $this->assertUSamaExcel($a['u_hitung'], (float) $h['ketidakpastian_diperluas'], 'U hitung saklar master');
+    }
+
+    /** B7-10 pilihan master `tanpa_master`: STDEV > 0 tidak menambah komponen; uc dan v_eff = sel master (sembilan Type B). */
+    public function test_saklar_master_b7_10_tanpa_keterulangan_di_budget(): void
+    {
+        $w = self::w();
+        $titik = self::masukanTitik();
+        $titik[0]['standar'] = array_map('floatval', $w['skenario']['keterulangan_ditambahkan']['bacaan_standar_titik_1']);
+
+        $this->pakaiPenetapanBanyak([ThermocoupleCalculator::PARAMETER_KETERULANGAN => 'tanpa_master']);
+        $h = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => $this->hitung($titik, 9));
+
+        $this->assertGreaterThan(0.0, (float) $h['standar_deviasi_maks'], 'STDEV > 0 (skenario)');
+        $this->assertSamaExcel($w['agregat']['uc'], (float) $h['ketidakpastian_gabungan'], 'uc tanpa keterulangan = master');
+        $this->assertSamaExcel($w['agregat']['veff'], (float) $h['derajat_kebebasan_efektif'], 'v_eff tanpa keterulangan = master');
+        $this->assertNotContains('type_a_masuk_budget', array_column($h['catatan_audit'], 'kode'));
+    }
+
+    /** B7-11 pilihan master `celah_master`: set point maksimum di celah rantai IF = tanpa lantai CMC, U95 = U hitung master. */
+    public function test_saklar_master_b7_11_celah_pita_cmc_tanpa_lantai(): void
+    {
+        $w = self::w();
+
+        $this->pakaiPenetapanBanyak([
+            ThermocoupleProfile::PARAMETER_PITA_CMC_CELAH => 'celah_master',
+            FaktorCakupanSuhu::PARAMETER => 'polinomial_master',
+        ]);
+
+        foreach ($w['skenario']['pita_cmc_celah']['titik'] as $c) {
+            $titik = self::masukanTitik();
+            $titik[2]['titik_ukur'] = (float) $c['u18'];
+            $hitungan = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => $this->hitungProfil($titik));
+            $konteks = collect($hitungan[0]['type_b_components'])->firstWhere('sumber', 'konteks_sesi');
+
+            $this->assertSame('hitung', $konteks['sumber_u95'], "set point {$c['u18']}: U95 dari U hitung");
+            $this->assertEqualsWithDelta((float) $c['u95_master'], (float) $hitungan[0]['ketidakpastian_diperluas'], 1e-9, "set point {$c['u18']}: U95 = master");
         }
     }
 }

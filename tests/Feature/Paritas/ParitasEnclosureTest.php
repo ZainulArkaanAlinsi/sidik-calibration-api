@@ -2,12 +2,15 @@
 
 namespace Tests\Feature\Paritas;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\EnclosureCalculator;
+use App\Services\Calibration\FaktorCakupanSuhu;
 use App\Services\GumCalculator;
 use App\Services\StudentTDistribution;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -31,6 +34,13 @@ use Tests\TestCase;
 class ParitasEnclosureTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
 
     /** Titik yang aplikasinya SAMA di uc dan v_eff (tanpa ENC-1, ENC-2, ENC-3). */
     private const TITIK_UC_SAMA = ['yokogawa-sp1', 'yokogawa-sp2', 'yokogawa-sp4'];
@@ -492,5 +502,42 @@ class ParitasEnclosureTest extends TestCase
 
         // Dampak cetak nol: U95 sertifikat = CMC di kedua sisi (test_u95_sertifikat_sama_excel_karena_lantai_cmc).
         $this->assertSame($r['cmc'], $r['u95_sertifikat']);
+    }
+
+    // ------------------------------------------------------------------ saklar parameter_metode (8 Des 2026)
+
+    /**
+     * Pilihan master ENC-1 (Recorder), ENC-2 (Yokogawa SP3), dan ENC-4 (k polinomial): uc, v_eff, k, U = sel master.
+     * Recorder SP3 (ENC-3, sel rusak sampel) sengaja tidak dibuat saklar.
+     *
+     * @return array<string, array{string, int, array<string, string>}>
+     */
+    public static function titikSaklarMaster(): array
+    {
+        $k = [FaktorCakupanSuhu::PARAMETER => 'polinomial_master'];
+
+        return [
+            'recorder-sp1 (ENC-1, ENC-4)' => ['recorder', 0, [EnclosureCalculator::PARAMETER_PEMBAGI_PENGULANGAN_RECORDER => 'akar_ganda_master', ...$k]],
+            'recorder-sp2 (ENC-1, ENC-4)' => ['recorder', 1, [EnclosureCalculator::PARAMETER_PEMBAGI_PENGULANGAN_RECORDER => 'akar_ganda_master', ...$k]],
+            'yokogawa-sp1 (ENC-4)' => ['yokogawa', 0, $k],
+            'yokogawa-sp3 (ENC-2, ENC-4)' => ['yokogawa', 2, [EnclosureCalculator::PARAMETER_U95_KALIBRATOR_SP3 => 'drift_master', ...$k]],
+            'yokogawa-sp4 (ENC-4)' => ['yokogawa', 3, $k],
+        ];
+    }
+
+    /** @param  array<string, string>  $pilihan */
+    #[DataProvider('titikSaklarMaster')]
+    public function test_saklar_master_enc_sama_excel_penuh(string $kode, int $i, array $pilihan): void
+    {
+        $this->pakaiPenetapanBanyak($pilihan);
+        [$r, $t] = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => $this->hitung($kode, $i));
+        $tahap = "{$kode} sp".($i + 1).' saklar master';
+
+        $this->assertSamaExcel($t['uc'], $r['ketidakpastian_gabungan'], "{$tahap} uc");
+        $this->assertSamaExcel($t['veff'], $r['derajat_kebebasan_efektif'], "{$tahap} v_eff");
+        $this->assertKSamaExcel($t['k'], $r['faktor_cakupan_k'], "{$tahap} k (polinomial)");
+        $this->assertUSamaExcel($t['u'], $r['ketidakpastian_diperluas'], "{$tahap} U hitung");
+        $this->assertNotContains('pembagi_pengulangan_sqrtsqrt3', array_column($r['catatan_audit'], 'kode'));
+        $this->assertNotContains('master_sp3_sel_kalibrator', array_column($r['catatan_audit'], 'kode'));
     }
 }

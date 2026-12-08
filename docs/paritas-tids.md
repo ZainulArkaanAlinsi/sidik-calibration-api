@@ -61,3 +61,13 @@ Catatan (tanpa selisih angka cetak):
 - Keluarga `constant` (tidak ada workbook sampel), tipe sensor Type N dan RTD di Recorder, dryblock B, sensor Recorder No. 5 sampai 20, titik di luar tabel dan peringatan jaraknya, dan set point di baris tabel yang kosong selain 300 dan 400 Yokogawa.
 - Render PDF dan Excel sertifikat, tata letak halaman, nomor formulir, `TidsProfile::hitungPerGrup()`, `CalibrationValidator` dan `HitungUlangSesi` dengan sesi TIDS lengkap (dijaga `TidsMasterTest`, `TidsLembarKerjaTest`, bukan oleh berkas ini).
 - Gate MySQL penuh: wajib sebelum modul disebut selesai.
+
+## 5. Saklar parameter_metode (sapu paritas suhu, 8 Des 2026)
+
+Aturan tetap pemilik 8 Des 2026: selisih karena keputusan metode atau keputusan lab sebelumnya menjadi saklar `parameter_metode`; bawaan = perilaku produksi sekarang, pilihan lain = ikut master, `penetapan` kosong. Tes: `ParitasTidsTest::test_saklar_*` (pilihan master = sel master untuk uc, v_eff, k, U).
+
+- D1 (`tids.u95_meter_recorder`; bawaan `sel_tetap_master`, pilihan `tabel_per_tipe`). Pertanyaan TM: apakah sel tetap `T30` (0,83, milik blok Type N) benar dipakai untuk semua tipe sensor dan kanal Recorder, atau tabel U95 recorder per tipe dan kanal (Type K 0,67). Bawaan sama dengan master; memilih tabel MENURUNKAN U.
+- D2 (`tids.u95_sensor_recorder`; bawaan `tabel`, pilihan `literal_master`). Pertanyaan TM: U95 sensor Recorder dari tabel termokopel (0,44, keputusan lab 16 Sep 2026) atau literal 0,14 di `O25`. Pilihan master menurunkan U (cetak sampel 1.7 menjadi 1.6 bersama D3).
+- D3 (`tids.drift_meter_recorder`; bawaan `tabel`, pilihan `sel_koreksi_master`). Pertanyaan TM: drift meter dari `Tabel_Drift_Recorder` (0,5) atau sel `AM9` tabel koreksi (-0,2, ketidakpastian negatif). Pilihan master menurunkan U.
+- D4 (`tids.tiga_komponen_yokogawa`; bawaan `dijumlah`, pilihan `tidak_dijumlah_master`). Pertanyaan TM: dua belas baris dijumlah (keputusan lab 16 Sep 2026) atau sembilan seperti `SUM(AC24:AD32)`. Pilihan master menurunkan U (1,1411 menjadi 1,0674; cetak sampel 1.1 sama).
+- K memakai saklar bersama `suhu.algoritma_k` (kuantil eksak bawaan, `polinomial_master` pilihan; berlaku serentak untuk Termometer Gelas, Thermocouple, TIDS, TITS, Enclosure). Pertanyaan TM: polinomial `AC39` atau kuantil eksak.

@@ -34,4 +34,34 @@ trait PenetapanParameterUji
 
         ParameterKeputusanMetode::pakai($isi);
     }
+
+    /**
+     * Beberapa penetapan sekaligus (satu pemakaian registri), `kunci => nilai`. Jalankan hitungan di dalam
+     * `ParameterKeputusanMetode::untukTanggal('2026-12-08', ...)` supaya penetapan berlaku.
+     *
+     * @param  array<string, string>  $pilihan
+     */
+    protected function pakaiPenetapanBanyak(array $pilihan, string $berlakuMulai = '2026-12-01'): void
+    {
+        $isi = json_decode((string) file_get_contents(base_path(ParameterKeputusanMetode::BERKAS)), true, 512, JSON_THROW_ON_ERROR);
+
+        foreach ($isi['parameter'] as &$p) {
+            if (isset($pilihan[$p['kunci']])) {
+                $p['penetapan'][] = [
+                    'nomor' => count($p['penetapan']) + 1,
+                    'berlaku_mulai' => $berlakuMulai,
+                    'dicatat_pada' => $berlakuMulai,
+                    'tanggal_keputusan' => $berlakuMulai,
+                    'nilai' => $pilihan[$p['kunci']],
+                    'diputuskan_oleh' => 'Manajer Teknis (uji, bukan keputusan nyata)',
+                    'alasan' => 'simulasi jawaban TM untuk menguji pilihan non-bawaan',
+                    'rujukan' => 'tes otomatis, bukan lembar centang',
+                ];
+            }
+        }
+
+        unset($p);
+
+        ParameterKeputusanMetode::pakai($isi);
+    }
 }

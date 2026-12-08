@@ -2,6 +2,7 @@
 
 namespace App\Services\Calibration;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\GumCalculator;
 use App\Services\StudentTDistribution;
 use InvalidArgumentException;
@@ -69,6 +70,14 @@ class ThermometerGlassCalculator
 
     /** Jumlah pembacaan per titik yang jadi pembagi Type A (`Q26`/`Q27` = 5). */
     public const N_PENGULANGAN = 5;
+
+    /** Saklar B7-5 `thermometer_glass.pembagi_keterulangan_standar`: `akar_n` (bawaan) | `n_master` (`U27 = N27/Q27`). */
+    public const PARAMETER_PEMBAGI_STANDAR = 'thermometer_glass.pembagi_keterulangan_standar';
+
+    private function pembagiStandarMaster(): bool
+    {
+        return app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_PEMBAGI_STANDAR) === 'n_master';
+    }
 
     /** `vi` sertifikat kalibrator, probe & resolusi standar (`S20`–`S22`). */
     public const VI_SERTIFIKAT = 200;
@@ -383,7 +392,9 @@ class ThermometerGlassCalculator
                     self::N_PENGULANGAN,
                 ),
                 'distribusi' => 't-student',
-                'u' => $stdevStandar / sqrt(self::N_PENGULANGAN),
+                'u' => $this->pembagiStandarMaster()
+                    ? $stdevStandar / self::PEMBAGI_PENGULANGAN_STANDAR_MASTER
+                    : $stdevStandar / sqrt(self::N_PENGULANGAN),
                 'ci' => 1.0,
                 'vi' => self::VI_PENGULANGAN,
                 'disertakan' => true,
@@ -440,8 +451,10 @@ class ThermometerGlassCalculator
             return $agg;
         }
 
-        $k = ($this->t ??= new StudentTDistribution)
-            ->quantile(0.975, max(1.0, $agg['derajat_kebebasan_efektif']));
+        $k = FaktorCakupanSuhu::untuk(
+            $agg['derajat_kebebasan_efektif'],
+            $this->t ??= new StudentTDistribution,
+        );
 
         return $gum->agregasiBudget($komponen, $k);
     }
@@ -454,7 +467,7 @@ class ThermometerGlassCalculator
     {
         $catatan = [];
 
-        if ($stdevStandar > 0.0) {
+        if ($stdevStandar > 0.0 && ! $this->pembagiStandarMaster()) {
             $versiMaster = array_map(
                 static fn (array $k): array => $k['sumber'] === 'pengulangan_standar'
                     ? [...$k, 'u' => $stdevStandar / self::PEMBAGI_PENGULANGAN_STANDAR_MASTER]

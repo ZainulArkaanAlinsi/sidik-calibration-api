@@ -2,6 +2,7 @@
 
 namespace App\Services\Calibration;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\GumCalculator;
 use App\Services\StudentTDistribution;
 use InvalidArgumentException;
@@ -133,6 +134,26 @@ class TidsCalculator
     // in-homogeneity Recorder, koefisien 0,25 % `N26` Constant/Yokogawa, `O33` self heating, dan `O34`
     // interpolasi bukan konstanta kode lagi sejak 4 Des 2026: dibaca dari data acuan `tids` (`budget_tetap/...`)
     // lewat `TabelStandarTids::budgetTetap()`, jadi bisa diubah dari Studio. Nilai awalnya sama persis.
+
+    /*
+     * Saklar `parameter_metode` (8 Des 2026; bawaan = perilaku produksi, pilihan lain = ikut workbook master):
+     *  - D1 `tids.u95_meter_recorder`: `sel_tetap_master` (bawaan, `O24 = Standar_Recorder!T30`) | `tabel_per_tipe`.
+     *  - D2 `tids.u95_sensor_recorder`: `tabel` (bawaan, keputusan lab 16 Sep 2026) | `literal_master` (`O25` = 0,14).
+     *  - D3 `tids.drift_meter_recorder`: `tabel` (bawaan) | `sel_koreksi_master` (`N27 = Standar_Recorder!AM9` = -0,2).
+     *  - D4 `tids.tiga_komponen_yokogawa`: `dijumlah` (bawaan) | `tidak_dijumlah_master` (`AC36 = SUM(AC24:AD32)`).
+     */
+    public const PARAMETER_U95_METER_RECORDER = 'tids.u95_meter_recorder';
+
+    public const PARAMETER_U95_SENSOR_RECORDER = 'tids.u95_sensor_recorder';
+
+    public const PARAMETER_DRIFT_METER_RECORDER = 'tids.drift_meter_recorder';
+
+    public const PARAMETER_TIGA_KOMPONEN = 'tids.tiga_komponen_yokogawa';
+
+    private function putusan(string $kunci): string
+    {
+        return app(ParameterKeputusanMetode::class)->nilai($kunci);
+    }
 
     /** `O25` workbook Recorder: literal. Lihat penyimpangan 2. */
     public const U95_SENSOR_RECORDER_TETAP = 0.14;
@@ -494,31 +515,47 @@ class TidsCalculator
         $blok = $this->tabel->dryblock($dryblock);
         $sertakanTiga = self::TIGA_KOMPONEN_TERAKHIR[$keluarga] ?? true;
 
+        if (! $recorder && $this->putusan(self::PARAMETER_TIGA_KOMPONEN) === 'tidak_dijumlah_master') {
+            $sertakanTiga = self::TIGA_KOMPONEN_TERAKHIR_MASTER[$keluarga] ?? true;
+        }
+
         $u95MeterTetap = $this->tabel->budgetTetap('recorder/u95_meter');
         $selfHeating = $this->tabel->budgetTetap('self_heating_rtd');
         $interpolasi = $this->tabel->budgetTetap('interpolasi');
 
-        [$u95Meter, $ketMeter] = $recorder
+        [$u95Meter, $ketMeter] = $recorder && $this->putusan(self::PARAMETER_U95_METER_RECORDER) !== 'tabel_per_tipe'
             ? [$u95MeterTetap, sprintf(
                 'Sertifikat %s — master menunjuk sel TETAP `Standar_Recorder!T30` (%s °C), bukan tabel U95 '
                 .'per tipe sensor & kanal. Ditiru.',
                 $tercetak,
                 $this->angka($u95MeterTetap),
             )]
-            : [$this->tabel->u95Meter($keluarga, $tipe, $indexMaks), null];
+            : [
+                $recorder
+                    ? $this->tabel->u95Meter($keluarga, $tipe, $indexMaks, $this->tabel->kanalRecorder($tipe, $noSensorStdev))
+                    : $this->tabel->u95Meter($keluarga, $tipe, $indexMaks),
+                null,
+            ];
 
         // D2 — dibetulkan 16 Sep 2026 (jawaban lab §16): master Recorder
         // menulis literal 0,14 °C, sementara `TABEL NILAI U95% TERMOKOPEL` di
         // workbook yang SAMA berbunyi 0,44 (Type K) & 0,76 (Type N). Sekarang
         // dari tabel, sama seperti dua keluarga lain; arahnya menaikkan U.
+        $sensorLiteral = $recorder && $this->putusan(self::PARAMETER_U95_SENSOR_RECORDER) === 'literal_master';
         [$u95Sensor, $ketSensor] = [
-            $this->tabel->u95Sensor($keluarga, $tipe, $noSensorStdev, $indexMaks),
-            $recorder ? sprintf(
+            $sensorLiteral
+                ? self::U95_SENSOR_RECORDER_TETAP
+                : $this->tabel->u95Sensor($keluarga, $tipe, $noSensorStdev, $indexMaks),
+            $sensorLiteral ? sprintf(
+                'Sertifikat sensor standar %s — literal master `O25` %s °C (pilihan `literal_master`).',
+                $tipe,
+                $this->angka(self::U95_SENSOR_RECORDER_TETAP),
+            ) : ($recorder ? sprintf(
                 'Sertifikat sensor standar %s — dari tabel U95 termokopel. Master menulis literal %s °C; '
                 .'selisihnya dicatat di jejak audit.',
                 $tipe,
                 $this->angka(self::U95_SENSOR_RECORDER_TETAP),
-            ) : null,
+            ) : null),
         ];
 
         $inhomogenitas = $recorder
@@ -530,14 +567,19 @@ class TidsCalculator
         // Setengah-lebar NEGATIF mustahil secara fisika, dan `Tabel_Drift_Recorder`
         // yang benar ada, bernama, serta tidak dipakai siapa pun. Sekarang dari
         // tabel itu (Type N 0,25 · Type K 0,5).
+        $driftSel = $recorder && $this->putusan(self::PARAMETER_DRIFT_METER_RECORDER) === 'sel_koreksi_master';
         [$driftMeter, $ketDrift] = [
-            $this->tabel->driftMeter($keluarga, $tipe),
-            $recorder ? sprintf(
+            $driftSel ? self::DRIFT_METER_RECORDER_TETAP : $this->tabel->driftMeter($keluarga, $tipe),
+            $driftSel ? sprintf(
+                'Drift %s — sel master `N27 = Standar_Recorder!AM9` (%s °C; pilihan `sel_koreksi_master`).',
+                $tercetak,
+                $this->angka(self::DRIFT_METER_RECORDER_TETAP),
+            ) : ($recorder ? sprintf(
                 'Drift %s — dari `Tabel_Drift_Recorder`. Master menunjuk sel tabel KOREKSI (%s °C), dan '
                 .'ketidakpastian negatif tidak mungkin; selisihnya dicatat di jejak audit.',
                 $tercetak,
                 $this->angka(self::DRIFT_METER_RECORDER_TETAP),
-            ) : null,
+            ) : null),
         ];
 
         $driftSensor = $this->tabel->driftSensor($keluarga, $tipe);
@@ -709,8 +751,10 @@ class TidsCalculator
             return $agg;
         }
 
-        $k = ($this->t ??= new StudentTDistribution)
-            ->quantile(0.975, max(1.0, $agg['derajat_kebebasan_efektif']));
+        $k = FaktorCakupanSuhu::untuk(
+            $agg['derajat_kebebasan_efektif'],
+            $this->t ??= new StudentTDistribution,
+        );
 
         return $gum->agregasiBudget($komponen, $k);
     }
@@ -768,7 +812,10 @@ class TidsCalculator
                     .'menyalin kolom yang bergeser.',
             ];
 
-            if ($ganti !== []) {
+            if ($ganti !== []
+                && $this->putusan(self::PARAMETER_U95_SENSOR_RECORDER) !== 'literal_master'
+                && $this->putusan(self::PARAMETER_DRIFT_METER_RECORDER) !== 'sel_koreksi_master'
+                && $this->putusan(self::PARAMETER_U95_METER_RECORDER) !== 'tabel_per_tipe') {
                 $catatan[] = [
                     'kode' => 'tids_recorder_sel_tetap',
                     'pesan' => sprintf(
@@ -792,7 +839,8 @@ class TidsCalculator
             }
         }
 
-        if (! (self::TIGA_KOMPONEN_TERAKHIR_MASTER[$keluarga] ?? true)) {
+        if (! (self::TIGA_KOMPONEN_TERAKHIR_MASTER[$keluarga] ?? true)
+            && $this->putusan(self::PARAMETER_TIGA_KOMPONEN) !== 'tidak_dijumlah_master') {
             $tanpaTiga = array_values(array_filter(
                 $dipakai,
                 static fn (array $k): bool => ! in_array($k['sumber'], ['self_heating_rtd', 'interpolasi', 'drift_uut'], true),
