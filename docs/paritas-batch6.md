@@ -14,6 +14,8 @@ Label: **SAMA** = aplikasi = Excel dalam toleransi bertulis, dibuktikan tes yang
 
 Dua alat terakhir dilewati dengan alasan di bagian 5 dan 6; tidak ada tes baru untuk keduanya.
 
+**[8 Des 2026: B6-1 DITERIMA dengan alasan (keputusan pemilik).** Pembagi umur drift kini saklar `height_gauge.pembagi_umur_drift`: bawaan `hari_365` (perilaku produksi, cetak `0.015`); pilihan `master_12` (= `K10`) memberi U95 0,0156680, cetak `0.016` = Excel. Alasan: `/12` pada master membagi HARI dengan 12 (kesalahan satuan), drift ~30x lebih besar dan U95 membengkak menurut umur standar (0.016, 0.019, 0.023 pada tahun 1, 2, 3). Pertanyaan untuk TM: apakah `K10` memang dimaksudkan per bulan/12, atau kesalahan satuan?]
+
 B6-1 menggeser angka cetak U dan v_eff, dan aplikasi TIDAK menahan sertifikat karenanya. Faktanya ditulis di bagian 3, "Status B6-1 terhadap sertifikat"; keputusan menahan atau menarik ada pada pemilik proyek dan Manajer Teknis, bukan di dokumen ini.
 
 
