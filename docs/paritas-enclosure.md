@@ -65,3 +65,12 @@ Catatan (tanpa selisih angka cetak):
 - Sertifikat: format cetak (lab no. 14), format sel `k` (`0`, tampil 2; lab no. 9), render PDF, dan render Excel sertifikat.
 - PT100 (`#REF!` di 300 dan 400 °C, lab no. 7) dan masa berlaku standar Recorder (lab no. 8): tidak diuji; tes memanggil `EnclosureCalculator`, bukan profil, jadi pemeriksaan tabel standar dan blokir kedaluwarsa tidak terjangkau.
 - Gate MySQL penuh: wajib sebelum modul disebut selesai.
+
+## 5. Saklar parameter_metode (sapu paritas suhu, 8 Des 2026)
+
+Bawaan = perilaku produksi sekarang, pilihan lain = ikut master, `penetapan` kosong. Tes: `ParitasEnclosureTest::test_saklar_master_enc_sama_excel_penuh` (Recorder SP1, SP2; Yokogawa SP1, SP3, SP4: uc, v_eff, k, U hitung = sel master). Berlaku untuk semua jenis enclosure (oven, inkubator, furnace, refrigerator, bath) karena satu `EnclosureCalculator`.
+
+- ENC-1 (`enclosure.pembagi_pengulangan_recorder`; bawaan `akar_3`, pilihan `akar_ganda_master`). Pertanyaan TM: pengulangan standar budget Recorder dibagi akar 3 atau 3^1/4 (`U29 = N29/SQRT(Q29)`).
+- ENC-2 (`enclosure.u95_kalibrator_sp3`; bawaan `tabel_u95`, pilihan `drift_master`). Pertanyaan TM: apakah `O75` (blok SET POINT 3 Yokogawa membaca `Tabel_Drift_Yokogawa`) salah sel. Berlaku untuk set point ke-3 saja (meniru posisi master); pilihan master menurunkan U. Turunannya B10-3 (Bath) ikut.
+- ENC-4 memakai saklar bersama `suhu.algoritma_k` (lihat `docs/paritas-tids.md` bagian 5).
+- ENC-3 (Recorder SP3: koreksi sensor 1 sampai 4 nol dan tiga baris `AG` kosong) TIDAK dibuat saklar: itu sel rusak khusus sampel, bukan aturan metode yang bisa dinyatakan untuk sesi lain. Pertanyaan TM: konfirmasi blok SP3 rusak sel.

@@ -66,3 +66,12 @@ Catatan (tanpa selisih angka cetak):
 - Titik di luar sampel: set point dekat −100 atau −20 di Source, ikatan sungguhan (TITS-4b), jarak titik ke tabel lebih dari 50 °C (peringatan `tits_titik_jauh_dari_tabel`).
 - Rentang akreditasi per tipe sensor (`CMC_TIPE_SENSOR` min dan maks), nomor formulir (lab §8), render PDF dan Excel sertifikat, catatan audit `catatan_audit` per penyimpangan, `TitsProfile::hitungPerGrup()`, `CalibrationValidator` dan `HitungUlangSesi` dengan sesi TITS lengkap (dijaga `TitsSesiTest`, `TitsBudgetTest`, bukan oleh berkas ini).
 - Gate MySQL penuh: wajib sebelum modul disebut selesai.
+
+## 5. Saklar parameter_metode (sapu paritas suhu, 8 Des 2026)
+
+Bawaan = perilaku produksi sekarang, pilihan lain = ikut master, `penetapan` kosong. Tes: `ParitasTitsTest::test_saklar_master_tits_1_2_3_sama_excel_penuh` (uc, v_eff, k, U = sel master di kedua workbook).
+
+- TITS-1 (`tits.pembagi_ac_pickup`; bawaan `akar_3`, pilihan `akar_ganda_master`). Pertanyaan TM: AC Pick Up dibagi akar 3 (GUM 4.3.7) atau 3^1/4 seperti `U22`/`U23 = N/SQRT(Q)`. Pilihan master menaikkan ui 0,1155 menjadi 0,1520.
+- TITS-2 (`tits.drift_mati_source`; bawaan `dibuang`, pilihan `disertakan_master`). Pertanyaan TM: baris Drift Source (`N22`, 0,38 dari drift Constant Type N) sel mati atau komponen sengaja; pilihan master menaikkan uc Source (0,3600 menjadi 0,5761).
+- TITS-3 memakai saklar bersama `suhu.algoritma_k` (lihat `docs/paritas-tids.md` bagian 5).
+- TITS-4 (indeks tabel Source dari rata-rata pembacaan, aturan seri) TIDAK dibuat saklar: butir (d), HIPOTETIS, sampel master tidak membuktikan mana yang benar (kedua sampel tanpa seri, hasil sama); perlu jawaban lab (lab §6).

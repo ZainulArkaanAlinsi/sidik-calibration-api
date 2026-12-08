@@ -4,6 +4,8 @@ namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationSession;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
+use App\Services\Calibration\FaktorCakupanSuhu;
 use App\Services\Calibration\Profiles\TidsProfile;
 use App\Services\Calibration\TabelStandarTids;
 use App\Services\Calibration\TidsCalculator;
@@ -13,6 +15,7 @@ use App\Support\TataLetakSertifikat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -44,6 +47,21 @@ use Tests\TestCase;
 class ParitasTidsTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
+    /** @return array<string, mixed> hasil `hitung` dengan penetapan uji berlaku (tanggal sesudah `berlaku_mulai`). */
+    private function hitungDenganSaklar(string $kode, array $pilihan): array
+    {
+        $this->pakaiPenetapanBanyak($pilihan);
+
+        return app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => $this->hitung($kode));
+    }
 
     /** Baris budget yang dijumlah `AC36 = SUM(AC24:AD32)` workbook Yokogawa (baris 24..32). */
     private const SEMBILAN_BARIS = [
@@ -760,6 +778,53 @@ class ParitasTidsTest extends TestCase
 
         $this->assertSame('2', $w['cetak']['k']['teks']);
         $this->assertSame('2', self::cetakDesimal($r['faktor_cakupan_k'], (new TidsProfile)->desimalFaktorCakupan()));
+    }
+
+    // ------------------------------------------------------------------ saklar parameter_metode (8 Des 2026)
+
+    /**
+     * Pilihan master D2 + D3 + k polinomial: uc, v_eff, k, dan U Recorder = sel master (bawaan produksi tidak berubah;
+     * dijaga seluruh tes di atas yang berjalan tanpa penetapan).
+     */
+    public function test_saklar_master_recorder_d2_d3_dan_k_polinomial_sama_excel_penuh(): void
+    {
+        $w = self::w('recorder');
+        $r = $this->hitungDenganSaklar('recorder', [
+            TidsCalculator::PARAMETER_U95_SENSOR_RECORDER => 'literal_master',
+            TidsCalculator::PARAMETER_DRIFT_METER_RECORDER => 'sel_koreksi_master',
+            FaktorCakupanSuhu::PARAMETER => 'polinomial_master',
+        ]);
+
+        $this->assertSamaExcel($w['budget']['uc'], $r['ketidakpastian_gabungan'], 'uc recorder saklar master');
+        $this->assertSamaExcel($w['budget']['veff'], $r['derajat_kebebasan_efektif'], 'v_eff recorder saklar master');
+        $this->assertKSamaExcel($w['budget']['k'], $r['faktor_cakupan_k'], 'k recorder saklar master (polinomial)');
+        $this->assertUSamaExcel($w['budget']['u'], $r['ketidakpastian_diperluas'], 'U recorder saklar master');
+        $this->assertSame($w['cetak']['u95']['teks'], self::cetakDesimal($r['u95_sertifikat'], (new TidsProfile)->desimalU95()), 'U95 tercetak = master (1.6)');
+        $this->assertNotContains('tids_recorder_sel_tetap', array_column($r['catatan_audit'], 'kode'), 'catatan sel tetap tidak diterbitkan bila master dipilih');
+    }
+
+    /** Pilihan master D4 + k polinomial: uc, v_eff, k, dan U Yokogawa (sembilan baris) = sel master. */
+    public function test_saklar_master_yokogawa_d4_dan_k_polinomial_sama_excel_penuh(): void
+    {
+        $w = self::w('yokogawa');
+        $r = $this->hitungDenganSaklar('yokogawa', [
+            TidsCalculator::PARAMETER_TIGA_KOMPONEN => 'tidak_dijumlah_master',
+            FaktorCakupanSuhu::PARAMETER => 'polinomial_master',
+        ]);
+
+        $this->assertSamaExcel($w['budget']['uc'], $r['ketidakpastian_gabungan'], 'uc yokogawa saklar master');
+        $this->assertSamaExcel($w['budget']['veff'], $r['derajat_kebebasan_efektif'], 'v_eff yokogawa saklar master');
+        $this->assertKSamaExcel($w['budget']['k'], $r['faktor_cakupan_k'], 'k yokogawa saklar master (polinomial)');
+        $this->assertUSamaExcel($w['budget']['u'], $r['ketidakpastian_diperluas'], 'U yokogawa saklar master');
+        $this->assertNotContains('tids_tiga_komponen_dijumlah', array_column($r['catatan_audit'], 'kode'));
+    }
+
+    /** D1 pilihan non-master `tabel_per_tipe`: ui meter = tabel U95 recorder Type K (0,67) / 2, bukan sel tetap 0,83 / 2. */
+    public function test_saklar_d1_tabel_per_tipe_memakai_tabel_u95_recorder(): void
+    {
+        $r = $this->hitungDenganSaklar('recorder', [TidsCalculator::PARAMETER_U95_METER_RECORDER => 'tabel_per_tipe']);
+
+        $this->assertEqualsWithDelta(0.67 / 2.0, self::budgetApp($r)['ketidakpastian_standar']['u'], 1e-12);
     }
 
     // ------------------------------------------------------------------ CATATAN (perilaku master, bukti dari sel atau angka rekaan)

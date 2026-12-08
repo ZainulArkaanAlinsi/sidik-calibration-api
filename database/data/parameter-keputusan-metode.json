@@ -1025,6 +1025,495 @@
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026: bawaan = titik nyata (perilaku kode @79280fc2 sebelum saklar; AGENTS.md); ikut master tersedia sebagai pilihan Studio. Sertifikat tidak berubah secara bawaan.",
       "dampak": "Selisih relatif U 8,05e-4 pada sampel. Tertutup lantai CMC pada Gelas Ukur 100 mL (cetak 0,34); pada Buret dan Pipet Ukur CMC jauh di bawah U sehingga angka U95 tersimpan bergeser.",
       "penetapan": []
+    },
+    {
+      "kunci": "suhu.algoritma_k",
+      "profil": "thermocouple",
+      "lingkup": "hitung",
+      "judul": "Algoritma faktor cakupan k kalkulator suhu (B7-6, B7-9, TITS-3, TIDS K, ENC-4)",
+      "pertanyaan": "k dihitung dari kuantil t-Student 0,975 eksak pada v_eff yang tidak dipotong (perilaku kode), atau dari polinomial workbook master atas v_eff yang sama?",
+      "butir_tm": [
+        "B7-6",
+        "B7-9",
+        "TITS-3",
+        "TIDS-K",
+        "ENC-4"
+      ],
+      "pilihan": [
+        {
+          "kode": "kuantil_eksak",
+          "label": "Kuantil t-Student 0,975 eksak",
+          "perilaku": "k = t(0,975; v_eff) eksak, v_eff tidak dipotong (Termometer Gelas, Thermocouple, TIDS, TITS, Enclosure).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/ThermocoupleCalculator.php agregasi() @79280fc2; selisih terhadap master 1e-6 sampai 1,3e-4 pada k (docs/paritas-batch7.md, paritas-tits.md, paritas-enclosure.md)",
+          "bukti_singkat": "kode: kuantil eksak pada v_eff pecahan"
+        },
+        {
+          "kode": "polinomial_master",
+          "label": "Polinomial master",
+          "perilaku": "k = 1,95996 + 2,37356/v + 2,818745/v^2 + 2,546662/v^3 + 1,761829/v^4 + 0,245458/v^5 + 1,000764/v^6, v = v_eff tidak dipotong; berlaku serentak untuk kelima kalkulator.",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!AC34 (Termometer Gelas), AC32 (Thermocouple), AC27/AC28 (TITS), AC39 (TIDS), AC37 (Enclosure); nilai cache di tests/Fixtures/paritas/*.json",
+          "bukti_singkat": "workbook: AC34/AC32/AC27/AC39/AC37"
+        }
+      ],
+      "bawaan": "kuantil_eksak",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77; Thermohygro memakai saklar terpisah `thermohygro.k_v_eff`",
+      "dampak": "Termometer Gelas, Thermocouple, TIDS, TITS, dan seluruh jenis Enclosure (oven, inkubator, furnace, refrigerator, bath). Selisih k sampai 1,3e-4 (v_eff kecil); angka cetak sampel tidak bergeser, tetapi U hitung di atas CMC bisa bergeser pada digit cetak terakhir.",
+      "penetapan": []
+    },
+    {
+      "kunci": "thermohygro.k_v_eff",
+      "profil": "thermohygro",
+      "lingkup": "hitung",
+      "judul": "Derajat bebas efektif untuk k Thermohygro (B4-4)",
+      "pertanyaan": "k Thermohygro memakai v_eff pecahan apa adanya (perilaku kode) atau v_eff dipotong ke bawah seperti TINV Excel di workbook master?",
+      "butir_tm": [
+        "B4-4"
+      ],
+      "pilihan": [
+        {
+          "kode": "pecahan",
+          "label": "v_eff pecahan",
+          "perilaku": "k = kuantil t-Student 0,975 pada v_eff tidak dipotong.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/ThermohygroCalculator.php agregasi() @79280fc2",
+          "bukti_singkat": "kode: v_eff tidak dipotong"
+        },
+        {
+          "kode": "dipotong_master",
+          "label": "v_eff dipotong (TINV master)",
+          "perilaku": "k = t(0,975; floor(v_eff)), keluaran bawaan GumCalculator (GUM G.4.1), sama dengan TINV Excel.",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!AC29 =TINV(0,05; v_eff); tests/Fixtures/paritas/thermohygro.json",
+          "bukti_singkat": "workbook: AC29 TINV"
+        }
+      ],
+      "bawaan": "pecahan",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
+      "dampak": "Hanya Thermohygro. Selisih U kurang dari 0,005; k tercetak format 0 tidak bergeser.",
+      "penetapan": []
+    },
+    {
+      "kunci": "thermohygro.pembagi_akar_ganda",
+      "profil": "thermohygro",
+      "lingkup": "hitung",
+      "judul": "Pembagi delapan baris budget Thermohygro (A-1)",
+      "pertanyaan": "Delapan baris budget memakai pembagi benar N/Q (perilaku kode sejak 16 Sep 2026, GUM 4.3.7) atau N/SQRT(Q) seperti sel master (akar dua kali)?",
+      "butir_tm": [
+        "A-1",
+        "H-10"
+      ],
+      "pilihan": [
+        {
+          "kode": "pembagi_benar",
+          "label": "Pembagi benar (N/Q)",
+          "perilaku": "u = nilai / pembagi (stabilitas, homogenitas, drift Biobase/suhu).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/ThermohygroCalculator.php akarGanda() @79280fc2; docs/paritas-batch4.md A-1",
+          "bukti_singkat": "kode: N/Q"
+        },
+        {
+          "kode": "akar_ganda_master",
+          "label": "Akar ganda (sel master)",
+          "perilaku": "u = nilai / sqrt(pembagi), delapan baris PERHITUNGAN U95% yang menulis N/SQRT(Q).",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!U22..U61 =N/SQRT(Q); tests/Fixtures/paritas/thermohygro.json",
+          "bukti_singkat": "workbook: U = N/SQRT(Q)"
+        }
+      ],
+      "bawaan": "pembagi_benar",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
+      "dampak": "Hanya Thermohygro. Selisih U hitung suhu 0,2 %, %RH Biobase 8,6 %, %RH GEA 2,9 % (docs/paritas-batch4.md A-1, arah diukur di ParitasSuhuSaklarTest). U95 tercetak sampel tidak bergeser.",
+      "penetapan": []
+    },
+    {
+      "kunci": "tits.pembagi_ac_pickup",
+      "profil": "tits",
+      "lingkup": "hitung",
+      "judul": "Pembagi AC Pick Up TITS (TITS-1)",
+      "pertanyaan": "AC Pick Up dibagi akar 3 (perilaku kode sejak 16 Sep 2026) atau 3^1/4 seperti sel master U22/U23 = N/SQRT(Q)?",
+      "butir_tm": [
+        "TITS-1",
+        "A-1"
+      ],
+      "pilihan": [
+        {
+          "kode": "akar_3",
+          "label": "Dibagi akar 3",
+          "perilaku": "u = 0,2 / sqrt(3) (distribusi persegi, GUM 4.3.7).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/TitsCalculator.php budget() @79280fc2; docs/paritas-tits.md TITS-1",
+          "bukti_singkat": "kode: /sqrt(3)"
+        },
+        {
+          "kode": "akar_ganda_master",
+          "label": "Akar ganda (sel master)",
+          "perilaku": "u = 0,2 / 1,3160740 (sqrt(sqrt 3)), Measure dan Source.",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!U22 (Measure), U23 (Source) =N/SQRT(Q); tests/Fixtures/paritas/tits.json",
+          "bukti_singkat": "workbook: U22/U23"
+        }
+      ],
+      "bawaan": "akar_3",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
+      "dampak": "Hanya TITS. Pilihan master menaikkan ui AC Pick Up 0,1155 ke 0,1520; U hitung Measure sampel 0,8521 ke 0,8534, cetak 0.85 sama.",
+      "penetapan": []
+    },
+    {
+      "kunci": "tits.drift_mati_source",
+      "profil": "tits",
+      "lingkup": "hitung",
+      "judul": "Baris Drift mati TITS Source (TITS-2)",
+      "pertanyaan": "Baris Drift Source (sel N22 membaca drift Constant Type N) dibuang (perilaku kode sejak 16 Sep 2026) atau ikut dijumlahkan seperti master?",
+      "butir_tm": [
+        "TITS-2",
+        "B-1"
+      ],
+      "pilihan": [
+        {
+          "kode": "dibuang",
+          "label": "Baris dibuang",
+          "perilaku": "Budget Source tanpa baris drift_referensi_mati.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/TitsCalculator.php SERTAKAN_DRIFT_MATI @79280fc2; docs/paritas-tits.md TITS-2",
+          "bukti_singkat": "kode: SERTAKAN_DRIFT_MATI false"
+        },
+        {
+          "kode": "disertakan_master",
+          "label": "Baris ikut dijumlahkan",
+          "perilaku": "Baris drift 0,38 / sqrt(3), ci 2, vi 1000001 ikut dijumlahkan (58 % kuadrat uc sampel).",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!N22, X22, S22 (Source); tests/Fixtures/paritas/tits.json",
+          "bukti_singkat": "workbook: N22/X22/S22"
+        }
+      ],
+      "bawaan": "dibuang",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
+      "dampak": "Hanya TITS mode Source. Pilihan master menaikkan uc (sampel 0,3600 ke 0,5761); U cetak sampel tetap CMC 1,2.",
+      "penetapan": []
+    },
+    {
+      "kunci": "tids.u95_meter_recorder",
+      "profil": "tids",
+      "lingkup": "hitung",
+      "judul": "U95 meter TIDS Recorder (D1)",
+      "pertanyaan": "U95 meter Recorder memakai sel tetap Standar_Recorder!T30 (0,83, perilaku kode dan master) atau tabel U95 per tipe sensor dan kanal (0,67 untuk Type K)?",
+      "butir_tm": [
+        "D1"
+      ],
+      "pilihan": [
+        {
+          "kode": "sel_tetap_master",
+          "label": "Sel tetap T30",
+          "perilaku": "U95 meter = 0,83 untuk semua tipe sensor dan kanal.",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!O24 =Standar_Recorder!T30; tests/Fixtures/paritas/tids.json",
+          "bukti_singkat": "workbook: O24 = T30"
+        },
+        {
+          "kode": "tabel_per_tipe",
+          "label": "Tabel U95 per tipe sensor dan kanal",
+          "perilaku": "U95 meter dari tabel U95 recorder tipe sensor dan kanal sesi (Type K 0,67).",
+          "setara_master": "tidak",
+          "bukti": "workbook master (.xlsx/.xlsm) tabel U95 recorder Type K kolom 0,67; docs/paritas-tids.md D1",
+          "bukti_singkat": "tabel U95 recorder (menurunkan U)"
+        }
+      ],
+      "bawaan": "sel_tetap_master",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77; bawaan sama dengan master (TM menunggu apakah sel tetap itu salah)",
+      "dampak": "Hanya TIDS Recorder. Pilihan tabel MENURUNKAN ui meter (0,415 ke 0,335).",
+      "penetapan": []
+    },
+    {
+      "kunci": "tids.u95_sensor_recorder",
+      "profil": "tids",
+      "lingkup": "hitung",
+      "judul": "U95 sensor TIDS Recorder (D2)",
+      "pertanyaan": "U95 sensor Recorder dari tabel termokopel (keputusan lab 16 Sep 2026) atau literal 0,14 seperti master?",
+      "butir_tm": [
+        "D2"
+      ],
+      "pilihan": [
+        {
+          "kode": "tabel",
+          "label": "Tabel termokopel",
+          "perilaku": "U95 sensor dari tabel U95 termokopel (Type K 0,44).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/TidsCalculator.php budget() @79280fc2; keputusan lab 16 Sep 2026 docs/paritas-tids.md D2",
+          "bukti_singkat": "kode: tabel termokopel"
+        },
+        {
+          "kode": "literal_master",
+          "label": "Literal 0,14",
+          "perilaku": "U95 sensor = 0,14 literal.",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!O25 literal 0,14; tests/Fixtures/paritas/tids.json",
+          "bukti_singkat": "workbook: O25 = 0,14"
+        }
+      ],
+      "bawaan": "tabel",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
+      "dampak": "Hanya TIDS Recorder. Pilihan master MENURUNKAN U (sampel uc 0,8828 ke arah 0,8160 bersama D3).",
+      "penetapan": []
+    },
+    {
+      "kunci": "tids.drift_meter_recorder",
+      "profil": "tids",
+      "lingkup": "hitung",
+      "judul": "Drift meter TIDS Recorder (D3)",
+      "pertanyaan": "Drift meter Recorder dari Tabel_Drift_Recorder (keputusan lab 16 Sep 2026) atau sel tabel koreksi Standar_Recorder!AM9 (-0,2) seperti master?",
+      "butir_tm": [
+        "D3"
+      ],
+      "pilihan": [
+        {
+          "kode": "tabel",
+          "label": "Tabel drift",
+          "perilaku": "Drift meter dari Tabel_Drift_Recorder (Type K 0,5).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/TidsCalculator.php budget() @79280fc2; keputusan lab 16 Sep 2026 docs/paritas-tids.md D3",
+          "bukti_singkat": "kode: Tabel_Drift_Recorder"
+        },
+        {
+          "kode": "sel_koreksi_master",
+          "label": "Sel AM9 (-0,2)",
+          "perilaku": "Drift meter = -0,2 (kuadrat ui tetap positif).",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!N27 =Standar_Recorder!AM9; tests/Fixtures/paritas/tids.json",
+          "bukti_singkat": "workbook: N27 = AM9"
+        }
+      ],
+      "bawaan": "tabel",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
+      "dampak": "Hanya TIDS Recorder. Pilihan master MENURUNKAN U (ui 0,2887 ke 0,1155).",
+      "penetapan": []
+    },
+    {
+      "kunci": "tids.tiga_komponen_yokogawa",
+      "profil": "tids",
+      "lingkup": "hitung",
+      "judul": "Jumlah baris budget TIDS Yokogawa (D4)",
+      "pertanyaan": "Dua belas baris dijumlah (keputusan lab 16 Sep 2026) atau sembilan seperti SUM(AC24:AD32) master Yokogawa?",
+      "butir_tm": [
+        "D4"
+      ],
+      "pilihan": [
+        {
+          "kode": "dijumlah",
+          "label": "Dua belas baris",
+          "perilaku": "Self Heating, Interpolasi, Drift UUT ikut dijumlah.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/TidsCalculator.php TIGA_KOMPONEN_TERAKHIR @79280fc2; docs/paritas-tids.md D4",
+          "bukti_singkat": "kode: dua belas baris"
+        },
+        {
+          "kode": "tidak_dijumlah_master",
+          "label": "Sembilan baris",
+          "perilaku": "Tiga baris terakhir dihitung tetapi tidak dijumlah.",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!AC36 =SUM(AC24:AD32); tests/Fixtures/paritas/tids.json",
+          "bukti_singkat": "workbook: AC36 SUM(AC24:AD32)"
+        }
+      ],
+      "bawaan": "dijumlah",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
+      "dampak": "Hanya TIDS Yokogawa/Constant. Pilihan master MENURUNKAN U (sampel 1,1411 ke 1,0674; cetak 1.1 sama).",
+      "penetapan": []
+    },
+    {
+      "kunci": "enclosure.pembagi_pengulangan_recorder",
+      "profil": "oven",
+      "lingkup": "hitung",
+      "judul": "Pembagi pengulangan standar Enclosure Recorder (ENC-1)",
+      "pertanyaan": "Pengulangan standar Recorder dibagi akar 3 (perilaku kode sejak 16 Sep 2026) atau 3^1/4 seperti sel master?",
+      "butir_tm": [
+        "ENC-1",
+        "A-1"
+      ],
+      "pilihan": [
+        {
+          "kode": "akar_3",
+          "label": "Dibagi akar 3",
+          "perilaku": "u = (1/2 spread) / sqrt(3).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/EnclosureCalculator.php budget() @79280fc2; docs/paritas-enclosure.md ENC-1",
+          "bukti_singkat": "kode: /sqrt(3)"
+        },
+        {
+          "kode": "akar_ganda_master",
+          "label": "Akar ganda (sel master)",
+          "perilaku": "u = (1/2 spread) / 1,3160740.",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) Recorder PERHITUNGAN U95%!U29, U50, U71 =N/SQRT(Q); tests/Fixtures/paritas/enclosure.json",
+          "bukti_singkat": "workbook: U29/U50/U71"
+        }
+      ],
+      "bawaan": "akar_3",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
+      "dampak": "Enclosure berbudget Recorder (Type K). Pilihan master menaikkan ui 0,0115 ke 0,0152; U sampel di bawah CMC 1,5, cetak sama.",
+      "penetapan": []
+    },
+    {
+      "kunci": "enclosure.u95_kalibrator_sp3",
+      "profil": "oven",
+      "lingkup": "hitung",
+      "judul": "U95 kalibrator set point ke-3 Enclosure Yokogawa (ENC-2)",
+      "pertanyaan": "Set point ke-3 Yokogawa/Constant memakai tabel U95 kalibrator seperti set point lain (perilaku kode) atau Tabel_Drift_Yokogawa seperti sel O75 master?",
+      "butir_tm": [
+        "ENC-2",
+        "Lab 5a"
+      ],
+      "pilihan": [
+        {
+          "kode": "tabel_u95",
+          "label": "Tabel U95 kalibrator",
+          "perilaku": "ui kalibrator sama dengan set point 1, 2, 4 (U95/2).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/EnclosureCalculator.php hitungSetpoint() @79280fc2; docs/paritas-enclosure.md ENC-2",
+          "bukti_singkat": "kode: tabel U95"
+        },
+        {
+          "kode": "drift_master",
+          "label": "Tabel drift (O75)",
+          "perilaku": "Hanya set point ke-3 non-Recorder: ui kalibrator = Tabel_Drift / 2 (0,035 / 2).",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) Yokogawa PERHITUNGAN U95%!O75 VLOOKUP Tabel_Drift_Yokogawa; tests/Fixtures/paritas/enclosure.json",
+          "bukti_singkat": "workbook: O75"
+        }
+      ],
+      "bawaan": "tabel_u95",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
+      "dampak": "Enclosure Yokogawa/Constant set point ke-3 (termasuk Bath). Pilihan master MENURUNKAN U (sampel 1,2448 ke 1,2229).",
+      "penetapan": []
+    },
+    {
+      "kunci": "thermocouple.keterulangan_di_budget",
+      "profil": "thermocouple",
+      "lingkup": "hitung",
+      "judul": "Keterulangan dalam budget Thermocouple (B7-10)",
+      "pertanyaan": "Komponen keterulangan (STDEV/sqrt 5) masuk budget (jawaban lab 16 Sep 2026, perilaku kode) atau budget sembilan komponen Type B seperti master?",
+      "butir_tm": [
+        "B7-10"
+      ],
+      "pilihan": [
+        {
+          "kode": "disertakan",
+          "label": "Keterulangan disertakan",
+          "perilaku": "Komponen ke-10 pengulangan bila STDEV maksimum > 0.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/ThermocoupleCalculator.php hitungSesi() @79280fc2; docs/paritas-batch7.md B7-10",
+          "bukti_singkat": "kode: komponen ke-10"
+        },
+        {
+          "kode": "tanpa_master",
+          "label": "Sembilan komponen master",
+          "perilaku": "Tanpa komponen keterulangan.",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!AC29 sembilan komponen Type B; tests/Fixtures/paritas/thermocouple.json",
+          "bukti_singkat": "workbook: AC29"
+        }
+      ],
+      "bawaan": "disertakan",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
+      "dampak": "Hanya Thermocouple dengan STDEV > 0. Pilihan master MENURUNKAN U hitung (skenario +0,32 %).",
+      "penetapan": []
+    },
+    {
+      "kunci": "thermocouple.pita_cmc_celah",
+      "profil": "thermocouple",
+      "lingkup": "hitung",
+      "judul": "Pita CMC Thermocouple di celah 150-151 dan 400-401 C (B7-11)",
+      "pertanyaan": "Set point maksimum di (150,151] atau (400,401] C memakai pita lampiran bersambung (perilaku kode) atau tanpa lantai CMC seperti rumus IF master yang berlubang?",
+      "butir_tm": [
+        "B7-11"
+      ],
+      "pilihan": [
+        {
+          "kode": "bersambung",
+          "label": "Pita bersambung",
+          "perilaku": "Lantai CMC = pita lampiran akreditasi (1,5 atau 3,3).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/Profiles/ThermocoupleProfile.php kemampuanUntukTitik() @79280fc2; docs/paritas-batch7.md B7-11",
+          "bukti_singkat": "kode: pita lampiran"
+        },
+        {
+          "kode": "celah_master",
+          "label": "Celah master",
+          "perilaku": "Di celah, CMC = 0 (master mengembalikan teks cek kapasitas yang diabaikan MAX): U95 = U hitung.",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!AC34 =IF(AND(U18>=-20,U18<=150),..,IF(AND(U18>151,..)))",
+          "bukti_singkat": "workbook: AC34 berlubang"
+        }
+      ],
+      "bawaan": "bersambung",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
+      "dampak": "Hanya Thermocouple dengan set point maksimum di celah. Pilihan master MENURUNKAN U95 cetak (CMC 1,5 ke U hitung).",
+      "penetapan": []
+    },
+    {
+      "kunci": "thermometer_glass.pembagi_keterulangan_standar",
+      "profil": "thermometer_glass",
+      "lingkup": "hitung",
+      "judul": "Pembagi keterulangan standar Termometer Gelas (B7-5)",
+      "pertanyaan": "Keterulangan standar dibagi akar n (jawaban lab 16 Sep 2026, perilaku kode) atau n seperti sel master U27 = N27/Q27?",
+      "butir_tm": [
+        "B7-5"
+      ],
+      "pilihan": [
+        {
+          "kode": "akar_n",
+          "label": "Dibagi akar n",
+          "perilaku": "u = STDEV / sqrt(5).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/ThermometerGlassCalculator.php budget() @79280fc2; docs/paritas-batch7.md B7-5",
+          "bukti_singkat": "kode: /sqrt(5)"
+        },
+        {
+          "kode": "n_master",
+          "label": "Dibagi n",
+          "perilaku": "u = STDEV / 5.",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!U27 =N27/Q27; tests/Fixtures/paritas/thermometer-glass.json",
+          "bukti_singkat": "workbook: U27"
+        }
+      ],
+      "bawaan": "akar_n",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
+      "dampak": "Hanya Termometer Gelas. Pilihan master MENURUNKAN U (sampel 1,1262 ke 1,1174); cetak 1.1 sama.",
+      "penetapan": []
+    },
+    {
+      "kunci": "thermometer_glass.format_uut",
+      "profil": "thermometer_glass",
+      "lingkup": "hitung",
+      "judul": "Format cetak kolom UUT Termometer Gelas (B7-8)",
+      "pertanyaan": "Kolom UUT tercetak satu desimal di semua titik (perilaku kode) atau tiga titik pertama tanpa desimal dan sisanya satu desimal seperti format sel master?",
+      "butir_tm": [
+        "B7-8"
+      ],
+      "pilihan": [
+        {
+          "kode": "satu_desimal",
+          "label": "Satu desimal",
+          "perilaku": "Semua titik 30.0, 51.0, 61.0, ...",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/Profiles/ThermometerGlassProfile.php desimalSertifikat() @79280fc2; docs/paritas-batch7.md B7-8",
+          "bukti_singkat": "kode: satu desimal"
+        },
+        {
+          "kode": "per_baris_master",
+          "label": "Per baris master",
+          "perilaku": "Tiga titik terendah sesi format 0 (30, 51, 61), titik berikutnya 0.0.",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsx/.xlsm) SERTIFIKAT!J21:J23 format 0, J24:J25 format 0.0; tests/Fixtures/paritas/thermometer-glass.json",
+          "bukti_singkat": "workbook: J21:J25 format"
+        }
+      ],
+      "bawaan": "satu_desimal",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
+      "dampak": "Hanya cetak kolom UUT Termometer Gelas; nilai tersimpan tidak berubah.",
+      "penetapan": []
     }
   ]
 }

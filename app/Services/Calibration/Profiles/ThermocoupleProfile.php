@@ -7,6 +7,7 @@ use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\Formula;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\TabelKalibratorSuhu3Alat;
 use App\Services\Calibration\ThermocoupleCalculator;
 use Carbon\Carbon;
@@ -97,6 +98,9 @@ class ThermocoupleProfile extends ProfilSuhuPasangan
     public const KODE_METODE_TERCETAK_MASTER = 'SIDIK-IK-CAL-0502_Rev.3';
 
     public const SATUAN = '°C';
+
+    /** Saklar B7-11: `bersambung` (bawaan, pita lampiran) | `celah_master` (`AC34` berlubang di 150-151 dan 400-401 °C). */
+    public const PARAMETER_PITA_CMC_CELAH = 'thermocouple.pita_cmc_celah';
 
     public const NOMOR_LINGKUP = 'LK-285-IDN';
 
@@ -396,7 +400,7 @@ class ThermocoupleProfile extends ProfilSuhuPasangan
             'tipe_sensor' => $tipeSensor,
             'dryblock' => $dryblock,
             'resolusi' => (float) $equipment->resolusi,
-            'cmc' => (float) $kemampuan->ketidakpastian_terbaik,
+            'cmc' => $this->cmcUntukSesi($kemampuan, $titik),
         ]);
 
         $hitungan = $this->barisHitungan($hasil, $standar, $kemampuan);
@@ -853,6 +857,25 @@ class ThermocoupleProfile extends ProfilSuhuPasangan
             // sertifikat itu tanpa satu pun angka lain berubah.
             ->orderBy('range_max')
             ->first();
+    }
+
+    /**
+     * CMC lantai sesi. Saklar B7-11 `thermocouple.pita_cmc_celah`: `celah_master` = rumus master `AC34` yang berlubang
+     * di 150 < U18 <= 151 dan 400 < U18 <= 401 °C (teks "cek kapasitas", diabaikan `MAX`) = tanpa lantai CMC (0).
+     * Bawaan `bersambung` = pita lampiran akreditasi tanpa lubang.
+     *
+     * @param  list<array<string, mixed>>  $titik
+     */
+    private function cmcUntukSesi(CalibrationCapability $kemampuan, array $titik): float
+    {
+        $maks = max(array_map(static fn (array $t): float => (float) $t['titik_ukur'], $titik));
+        $diCelah = ($maks > 150.0 && $maks <= 151.0) || ($maks > 400.0 && $maks <= 401.0);
+
+        if ($diCelah && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_PITA_CMC_CELAH) === 'celah_master') {
+            return 0.0;
+        }
+
+        return (float) $kemampuan->ketidakpastian_terbaik;
     }
 
     private function merkKalibrator(?Standard $standar): ?string

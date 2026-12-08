@@ -3,6 +3,8 @@
 namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationSession;
+use App\Services\Acuan\ParameterKeputusanMetode;
+use App\Services\Calibration\FaktorCakupanSuhu;
 use App\Services\Calibration\Profiles\TitsProfile;
 use App\Services\Calibration\TabelKalibratorSuhu;
 use App\Services\Calibration\TitsCalculator;
@@ -12,6 +14,7 @@ use App\Support\TataLetakSertifikat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -38,6 +41,13 @@ use Tests\TestCase;
 class ParitasTitsTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
 
     /** @return array<string, mixed> */
     private static function w(string $kode): array
@@ -570,6 +580,35 @@ class ParitasTitsTest extends TestCase
         // Dampak cetak: k tercetak `0` desimal (`2`) sama di kedua sisi.
         $this->assertSame('2', self::keTitik(TataLetakSertifikat::formatAngka($r['faktor_cakupan_k'], '0', false)));
         $this->assertSame($w['cetak']['k']['teks'], '2');
+    }
+
+    // ------------------------------------------------------------------ saklar parameter_metode (8 Des 2026)
+
+    /**
+     * Pilihan master TITS-1 + TITS-2 (Source) + TITS-3 (k polinomial): uc, v_eff, k, U = sel master di kedua
+     * workbook. Bawaan produksi tidak berubah (tes SELISIH di atas berjalan tanpa penetapan).
+     */
+    #[DataProvider('sesi')]
+    public function test_saklar_master_tits_1_2_3_sama_excel_penuh(string $kode): void
+    {
+        $w = self::w($kode);
+        $pilihan = [
+            TitsCalculator::PARAMETER_PEMBAGI_AC_PICKUP => 'akar_ganda_master',
+            FaktorCakupanSuhu::PARAMETER => 'polinomial_master',
+        ];
+
+        if ($kode === 'source') {
+            $pilihan[TitsCalculator::PARAMETER_DRIFT_MATI] = 'disertakan_master';
+        }
+
+        $this->pakaiPenetapanBanyak($pilihan);
+        $r = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => $this->hitung($kode));
+
+        $this->assertSamaExcel($w['budget']['uc'], $r['ketidakpastian_gabungan'], "{$kode} uc saklar master");
+        $this->assertSamaExcel($w['budget']['veff'], $r['derajat_kebebasan_efektif'], "{$kode} v_eff saklar master");
+        $this->assertKSamaExcel($w['budget']['k'], $r['faktor_cakupan_k'], "{$kode} k saklar master (polinomial)");
+        $this->assertUSamaExcel($w['budget']['u'], $r['ketidakpastian_diperluas'], "{$kode} U saklar master");
+        $this->assertNotContains('pembagi_ac_pick_up', array_column($r['catatan_audit'], 'kode'));
     }
 
     // ------------------------------------------------------------------ HIPOTETIS (angka rekaan, aturan master vs aplikasi)

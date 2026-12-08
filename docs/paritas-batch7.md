@@ -267,3 +267,14 @@ py -3.12 -I -X utf8 docs/skrip/gen-fixture-paritas-batch7.py "C:\Users\<user>\Do
 ```
 
 Folder yang diberikan memuat subfolder `EXEL CALIBRATION SIDIK\` dengan workbook ketiga alat. Skrip menulis `hydrometer.json`, `thermometer-glass.json`, dan `thermocouple.json` di `tests/Fixtures/paritas/`. Env `SIDIK_MASTER_SANDI` wajib terisi (dibaca di memori, tidak dicetak). Generator berhenti bila rekonstruksi menyimpang dari cache lebih dari 1e-11 (aritmetika) atau 1e-9 (k, U Hydrometer, TINV); untuk Thermometer Glass skrip juga berhenti bila rumus `AC34` atau salah satu rumus ui baris 20-30 berubah dari yang dikenal; untuk Thermocouple skrip berhenti bila rumus ui baris 20-28, `AC32`, `AC34`, atau agregat berubah, bila ada rumus `PERHITUNGAN U95%` yang mulai merujuk sel STDEV `PERHITUNGAN FC` (premis B7-10), bila sisi UUT ternyata punya koreksi probe, atau bila rumus index tabel bukan "titik tabel terdekat". Setelah regenerasi, jalankan tes di bagian 2; perubahan di fixture yang bukan angka workbook harus dijelaskan di commit.
+
+## 8. Saklar parameter_metode (sapu paritas suhu, 8 Des 2026)
+
+Bawaan = perilaku produksi sekarang, pilihan lain = ikut master, `penetapan` kosong. Tes di `ParitasThermometerGlassTest` dan `ParitasThermocoupleTest` (`test_saklar_master_*`; pilihan master = sel master).
+
+- B7-5 (`thermometer_glass.pembagi_keterulangan_standar`; bawaan `akar_n`, pilihan `n_master`). Pertanyaan TM: keterulangan standar dibagi akar n (jawaban lab 16 Sep 2026) atau n (`U27 = N27/Q27`). Pilihan master menurunkan U (1,1262 menjadi 1,1174).
+- B7-6 dan B7-9 memakai saklar bersama `suhu.algoritma_k` (lihat `docs/paritas-tids.md` bagian 5): polinomial `AC34`/`AC32` atau kuantil eksak.
+- B7-7 (digit tabel referensi) TIDAK diperbaiki: pembulatan lima angka penting ada di tabel acuan dan di `peta-sel/suhu_3alat.json`; presisi penuh hanya bisa diambil dari sel workbook master (bersandi), jadi tidak bisa diperbaiki dari fixture (butir (d), selisih 2,3e-10, tanpa pengaruh cetak).
+- B7-8 (`thermometer_glass.format_uut`; bawaan `satu_desimal`, pilihan `per_baris_master`). Pertanyaan TM: kolom UUT satu desimal atau format sel master (`J21:J23` format `0`, `J24:J25` format `0.0`, tiga titik terendah tanpa desimal). Mengubah angka CETAK.
+- B7-10 (`thermocouple.keterulangan_di_budget`; bawaan `disertakan`, pilihan `tanpa_master`). Pertanyaan TM: keterulangan masuk budget (jawaban lab 16 Sep 2026) atau sembilan komponen Type B seperti `AC29`. Pilihan master menurunkan U pada sesi ber-STDEV > 0.
+- B7-11 (`thermocouple.pita_cmc_celah`; bawaan `bersambung`, pilihan `celah_master`). Pertanyaan TM: celah rumus `AC34` (150 < U18 <= 151, 400 < U18 <= 401) salah ketik atau disengaja; pilihan master menghilangkan lantai CMC di celah (menurunkan U95 cetak). MG-1 Termometer Gelas (celah 100..101) belum dibuat saklar (di luar butir tugas).

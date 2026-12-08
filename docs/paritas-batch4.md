@@ -121,3 +121,11 @@ Layout `SERTIFIKAT`: baris titik mulai 22, E setelan, I/L standar naik/turun, N/
 - DialIndicator, HeightGauge, TimerStopwatch, Hydrometer, Sieve, Viscometer: milik batch 5 (agen lain).
 - Tidak ada perubahan `app/`, migrasi, konfigurasi test, atau CI.
 - Gate MySQL penuh (suite 3 jam) belum dijalankan; wajib sebelum modul disebut selesai.
+
+## 8. Saklar parameter_metode Thermohygro (sapu paritas suhu, 8 Des 2026)
+
+Bawaan = perilaku produksi sekarang, pilihan lain = ikut master, `penetapan` kosong. Tes: `ParitasThermohygroTest::test_saklar_master_a_1_dan_k_tinv_sama_excel_penuh` (uc, v_eff, k, U hitung tiap grup = sel agregat workbook).
+
+- A-1 (`thermohygro.pembagi_akar_ganda`; bawaan `pembagi_benar`, pilihan `akar_ganda_master`). Pertanyaan TM (paraf MT atas keputusan 16 Sep 2026, H-10): delapan baris budget dibagi `Q` (GUM 4.3.7) atau `SQRT(Q)` seperti sel master.
+- B4-4 / k pecahan (`thermohygro.k_v_eff`; bawaan `pecahan`, pilihan `dipotong_master`). Pertanyaan TM: v_eff pecahan atau dipotong seperti `TINV` Excel (`AC29`). Berbeda dari saklar k kelompok lain karena master Thermohygro memakai TINV, bukan polinomial.
+- M63 `#REF!` tidak dibuat saklar: sel master mati (tidak ada angka untuk ditiru); aplikasi tetap mencetak U95 %RH yang benar.

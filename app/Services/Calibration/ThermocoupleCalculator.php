@@ -2,6 +2,7 @@
 
 namespace App\Services\Calibration;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\GumCalculator;
 use App\Services\StudentTDistribution;
 use InvalidArgumentException;
@@ -110,6 +111,9 @@ class ThermocoupleCalculator
      */
     public const FLOOR_V_EFF = false;
 
+    /** Saklar B7-10 `thermocouple.keterulangan_di_budget`: `disertakan` (bawaan, jawaban lab 16 Sep 2026) | `tanpa_master`. */
+    public const PARAMETER_KETERULANGAN = 'thermocouple.keterulangan_di_budget';
+
     private ?GumCalculator $gum = null;
 
     private ?StudentTDistribution $t = null;
@@ -195,7 +199,10 @@ class ThermocoupleCalculator
         // keterulangan yang benar-benar terukur tidak boleh hilang dari
         // budget. Dimasukkan dengan pembagi √n dan vi = n − 1, seperti dua
         // lembar suhu lain; arahnya MENAIKKAN U.
-        if ($stdevMaks > 0.0) {
+        // Saklar `thermocouple.keterulangan_di_budget` (B7-10): `tanpa_master` = sembilan komponen Type B saja
+        // (`PERHITUNGAN U95%!AC29`), seperti workbook master.
+        if ($stdevMaks > 0.0
+            && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_KETERULANGAN) !== 'tanpa_master') {
             $budget[] = [
                 'sumber' => 'pengulangan',
                 'keterangan' => sprintf(
@@ -478,8 +485,10 @@ class ThermocoupleCalculator
             return $agg;
         }
 
-        $k = ($this->t ??= new StudentTDistribution)
-            ->quantile(0.975, max(1.0, $agg['derajat_kebebasan_efektif']));
+        $k = FaktorCakupanSuhu::untuk(
+            $agg['derajat_kebebasan_efektif'],
+            $this->t ??= new StudentTDistribution,
+        );
 
         return $gum->agregasiBudget($komponen, $k);
     }
@@ -497,7 +506,7 @@ class ThermocoupleCalculator
 
         // Komponen keterulangan yang master hitung tapi tidak pakai. Angka
         // "kalau disertakan"-nya dihitung beneran, bukan ditaksir.
-        if ($stdevMaks > 0.0) {
+        if ($stdevMaks > 0.0 && in_array('pengulangan', array_column($dipakai, 'sumber'), true)) {
             $tanpa = array_values(array_filter(
                 $dipakai,
                 static fn (array $k): bool => $k['sumber'] !== 'pengulangan',

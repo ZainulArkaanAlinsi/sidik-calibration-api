@@ -3,6 +3,7 @@
 namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationSession;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\Profiles\ThermohygroProfile;
 use App\Services\Calibration\TabelKalibratorSuhu3Alat;
 use App\Services\Calibration\ThermohygroCalculator;
@@ -12,6 +13,7 @@ use App\Support\TataLetakSertifikat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -38,6 +40,7 @@ use Tests\TestCase;
 class ParitasThermohygroTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
 
     /** Selisih relatif terkecil yang masih berarti "beda formula", bukan galat urutan operasi (TOL_REL 1e-11) atau `k` pecahan (<= 1e-5). */
     private const BATAS_SELISIH_A1 = 5e-4;
@@ -660,5 +663,46 @@ class ParitasThermohygroTest extends TestCase
             self::hasil()['grup'],
         );
         $this->assertSame(['suhu_biobase', 'kelembaban_biobase', 'kelembaban_gea'], $urutanKalkulator, 'SELISIH urutan: kalkulator Biobase sebelum GEA, master GEA sebelum Biobase');
+    }
+
+    // ------------------------------------------------------------------ saklar parameter_metode (8 Des 2026)
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
+    /**
+     * A-1 pilihan `akar_ganda_master` + B4-4 pilihan `dipotong_master` (TINV): uc, v_eff, k, dan U hitung tiap grup =
+     * sel agregat workbook. Bawaan produksi (pembagi benar, v_eff pecahan) dijaga tes SELISIH A-1 dan B4-4 di atas.
+     */
+    #[DataProvider('kunciGrup')]
+    public function test_saklar_master_a_1_dan_k_tinv_sama_excel_penuh(string $kunci): void
+    {
+        $this->pakaiPenetapanBanyak([
+            ThermohygroCalculator::PARAMETER_PEMBAGI_AKAR_GANDA => 'akar_ganda_master',
+            ThermohygroCalculator::PARAMETER_K_V_EFF => 'dipotong_master',
+        ]);
+
+        $x = self::grupExcel($kunci);
+        $hasil = app(ParameterKeputusanMetode::class)->untukTanggal(
+            '2026-12-08',
+            static fn (): array => (new ThermohygroCalculator)->hitungSesi(self::titikMasukan(), self::spek()),
+        );
+        $g = null;
+
+        foreach ($hasil['grup'] as $kandidat) {
+            if ($kandidat['parameter'] === $x['parameter'] && $kandidat['chamber'] === $x['chamber']) {
+                $g = $kandidat;
+            }
+        }
+
+        $this->assertNotNull($g, "{$kunci}: grup dihasilkan");
+        $this->assertSamaExcel($x['agregat']['uc'], $g['ketidakpastian_gabungan'], "{$kunci} uc saklar master");
+        $this->assertSamaExcel($x['agregat']['veff'], $g['derajat_kebebasan_efektif'], "{$kunci} v_eff saklar master");
+        $this->assertKSamaExcel($x['agregat']['k'], $g['faktor_cakupan_k'], "{$kunci} k TINV saklar master");
+        $this->assertUSamaExcel($x['agregat']['u_hitung'], $g['ketidakpastian_diperluas'], "{$kunci} U hitung saklar master");
+        $this->assertNotContains('pembagi_akar_ganda', array_column($g['catatan_audit'], 'kode'));
     }
 }

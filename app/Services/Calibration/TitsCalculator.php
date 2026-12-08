@@ -2,6 +2,7 @@
 
 namespace App\Services\Calibration;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\Profiles\TitsProfile;
 use App\Services\GumCalculator;
 use App\Services\StudentTDistribution;
@@ -174,6 +175,23 @@ class TitsCalculator
      * terbit dan sekarang menyebut angka versi master.
      */
     public const SERTAKAN_DRIFT_MATI = false;
+
+    /**
+     * Saklar `tits.pembagi_ac_pickup` (TITS-1, 8 Des 2026): `akar_3` (bawaan, perilaku produksi sejak 16 Sep 2026)
+     * atau `akar_ganda_master` (`U22 = N22/SQRT(Q22)`, pembagi 3^¼).
+     */
+    public const PARAMETER_PEMBAGI_AC_PICKUP = 'tits.pembagi_ac_pickup';
+
+    /**
+     * Saklar `tits.drift_mati_source` (TITS-2): `dibuang` (bawaan) atau `disertakan_master` (baris `N22` Source
+     * ikut dijumlahkan, ci 2, vi 1000001).
+     */
+    public const PARAMETER_DRIFT_MATI = 'tits.drift_mati_source';
+
+    private function putusan(string $kunci): string
+    {
+        return app(ParameterKeputusanMetode::class)->nilai($kunci);
+    }
 
     /** `ci` komponen `Drift` mati — `X22 = 2` di master. */
     public const CI_DRIFT_MATI = 2.0;
@@ -462,7 +480,7 @@ class TitsCalculator
             ],
         ];
 
-        if ($mode === TabelKalibratorSuhu::MODE_SOURCE && self::SERTAKAN_DRIFT_MATI) {
+        if ($mode === TabelKalibratorSuhu::MODE_SOURCE && (self::SERTAKAN_DRIFT_MATI || $this->putusan(self::PARAMETER_DRIFT_MATI) === 'disertakan_master')) {
             $komponen[] = [
                 'sumber' => 'drift_referensi_mati',
                 'keterangan' => sprintf(
@@ -485,7 +503,9 @@ class TitsCalculator
                 $this->angka($acPickUp),
             ),
             'distribusi' => 'persegi',
-            'u' => $acPickUp / sqrt(3.0),
+            'u' => $this->putusan(self::PARAMETER_PEMBAGI_AC_PICKUP) === 'akar_ganda_master'
+                ? $acPickUp / self::PEMBAGI_AC_PICKUP_MASTER
+                : $acPickUp / sqrt(3.0),
             'ci' => 1.0,
             'vi' => self::VI_STANDAR,
             'disertakan' => true,
@@ -567,8 +587,10 @@ class TitsCalculator
             return $agg;
         }
 
-        $k = ($this->t ??= new StudentTDistribution)
-            ->quantile(0.975, max(1.0, $agg['derajat_kebebasan_efektif']));
+        $k = FaktorCakupanSuhu::untuk(
+            $agg['derajat_kebebasan_efektif'],
+            $this->t ??= new StudentTDistribution,
+        );
 
         return $gum->agregasiBudget($komponen, $k);
     }
@@ -631,21 +653,23 @@ class TitsCalculator
             $dipakai,
         );
 
-        $catatan[] = [
-            'kode' => 'pembagi_ac_pick_up',
-            'pesan' => sprintf(
-                'Komponen AC Pick Up dibagi √3 sesuai label "rect." dan GUM 4.3.7 (butir A-1, '
-                .'disetujui pemilik proyek 16 Sep 2026, paraf MT menyusul). Master menulis '
-                .'√(√3)=%s lewat sel U22 = N22/SQRT(Q22); dengan pembagi master itu U95 hitung '
-                .'jadi %s °C, sedangkan yang dipakai sekarang %s °C.',
-                $this->angka(self::PEMBAGI_AC_PICKUP_MASTER),
-                $this->angka($gum->agregasiBudget(array_map(
-                    static fn (array $k): array => ['u' => $k['u'], 'ci' => $k['ci'], 'vi' => $k['vi']],
-                    $versiMaster,
-                ))['ketidakpastian_diperluas']),
-                $this->angka($uHitung),
-            ),
-        ];
+        if ($this->putusan(self::PARAMETER_PEMBAGI_AC_PICKUP) !== 'akar_ganda_master') {
+            $catatan[] = [
+                'kode' => 'pembagi_ac_pick_up',
+                'pesan' => sprintf(
+                    'Komponen AC Pick Up dibagi √3 sesuai label "rect." dan GUM 4.3.7 (butir A-1, '
+                    .'disetujui pemilik proyek 16 Sep 2026, paraf MT menyusul). Master menulis '
+                    .'√(√3)=%s lewat sel U22 = N22/SQRT(Q22); dengan pembagi master itu U95 hitung '
+                    .'jadi %s °C, sedangkan yang dipakai sekarang %s °C.',
+                    $this->angka(self::PEMBAGI_AC_PICKUP_MASTER),
+                    $this->angka($gum->agregasiBudget(array_map(
+                        static fn (array $k): array => ['u' => $k['u'], 'ci' => $k['ci'], 'vi' => $k['vi']],
+                        $versiMaster,
+                    ))['ketidakpastian_diperluas']),
+                    $this->angka($uHitung),
+                ),
+            ];
+        }
 
         // 2. v_eff tidak dipotong.
         $dipotong = $gum->agregasiBudget(array_map(

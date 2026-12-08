@@ -2,6 +2,7 @@
 
 namespace App\Services\Calibration;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\GumCalculator;
 use App\Services\StudentTDistribution;
 use InvalidArgumentException;
@@ -91,6 +92,12 @@ class ThermohygroCalculator
 
     /** Lihat [ThermocoupleCalculator::FLOOR_V_EFF] — alasannya sama. */
     public const FLOOR_V_EFF = false;
+
+    /** Pilihan: `pecahan` (bawaan, perilaku produksi) atau `dipotong_master` (TINV Excel, `AC29`). */
+    /** Pilihan: `pembagi_benar` (bawaan, GUM 4.3.7) atau `akar_ganda_master` (`U = N/SQRT(Q)` delapan baris master). */
+    public const PARAMETER_PEMBAGI_AKAR_GANDA = 'thermohygro.pembagi_akar_ganda';
+
+    public const PARAMETER_K_V_EFF = 'thermohygro.k_v_eff';
 
     private ?GumCalculator $gum = null;
 
@@ -381,7 +388,16 @@ class ThermohygroCalculator
         // pembaca yang mencari "akar ganda" mendarat di sini dan membaca
         // kenapa dia berhenti dipakai; selisihnya tetap dicetak di jejak audit
         // lewat `pembagi_akar_ganda`.
-        return $pembagi <= 0.0 ? 0.0 : $nilai / $pembagi;
+        if ($pembagi <= 0.0) {
+            return 0.0;
+        }
+
+        // Saklar `thermohygro.pembagi_akar_ganda` (A-1): `akar_ganda_master` = sel master apa adanya (`N/SQRT(Q)`).
+        if (app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_PEMBAGI_AKAR_GANDA) === 'akar_ganda_master') {
+            return $nilai / sqrt($pembagi);
+        }
+
+        return $nilai / $pembagi;
     }
 
     /**
@@ -398,7 +414,11 @@ class ThermohygroCalculator
 
         $agg = $gum->agregasiBudget($komponen);
 
-        if (self::FLOOR_V_EFF || $agg['derajat_kebebasan_efektif'] === null) {
+        // Saklar `thermohygro.k_v_eff` (B4-4): `dipotong_master` = `AC29 = TINV(0,05; v_eff)` Excel memotong derajat
+        // bebas ke bawah, persis keluaran bawaan `GumCalculator` (GUM G.4.1).
+        if (self::FLOOR_V_EFF
+            || $agg['derajat_kebebasan_efektif'] === null
+            || app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_K_V_EFF) === 'dipotong_master') {
             return $agg;
         }
 
