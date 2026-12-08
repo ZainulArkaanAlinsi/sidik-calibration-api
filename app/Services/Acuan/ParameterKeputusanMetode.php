@@ -195,6 +195,16 @@ final class ParameterKeputusanMetode
         'thermocouple.pita_cmc_celah',
         'thermometer_glass.pembagi_keterulangan_standar',
         'thermometer_glass.format_uut',
+        'jangka_sorong.pembagi_umur_drift',
+        'jangka_sorong.repeatability_depth',
+        'putaran.drift_standar_kalibrator',
+        'centrifuge.pengulangan_blok1',
+        'sieve.koreksi_standar',
+        'sieve.minimum_opening_calibration',
+        'gaya.kolom_drift_standar',
+        'timer_stopwatch.tabel_drift_reaksi',
+        'timbangan.ui_koreksi_substitusi',
+        'volumetrik.veff_penyebut',
     ];
 
     /**
