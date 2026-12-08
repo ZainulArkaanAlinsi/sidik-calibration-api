@@ -2,6 +2,7 @@
 
 namespace App\Services\Calibration;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\GumCalculator;
 use DateTimeImmutable;
 use DateTimeInterface;
@@ -65,10 +66,23 @@ use DateTimeInterface;
 class DialIndicatorCalculator
 {
     /**
-     * Pembagi umur drift: **365 hari**, bukan 12 seperti `K10` master.
-     * Paket keputusan butir 5, 16 Sep 2026 — lihat komponen drift di [budget].
+     * Pembagi umur drift pilihan `hari_365` = BAWAAN: 365 hari (paket keputusan butir 5,
+     * 16 Sep 2026; ditegaskan pemilik 8 Des 2026: `/12` master = hari dibagi 12, kesalahan satuan).
      */
     public const PEMBAGI_UMUR_HARI = 365.0;
+
+    /** Pembagi umur drift workbook master (`K10`), pilihan `master_12` (bukan bawaan). */
+    public const PEMBAGI_UMUR_MASTER = 12.0;
+
+    /** Saklar Studio: `hari_365` (bawaan) atau `master_12` (= Excel). */
+    public const PARAMETER_PEMBAGI_UMUR = 'dial_indicator.pembagi_umur_drift';
+
+    private function pembagiUmurDrift(): float
+    {
+        return app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_PEMBAGI_UMUR) === 'master_12'
+            ? self::PEMBAGI_UMUR_MASTER
+            : self::PEMBAGI_UMUR_HARI;
+    }
 
     private ?GumCalculator $gum = null;
 
@@ -452,6 +466,8 @@ class DialIndicatorCalculator
         }
 
         $kapasitas = (float) $konteks['kapasitas_mm'];
+        // Pembagi umur = saklar `dial_indicator.pembagi_umur_drift`: BAWAAN `hari_365` (keputusan pemilik
+        // 8 Des 2026); `master_12` = `K10` master, angka cetak = Excel.
         // `K10 = ((0,02 + 0,00025·L21)·1)/1000·((X11 − W13)/12)` — pembagi 12
         // master TIDAK dipakai: selisih `X11 − W13` bersatuan HARI sementara
         // komponennya µm/tahun, jadi yang benar /365. Dibetulkan 16 Sep 2026
@@ -460,7 +476,7 @@ class DialIndicatorCalculator
         // umumnya tertutup lantai CMC. Pembagi master ikut di jejak audit.
         $drift = ((float) $k['drift_a_um'] + (float) $k['drift_b_um_per_mm'] * $kapasitas)
             / 1000
-            * ($umurHari / self::PEMBAGI_UMUR_HARI);
+            * ($umurHari / $this->pembagiUmurDrift());
 
         $ciSuhu = $lMaks * $uAlpha;   // V8 = C61·K9
 

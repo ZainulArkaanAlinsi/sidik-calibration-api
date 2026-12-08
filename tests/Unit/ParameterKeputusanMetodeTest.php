@@ -50,6 +50,9 @@ class ParameterKeputusanMetodeTest extends TestCase
         'buret_digital.versi_metode',
         'dispensett.versi_metode',
         'bath.radiasi_pembebanan',
+        // 8 Des 2026: pembagi umur drift Height Gauge dan Dial Indicator (B6-1, P-31) jadi saklar, bawaan = master.
+        'height_gauge.pembagi_umur_drift',
+        'dial_indicator.pembagi_umur_drift',
     ];
 
     protected function tearDown(): void

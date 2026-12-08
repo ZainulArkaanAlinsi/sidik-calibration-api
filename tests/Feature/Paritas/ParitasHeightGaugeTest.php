@@ -4,6 +4,7 @@ namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\HeightGaugeCalculator;
 use App\Services\Calibration\Profiles\HeightGaugeProfile;
 use App\Services\Calibration\TabelStandarHeightGauge;
@@ -15,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -93,6 +95,7 @@ use Tests\TestCase;
 class ParitasHeightGaugeTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     /** Sembilan komponen: urutan sheet `PERHITUNGAN U95%` baris 5-13. */
@@ -123,6 +126,12 @@ class ParitasHeightGaugeTest extends TestCase
     }
 
     /** `DATABASE!X11` tersimpan, lengkap dengan pecahan detik. */
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
     private function x11(): DateTimeImmutable
     {
         return new DateTimeImmutable(self::w()['excel']['drift']['x11_now_cache']['nilai']);
@@ -428,18 +437,47 @@ class ParitasHeightGaugeTest extends TestCase
     // ------------------------------------------------------------------ selisih bernomor (menunggu keputusan TM)
 
     /**
-     * SELISIH B6-1. Umur drift: aplikasi membagi umur (hari) dengan 365; master
-     * `K10` membaginya 12. Komponen drift aplikasi = `K10` x 12/365 (paket keputusan
-     * 16 Sep 2026, paraf Manajer Teknis menyusul; catatan di `HeightGaugeCalculator::budget`).
-     *
-     * Akibatnya U95 aplikasi lebih KECIL dari Excel (arah tidak aman) dan tercetak
-     * 0,015 lawan Excel 0,016 pada `SERTIFIKAT!J34`. Alat ini tidak punya lantai CMC
-     * yang menahan. Aplikasi TIDAK menahan penerbitan karena selisih ini (lihat tes B6-4,
-     * `boleh_terbit`); keputusan menahan atau menarik sertifikat ada pada pemilik dan
-     * Manajer Teknis, bukan pada tes ini.
+     * B6-1, pilihan saklar `height_gauge.pembagi_umur_drift` = `master_12` (BUKAN bawaan; bawaan
+     * `hari_365`, keputusan pemilik 8 Des 2026). Umur dibagi 12 seperti `K10` master: U95 dan angka
+     * cetak sama dengan Excel `SERTIFIKAT!J34` = `0.016`.
+     */
+    public function test_b6_1_saklar_master_12_drift_dan_u95_sama_excel(): void
+    {
+        $this->pakaiPenetapan(HeightGaugeCalculator::PARAMETER_PEMBAGI_UMUR, 'master_12');
+        $e = self::w()['excel'];
+        $x = $e['budget']['komponen']['drift_standar'];
+        $ag = $e['budget']['agregat'];
+        $k = (new TabelStandarHeightGauge)->konstanta();
+        $h = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-10', fn (): array => $this->hitung($this->x11()));
+        $b = collect($h['budget'])->keyBy('sumber')['drift_standar'];
+
+        $koefisien = ((float) $k['drift_a_mm'] + (float) $k['drift_b_mm_per_mm'] * self::nilai($e['dasar']['panjang_sensitivitas_mm_C65'])) / 1000.0;
+
+        $this->assertSame('hari_365', app(ParameterKeputusanMetode::class)->nilai(HeightGaugeCalculator::PARAMETER_PEMBAGI_UMUR), 'bawaan saklar');
+        $this->assertSame(12, $e['drift']['pembagi_master'], 'pembagi master pada K10');
+        $this->assertSamaHitungUlang($koefisien * $this->umurAplikasi() / 12.0 / sqrt(3.0), $b['u'], 'ui drift aplikasi = (a + b L)/1000 x umur / 12 / sqrt 3');
+        // Selisih umur aplikasi (pecahan detik X11 dipotong) vs cache Excel: di bawah 1e-6 relatif.
+        $this->assertEqualsWithDelta(self::nilai($x['ui']), $b['u'], 1e-6 * self::nilai($x['ui']), 'ui drift = Excel '.$x['ui']['sel']);
+
+        $this->assertEqualsWithDelta(self::nilai($ag['uc']), $h['ketidakpastian_gabungan'], 1e-6 * self::nilai($ag['uc']), 'uc = Excel '.$ag['uc']['sel']);
+        $this->assertSame(20, (int) floor((float) $h['derajat_kebebasan_efektif']), 'floor(v_eff) = Excel (20)');
+        $this->assertEqualsWithDelta(self::nilai($ag['k']), $h['faktor_cakupan_k'], 1e-6, 'k = Excel '.$ag['k']['sel']);
+        $this->assertEqualsWithDelta(self::nilai($ag['u_hitung']), $h['ketidakpastian_diperluas'], 1e-6 * self::nilai($ag['u_hitung']), 'U95 = Excel '.$ag['u_hitung']['sel']);
+
+        $formatU = (new HeightGaugeProfile)->formatKolomSertifikat(new CalibrationSession, 0.0)['u95'];
+        $this->assertSame($e['cetak']['u95']['format'], $formatU, 'format sel '.$e['cetak']['u95']['sel']);
+        $this->assertSame('0.016', $e['cetak']['u95']['teks'], 'cetak Excel '.$e['cetak']['u95']['sel']);
+        $this->assertSame('0.016', self::keTitik(TataLetakSertifikat::formatAngka($h['u95_sertifikat'], $formatU, false)), 'cetak aplikasi = Excel');
+        $this->assertTrue($h['boleh_terbit']);
+    }
+
+    /**
+     * B6-1, BAWAAN saklar = `hari_365` (keputusan 16 Sep 2026, ditegaskan pemilik 8 Des 2026; master
+     * `/12` adalah hari dibagi 12, kesalahan satuan): perilaku produksi.
+     * Komponen drift = `K10` x 12/365, U95 lebih kecil dari Excel, tercetak `0.015`.
      */
     #[Group('menunggu-keputusan-tm')]
-    public function test_selisih_b6_1_drift_pembagi_365_aplikasi_12_excel(): void
+    public function test_b6_1_saklar_hari_365_drift_pembagi_365_aplikasi_12_excel(): void
     {
         $e = self::w()['excel'];
         $x = $e['budget']['komponen']['drift_standar'];
@@ -449,25 +487,21 @@ class ParitasHeightGaugeTest extends TestCase
         $koefisien = ((float) $k['drift_a_mm'] + (float) $k['drift_b_mm_per_mm'] * self::nilai($e['dasar']['panjang_sensitivitas_mm_C65'])) / 1000.0;
         $umurExcel = (float) $e['drift']['umur_hari_dari_cache'];
 
-        $this->assertSame(12, $e['drift']['pembagi_master'], 'pembagi master pada K10');
-        $this->assertSame(365.0, HeightGaugeCalculator::PEMBAGI_UMUR_HARI, 'pembagi aplikasi');
+        $this->assertSame(365.0, HeightGaugeCalculator::PEMBAGI_UMUR_HARI, 'pembagi pilihan hari_365');
         $this->assertSamaExcel($e['drift']['k10_cache'], $koefisien * $umurExcel / 12.0, 'K10 = (a + b L)/1000 x umur / 12 (hitung ulang)');
-        $this->assertSamaExcel($x['ui'], $koefisien * $umurExcel / 12.0 / sqrt(3.0), 'ui drift Excel = K10 / sqrt 3');
-        $this->assertSamaHitungUlang($koefisien * $this->umurAplikasi() / 365.0 / sqrt(3.0), $b['u'], 'ui drift aplikasi = (a + b L)/1000 x umur / 365 / sqrt 3');
+        $this->assertSamaHitungUlang($koefisien * $this->umurAplikasi() / 365.0 / sqrt(3.0), $b['u'], 'ui drift = (a + b L)/1000 x umur / 365 / sqrt 3');
         $this->assertSamaHitungUlang(
             365.0 / 12.0 * $umurExcel / $this->umurAplikasi(),
             self::nilai($x['ui']) / $b['u'],
             'rasio ui drift Excel / aplikasi = 365/12 x (umur Excel / umur aplikasi)',
         );
 
-        // Akibat pada agregat dengan komponen lain tetap dari Excel.
         $hanyaDrift = $this->agregat($this->komponenExcel(['drift_standar' => ['u' => $b['u']]]));
-        $this->assertLessThan(self::nilai($e['budget']['agregat']['u_hitung']), $hanyaDrift['ketidakpastian_diperluas'], 'U aplikasi lebih kecil dari Excel (arah tidak aman)');
+        $this->assertLessThan(self::nilai($e['budget']['agregat']['u_hitung']), $hanyaDrift['ketidakpastian_diperluas'], 'U lebih kecil dari Excel (arah tidak aman)');
 
         $formatU = (new HeightGaugeProfile)->formatKolomSertifikat(new CalibrationSession, 0.0)['u95'];
-        $this->assertSame($e['cetak']['u95']['format'], $formatU, 'format sel '.$e['cetak']['u95']['sel']);
         $this->assertSame('0.016', $e['cetak']['u95']['teks'], 'cetak Excel '.$e['cetak']['u95']['sel']);
-        $this->assertSame('0.015', self::keTitik(TataLetakSertifikat::formatAngka($hanyaDrift['ketidakpastian_diperluas'], $formatU, false)), 'cetak aplikasi');
+        $this->assertSame('0.015', self::keTitik(TataLetakSertifikat::formatAngka($hanyaDrift['ketidakpastian_diperluas'], $formatU, false)), 'cetak bawaan hari_365');
     }
 
     /**
@@ -541,13 +575,14 @@ class ParitasHeightGaugeTest extends TestCase
     }
 
     /**
-     * Rantai penuh `hitungSesi()` pada X11: U95 aplikasi di bawah Excel dan selisihnya
+     * Rantai penuh `hitungSesi()` pada X11 dengan bawaan saklar B6-1 (`hari_365`; pilihan `master_12` diuji di
+     * `test_b6_1_saklar_master_12_...`): U95 aplikasi di bawah Excel dan selisihnya
      * HABIS dijelaskan B6-1: agregasi dari komponen Excel yang hanya diganti drift-nya
      * sama dengan hasil aplikasi (uc, v_eff, k, U). Kalau tes ini merah sementara tes
      * B6-1 hijau, ada selisih lain yang belum bernomor.
      */
     #[Group('menunggu-keputusan-tm')]
-    public function test_selisih_b6_4_rantai_penuh_u95_dijelaskan_oleh_b6_1(): void
+    public function test_selisih_b6_4_rantai_penuh_u95_dijelaskan_oleh_b6_1_pada_saklar_hari_365(): void
     {
         $e = self::w()['excel'];
         $ag = $e['budget']['agregat'];

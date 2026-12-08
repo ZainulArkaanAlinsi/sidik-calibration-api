@@ -4,6 +4,7 @@ namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\DialIndicatorCalculator;
 use App\Services\Calibration\Profiles\DialIndicatorProfile;
 use App\Services\Calibration\TabelStandarDialIndicator;
@@ -15,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -67,7 +69,14 @@ use Tests\TestCase;
 class ParitasDialIndicatorTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
     use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
 
     /** Sepuluh komponen: urutan sheet `PERHITUNGAN U95%` baris 5-14. */
     private const KOMPONEN = [
@@ -397,14 +406,34 @@ class ParitasDialIndicatorTest extends TestCase
     }
 
     /**
-     * SELISIH P-31. Umur drift: aplikasi membagi (X11 - W13) hari dengan 365 (komponen
-     * bersatuan per tahun); master `K10` membaginya 12. Komponen drift aplikasi
-     * = K10 x 12/365 (paket keputusan 16 Sep 2026, paraf Manajer Teknis menyusul).
-     * Akibat pada U95 dengan komponen lain tetap dari Excel: tercetak 0,0086 lawan 0,0088.
+     * P-31, pilihan saklar `dial_indicator.pembagi_umur_drift` = `master_12` (BUKAN bawaan; bawaan
+     * `hari_365`, keputusan pemilik 8 Des 2026). Umur dibagi 12 seperti `K10` master: komponen
+     * drift = Excel dan angka cetak U95 = Excel (0.0088).
+     */
+    public function test_p31_saklar_master_12_drift_sama_excel(): void
+    {
+        $this->pakaiPenetapan(DialIndicatorCalculator::PARAMETER_PEMBAGI_UMUR, 'master_12');
+
+        $e = self::w()['excel'];
+        $x = $e['budget']['komponen']['drift_standar'];
+        $h = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-10', fn (): array => $this->hitung($this->x11()));
+        $b = collect($h['budget'])->keyBy('sumber')['drift_standar'];
+
+        $this->assertSame(12, $e['drift']['pembagi_master'], 'pembagi master pada K10');
+        $this->assertEqualsWithDelta(self::nilai($x['ui']), $b['u'], 1e-6 * self::nilai($x['ui']), 'ui drift = Excel '.$x['ui']['sel']);
+    }
+
+    /**
+     * P-31, BAWAAN saklar = `hari_365` (keputusan 16 Sep 2026, ditegaskan pemilik 8 Des 2026; master
+     * `/12` adalah hari dibagi 12, kesalahan satuan): perilaku produksi.
+     * Komponen drift aplikasi = K10 x 12/365; dengan komponen lain dari Excel U95 tercetak
+     * 0,0086 lawan 0,0088.
      */
     #[Group('menunggu-keputusan-tm')]
-    public function test_selisih_p31_drift_pembagi_365_aplikasi_12_excel(): void
+    public function test_p31_bawaan_hari_365_drift_pembagi_365_aplikasi_12_excel(): void
     {
+        $this->assertSame('hari_365', app(ParameterKeputusanMetode::class)->nilai(DialIndicatorCalculator::PARAMETER_PEMBAGI_UMUR), 'bawaan saklar');
+
         $e = self::w()['excel'];
         $x = $e['budget']['komponen']['drift_standar'];
         $k10 = self::nilai($e['drift']['k10_cache']);

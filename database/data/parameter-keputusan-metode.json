@@ -927,6 +927,70 @@
       "bukti_bawaan": "Keputusan pemilik 4 Des 2026 (lepas tahan tahap 2: bawaan = U95 terbesar dari versi master dan versi benar, titik ditandai penanda_metode perlu_cek_tm); perilaku kode lama aturan jenis lain di EnclosureCalculator.php:723-740 dan tahan terbit config/sertifikat.php:137 @79280fc2",
       "dampak": "Hanya Enclosure Bath. Aturan nol tanpa data standar enclosure 2026 memberi U95 di bawah master pada 7 dari 16 baris Yokogawa/Constant; bawaan terbesar tidak pernah di bawah aturan jenis lain. Data standar 2026 diperbaiki lewat Studio (lapis 1). SP6 Yokogawa M151 atau M180 belum terbukti dari sel master, jadi tidak dibuat saklar: set point 6 diberi penanda. Penahanan TM-8 (profil_ditahan bath) dilepas bersama saklar ini.",
       "penetapan": []
+    },
+    {
+      "kunci": "height_gauge.pembagi_umur_drift",
+      "profil": "height_gauge",
+      "lingkup": "hitung",
+      "judul": "Pembagi umur komponen drift standar Height Gauge",
+      "pertanyaan": "Umur standar (hari) pada komponen drift dibagi 12 seperti sel master `PERHITUNGAN U95%!K10`, atau dibagi 365 hari karena satuan komponennya per tahun (paket keputusan 16 Sep 2026, paraf Manajer Teknis menyusul)?",
+      "butir_tm": [
+        "height_gauge#drift-pembagi"
+      ],
+      "pilihan": [
+        {
+          "kode": "master_12",
+          "label": "Dibagi 12 seperti workbook master",
+          "perilaku": "drift = (a + b x L)/1000 x (umur hari / 12), identik `PERHITUNGAN U95%!K10`. U95 dan v_eff sama dengan Excel; angka cetak U95 sama.",
+          "setara_master": "ya",
+          "bukti": "Master olda Height Gauge 600 mm 2026.xlsm 'PERHITUNGAN U95%'!K10 = ((a + b x L)/1000) x ((umur hari)/12), U10 = K10/akar 3; tests/Fixtures/paritas/height-gauge.json (drift.pembagi_master = 12, k10_cache); docs/paritas-batch6.md B6-1",
+          "bukti_singkat": "workbook: `PERHITUNGAN U95%!K10` membagi umur (hari) dengan 12"
+        },
+        {
+          "kode": "hari_365",
+          "label": "Dibagi 365 hari (BAWAAN, perilaku produksi sejak 16 Sep 2026)",
+          "perilaku": "drift = (a + b x L)/1000 x (umur hari / 365); komponen drift menyusut sekitar 30 kali dari master, U95 lebih kecil dari Excel (arah tidak aman).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/HeightGaugeCalculator.php PEMBAGI_UMUR_HARI = 365 @79280fc2 (paket keputusan butir 5, 16 Sep 2026, disetujui pemilik proyek; paraf Manajer Teknis menyusul); docs/paritas-batch6.md B6-1",
+          "bukti_singkat": "kode: HeightGaugeCalculator::PEMBAGI_UMUR_HARI = 365"
+        }
+      ],
+      "bawaan": "hari_365",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026: bawaan = perilaku produksi hari_365 (paket keputusan 16 Sep 2026), karena /12 pada master adalah hari dibagi 12 (kesalahan satuan; drift ~30x, U95 membengkak tiap tahun umur standar); HeightGaugeCalculator::PEMBAGI_UMUR_HARI = 365 @79280fc2. master_12 tersedia sebagai pilihan saklar",
+      "dampak": "Hanya Height Gauge. Bawaan hari_365: U95 sesi contoh lebih kecil dari Excel (HG 0,0154996 vs 0,0156680 mm, cetak 0.015 vs 0.016; Dial cetak 0.0086 vs 0.0088). Pilihan master_12: angka cetak = Excel, tetapi drift ~30x lebih besar dan terus naik menurut umur standar. Selisih DITERIMA dengan alasan; pertanyaan untuk TM terbuka.",
+      "penetapan": []
+    },
+    {
+      "kunci": "dial_indicator.pembagi_umur_drift",
+      "profil": "dial_indicator",
+      "lingkup": "hitung",
+      "judul": "Pembagi umur komponen drift standar Dial Indicator",
+      "pertanyaan": "Umur standar (hari) pada komponen drift dibagi 12 seperti sel master `PERHITUNGAN U95%!K10`, atau dibagi 365 hari karena satuan komponennya per tahun (paket keputusan 16 Sep 2026, paraf Manajer Teknis menyusul)?",
+      "butir_tm": [
+        "dial_indicator#drift-pembagi"
+      ],
+      "pilihan": [
+        {
+          "kode": "master_12",
+          "label": "Dibagi 12 seperti workbook master",
+          "perilaku": "drift = (a + b x L)/1000 x (umur hari / 12), identik `PERHITUNGAN U95%!K10`. U95 dan v_eff sama dengan Excel; angka cetak U95 sama.",
+          "setara_master": "ya",
+          "bukti": "Master Olah Data_Dial Indicator.xlsm 'PERHITUNGAN U95%'!K10 = ((a + b x kapasitas)/1000) x ((X11 - W13)/12); tests/Fixtures/paritas/dial-indicator.json; docs/paritas-batch5.md P-31",
+          "bukti_singkat": "workbook: `PERHITUNGAN U95%!K10` membagi umur (hari) dengan 12"
+        },
+        {
+          "kode": "hari_365",
+          "label": "Dibagi 365 hari (BAWAAN, perilaku produksi sejak 16 Sep 2026)",
+          "perilaku": "drift = (a + b x L)/1000 x (umur hari / 365); komponen drift menyusut sekitar 30 kali dari master, U95 lebih kecil dari Excel (arah tidak aman).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/DialIndicatorCalculator.php PEMBAGI_UMUR_HARI = 365 @79280fc2 (paket keputusan butir 5, 16 Sep 2026, disetujui pemilik proyek; paraf Manajer Teknis menyusul); docs/paritas-batch5.md P-31",
+          "bukti_singkat": "kode: DialIndicatorCalculator::PEMBAGI_UMUR_HARI = 365"
+        }
+      ],
+      "bawaan": "hari_365",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026: bawaan = perilaku produksi hari_365 (paket keputusan 16 Sep 2026), karena /12 pada master adalah hari dibagi 12 (kesalahan satuan; drift ~30x, U95 membengkak tiap tahun umur standar); DialIndicatorCalculator::PEMBAGI_UMUR_HARI = 365 @79280fc2. master_12 tersedia sebagai pilihan saklar",
+      "dampak": "Hanya Dial Indicator. Bawaan hari_365: U95 sesi contoh lebih kecil dari Excel (HG 0,0154996 vs 0,0156680 mm, cetak 0.015 vs 0.016; Dial cetak 0.0086 vs 0.0088). Pilihan master_12: angka cetak = Excel, tetapi drift ~30x lebih besar dan terus naik menurut umur standar. Selisih DITERIMA dengan alasan; pertanyaan untuk TM terbuka.",
+      "penetapan": []
     }
   ]
 }
