@@ -6,6 +6,7 @@ use App\Models\CalibrationCapability;
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\EquipmentCategory;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\GelasUkurProfile;
 use App\Services\Calibration\TabelStandarVolumetric;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
 use Tests\Concerns\MenyiapkanAlatAnalitik;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -41,6 +43,7 @@ class ParitasVolumetrikGraduatedTest extends TestCase
 {
     use MenegakkanParitas;
     use MenyiapkanAlatAnalitik;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     private const SAMPEL = ['GU-100'];
@@ -52,6 +55,12 @@ class ParitasVolumetrikGraduatedTest extends TestCase
         parent::setUp();
 
         $this->siapkanAnalitik([], thermohygro: true);
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
     }
 
     /** @return array<string, mixed> */
@@ -682,6 +691,26 @@ class ParitasVolumetrikGraduatedTest extends TestCase
         $this->assertNotNull($catatan, "{$kunci}: catatan audit GR-1 ada di jejak sesi");
         $this->assertStringContainsString('H55', $catatan['keterangan'], "{$kunci}: catatan menyebut sel master");
         $this->assertSamaExcel($s['hitung']['rata_rata_stdev_h55'], (float) $catatan['nilai'], "{$kunci}: nilai master di catatan");
+    }
+
+    /**
+     * GR-1 dengan saklar `volumetrik_graduated.keterulangan_sel_kosong` = `ikut_master_nol` (keputusan pemilik 8 Des
+     * 2026): H55 master (lima nol), u keterulangan = D43, uc = I45, U = I48 master.
+     */
+    #[DataProvider('sampel')]
+    public function test_gr1_saklar_ikut_master_nol_sama_master(string $kunci): void
+    {
+        $s = self::s($kunci);
+        $b = $s['budget'];
+        $this->pakaiPenetapan(V::PARAMETER_KETERULANGAN_SEL_KOSONG, V::PILIHAN_IKUT_MASTER_NOL, '2000-01-01');
+        ['titik' => $titik] = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => $this->hitungSesi($kunci));
+        $t = $titik[0];
+
+        $this->assertSamaExcel($s['hitung']['rata_rata_stdev_h55'], $t['pembanding_master']['stdev_keterulangan_nol_hantu'], "{$kunci}: H55 master");
+        $this->assertSamaExcel(['sel' => 'PERHITUNGAN U95%!D43', 'nilai' => self::nilai($b['baris'][7]['u_diperluas'])], $t['masukan_budget']['u_keterulangan'], "{$kunci}: D43");
+        $this->assertSamaExcel(['sel' => 'PERHITUNGAN U95%!I45', 'nilai' => self::nilai($b['uc'])], $t['agregat']['ketidakpastian_gabungan'], "{$kunci}: uc (I45)");
+        $this->assertUSamaExcel(['sel' => 'PERHITUNGAN U95%!I48', 'nilai' => self::nilai($b['u'])], $t['agregat']['ketidakpastian_diperluas'], "{$kunci}: U (I48)");
+        $this->assertSame('ikut_master_nol', $t['pembanding_master']['pilihan_keterulangan']);
     }
 
     // ------------------------------------------------------------------ catatan master (tanpa selisih angka)

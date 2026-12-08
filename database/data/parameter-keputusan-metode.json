@@ -991,6 +991,40 @@
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026: bawaan = perilaku produksi hari_365 (paket keputusan 16 Sep 2026), karena /12 pada master adalah hari dibagi 12 (kesalahan satuan; drift ~30x, U95 membengkak tiap tahun umur standar); DialIndicatorCalculator::PEMBAGI_UMUR_HARI = 365 @79280fc2. master_12 tersedia sebagai pilihan saklar",
       "dampak": "Hanya Dial Indicator. Bawaan hari_365: U95 sesi contoh lebih kecil dari Excel (HG 0,0154996 vs 0,0156680 mm, cetak 0.015 vs 0.016; Dial cetak 0.0086 vs 0.0088). Pilihan master_12: angka cetak = Excel, tetapi drift ~30x lebih besar dan terus naik menurut umur standar. Selisih DITERIMA dengan alasan; pertanyaan untuk TM terbuka.",
       "penetapan": []
+    },
+    {
+      "kunci": "volumetrik_graduated.keterulangan_sel_kosong",
+      "profil": "volumetrik_graduated",
+      "lingkup": "hitung",
+      "judul": "Keterulangan Graduated: sel kosong H54:Q54 (GR-1 / B10-1)",
+      "pertanyaan": "Keterulangan budget Gelas Ukur, Buret, dan Pipet Ukur dihitung dari STDEV tiga titik nyata, atau seperti master `PERHITUNGAN!H55 = STDEV(IFERROR(H54:Q54,\"\"))` yang ikut membaca lima sel kosong sebagai nol?",
+      "butir_tm": [
+        "GR-1",
+        "B10-1",
+        "pertanyaan-lab-volumetric#2"
+      ],
+      "pilihan": [
+        {
+          "kode": "titik_nyata",
+          "label": "STDEV titik nyata saja",
+          "perilaku": "H55 = STDEV atas STDEV tiga titik terisi (tanpa nol hantu). Sampel Gelas Ukur 100 mL: H55 0,033397445; U hitung 0,337034289377864.",
+          "setara_master": "tidak",
+          "bukti": "VolumetricGlasswareCalculator::hitungSesi @79280fc2 (STDEV tiga titik nyata); AGENTS.md 'IFERROR jangan pernah ditiru'; keputusan pemilik 21 Sep 2026",
+          "bukti_singkat": "kode: tiga titik nyata"
+        },
+        {
+          "kode": "ikut_master_nol",
+          "label": "Ikut master (lima nol hantu)",
+          "perilaku": "H55 = STDEV(tiga STDEV titik + lima nol). Sampel: H55 0,035379817; U 0,3373059190207.",
+          "setara_master": "ya",
+          "bukti": "(New) Master Olah Data_Graduated Volumetric Glassware _ 2026.xlsm PERHITUNGAN!H55, PERHITUNGAN U95%!D43, I45-I48, J50; tests/Fixtures/paritas Gelas Ukur 100 mL",
+          "bukti_singkat": "workbook: PERHITUNGAN!H55 -> PERHITUNGAN U95%!I48"
+        }
+      ],
+      "bawaan": "titik_nyata",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026: bawaan = titik nyata (perilaku kode @79280fc2 sebelum saklar; AGENTS.md); ikut master tersedia sebagai pilihan Studio. Sertifikat tidak berubah secara bawaan.",
+      "dampak": "Selisih relatif U 8,05e-4 pada sampel. Tertutup lantai CMC pada Gelas Ukur 100 mL (cetak 0,34); pada Buret dan Pipet Ukur CMC jauh di bawah U sehingga angka U95 tersimpan bergeser.",
+      "penetapan": []
     }
   ]
 }

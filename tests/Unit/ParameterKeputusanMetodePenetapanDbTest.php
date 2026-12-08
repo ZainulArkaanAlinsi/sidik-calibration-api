@@ -274,8 +274,8 @@ class ParameterKeputusanMetodePenetapanDbTest extends TestCase
         $gerbang = $this->gerbang();
 
         $this->assertSame('semua_titik', $gerbang->nilai(self::KUNCI, '2099-12-31'));
-        // 23 sejak lepas tahan tahap 2 (4 Des 2026): +8 saklar Tekanan, Piston, dan Bath.
-        $this->assertCount(25, $gerbang->semua('2099-12-31'));
+        // 26: 23 sejak lepas tahan tahap 2 (4 Des 2026), +2 saklar pembagi umur drift, +1 keterulangan Graduated (8 Des 2026).
+        $this->assertCount(26, $gerbang->semua('2099-12-31'));
     }
 
     public function test_tabel_belum_ada_dibaca_sebagai_bawaan_dan_diperingatkan_sekali(): void
