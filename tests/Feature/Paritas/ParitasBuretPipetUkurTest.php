@@ -6,6 +6,7 @@ use App\Models\CalibrationCapability;
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\EquipmentCategory;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\BuretProfile;
 use App\Services\Calibration\Profiles\GelasUkurProfile;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
 use Tests\Concerns\MenyiapkanAlatAnalitik;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -49,6 +51,7 @@ class ParitasBuretPipetUkurTest extends TestCase
 {
     use MenegakkanParitas;
     use MenyiapkanAlatAnalitik;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     /** U hitung aplikasi sampel GU-100 (tiga titik nyata), diukur 3 Des 2026; master `J50 = I48` = 0,3373059190207. */
@@ -61,6 +64,12 @@ class ParitasBuretPipetUkurTest extends TestCase
         parent::setUp();
 
         $this->siapkanAnalitik([], thermohygro: true);
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
     }
 
     /** @return array<string, mixed> */
@@ -389,6 +398,34 @@ class ParitasBuretPipetUkurTest extends TestCase
             $catatan = collect($h['type_b_components'])->firstWhere('sumber', 'volumetric_keterulangan_tanpa_nol_hantu');
             $this->assertNotNull($catatan, "{$nama}: catatan GR-1 di jejak");
             $this->assertSamaExcel(self::gu()['hitung']['rata_rata_stdev_h55'], (float) $catatan['nilai'], "{$nama}: H55 master di catatan");
+        }
+    }
+
+    /**
+     * Saklar `volumetrik_graduated.keterulangan_sel_kosong` = `ikut_master_nol` (keputusan pemilik 8 Des 2026):
+     * keterulangan master dengan lima nol hantu, jadi U95 aplikasi = `J50 = I48` master (0,3373059190207). Bawaan
+     * (`titik_nyata`) dikunci test di atas dan tidak berubah.
+     */
+    #[DataProvider('skenarioBerangka')]
+    public function test_b10_1_saklar_ikut_master_nol_u95_sama_j50_master(int $i): void
+    {
+        $f = self::f();
+        $s = $f['skenario'][$i];
+        $nama = "{$s['jenis']} {$s['kapasitas_ml']} mL";
+        $this->pakaiPenetapan(V::PARAMETER_KETERULANGAN_SEL_KOSONG, V::PILIHAN_IKUT_MASTER_NOL, '2000-01-01');
+
+        $hitungan = app(ParameterKeputusanMetode::class)->untukTanggal(
+            '2026-12-08',
+            fn (): array => $this->hitungProduksi($s['jenis'], (float) $s['kapasitas_ml']),
+        );
+
+        foreach ($hitungan as $h) {
+            $this->assertSamaHitungUlang((float) $s['j50']['nilai'], (float) $h['ketidakpastian_diperluas'], "{$nama}: U95 = J50 master (saklar)");
+            $this->assertSamaHitungUlang((float) $f['cache']['i48']['nilai'], $this->uHitung($h), "{$nama}: U hitung = I48 master (saklar)");
+
+            $catatan = collect($h['type_b_components'])->firstWhere('sumber', 'volumetric_keterulangan_ikut_master_nol');
+            $this->assertNotNull($catatan, "{$nama}: catatan saklar di jejak");
+            $this->assertSamaExcel(self::gu()['hitung']['rata_rata_stdev_h55'], (float) $catatan['nilai'], "{$nama}: H55 master (saklar)");
         }
     }
 

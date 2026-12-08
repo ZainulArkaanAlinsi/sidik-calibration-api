@@ -77,6 +77,23 @@ abstract class GraduatedVolumetricGlasswareProfile extends VolumetricGlasswarePr
             return [];
         }
 
+        if (($p['pilihan_keterulangan'] ?? null) === V::PILIHAN_IKUT_MASTER_NOL) {
+            return [[
+                'kode' => 'volumetric_keterulangan_ikut_master_nol',
+                'pesan' => sprintf(
+                    'Saklar %s = ikut_master_nol: keterulangan memakai `PERHITUNGAN!H55` master dengan %d sel kosong '
+                    .'terbaca nol: STDEV = %.12g → U %.12g mL (tiga titik nyata: STDEV = %.12g). '
+                    .'docs/pertanyaan-lab-volumetric.md no. 2.',
+                    V::PARAMETER_KETERULANGAN_SEL_KOSONG,
+                    V::NOL_HANTU_MASTER,
+                    $p['stdev_keterulangan_nol_hantu'],
+                    $uHitung,
+                    $p['stdev_keterulangan_benar'],
+                ),
+                'nilai' => $p['stdev_keterulangan_nol_hantu'],
+            ]];
+        }
+
         return [[
             'kode' => 'volumetric_keterulangan_tanpa_nol_hantu',
             'pesan' => sprintf(

@@ -2,6 +2,7 @@
 
 namespace App\Services\Calibration;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\GumCalculator;
 use InvalidArgumentException;
 
@@ -152,6 +153,17 @@ class VolumetricGlasswareCalculator
      * pertanyaan lab no. 2), tidak pernah untuk U yang terbit.
      */
     public const NOL_HANTU_MASTER = 5;
+
+    /**
+     * Saklar GR-1 / B10-1 (keputusan pemilik 8 Des 2026). Bawaan `titik_nyata`
+     * (AGENTS.md "IFERROR jangan ditiru"); `ikut_master_nol` = keterulangan
+     * master `H55` dengan lima nol hantu. Berlaku untuk seluruh keluarga Graduated.
+     */
+    public const PARAMETER_KETERULANGAN_SEL_KOSONG = 'volumetrik_graduated.keterulangan_sel_kosong';
+
+    public const PILIHAN_TITIK_NYATA = 'titik_nyata';
+
+    public const PILIHAN_IKUT_MASTER_NOL = 'ikut_master_nol';
 
     /**
      * Parameter hitung workbook Fixed **Rev.7** (`SIDIK-IK-CAL-0510_Rev.7`) —
@@ -923,14 +935,19 @@ class VolumetricGlasswareCalculator
                 'tanda_ci_muai' => self::TANDA_CI_MUAI[$keluarga],
                 'rho_anak_timbangan' => $rhoAt,
             ];
-            $komponen = self::komponenBudget($masukan);
-            $agregat = $gum->agregasiBudget($komponen);
 
             // Pembanding K3: keterulangan master dengan lima nol hantu.
             $h55Master = self::stdev(array_merge($stdevPerTitik, array_fill(0, self::NOL_HANTU_MASTER, 0.0)));
             $agregatMaster = $gum->agregasiBudget(self::komponenBudget(
                 ['u_keterulangan' => $h55Master / sqrt(self::PENGULANGAN)] + $masukan,
             ));
+
+            $pilihanKeterulangan = app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_KETERULANGAN_SEL_KOSONG);
+            if ($pilihanKeterulangan === self::PILIHAN_IKUT_MASTER_NOL) {
+                $masukan['u_keterulangan'] = $h55Master / sqrt(self::PENGULANGAN);
+            }
+            $komponen = self::komponenBudget($masukan);
+            $agregat = $gum->agregasiBudget($komponen);
 
             foreach ($olah as $o) {
                 $hasil[] = $o + [
@@ -943,6 +960,7 @@ class VolumetricGlasswareCalculator
                         'stdev_keterulangan_benar' => self::stdev($stdevPerTitik),
                         'u95_nol_hantu' => $agregatMaster['ketidakpastian_diperluas'],
                         'jumlah_titik_budget' => count($olah),
+                        'pilihan_keterulangan' => $pilihanKeterulangan,
                     ],
                 ];
             }
