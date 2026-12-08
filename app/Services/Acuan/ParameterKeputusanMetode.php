@@ -223,6 +223,9 @@ final class ParameterKeputusanMetode
         'volumetrik_fixed.format_cetak',
         'viscometer.resolusi_blok_1000',
         'viscometer.ci_suhu_blok_tinggi',
+        'autoclave.pemetaan_titik_waktu_disk',
+        'autoclave.komponen_ekstrapolasi_tekanan',
+        'dispensett.mpe_nominal',
     ];
 
     /**

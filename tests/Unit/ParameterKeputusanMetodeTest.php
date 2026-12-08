@@ -100,6 +100,10 @@ class ParameterKeputusanMetodeTest extends TestCase
         'volumetrik_fixed.format_cetak',
         'viscometer.resolusi_blok_1000',
         'viscometer.ci_suhu_blok_tinggi',
+        // Sapu paritas Autoklaf dan Dispensett (9 Des 2026): B9A-1, B9A-2, B9A-8 jadi saklar, bawaan = perilaku produksi.
+        'autoclave.pemetaan_titik_waktu_disk',
+        'autoclave.komponen_ekstrapolasi_tekanan',
+        'dispensett.mpe_nominal',
     ];
 
     protected function tearDown(): void

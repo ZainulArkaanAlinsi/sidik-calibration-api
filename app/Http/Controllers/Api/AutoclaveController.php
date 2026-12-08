@@ -33,6 +33,6 @@ class AutoclaveController extends Controller
     {
         $input = $this->perakit->dari($request->validated());
 
-        return response()->json(['data' => $this->kalkulator->hitung($input)]);
+        return response()->json(['data' => $this->kalkulator->hitung($input, $request->validated()['tanggal_kalibrasi'] ?? null)]);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Paritas;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\AutoclaveCalculator;
 use App\Services\Calibration\AutoclaveInputBuilder;
 use App\Services\Calibration\TabelStandarAutoclave;
@@ -10,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
 use Tests\Concerns\MenyiapkanAlatAnalitik;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -34,6 +36,7 @@ class ParitasAutoclaveTest extends TestCase
 {
     use MenegakkanParitas;
     use MenyiapkanAlatAnalitik;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -74,9 +77,15 @@ class ParitasAutoclaveTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function hasil(): array
+    private function hasil(?string $tanggal = null): array
     {
-        return (new AutoclaveCalculator)->hitung((new AutoclaveInputBuilder)->dari($this->data()));
+        return (new AutoclaveCalculator)->hitung((new AutoclaveInputBuilder)->dari($this->data()), $tanggal);
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
     }
 
     /** Teks cetak blade: `Angka::id` pada `$desimal`, lalu titik desimal seperti master. */
@@ -495,5 +504,78 @@ class ParitasAutoclaveTest extends TestCase
         // Probe 2 (hitung ulang aturan master): akhir 15,0. Master memilih 15,32 (milik TH-7!); aplikasi memilih 14,64 (titik TH-6 sendiri).
         $this->assertEqualsWithDelta(15.32, $pilihMaster($rentangMaster, 15.0), 1e-12, 'aturan master pada 15,0');
         $this->assertEqualsWithDelta(14.64, $this->kondisiLingkungan('TH-6', 'suhu', 15.0, 15.0)['indexed_value'], 1e-12, 'aturan aplikasi pada 15,0');
+    }
+
+    // ------------------------------------------------------------------ saklar parameter_metode (9 Des 2026)
+
+    /**
+     * Bawaan saklar B9A-1 dan B9A-2 = perilaku produksi sekarang, juga bila tanggal sesi diberikan: kelima titik
+     * waktu (Keseragaman 0,464, cetak 0,46) dan komponen ekstrapolasi ke-6 pada tekanan.
+     */
+    public function test_saklar_autoclave_bawaan_tetap_perilaku_produksi(): void
+    {
+        $hasil = $this->hasil('2026-12-09');
+
+        $this->assertEqualsWithDelta(0.464, $hasil['suhu']['keseragaman'], 1e-9);
+        $this->assertSame('0.46', self::cetak($hasil['suhu']['keseragaman'], 2));
+        $this->assertSamaHitungUlang($this->rataAplikasi(0), $hasil['suhu']['sensor'][0]['rata'], 'rata disk 1 bawaan');
+        $this->assertCount(6, $hasil['tekanan']['budget']);
+        $this->assertEqualsWithDelta(0.004441906497590119, $hasil['tekanan']['uc'], 1e-9);
+        $this->assertEquals($this->hasil(), $hasil, 'tanggal sesi tanpa penetapan tidak mengubah satu angka pun');
+    }
+
+    /**
+     * B9A-1 pilihan `dfhhi_master`: tarikan D,F,H,H,I tiap disk -> rata-rata, Tmax, Tmin, delta T, terkoreksi, simpangan,
+     * Keseragaman, Kestabilan, Variasi, dan teks cetak SERTIFIKAT sama dengan sel cache workbook; U95 suhu tetap sama.
+     */
+    public function test_saklar_b9a_1_dfhhi_master_sama_excel(): void
+    {
+        $this->pakaiPenetapanBanyak([AutoclaveCalculator::PARAMETER_PEMETAAN_DISK => 'dfhhi_master']);
+
+        $w = self::w();
+        $suhu = $this->hasil('2026-12-09')['suhu'];
+
+        foreach ([0, 1, 2] as $i) {
+            $d = $w['suhu']['disk'][$i];
+            $n = $i + 1;
+            $s = $suhu['sensor'][$i];
+
+            $this->assertSamaExcel($d['rata'], $s['rata'], "disk {$n} rata-rata");
+            $this->assertSamaExcel($d['t_max'], $s['maks'], "disk {$n} Tmax");
+            $this->assertSamaExcel($d['t_min'], $s['min'], "disk {$n} Tmin");
+            $this->assertSamaExcel($d['delta_t'], $s['delta_t'], "disk {$n} delta T");
+            $this->assertSamaExcel($d['terkoreksi'], $s['standar_terkoreksi'], "disk {$n} terkoreksi");
+            $this->assertSamaExcel($d['deviasi_terhadap_indikator'], $s['koreksi'], "disk {$n} simpangan");
+            $this->assertCetakSama($d['sertifikat']['terukur'], $s['standar_terkoreksi'], 2, "disk {$n} terukur");
+            $this->assertCetakSama($d['sertifikat']['koreksi'], $s['koreksi'], 2, "disk {$n} koreksi");
+        }
+
+        $k = $w['suhu']['kinerja'];
+        $this->assertSamaExcel($k['keseragaman'], $suhu['keseragaman'], 'Keseragaman');
+        $this->assertSamaExcel($k['kestabilan'], $suhu['kestabilan'], 'Kestabilan');
+        $this->assertSamaExcel($k['variasi'], $suhu['variasi'], 'Variasi');
+        $this->assertCetakSama($k['sertifikat']['keseragaman'], $suhu['keseragaman'], 2, 'Keseragaman');
+        $this->assertEqualsWithDelta(0.466, $suhu['keseragaman'], 1e-9);
+        $this->assertUSamaExcel($w['suhu']['budget']['U_cetak'] ?? $w['suhu']['budget']['U'], $suhu['u95'], 'U95 suhu tetap');
+    }
+
+    /**
+     * B9A-2 pilihan `lima_komponen_master`: lima komponen, uc, v_eff, k, U bentangan, dan U95 cetak = sel `PERHITUNGAN U95%`
+     * workbook. Tanpa penetapan komponen ke-6 tetap ada (tes SELISIH B9A-2 di atas).
+     */
+    public function test_saklar_b9a_2_lima_komponen_master_sama_excel(): void
+    {
+        $this->pakaiPenetapanBanyak([AutoclaveCalculator::PARAMETER_EKSTRAPOLASI_TEKANAN => 'lima_komponen_master']);
+
+        $t = self::w()['tekanan'];
+        $app = $this->hasil('2026-12-09')['tekanan'];
+
+        $this->assertCount(5, $app['budget']);
+        $this->assertNotNull($app['ekstrapolasi_tekanan'], 'informasi ekstrapolasi tetap dilaporkan');
+        $this->assertSamaExcel($t['budget']['uc'], $app['uc'], 'uc tekanan');
+        $this->assertSamaExcel($t['budget']['v_eff'], $app['v_eff'], 'v_eff tekanan');
+        $this->assertKSamaExcel($t['budget']['k'], $app['k'], 'k tekanan');
+        $this->assertUSamaExcel($t['budget']['U'], $app['u_bentangan_bar'], 'U bentangan tekanan');
+        $this->assertUSamaExcel($t['budget']['U_cetak_bar'], $app['u95_bar'], 'U95 tekanan (bar)');
     }
 }

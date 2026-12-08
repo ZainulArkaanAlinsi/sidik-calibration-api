@@ -186,6 +186,9 @@ abstract class PistonVolumeProfile extends CalibrationProfile
 
     public const KODE_METODE = 'SIDIK-IK-CAL-0522_Rev.5';
 
+    /** Saklar B9A-8: MPE Dispensett dari nominal `persis` (bawaan) atau `terdekat_master` (`AI9`). */
+    public const PARAMETER_MPE_NOMINAL = 'dispensett.mpe_nominal';
+
     /** Batas kewajaran selisih massa terhadap nominal (adendum OCR K-3). */
     public const BATAS_SELISIH_RELATIF = 0.2;
 
@@ -502,7 +505,12 @@ abstract class PistonVolumeProfile extends CalibrationProfile
             return null;
         }
 
-        $mpeUl = Tabel::mpe($this->jenis(), $blok['sub_jenis'], $nominalMl);
+        // Saklar `dispensett.mpe_nominal` (B9A-8): `terdekat_master` = baris MPE bernominal terdekat seperti master
+        // `AI9`; bawaan `persis` = hanya nominal yang ada di tabel. Hanya Dispensett; alat piston lain tak berubah.
+        $mpeUl = $this->jenis() === Tabel::DISPENSETT
+            && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_MPE_NOMINAL) === 'terdekat_master'
+            ? Tabel::mpeTerdekat($this->jenis(), $blok['sub_jenis'], $nominalMl)
+            : Tabel::mpe($this->jenis(), $blok['sub_jenis'], $nominalMl);
 
         return $mpeUl === null ? null : $mpeUl / 1000 * $kaliSatuan;
     }

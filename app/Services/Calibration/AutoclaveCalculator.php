@@ -2,7 +2,9 @@
 
 namespace App\Services\Calibration;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\StudentTDistribution;
+use DateTimeInterface;
 use InvalidArgumentException;
 
 /**
@@ -53,15 +55,57 @@ class AutoclaveCalculator
      */
     private const AKAR3 = 1.7320508075688772;
 
+    /**
+     * Saklar `parameter_metode` (sapu paritas 9 Des 2026): B9A-1 pemetaan titik waktu disk. `lima_titik` (bawaan,
+     * perilaku produksi) = rata-rata kelima titik D,F,H,I,K; `dfhhi_master` = tarikan sel `PERHITUNGAN FC!D23:I25`
+     * apa adanya (D,F,H,H,I; K terbuang, H dobel).
+     */
+    public const PARAMETER_PEMETAAN_DISK = 'autoclave.pemetaan_titik_waktu_disk';
+
+    /**
+     * B9A-2 komponen ekstrapolasi tekanan. `komponen_enam` (bawaan) menambah komponen ke-6 bila set point di bawah
+     * titik terendah tabel; `lima_komponen_master` = hanya lima komponen `PERHITUNGAN U95%!AC31:AC35`.
+     */
+    public const PARAMETER_EKSTRAPOLASI_TEKANAN = 'autoclave.komponen_ekstrapolasi_tekanan';
+
+    /** Posisi (0 = D, 1 = F, 2 = H, 3 = I, 4 = K) yang ditarik master per disk. */
+    private const PEMETAAN_MASTER_DISK = [0, 1, 2, 2, 3];
+
     public function __construct(
         private readonly StudentTDistribution $t = new StudentTDistribution,
     ) {}
 
     /**
      * @param  array<string, mixed>  $input  lihat docs/perintah-frontend-autoclave.md
+     * @param  DateTimeInterface|string|null  $tanggal  tanggal kalibrasi sesi: menentukan penetapan saklar
+     *                                                  `parameter_metode` yang berlaku. Tanpa tanggal (dan tanpa lingkup
+     *                                                  dari pemanggil) = bawaan kode.
      * @return array<string, mixed>
      */
-    public function hitung(array $input): array
+    public function hitung(array $input, DateTimeInterface|string|null $tanggal = null): array
+    {
+        if ($tanggal === null) {
+            return $this->hitungDalamLingkup($input);
+        }
+
+        return app(ParameterKeputusanMetode::class)->untukTanggal($tanggal, fn (): array => $this->hitungDalamLingkup($input));
+    }
+
+    /** Pilihan saklar yang berlaku; tanpa wadah layanan (tes unit murni) = bawaan kode. */
+    private function pilihan(string $kunci, string $bawaan): string
+    {
+        try {
+            return app(ParameterKeputusanMetode::class)->nilai($kunci);
+        } catch (\Throwable) {
+            return $bawaan;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
+    private function hitungDalamLingkup(array $input): array
     {
         // Set point boleh null untuk DRAFT. Tidak satu pun angka olahan di bawah
         // bergantung padanya — dia cuma diteruskan ke snapshot dan dicetak di
@@ -144,8 +188,15 @@ class AutoclaveCalculator
         $tMaks = null;           // MAX max-per-disk — buat Variasi
         $tMin = null;            // MIN min-per-disk
 
+        $pemetaanMaster = $this->pilihan(self::PARAMETER_PEMETAAN_DISK, 'lima_titik') === 'dfhhi_master';
+
         foreach ($disk as $i => $bacaanMentah) {
-            $bacaan = $this->angkaSaja($bacaanMentah);
+            $bacaan = $pemetaanMaster
+                ? $this->angkaSaja(array_map(
+                    static fn (int $posisi): mixed => array_values($bacaanMentah)[$posisi] ?? null,
+                    self::PEMETAAN_MASTER_DISK,
+                ))
+                : $this->angkaSaja($bacaanMentah);
 
             if ($bacaan === []) {
                 continue;
@@ -388,7 +439,7 @@ class AutoclaveCalculator
         // Komponen ini HILANG dengan sendirinya begitu tabel kalibrator
         // diperluas sampai titik yang benar-benar dipakai — itu jalan A yang
         // disarankan, dan jalan C cuma menahannya sampai ke sana.
-        if ($ekstrapolasiBar > 0.0) {
+        if ($ekstrapolasiBar > 0.0 && $this->pilihan(self::PARAMETER_EKSTRAPOLASI_TEKANAN, 'komponen_enam') === 'komponen_enam') {
             $baris[] = ['Ketidakpastian Baku Ekstrapolasi di Bawah Titik Kalibrasi Terendah', $ekstrapolasiBar, self::AKAR3, 1000000, 1.0];
         }
 

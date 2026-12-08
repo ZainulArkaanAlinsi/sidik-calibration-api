@@ -2431,6 +2431,103 @@
       "dampak": "Hanya blok 60000 dan 100000 cP. Pilihan master MENURUNKAN U95; jawab TM sebelum dipilih (60000 cP tetap di lantai CMC 140).",
       "lingkup": "hitung",
       "penetapan": []
+    },
+    {
+      "kunci": "autoclave.pemetaan_titik_waktu_disk",
+      "profil": "autoclave",
+      "lingkup": "hitung",
+      "judul": "Pemetaan titik waktu tiap disk Autoklaf (B9A-1)",
+      "pertanyaan": "Rata-rata, Tmax, Tmin, delta T, Kestabilan, Variasi, dan Keseragaman tiap disk memakai kelima titik waktu (D,F,H,I,K, perilaku kode) atau tarikan sel master D,F,H,H,I (titik ke-5 K terbuang, H dobel)?",
+      "butir_tm": [
+        "B9A-1"
+      ],
+      "pilihan": [
+        {
+          "kode": "lima_titik",
+          "label": "Kelima titik waktu D,F,H,I,K",
+          "perilaku": "Setiap disk dirata-rata, di-max, dan di-min atas semua titik waktu yang terisi (sama dengan baris Indikator master dan formulir SIDIK-FM-CAL-0539_Rev.4).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/AutoclaveCalculator.php hitungSuhu(); docs/paritas-batch9a.md B9A-1; tests/Unit/AutoclaveCalculatorTest (perilaku @79280fc2)",
+          "bukti_singkat": "kode: rata-rata lima titik; Keseragaman 0,464"
+        },
+        {
+          "kode": "dfhhi_master",
+          "label": "Tarikan master D,F,H,H,I",
+          "perilaku": "Disk ditarik persis seperti sel master (INPUT DATA kolom D,F,H,H,I): K terbuang, H dihitung dua kali, untuk semua disk. Rata-rata, Tmax, Tmin, delta T, Kestabilan, Variasi, Keseragaman, dan baris sertifikat disk mengikuti sel cache master (Keseragaman 0,466, cetak 0,47).",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsm) PERHITUNGAN FC!D23:I25 (disk 1 dan 2), J23:J25, F26:F27, K26:K27; tests/Fixtures/paritas/autoclave.json",
+          "bukti_singkat": "workbook: PERHITUNGAN FC D23:I25"
+        }
+      ],
+      "bawaan": "lima_titik",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 1feda814; docblock AutoclaveCalculator (keputusan pemilik) dan AutoclaveCalculatorTest",
+      "dampak": "Hanya Autoklaf, blok suhu. Baris sensor 1 dan 2 serta Keseragaman bergeser di digit kedua (121,40 lawan 121,39; 0,46 lawan 0,47). PERHATIAN: karena titik ke-5 K dibuang, delta T disk dan Kestabilan master bisa LEBIH KECIL, sehingga Variasi dan U95 suhu dapat turun pada masukan lain; pada sesi contoh Kestabilan, Variasi, dan U95 sama.",
+      "penetapan": []
+    },
+    {
+      "kunci": "autoclave.komponen_ekstrapolasi_tekanan",
+      "profil": "autoclave",
+      "lingkup": "hitung",
+      "judul": "Komponen ekstrapolasi tekanan di bawah titik terendah tabel (B9A-2)",
+      "pertanyaan": "Set point tekanan di bawah titik terendah tabel Pressure Disk memakai komponen ketidakpastian ekstrapolasi ke-6 (keputusan 17 Sep 2026, perilaku kode) atau hanya lima komponen master?",
+      "butir_tm": [
+        "B9A-2"
+      ],
+      "pilihan": [
+        {
+          "kode": "komponen_enam",
+          "label": "Lima komponen + ekstrapolasi (komponen ke-6)",
+          "perilaku": "Menambah komponen ekstrapolasi (batas = selisih koreksi dua baris tabel terbawah, persegi, vi 1.000.000) bila set point di bawah baris terendah tabel.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/AutoclaveCalculator.php budgetTekanan() JALAN C; docs/paritas-batch9a.md B9A-2 (perilaku @79280fc2)",
+          "bukti_singkat": "kode: komponen ke-6 vi 1.000.000"
+        },
+        {
+          "kode": "lima_komponen_master",
+          "label": "Lima komponen master",
+          "perilaku": "Budget tekanan hanya lima komponen master; komponen ekstrapolasi tidak dihitung (tetap tercatat di ekstrapolasi_tekanan).",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsm) PERHITUNGAN U95%!AC31:AC35; uc 0,004428378, v_eff 20,38",
+          "bukti_singkat": "workbook: AC31:AC35 (5 komponen)"
+        }
+      ],
+      "bawaan": "komponen_enam",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 1feda814; keputusan pemilik 17 Sep 2026 (Bagian 3 paket keputusan)",
+      "dampak": "Hanya Autoklaf, blok tekanan, hanya bila set point < titik terendah tabel (mis. 1,12 bar lawan 1,5 bar). Pilihan master MENURUNKAN uc dan U bentangan; U95 cetak berubah hanya bila U bentangan melebihi CMC (pada sesi contoh CMC 0,059 bar menang, cetak sama).",
+      "penetapan": []
+    },
+    {
+      "kunci": "dispensett.mpe_nominal",
+      "profil": "dispensett",
+      "lingkup": "hitung",
+      "judul": "Pencarian baris MPE Dispensett untuk nominal di luar tabel (B9A-8)",
+      "pertanyaan": "MPE ISO 8655 Dispensett hanya diberikan bila nominal titik ada persis di tabel (perilaku kode), atau diambil dari baris dengan nominal terdekat seperti master AI9?",
+      "butir_tm": [
+        "B9A-8",
+        "G-4"
+      ],
+      "pilihan": [
+        {
+          "kode": "persis",
+          "label": "Nominal persis di tabel",
+          "perilaku": "Nominal yang tidak ada di tabel tidak diberi MPE (usulan kesesuaian di jejak tidak terbit).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/TabelStandarPistonVolume.php mpe(); docs/paritas-batch9a.md B9A-8 (perilaku @79280fc2)",
+          "bukti_singkat": "kode: nominal persis, selain itu tanpa MPE"
+        },
+        {
+          "kode": "terdekat_master",
+          "label": "Nominal terdekat (master AI9)",
+          "perilaku": "MPE dari baris dengan |nominal - titik| terkecil, seri ke baris pertama (nominal lebih kecil); sel '-' tetap tanpa MPE. Contoh: 3 ml memakai baris 2 ml (single 12, multi 16 ul).",
+          "setara_master": "ya",
+          "bukti": "workbook master (.xlsm) PERHITUNGAN U95%!AI9 =INDEX/MATCH(MIN(ABS(Index_dispenset-$AE$8)),ABS(Index_dispenset-$AE$8),0); tests/Fixtures/paritas Dispensett",
+          "bukti_singkat": "workbook: AI9 nominal terdekat"
+        }
+      ],
+      "bawaan": "persis",
+      "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 1feda814",
+      "dampak": "Hanya Dispensett Graduated, hanya titik yang nominalnya tidak ada di tabel MPE. MPE hanya masuk usulan kesesuaian di jejak audit (vonis dan toleransi tetap tidak terbit); angka U95 tidak berubah.",
+      "penetapan": []
     }
   ]
 }

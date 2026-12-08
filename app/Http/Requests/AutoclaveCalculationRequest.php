@@ -41,6 +41,10 @@ class AutoclaveCalculationRequest extends FormRequest
             'kelembaban_awal' => ['sometimes', 'nullable', 'numeric', 'between:0,100'],
             'kelembaban_akhir' => ['sometimes', 'nullable', 'numeric', 'between:0,100'],
 
+            // Opsional: tanggal kalibrasi sesi memilih penetapan saklar `parameter_metode` yang berlaku
+            // (sama dengan jalur simpan). Tanpa tanggal = bawaan kode.
+            'tanggal_kalibrasi' => ['sometimes', 'nullable', 'date'],
+
             'set_point' => ['required', 'numeric', 'min:0'],
 
             // ---- Suhu ----

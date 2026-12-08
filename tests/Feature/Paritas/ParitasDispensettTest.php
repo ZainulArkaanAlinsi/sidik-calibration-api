@@ -2,13 +2,16 @@
 
 namespace Tests\Feature\Paritas;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\CalibrationProfileRegistry;
+use App\Services\Calibration\PistonVolumeCalculator as K;
 use App\Services\Calibration\Profiles\DispensettProfile;
 use App\Services\Calibration\TabelStandarPistonVolume as Tabel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -41,6 +44,7 @@ use Tests\TestCase;
 class ParitasDispensettTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     private const MASTER = ['fixed', 'graduated'];
@@ -397,5 +401,79 @@ class ParitasDispensettTest extends TestCase
         $this->assertNotSame(2.0, self::nilai($s['kode_jenis']), "{$master}: sampel tersimpan = {$s['jenis']['nilai']}, bukan Dispenset.");
         $this->assertNotSame('Dispenset', $s['jenis']['nilai']);
         $this->assertSame('INPUT DATA!E5', $s['kode_jenis']['sel']);
+    }
+
+    // ------------------------------------------------------------------ saklar parameter_metode (9 Des 2026)
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
+    /** MPE (µl) yang dipakai profil Dispensett untuk satu titik, lewat `PistonVolumeProfile::mpeTitik()` (jalur hitung sesi). */
+    private function mpeProfil(string $subJenis, float $nominalMl, ?string $tanggal): ?float
+    {
+        $profil = app(CalibrationProfileRegistry::class)->untukKode('dispensett');
+        $metode = new \ReflectionMethod($profil, 'mpeTitik');
+        $blok = ['keluarga' => K::GRADUATED, 'sub_jenis' => $subJenis];
+        $app = app(ParameterKeputusanMetode::class);
+        $hitung = static fn (): ?float => $metode->invoke($profil, $blok, $nominalMl, 1000.0);
+
+        // `kaliSatuan` 1000 = alat dalam µl, jadi MPE kembali dalam µl sama dengan tabel.
+        return $tanggal === null ? $hitung() : $app->untukTanggal($tanggal, $hitung);
+    }
+
+    /**
+     * B9A-8 saklar `dispensett.mpe_nominal`. Bawaan `persis` = perilaku produksi (nominal di luar tabel tanpa MPE);
+     * pilihan `terdekat_master` = baris `AI9` workbook (kedua master) untuk lima titik yang dikunci, termasuk "-" single
+     * pada 0,004 ml. Nominal yang ada persis di tabel sama di kedua pilihan.
+     */
+    #[DataProvider('titikTanpaBarisPersis')]
+    public function test_saklar_b9a_8_bawaan_persis_pilihan_master_terdekat(float $nominal, float $nominalMaster, ?float $single, ?float $multi): void
+    {
+        foreach ([Tabel::SINGLE_STROKE, Tabel::MULTI_STROKE] as $sub) {
+            $this->assertNull($this->mpeProfil($sub, $nominal, '2026-12-09'), "bawaan {$sub} {$nominal} ml tanpa MPE");
+        }
+
+        $this->pakaiPenetapanBanyak(['dispensett.mpe_nominal' => 'terdekat_master']);
+
+        foreach (self::MASTER as $m) {
+            $this->assertSame($single, $this->mpeProfil(Tabel::SINGLE_STROKE, $nominal, '2026-12-09'), "{$m}: single {$nominal} ml = master");
+            $this->assertSame($multi, $this->mpeProfil(Tabel::MULTI_STROKE, $nominal, '2026-12-09'), "{$m}: multi {$nominal} ml = master");
+            $this->assertSame($single, self::barisMpeMaster($m, $nominal)['single']);
+            $this->assertSame($multi, self::barisMpeMaster($m, $nominal)['multi']);
+        }
+
+        // Titik yang ada persis di tabel: sama untuk kedua pilihan. Tanpa tanggal sesi pilihan tidak berlaku (bawaan).
+        $this->assertSame(12.0, $this->mpeProfil(Tabel::SINGLE_STROKE, 2.0, '2026-12-09'));
+        $this->assertNull($this->mpeProfil(Tabel::SINGLE_STROKE, $nominal, null), 'tanpa lingkup tanggal = bawaan');
+    }
+
+    /**
+     * B9A-9 sudah punya saklar: `dispensett.versi_metode` (bawaan `terbesar`, pilihan `master`). Di celah pita CMC master
+     * (10 sampai 11 ml) `J48` = "cek range" jadi U95 master tanpa lantai CMC; versi benar memakai pita kontinu 0,042 ml.
+     * Bukti pada masukan sesi master (Graduated) yang kapasitasnya diganti Dispensett 10,5 ml: dua mode hitung memberi
+     * CMC null lawan 0,042, dan G-7 terpicu. Bawaan `terbesar` memilih versi dengan U95 lebih besar (lantai CMC);
+     * pilihan `master` mencetak U tanpa lantai (LEBIH KECIL bila U hitung di bawah 0,042 ml).
+     */
+    public function test_b9a_9_celah_pita_cmc_ditangani_saklar_versi_metode_yang_sudah_ada(): void
+    {
+        $m = json_decode((string) file_get_contents(database_path('data/sesi-master-piston-volume.json')), true)['sesi']['graduated']['masukan'];
+        $m['jenis'] = Tabel::DISPENSETT;
+        $m['sub_jenis'] = Tabel::MULTI_STROKE;
+        $m['kapasitas'] = 10.5;
+
+        $kalk = new K;
+        $master = $kalk->hitungSesi($m, K::MODE_MASTER);
+        $benar = $kalk->hitungSesi($m, K::MODE_BENAR);
+
+        $this->assertNull($master['cmc'], 'master: celah 10-11 ml = "cek range"');
+        $this->assertEqualsWithDelta(0.042, $benar['cmc'], 1e-15, 'benar: pita kontinu');
+        $this->assertContains('G-7', $kalk->penyimpanganTerpicu($m));
+        $this->assertEqualsWithDelta($master['U'], $master['u95_ml'], 1e-15, 'master: U95 = U tanpa lantai');
+        $this->assertEqualsWithDelta(max($benar['U'], 0.042), $benar['u95_ml'], 1e-15, 'benar: U95 = max(U, CMC)');
+        $this->assertGreaterThanOrEqual($master['u95_ml'], $benar['u95_ml']);
+        $this->assertSame('terbesar', app(ParameterKeputusanMetode::class)->nilai('dispensett.versi_metode'));
     }
 }

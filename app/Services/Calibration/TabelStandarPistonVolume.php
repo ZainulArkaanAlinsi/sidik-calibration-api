@@ -169,6 +169,24 @@ class TabelStandarPistonVolume
         return null;
     }
 
+    /**
+     * MPE (µl) dari baris tabel dengan nominal TERDEKAT, seperti master `PERHITUNGAN U95%!AI9`
+     * (`INDEX/MATCH(MIN(ABS(Index-nominal)), ABS(Index-nominal), 0)`): seri jatuh ke baris pertama (nominal terkecil).
+     * Sel "-" di baris terpilih tetap `null` (tidak ada MPE). Dipakai saklar `dispensett.mpe_nominal`, B9A-8.
+     */
+    public static function mpeTerdekat(string $jenis, ?string $subJenis, float $nominalMl): ?float
+    {
+        $baris = self::muat()['mpe'][$jenis] ?? [];
+
+        if ($baris === []) {
+            return null;
+        }
+
+        $selisih = array_map(static fn (array $b): float => abs((float) $b['nominal_ml'] - $nominalMl), $baris);
+
+        return self::mpe($jenis, $subJenis, (float) $baris[array_search(min($selisih), $selisih, true)]['nominal_ml']);
+    }
+
     /** @return array<string, mixed> */
     public static function konstanta(): array
     {
