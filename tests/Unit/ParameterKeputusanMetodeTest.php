@@ -81,6 +81,14 @@ class ParameterKeputusanMetodeTest extends TestCase
         'timer_stopwatch.tabel_drift_reaksi',
         'volumetrik.veff_penyebut',
         'timbangan.ui_koreksi_substitusi',
+        // Sapu paritas analitik 8 Des 2026.
+        'hydrometer.lantai_cmc',
+        'hydrometer.penyebut_tegangan_berat',
+        'hydrometer.ci_stem_skala3',
+        'flowmeter_totalizer.ut_water',
+        'flowmeter_totalizer.lantai_cmc',
+        'flowmeter_flowrate.ut_water',
+        'flowmeter_flowrate.lantai_cmc',
     ];
 
     protected function tearDown(): void

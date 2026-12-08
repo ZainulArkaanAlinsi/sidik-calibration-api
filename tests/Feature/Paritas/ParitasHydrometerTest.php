@@ -7,6 +7,7 @@ use App\Models\Equipment;
 use App\Models\EquipmentCategory;
 use App\Models\Organization;
 use App\Services\Acuan\FormatSertifikatAcuan;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\HydrometerCalculator;
 use App\Services\Calibration\Profiles\HydrometerProfile;
 use App\Support\Angka;
@@ -16,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -39,7 +41,14 @@ use Tests\TestCase;
 class ParitasHydrometerTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
     use RefreshDatabase;
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
 
     private const STEM = 'Stem Diameter';
 
@@ -582,5 +591,85 @@ class ParitasHydrometerTest extends TestCase
             $this->assertSame('0.00051', $this->cetak('ringan', $titikUkur, 'u95', (float) $h['ketidakpastian_diperluas'], $u95['format']), "SELISIH B7-1 {$ke}: cetak aplikasi");
             $this->assertSame('0.00070', $u95['teks'], "SELISIH B7-1 {$ke}: cetak master");
         }
+    }
+
+    // ------------------------------------------------------------------ saklar keputusan metode (sapu paritas 8 Des 2026)
+
+    /** Penetapan uji berlaku mulai 2026-12-01; sesi bertanggal sesudahnya memakainya (lingkup hitung). */
+    private function sesudahPenetapan(callable $jalan): mixed
+    {
+        return app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-06', $jalan);
+    }
+
+    /** B7-1 saklar `hydrometer.lantai_cmc`: bawaan = pita akreditasi (0.00051), `master` = 0,0007 (cetak 0.00070). */
+    public function test_saklar_lantai_cmc_bawaan_pita_dan_pilihan_master_sama_dengan_excel(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+
+        foreach ($this->hitungProfil('ringan') as $h) {
+            $this->assertEqualsWithDelta(0.00051, (float) $h['ketidakpastian_diperluas'], 1e-15, 'bawaan: pita akreditasi');
+        }
+
+        $this->pakaiPenetapan(HydrometerProfile::PARAMETER_LANTAI_CMC, 'master');
+
+        foreach ($this->sesudahPenetapan(fn (): array => $this->hitungProfil('ringan')) as $i => $h) {
+            $u95 = self::w('ringan')['sertifikat']['titik'][$i]['u95'];
+            $this->assertEqualsWithDelta(self::nilai($u95), (float) $h['ketidakpastian_diperluas'], 1e-15, 'master ringan titik '.($i + 1).": {$u95['sel']}");
+            $this->assertSame($u95['teks'], $this->cetak('ringan', self::nilai(self::w('ringan')['titik'][$i]['titik_ukur']), 'u95', (float) $h['ketidakpastian_diperluas'], $u95['format']), 'cetak = SERTIFIKAT!S17');
+        }
+
+        // Berat: lantai 0,0007 di bawah U hitung, jadi pilihan master tetap = Excel (dan = bawaan).
+        foreach ($this->sesudahPenetapan(fn (): array => $this->hitungProfil('berat')) as $i => $h) {
+            $this->assertUSamaExcel(self::w('berat')['sertifikat']['titik'][$i]['u95'], (float) $h['ketidakpastian_diperluas'], 'berat pilihan master titik '.($i + 1));
+        }
+    }
+
+    /** B7-3 saklar `hydrometer.ci_stem_skala3`: pilihan `master` (J139 = C57) memberi uc, veff, k, U = `K144:K146` Excel. */
+    public function test_saklar_ci_stem_skala3_pilihan_master_sama_dengan_excel_dan_bawaan_tak_berubah(): void
+    {
+        $a = self::w('ringan')['titik'][self::SKALA_STEM_RUSAK]['agregat'];
+
+        ParameterKeputusanMetode::lupakan();
+        $bawaan = $this->hitungProfil('ringan')[self::SKALA_STEM_RUSAK];
+        $this->assertEqualsWithDelta(0.00049433, (float) $this->hitung('ringan')['titik'][self::SKALA_STEM_RUSAK]['ketidakpastian_diperluas'], 5e-9, 'bawaan: U hitung skala 3 = nilai produksi');
+
+        $this->pakaiPenetapan(HydrometerProfile::PARAMETER_CI_STEM_SKALA3, 'master');
+        $h = $this->sesudahPenetapan(fn (): array => $this->hitungProfil('ringan'))[self::SKALA_STEM_RUSAK];
+
+        $this->assertSamaExcel($a['uc'], (float) $h['ketidakpastian_gabungan'], "master: uc {$a['uc']['sel']}");
+        $this->assertSamaExcel($a['veff'], (float) $h['derajat_kebebasan_efektif'], "master: veff {$a['veff']['sel']}");
+        $this->assertKSamaExcel($a['k'], (float) $h['faktor_cakupan_k'], "master: k {$a['k']['sel']}");
+    }
+
+    /** B7-2 saklar `hydrometer.penyebut_tegangan_berat`: `skala_sendiri` memberi ci tegangan berat = `F92`/`F126` Excel. */
+    public function test_saklar_penyebut_tegangan_berat_skala_sendiri_sama_dengan_excel(): void
+    {
+        $w = self::w('berat');
+        $titik = [];
+
+        foreach ($w['titik'] as $t) {
+            $titik[] = [
+                'titik_ke' => $t['titik_ke'],
+                'titik_ukur' => self::nilai($t['titik_ukur']),
+                'massa' => array_map('floatval', $t['massa']['nilai']),
+                'suhu' => array_map('floatval', $t['suhu']['nilai']),
+            ];
+        }
+
+        $blok = self::blokPreCondition('berat') + self::lingkungan('berat');
+        $hasil = (new HydrometerCalculator)->hitungSesi($titik, $blok, ['penyebut_tegangan_berat' => 'skala_sendiri'])['titik'];
+        $bawaan = (new HydrometerCalculator)->hitungSesi($titik, $blok)['titik'];
+
+        foreach ([1, 2] as $i) {
+            $x = $w['titik'][$i];
+            $indeks = array_search(self::TEGANGAN, array_keys($x['komponen']), true);
+
+            $this->assertSamaExcel($x['komponen'][self::TEGANGAN]['ci'], (float) $hasil[$i]['komponen_budget'][$indeks]['ci'], 'pilihan master berat skala '.($i + 1).': ci tegangan');
+            $this->assertEqualsWithDelta((float) $x['ci_turunan'][self::TEGANGAN]['skenario_ci_penyebut_skala1']['nilai'], (float) $bawaan[$i]['komponen_budget'][$indeks]['ci'], 1e-12, 'bawaan berat skala '.($i + 1).' tak berubah');
+            $this->assertSame((float) $bawaan[$i]['ketidakpastian_diperluas'], (float) $hasil[$i]['ketidakpastian_diperluas'], 'U tak berubah (ui tegangan = 0)');
+        }
+
+        // Skala 1 tidak berubah, dan varian ringan tidak pernah terpengaruh.
+        $this->assertSame((float) $bawaan[0]['ketidakpastian_diperluas'], (float) $hasil[0]['ketidakpastian_diperluas']);
     }
 }

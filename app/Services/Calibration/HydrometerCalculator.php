@@ -107,7 +107,7 @@ class HydrometerCalculator
      * @param  array<string, mixed>  $blok  blok Pre Condition + kondisi lingkungan satu sesi
      * @return array{titik: list<array<string, mixed>>, ditolak: list<array{titik_ke: int, alasan: string}>, boleh_terbit: bool, praolah: array<string, mixed>}
      */
-    public function hitungSesi(array $titik, array $blok): array
+    public function hitungSesi(array $titik, array $blok, array $metode = []): array
     {
         $ditolak = [];
 
@@ -206,6 +206,9 @@ class HydrometerCalculator
         }
 
         $praolah = $this->praolah($siap, $blok, $diameter, $tekanan, $suhuRuang, $kelembaban, $massaUdaraMentah, $sinker);
+        // Pilihan saklar keputusan metode (`hydrometer.penyebut_tegangan_berat`,
+        // `hydrometer.ci_stem_skala3`); kosong = perilaku bawaan.
+        $praolah['metode'] = $metode;
         $hasil = [];
 
         foreach ($siap as $i => $t) {
@@ -451,9 +454,21 @@ class HydrometerCalculator
 
         $cMassaUdara = (($den * $dh) - ($dh * ($mAir + $e45))) * $o55;
         $cStem = (($den * ($dh * $e45)) - ($dh * ($mAir + $e45) * $e44)) * $den2;
+        // B7-3: master `NILAI U95%!J139 = C57` memakai ci stem SKALA 1 di skala 3 (seharusnya `C126`).
+        // Saklar `hydrometer.ci_stem_skala3`; bawaan = ci dari massa cairan skala itu sendiri.
+        if ($indeks === 2 && ($praolah['metode']['ci_stem_skala3'] ?? 'per_skala') === 'master') {
+            $den1 = $mAir - $praolah['m_liq_per_titik'][0] + $e44;
+            $cStem = (($den1 * ($dh * $e45)) - ($dh * ($mAir + $e45) * $e44)) * pow($den1, -2);
+        }
+
         $cMassaCair = ($dh * ($mAir + $e45)) * $o55;
         $cGravitasi = (($den * $dh * (-$j45)) - ($dh * ($mAir + $e45) * (-$neg))) * $den2;
-        $cTegangan = ($dh * ($mAir + $e45) * $e43) * $o55;
+        // B7-2: master BERAT memakai penyebut skala sendiri (`O90`, `O124`) untuk koefisien ini; master
+        // RINGAN dan bawaan aplikasi memakai `O55`. Saklar `hydrometer.penyebut_tegangan_berat`.
+        $penyebutTegangan = ($praolah['sinker'] === null && ($praolah['metode']['penyebut_tegangan_berat'] ?? 'skala_1') === 'skala_sendiri')
+            ? $den2
+            : $o55;
+        $cTegangan = ($dh * ($mAir + $e45) * $e43) * $penyebutTegangan;
         $cSuhuAir = $praolah['rho_air_maks'] * ($mAir + $e45) / $den;
         $cSuhuUdara = $rhoUdara - ($rhoUdara * ($mAir + $e45) / $den);
 

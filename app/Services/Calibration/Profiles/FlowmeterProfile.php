@@ -6,6 +6,7 @@ use App\Models\CalibrationCapability;
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\FlowmeterCalculator;
 use App\Services\Calibration\FlowmeterGravimetriCalculator;
 use App\Services\Calibration\TabelStandarFlowmeter;
@@ -818,6 +819,11 @@ abstract class FlowmeterProfile extends CalibrationProfile
                     'resolusi' => $blok['resolusi'],
                     'diameter_pipa_mm' => $blok['diameter_pipa_mm'],
                     'ketebalan_pipa_mm' => $blok['ketebalan_pipa_mm'],
+                    // Saklar keputusan metode B9B-1 / B9B-3 (bawaan = perilaku produksi).
+                    'metode' => [
+                        'ut_water' => app(ParameterKeputusanMetode::class)->nilai($this->kode().'.ut_water'),
+                        'lantai_cmc' => app(ParameterKeputusanMetode::class)->nilai($this->kode().'.lantai_cmc'),
+                    ],
                 ],
             );
 
@@ -899,6 +905,11 @@ abstract class FlowmeterProfile extends CalibrationProfile
     private function jejakAuditGravimetri(array $hasil, array $h): array
     {
         $budget = array_map(fn (array $k): array => $this->barisAudit($k), $h['budget']);
+
+        // Jejak saklar keputusan metode (nilai + nomor penetapan), AGENTS.md Olah data butir 4.
+        foreach ($this->jejakParameterMetode() as $baris) {
+            $budget[] = $baris;
+        }
 
         // Baris `perbandingan_cmc` WAJIB ada — lihat alasannya di [jejakAudit].
         // Yang dibandingkan `U` yang SUDAH dikonversi ke satuan volume, bukan

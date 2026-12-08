@@ -278,3 +278,13 @@ Bawaan = perilaku produksi sekarang, pilihan lain = ikut master, `penetapan` kos
 - B7-8 (`thermometer_glass.format_uut`; bawaan `satu_desimal`, pilihan `per_baris_master`). Pertanyaan TM: kolom UUT satu desimal atau format sel master (`J21:J23` format `0`, `J24:J25` format `0.0`, tiga titik terendah tanpa desimal). Mengubah angka CETAK.
 - B7-10 (`thermocouple.keterulangan_di_budget`; bawaan `disertakan`, pilihan `tanpa_master`). Pertanyaan TM: keterulangan masuk budget (jawaban lab 16 Sep 2026) atau sembilan komponen Type B seperti `AC29`. Pilihan master menurunkan U pada sesi ber-STDEV > 0.
 - B7-11 (`thermocouple.pita_cmc_celah`; bawaan `bersambung`, pilihan `celah_master`). Pertanyaan TM: celah rumus `AC34` (150 < U18 <= 151, 400 < U18 <= 401) salah ketik atau disengaja; pilihan master menghilangkan lantai CMC di celah (menurunkan U95 cetak). MG-1 Termometer Gelas (celah 100..101) belum dibuat saklar (di luar butir tugas).
+
+## Saklar keputusan metode Hydrometer (sapu paritas 8 Des 2026)
+
+Tiga selisih Hydrometer sekarang saklar `parameter_metode` (registri `database/data/parameter-keputusan-metode.json`); BAWAAN = perilaku produksi sebelumnya, `penetapan` kosong, jadi tidak ada angka sertifikat yang berubah. Pilihan lain = ikut workbook master dan dikunci tes (`ParitasHydrometerTest::test_saklar_*`) terhadap nilai sel Excel.
+
+**B7-1 `hydrometer.lantai_cmc`.** Pertanyaan TM: apakah lantai CMC U95 Hydrometer mengikuti pita lampiran akreditasi yang memuat titik (0,60-1,00 g/mL = 0,00051; bawaan) atau 0,0007 untuk semua skala seperti `NILAI U95%!L79/L113/L147` master (`master`; cetak ringan `0.00070`)? Pilihan `master` menaikkan U95 ringan; berat tidak terdampak (U hitung 0,00087 sudah di atas 0,0007).
+
+**B7-2 `hydrometer.penyebut_tegangan_berat`.** Pertanyaan TM: ci tegangan permukaan Hydrometer berat skala 2-3 memakai penyebut skala 1 (`O55`, bawaan, ditiru dari master ringan) atau penyebut skala sendiri (`skala_sendiri`, `F92`/`F126` master berat memakai `O90`/`O124`)? Pada sampel ui tegangan berat = 0, jadi U dan cetak tidak berubah.
+
+**B7-3 `hydrometer.ci_stem_skala3`.** Pertanyaan TM: ci Stem Diameter skala 3 dari massa cairan skala 3 sendiri (`per_skala`, bawaan, rujukan `C126`) atau mengikuti master `J139 = C57` (`master`, milik skala 1; kemungkinan salah rujuk di master)? Ringan skala 3: U hitung 0,00049433 (bawaan) lawan 0,00047722 (master); tertutup lantai CMC pada sampel.

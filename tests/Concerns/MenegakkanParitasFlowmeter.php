@@ -4,6 +4,7 @@ namespace Tests\Concerns;
 
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\FlowmeterCalculator;
 use App\Services\Calibration\Profiles\FlowmeterProfile;
@@ -704,6 +705,99 @@ trait MenegakkanParitasFlowmeter
 
         foreach ($this->hitungProduksiFlowmeter() as $h) {
             $this->assertSame(FlowmeterProfile::KODE_METODE, $h['metode'], 'aplikasi: kode metode tersimpan per titik');
+        }
+    }
+
+    // ------------------------------------------------------------------ saklar keputusan metode (sapu paritas 8 Des 2026)
+
+    /**
+     * Pasang penetapan uji untuk `$pilihan` (kunci => nilai) lalu jalankan `$jalan` pada tanggal sesudah berlakunya.
+     * Registri dipulihkan di akhir, apa pun hasilnya.
+     *
+     * @param  array<string, string>  $pilihan
+     */
+    private function denganPenetapan(array $pilihan, callable $jalan): mixed
+    {
+        $isi = json_decode((string) file_get_contents(base_path(ParameterKeputusanMetode::BERKAS)), true, 512, JSON_THROW_ON_ERROR);
+
+        foreach ($isi['parameter'] as &$p) {
+            if (isset($pilihan[$p['kunci']])) {
+                $p['penetapan'][] = [
+                    'nomor' => 1,
+                    'berlaku_mulai' => '2026-12-01',
+                    'dicatat_pada' => '2026-12-01',
+                    'tanggal_keputusan' => '2026-12-01',
+                    'nilai' => $pilihan[$p['kunci']],
+                    'diputuskan_oleh' => 'Manajer Teknis (uji, bukan keputusan nyata)',
+                    'alasan' => 'simulasi jawaban TM untuk menguji pilihan non-bawaan',
+                    'rujukan' => 'tes otomatis, bukan lembar centang',
+                ];
+            }
+        }
+
+        unset($p);
+
+        try {
+            ParameterKeputusanMetode::pakai($isi);
+
+            return app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-06', $jalan);
+        } finally {
+            ParameterKeputusanMetode::lupakan();
+        }
+    }
+
+    /** Bawaan saklar = perilaku produksi sebelumnya: Ut-water dihitung dan lantai CMC dipasang (angka sama dengan hitungSesiApp). */
+    public function test_saklar_bawaan_tidak_mengubah_angka_produksi(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        $app = $this->hitungSesiApp();
+
+        foreach ($this->hitungProduksiFlowmeter() as $i => $h) {
+            $this->assertSame((float) $app['titik'][$i]['u95_sertifikat'], (float) $h['ketidakpastian_diperluas'], 'titik '.($i + 1).': U95 bawaan');
+            $this->assertSame((float) $app['titik'][$i]['ketidakpastian_gabungan'], (float) $h['ketidakpastian_gabungan'], 'titik '.($i + 1).': uc bawaan');
+        }
+    }
+
+    /** B9B-1 + B9B-3: kedua pilihan `master` bersama = uc, veff, k, dan U95 sel Excel. */
+    public function test_saklar_ut_water_dan_lantai_cmc_pilihan_master_sama_dengan_excel(): void
+    {
+        $kode = (new (static::kelasProfil()))->kode();
+        $hasil = $this->denganPenetapan(
+            [$kode.'.ut_water' => 'master', $kode.'.lantai_cmc' => 'master'],
+            fn (): array => $this->hitungProduksiFlowmeter(),
+        );
+
+        foreach (self::wb()['titik'] as $i => $t) {
+            $n = 'titik '.($i + 1);
+            $h = $hasil[$i];
+
+            // Toleransi 1e-8 relatif: B9B-2 (Totalizer titik 2, sudah diputuskan, tidak diubah) menggeser uc sekitar 2e-10.
+            $this->assertSamaHitungUlang(self::nilai($t['agregat']['uc']), (float) $h['ketidakpastian_gabungan'], "{$n}: uc {$t['agregat']['uc']['sel']}", rel: 1e-8);
+            $this->assertSamaHitungUlang(self::nilai($t['agregat']['veff']), (float) $h['derajat_kebebasan_efektif'], "{$n}: veff {$t['agregat']['veff']['sel']}", rel: 1e-8);
+            $this->assertSamaHitungUlang(self::nilai($t['agregat']['U']), (float) $h['ketidakpastian_diperluas'], "{$n}: U95 tanpa lantai {$t['agregat']['U']['sel']}", rel: 1e-8);
+        }
+    }
+
+    /** B9B-3 saja: lantai CMC dicabut, U95 = U hasil budget (tanpa lantai), Ut-water tetap dihitung. */
+    public function test_saklar_lantai_cmc_master_mencabut_lantai_saja(): void
+    {
+        $kode = (new (static::kelasProfil()))->kode();
+        $app = $this->hitungSesiApp();
+        $hasil = $this->denganPenetapan([$kode.'.lantai_cmc' => 'master'], fn (): array => $this->hitungProduksiFlowmeter());
+
+        foreach ($hasil as $i => $h) {
+            $this->assertSame((float) $app['titik'][$i]['ketidakpastian_diperluas'], (float) $h['ketidakpastian_diperluas'], 'titik '.($i + 1).': U95 = U hitung');
+        }
+    }
+
+    /** B9B-1 saja: Ut-water nol, hanya komponen suhu fluida yang berubah (uc = Excel bila B9B-2 tidak menyentuh budget). */
+    public function test_saklar_ut_water_master_membuat_komponen_suhu_sama_dengan_excel(): void
+    {
+        $kode = (new (static::kelasProfil()))->kode();
+        $hasil = $this->denganPenetapan([$kode.'.ut_water' => 'master'], fn (): array => $this->hitungProduksiFlowmeter());
+
+        foreach (self::wb()['titik'] as $i => $t) {
+            $this->assertSamaHitungUlang(self::nilai($t['agregat']['uc']), (float) $hasil[$i]['ketidakpastian_gabungan'], 'titik '.($i + 1).": uc {$t['agregat']['uc']['sel']}", rel: 1e-8);
         }
     }
 }
