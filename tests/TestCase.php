@@ -12,6 +12,8 @@ use Laravel\Sanctum\Sanctum;
 
 abstract class TestCase extends BaseTestCase
 {
+    use Concerns\AcuanDariDbUntukParitas;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -85,6 +87,8 @@ abstract class TestCase extends BaseTestCase
         // `npm run build` di tahap `aset` Dockerfile, yang gagal keras waktu
         // build kalau temanya nggak bisa dikompilasi.
         $this->withoutVite();
+
+        $this->pasangAcuanDbUntukParitas();
     }
 
     /**
