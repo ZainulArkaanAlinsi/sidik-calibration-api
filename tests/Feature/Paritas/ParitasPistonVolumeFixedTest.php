@@ -4,6 +4,7 @@ namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\PistonVolumeCalculator as K;
 use App\Services\Calibration\Profiles\PistonPipetteProfile;
@@ -18,6 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
 use Tests\Concerns\MenyiapkanAlatAnalitik;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -39,6 +41,7 @@ class ParitasPistonVolumeFixedTest extends TestCase
 {
     use MenegakkanParitas;
     use MenyiapkanAlatAnalitik;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     private const SAMPEL = ['PF-10'];
@@ -548,6 +551,34 @@ class ParitasPistonVolumeFixedTest extends TestCase
 
         $this->assertSame('3.0', $teksMaster, "{$kunci}: master mencetak 3.0 (X13)");
         $this->assertSame('2.0', $teksApp, "{$kunci}: aplikasi mencetak 2.0");
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
+    /**
+     * PVF-1 saklar `piston_pipette.u95_tekanan_env` (kelas b): bawaan tetap kolom tekanan (cetak 2.0);
+     * pilihan `kolom_kelembaban` = Excel `N18 = DATABASE!J32`: U95 std TH 3,0 dan cetak `SERTIFIKAT!X13` "3.0".
+     */
+    #[DataProvider('sampel')]
+    public function test_saklar_pvf1_pilihan_master_sama_dengan_excel_bawaan_tak_berubah(string $kunci): void
+    {
+        $s = self::s($kunci);
+        $master = $s['lingkungan']['tekanan'];
+        [$awal, $akhir] = $s['masukan_diketik']['tekanan_awal_akhir_hpa']['nilai'];
+
+        $bawaan = $this->kondisiLingkunganAlat('Piston Pipette', self::LUTRON, 'tekanan', $awal, $akhir);
+        $this->assertSame('2.0', self::keTitik(Angka::id($bawaan['u95_sertifikat'], 1)), "{$kunci}: bawaan 2.0");
+
+        $this->pakaiPenetapan('piston_pipette.u95_tekanan_env', 'kolom_kelembaban', '2000-01-01');
+        $pilihan = $this->kondisiLingkunganAlat('Piston Pipette', self::LUTRON, 'tekanan', $awal, $akhir);
+
+        $this->assertSamaExcel($master['u95_std_th'], (float) $pilihan['u95_std_th'], "{$kunci}: U95 std TH = N18");
+        $this->assertSamaExcel($master['u95_sertifikat'], (float) $pilihan['u95_sertifikat'], "{$kunci}: U95 sertifikat tekanan");
+        $this->assertSame($s['sertifikat']['u95_tekanan']['teks'], self::keTitik(Angka::id($pilihan['u95_sertifikat'], 1)), "{$kunci}: cetak SERTIFIKAT!X13");
     }
 
     /**

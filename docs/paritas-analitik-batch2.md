@@ -192,3 +192,11 @@ py -3.12 -I -X utf8 docs/skrip/gen-fixture-paritas-analitik-batch2.py "<folder D
 ```
 
 Skrip berhenti bila rekonstruksi rantai menyimpang > 1e-11 dari cache. Hasil terakhir: Refractometer 1,0e-15, Turbidimeter 1,2e-12, Chlorine Meter 1,1e-12.
+
+## Sapu paritas 8 Des 2026: Refractometer dan Turbidimeter
+
+**P-21 (saklar `refractometer.u95_rh_thermohygro`, kelas b).** Pertanyaan TM: U95 kelembaban thermohygro pada Env. Condition Refractometer per titik RH terdekat (`per_titik`, bawaan, 4,8, tercetak `± 5,2`) atau per unit thermohygro baris pertama seperti `PERHITUNGAN!O15` (`per_unit`, 4,9, `± 5,3`)? Hanya Refractometer; Turbidimeter dan Chlorine tetap per titik. P-20 sudah punya saklar `refractometer.sumber_deviasi_suhu`; tidak ada sisa selisih lain yang terukur. P-22 tidak disaklarkan: aplikasi sudah sama dengan Excel (kedua sel di workbook yang sama saling bertentangan).
+
+**P-23 (saklar `turbidimeter.rh_awal`, kelas b).** Pertanyaan TM: RH awal dan akhir yang diketik dipakai keduanya (`isian_awal_akhir`, bawaan) atau RH akhir dipakai dua kali seperti `PERHITUNGAN!E15/F15` (`akhir_dua_kali`)? Pilihan master memberi rata-rata 55, delta 0, U95 RH 4,8 pada sampel (2 dan 55), jadi MENURUNKAN U95 RH tercetak bila awal jauh dari akhir.
+
+**P-25 (saklar `turbidimeter.resolusi_titik`, kelas b).** Pertanyaan TM: resolusi per titik = yang terbesar antara master dan ketikan (`terbesar`, bawaan) atau ketikan apa adanya seperti `M12 = L9*0.5` (`diketik`)? Pilihan master dapat menurunkan U hitung; pada sampel lantai CMC menang. P-24 dan P-26 sudah punya saklar (`sertifikat.tambah_hari.turbidimeter`, `turbidimeter.tanda_minus_nol`). P-27 Chlorine (sel tempelan Type A 0,0244949 di titik 1,83) TIDAK disaklarkan: saklarnya akan berupa konstanta ketikan untuk satu titik sampel, bukan metode; cetak sama (lantai CMC 0,08). Pertanyaan TM: apakah tempelan itu salah.

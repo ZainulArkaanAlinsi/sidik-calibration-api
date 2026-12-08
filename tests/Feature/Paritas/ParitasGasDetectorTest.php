@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
 use Tests\Concerns\MenyiapkanAlatAnalitik;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -43,6 +44,7 @@ class ParitasGasDetectorTest extends TestCase
 {
     use MenegakkanParitas;
     use MenyiapkanAlatAnalitik;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     private const STANDAR = [
@@ -454,13 +456,57 @@ class ParitasGasDetectorTest extends TestCase
     }
 
     /**
-     * SELISIH B9A-5 — format %RH kondisi lingkungan. Master `SERTIFIKAT!U15` berformat `General`
-     * (tercetak 53,7); aplikasi mencetak %RH BULAT (`desimalKelembabanEnvSesi` bawaan 0). Suhu SAMA:
-     * format `0.0` di master dan 1 desimal di aplikasi; U95 suhu dan RH `0.0` di keduanya.
+     * B9A-4 (kelas b, saklar `gas_detector.titik_koreksi_thermohygro`). Bawaan = perilaku produksi
+     * (tes di atas tidak berubah); pilihan `master` = kolom standar terdekat ke pembacaan AKHIR:
+     * suhu 22,95 (`SERTIFIKAT!U14`) dan RH 53,7 (`SERTIFIKAT!U15`); tekanan tetap.
+     */
+    public function test_b9a4_saklar_master_menyamakan_suhu_dan_rh_dengan_excel_bawaan_tidak_berubah(): void
+    {
+        $l = self::w()['lingkungan'];
+        $m = self::w()['masukan']['lingkungan'];
+        $alat = (new Equipment)->forceFill(['nama_alat' => 'Gas Detector', 'nama_alat_kemampuan' => 'Gas Detector']);
+
+        $hitung = function (string $parameter, float $awal, float $akhir) use ($alat): array {
+            $sesi = new CalibrationSession;
+            $sesi->forceFill($parameter === 'suhu'
+                ? ['suhu_awal' => $awal, 'suhu_akhir' => $akhir]
+                : ($parameter === 'kelembaban'
+                    ? ['kelembaban_awal' => $awal, 'kelembaban_akhir' => $akhir]
+                    : ['tekanan_awal' => $awal, 'tekanan_akhir' => $akhir]));
+            $sesi->forceFill(['tanggal_kalibrasi' => '2026-12-10']);
+            $sesi->setRelation('equipment', $alat);
+            $sesi->setRelation('thermohygro', $this->standarSeeder('Thermobarometer Lutron'));
+
+            return app(KondisiLingkungan::class)->hitung($sesi, $parameter);
+        };
+
+        $awalAkhir = fn (string $k): array => $m[$k]['nilai'];
+
+        // Bawaan: tidak berubah.
+        $this->assertSamaHitungUlang(22.85 + 1.0, $hitung('suhu', ...$awalAkhir('suhu_awal_akhir_c'))['nilai_terkoreksi'], 'bawaan suhu 23,85');
+        $this->assertSamaHitungUlang(54.5 - 1.5, $hitung('kelembaban', ...$awalAkhir('kelembaban_awal_akhir_pct'))['nilai_terkoreksi'], 'bawaan RH 53,0');
+        $tekananBawaan = $hitung('tekanan', ...$awalAkhir('tekanan_awal_akhir_hpa'));
+
+        $this->pakaiPenetapan('gas_detector.titik_koreksi_thermohygro', 'master', '2000-01-01');
+
+        $suhu = $hitung('suhu', ...$awalAkhir('suhu_awal_akhir_c'));
+        $rh = $hitung('kelembaban', ...$awalAkhir('kelembaban_awal_akhir_pct'));
+        $tekanan = $hitung('tekanan', ...$awalAkhir('tekanan_awal_akhir_hpa'));
+
+        $this->assertSamaExcel($l['sertifikat']['suhu']['nilai'], $suhu['nilai_terkoreksi'], 'suhu = SERTIFIKAT!U14');
+        $this->assertSamaExcel($l['sertifikat']['kelembaban']['nilai'], $rh['nilai_terkoreksi'], 'RH = SERTIFIKAT!U15');
+        $this->assertSamaExcel($l['suhu']['u95_sertifikat'], $suhu['u95_sertifikat'], 'U95 suhu tidak berubah');
+        $this->assertSamaHitungUlang($tekananBawaan['nilai_terkoreksi'], $tekanan['nilai_terkoreksi'], 'tekanan tidak berubah');
+    }
+
+    /**
+     * B9A-5 (DIPERBAIKI 8 Des 2026, kelas a) — format %RH kondisi lingkungan. Master `SERTIFIKAT!U15`
+     * berformat `General` (tercetak 53,7); aplikasi dulu mencetak %RH BULAT ("54"). Sekarang
+     * `desimalKelembabanEnv()` null = General (pola Chlorine `156!O12`). Suhu tetap `0.0`: master
+     * `0.0` dan aplikasi 1 desimal; U95 suhu dan RH `0.0` di keduanya. Hanya cetak, U95 tidak berubah.
      * Diadu dengan NILAI MASTER supaya hanya format yang dibandingkan (nilai berbeda: B9A-4).
      */
-    #[Group('menunggu-keputusan-tm')]
-    public function test_b9a5_format_rh_kondisi_lingkungan_bulat_di_aplikasi_general_di_master(): void
+    public function test_b9a5_format_rh_kondisi_lingkungan_general_sama_dengan_master(): void
     {
         $l = self::w()['lingkungan']['sertifikat'];
         $profil = new GasDetectorProfile;
@@ -474,8 +520,8 @@ class ParitasGasDetectorTest extends TestCase
 
         $this->assertSame('General', $l['kelembaban']['nilai']['format']);
         $this->assertSame('53.7', $l['kelembaban']['nilai']['teks'], 'master mencetak 53.7');
-        $this->assertSame(0, $profil->desimalKelembabanEnvSesi($sesi), 'aplikasi: %RH bulat');
-        $this->assertSame('54', self::keTitik(Angka::id(self::nilai($l['kelembaban']['nilai']), $profil->desimalKelembabanEnvSesi($sesi))), 'aplikasi mencetak 54 untuk nilai master 53,7 (SELISIH B9A-5)');
+        $this->assertNull($profil->desimalKelembabanEnvSesi($sesi), 'aplikasi: %RH General');
+        $this->assertSame($l['kelembaban']['nilai']['teks'], self::keTitik(Angka::nilaiStandar(self::nilai($l['kelembaban']['nilai']), 2)), 'aplikasi mencetak 53.7 untuk nilai master (B9A-5 diperbaiki)');
     }
 
     /**

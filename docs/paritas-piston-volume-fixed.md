@@ -48,3 +48,7 @@ Catatan (tanpa selisih angka cetak):
 - Pita CMC di celah dan di luar tabel (V-7): sampel 10 mL jatuh di pita tabel.
 - Render PDF penuh dan Excel sertifikat.
 - Gate MySQL penuh: wajib sebelum modul disebut selesai.
+
+## Sapu paritas 8 Des 2026: Piston Pipette
+
+**PVF-1 (saklar `piston_pipette.u95_tekanan_env`, kelas b).** Pertanyaan TM (V-20): U95 tekanan pada Env. Condition dibaca dari kolom tekanan thermobarometer (`kolom_tekanan`, bawaan, 2,0, tercetak `2.0`) atau dari kolom U95 kelembaban seperti `PERHITUNGAN!N18 = DATABASE!J32` (`kolom_kelembaban`, 3,0, tercetak `3.0`)? Tidak masuk budget. Pilihan master menaikkan U95 tercetak. PVF-2 tetap MENUNGGU (V-19): aplikasi menyalin master; turunan sebenarnya menurunkan U sehingga bukan saklar yang aman.

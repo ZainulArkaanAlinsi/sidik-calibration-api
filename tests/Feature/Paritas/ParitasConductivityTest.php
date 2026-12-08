@@ -309,7 +309,6 @@ class ParitasConductivityTest extends TestCase
     {
         $profil = new ConductivityProfile;
         $minus = 0;
-        $bedaStandar = [];
 
         foreach (self::titik() as $i => $t) {
             $h = $this->hitung($i);
@@ -320,12 +319,10 @@ class ParitasConductivityTest extends TestCase
             $this->assertSame((string) $desimal, (string) strlen(substr((string) strrchr($c['standar']['format'], '.'), 1)), "{$ke}: desimal cetak = desimal format sel {$c['standar']['sel']}");
             $this->assertSame((string) $desimal, (string) strlen(substr((string) strrchr($c['u95']['format'], '.'), 1)), "{$ke}: desimal U95 = format sel {$c['u95']['sel']}");
 
-            // P-16(b): aplikasi membuang nol di belakang koma Standard Value (`nolBelakangStandarDibuang()` bawaan
-            // true), master tidak (`C35` format `0.0` -> `25.0`). Hanya titik 25 yang kena (1412 dan 111,19 sama).
+            // P-16(b) DIPERBAIKI 8 Des 2026: Standard Value mempertahankan nol di belakang koma
+            // (`nolBelakangStandarDibuang()` false), seperti master (`C35` format `0.0` -> `25.0`).
             $standar = $profil->nolBelakangStandarDibuang() ? Angka::nilaiStandar($h['titik_ukur'], $desimal) : Angka::hasil($h['titik_ukur'], $desimal);
-            if (self::keTitik($standar) !== $c['standar']['teks']) {
-                $bedaStandar[$t['kode']] = [$c['standar']['teks'], self::keTitik($standar)];
-            }
+            $this->assertSame($c['standar']['teks'], self::keTitik($standar), "{$ke}: Standard Value vs {$c['standar']['sel']}");
             $this->assertSame($c['uut']['teks'], self::keTitik(Angka::hasil($h['rata_rata'], $desimal, '—', $profil->tandaNolDicetak())), "{$ke}: Unit Under Test vs {$c['uut']['sel']}");
 
             $teksKoreksi = $c['koreksi']['nol_bertanda_minus'] ? ltrim($c['koreksi']['teks'], '-') : $c['koreksi']['teks'];
@@ -334,7 +331,7 @@ class ParitasConductivityTest extends TestCase
             $this->assertSame($c['u95']['teks'], self::keTitik(Angka::hasil($h['ketidakpastian_diperluas'], $desimal, '—', $profil->tandaNolDicetak())), "{$ke}: U95 vs {$c['u95']['sel']} ({$c['u95']['nilai']})");
         }
 
-        $this->assertSame(['25' => ['25.0', '25']], $bedaStandar, 'P-16(b) Standard Value: [teks Excel C35, teks aplikasi]; titik 1412 dan 111 sama');
+        $this->assertFalse($profil->nolBelakangStandarDibuang(), 'P-16(b): nol di belakang Standard Value dipertahankan seperti master');
         $this->assertFalse($profil->tandaNolDicetak(), 'Conductivity mencetak koreksi yang membulat ke nol TANPA minus');
         $this->assertSame(1, $minus, 'baris koreksi yang di emulasi Excel `-0.0` (titik 25 µS/cm): perubahan jumlah = perbarui docs/paritas-jangka-sorong-conductivity.md (MENUNGGU bukti render)');
 

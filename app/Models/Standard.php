@@ -262,6 +262,12 @@ class Standard extends Model
      *
      * @return array{indexed_value: float|null, correction: float|null, u95: float|null}|null
      */
+    /** Bawaan: kolom instrumen terdekat ke rata-rata (perilaku produksi). */
+    public const ATURAN_TITIK_INSTRUMEN_RATA2 = 'instrumen_rata2';
+
+    /** Pilihan master Gas Detector (B9A-4): kolom standar terdekat ke pembacaan akhir. */
+    public const ATURAN_TITIK_STANDAR_AKHIR = 'standar_akhir';
+
     /**
      * Koreksi thermohygro buat satu parameter, DI TITIK YANG PALING DEKAT
      * dengan [$pembacaan].
@@ -288,7 +294,7 @@ class Standard extends Model
      * Bentuk lama (satu objek langsung) tetap dibaca — data yang belum
      * dimigrasi nggak boleh mendadak kehilangan koreksinya.
      */
-    public function parameterKondisi(string $parameter, ?float $pembacaan = null): ?array
+    public function parameterKondisi(string $parameter, ?float $pembacaan = null, string $aturan = self::ATURAN_TITIK_INSTRUMEN_RATA2, ?float $pembacaanAkhir = null): ?array
     {
         $data = $this->parameter_kondisi[$parameter] ?? null;
 
@@ -312,11 +318,21 @@ class Standard extends Model
                 // Dicocokin ke INSTRUMENT INDICATION — itu angka yang kebaca di
                 // layar thermohygro, jadi itu yang sebanding sama pembacaan
                 // teknisi. Standard indication itu nilai acuannya.
-                $acuan = $t['instrument'] ?? $t['indexed_value'] ?? null;
+                //
+                // Aturan `standar_akhir` (saklar `gas_detector.titik_koreksi_thermohygro`
+                // = `master`, B9A-4): kolom STANDAR (`indexed_value`) terdekat ke
+                // pembacaan AKHIR untuk suhu dan RH (`PERHITUNGAN!H19/H20`, F19/F20);
+                // tekanan (`H21`) tetap kolom standar terdekat ke RATA-RATA.
+                $acuan = $aturan === self::ATURAN_TITIK_STANDAR_AKHIR
+                    ? ($t['indexed_value'] ?? null)
+                    : ($t['instrument'] ?? $t['indexed_value'] ?? null);
                 if ($acuan === null) {
                     continue;
                 }
-                $jarak = abs($pembacaan - (float) $acuan);
+                $banding = $aturan === self::ATURAN_TITIK_STANDAR_AKHIR && $parameter !== 'tekanan' && $pembacaanAkhir !== null
+                    ? $pembacaanAkhir
+                    : $pembacaan;
+                $jarak = abs($banding - (float) $acuan);
                 if ($jarakTerdekat === null || $jarak < $jarakTerdekat) {
                     $jarakTerdekat = $jarak;
                     $pilih = $t;
@@ -330,6 +346,24 @@ class Standard extends Model
             'correction' => isset($pilih['correction']) ? (float) $pilih['correction'] : null,
             'u95' => isset($pilih['u95']) ? (float) $pilih['u95'] : null,
         ];
+    }
+
+    /**
+     * U95 BARIS PERTAMA unit thermohygro untuk satu parameter: nilai yang dikembalikan
+     * `VLOOKUP(unit, Termohygro_Lingkungan, 9, 0)` workbook Refractometer (P-21), yang
+     * mengambil baris pertama unit, bukan titik terdekat ke pembacaan.
+     */
+    public function u95BarisPertama(string $parameter): ?float
+    {
+        $data = $this->parameter_kondisi[$parameter] ?? null;
+
+        if (! is_array($data)) {
+            return null;
+        }
+
+        $pertama = is_array($data['titik'] ?? null) && $data['titik'] !== [] ? $data['titik'][0] : $data;
+
+        return isset($pertama['u95']) ? (float) $pertama['u95'] : null;
     }
 
     /** @return BelongsTo<Organization, $this> */

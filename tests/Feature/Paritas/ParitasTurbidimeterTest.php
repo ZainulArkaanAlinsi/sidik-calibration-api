@@ -4,6 +4,7 @@ namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationCapability;
 use App\Models\Equipment;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\Profiles\TurbidimeterProfile;
 use App\Support\Angka;
 use App\Support\FormatMasterSertifikat;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
 use Tests\Concerns\MenyiapkanAlatAnalitik;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -34,6 +36,7 @@ class ParitasTurbidimeterTest extends TestCase
 {
     use MenegakkanParitas;
     use MenyiapkanAlatAnalitik;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     private const STANDAR = [
@@ -288,6 +291,63 @@ class ParitasTurbidimeterTest extends TestCase
         $this->assertSamaHitungUlang((self::nilai($rh['masukan_diketik']['awal']) + self::nilai($rh['masukan_diketik']['akhir'])) / 2, $b['average'], 'RH diketik: rata-rata aplikasi = (awal+akhir)/2');
         $this->assertGreaterThan(10, abs(self::nilai($rh['average']) - $b['average']), "RH diketik: rata-rata aplikasi jauh dari {$rh['average']['sel']} (SELISIH P-23)");
         $this->assertGreaterThan(10, $b['delta'], "RH diketik: delta aplikasi besar, Excel {$rh['delta']['sel']} = 0 (SELISIH P-23)");
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
+    /**
+     * P-23 saklar `turbidimeter.rh_awal` (kelas b): bawaan = dua isian dipakai (rata-rata 28,5, delta 53);
+     * pilihan `akhir_dua_kali` = Excel (`PERHITUNGAN!E15/F15 = INPUT DATA!F23`): rata-rata, delta, U95 = sel Excel.
+     */
+    public function test_saklar_p23_rh_awal_bawaan_tak_berubah_dan_pilihan_master_sama_dengan_excel(): void
+    {
+        $k = self::w()['kondisi_lingkungan'];
+        $rh = $k['kelembaban'];
+        $awal = self::nilai($rh['masukan_diketik']['awal']);
+        $akhir = self::nilai($rh['masukan_diketik']['akhir']);
+
+        $bawaan = $this->kondisiLingkunganAlat('Turbidimeter', $k['th']['nilai'], 'kelembaban', $awal, $akhir);
+        $this->assertSamaHitungUlang(($awal + $akhir) / 2, $bawaan['average'], 'bawaan: rata-rata dua isian');
+        $this->assertGreaterThan(10, $bawaan['delta'], 'bawaan: delta besar');
+
+        $this->pakaiPenetapan('turbidimeter.rh_awal', 'akhir_dua_kali', '2000-01-01');
+        $master = $this->kondisiLingkunganAlat('Turbidimeter', $k['th']['nilai'], 'kelembaban', $awal, $akhir);
+
+        foreach ([['average', 'average'], ['indexed_value', 'indexed_value'], ['koreksi', 'correction'], ['delta', 'delta'], ['u95_std_th', 'u95_std_th'], ['u95_sertifikat', 'u95_sertifikat']] as [$kunciExcel, $kunciApp]) {
+            $this->assertSamaExcel($rh[$kunciExcel], $master[$kunciApp], "pilihan master RH: {$kunciExcel}");
+        }
+        $this->assertSamaExcel($rh['nilai_cetak'], $master['nilai_terkoreksi'], 'pilihan master RH: nilai tercetak');
+    }
+
+    /**
+     * P-25 saklar `turbidimeter.resolusi_titik` (kelas b): bawaan tetap max(master, ketikan);
+     * pilihan `diketik` = Excel (`M12 = L9*0.5` dari ketikan): resolusi dipakai = ketikan lebih halus.
+     */
+    public function test_saklar_p25_resolusi_bawaan_tak_berubah_dan_pilihan_diketik_sama_dengan_excel(): void
+    {
+        $profil = new TurbidimeterProfile;
+        $alat = $this->alat();
+        $lingkup = fn (callable $f): mixed => app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-10', $f);
+
+        $this->pakaiPenetapan('turbidimeter.resolusi_titik', 'diketik', '2026-12-01');
+
+        foreach (self::w()['titik'] as $i => $t) {
+            $titik = $t['masukan']['titik_ukur']['nilai'];
+            $master = self::nilai($t['masukan']['resolusi_titik']);
+            $halus = $master / 10;
+            $ctx = ['spesifikasi_alat' => ['resolusi_titik_'.($i + 1) => $halus]];
+
+            // Sesi sebelum berlaku_mulai (tanpa lingkup tanggal) = bawaan, tak berubah.
+            $this->assertSamaHitungUlang($master, $profil->resolusiDipakai($titik, $alat, $ctx), "{$t['nama']}: bawaan max(master, ketikan)");
+            // Pilihan master: ketikan dipakai apa adanya (Excel M = L*0,5).
+            $this->assertSamaHitungUlang($halus, $lingkup(fn (): float => $profil->resolusiDipakai($titik, $alat, $ctx)), "{$t['nama']}: pilihan diketik = Excel {$t['rumus_resolusi']['sel_ui']}");
+            // Ketikan = master: sama di keduanya.
+            $this->assertSamaExcel($t['masukan']['resolusi_titik'], $lingkup(fn (): float => $profil->resolusiDipakai($titik, $alat, ['spesifikasi_alat' => ['resolusi_titik_'.($i + 1) => $master]])), "{$t['nama']}: ketikan = master");
+        }
     }
 
     /** P-29 — Excel tidak punya vonis/toleransi; aplikasi menahan hitung sampai `toleransi` alat diisi. */

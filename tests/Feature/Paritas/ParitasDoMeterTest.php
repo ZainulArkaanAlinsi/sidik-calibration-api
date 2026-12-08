@@ -4,6 +4,7 @@ namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationCapability;
 use App\Models\Equipment;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\Profiles\DoMeterProfile;
 use App\Support\Angka;
 use App\Support\FormatMasterSertifikat;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
 use Tests\Concerns\MenyiapkanAlatAnalitik;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -36,6 +38,7 @@ class ParitasDoMeterTest extends TestCase
 {
     use MenegakkanParitas;
     use MenyiapkanAlatAnalitik;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     private const STANDAR = 'Oxygen Standard Solution 8.77 mg/L';
@@ -142,8 +145,9 @@ class ParitasDoMeterTest extends TestCase
 
         $this->assertSame(self::KOMPONEN, array_keys($t['komponen']), 'urutan komponen = baris 23-27 PERHITUNGAN U95%');
         // `perbandingan_cmc` adalah baris jejak audit lantai CMC yang selalu ditambahkan `GumCalculator`,
-        // bukan komponen budget; lima baris Excel (`PERHITUNGAN U95%` 23-27) harus ada semuanya, tidak lebih.
-        $this->assertSame(['perbandingan_cmc'], array_values(array_diff($komp->keys()->all(), self::KOMPONEN)), 'komponen aplikasi = lima komponen Excel + jejak audit');
+        // bukan komponen budget; `parameter_metode` = jejak saklar `do_meter.resolusi_alat` (sapu paritas 8 Des 2026).
+        // Lima baris Excel (`PERHITUNGAN U95%` 23-27) harus ada semuanya, tidak lebih.
+        $this->assertSame(['perbandingan_cmc', 'parameter_metode'], array_values(array_diff($komp->keys()->all(), self::KOMPONEN)), 'komponen aplikasi = lima komponen Excel + jejak audit');
 
         foreach (self::KOMPONEN as $nama) {
             $x = $t['komponen'][$nama];
@@ -314,6 +318,33 @@ class ParitasDoMeterTest extends TestCase
         $halus = $master / 10;
         $this->assertSamaHitungUlang($uiExcel($master), $uiAplikasi($halus), 'resolusi: aplikasi tetap memakai master walau ketikan lebih halus');
         $this->assertGreaterThan($uiExcel($halus) * 5, $uiAplikasi($halus), 'Excel memberi u resolusi 10x lebih kecil (SELISIH P-25)');
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
+    /**
+     * P-25 saklar `do_meter.resolusi_alat` (kelas b): bawaan tetap max(master, alat); pilihan `diketik`
+     * = Excel (`M24 = G6*0.5`): u resolusi dari ketikan, juga yang lebih halus.
+     */
+    public function test_saklar_p25_bawaan_tak_berubah_dan_pilihan_diketik_sama_dengan_excel(): void
+    {
+        $uiExcel = fn (float $ketikan): float => ($ketikan * 0.5) / sqrt(3);
+        $uiAplikasi = fn (float $resolusi): float => (float) collect($this->hitung($resolusi)['type_b_components'])->keyBy('sumber')['resolusi_alat']['u_baku'];
+        $master = self::nilai(self::w()['masukan']['resolusi_alat']);
+        $halus = $master / 10;
+
+        $this->assertSamaHitungUlang($uiExcel($master), $uiAplikasi($halus), 'bawaan: tetap master');
+
+        $this->pakaiPenetapan('do_meter.resolusi_alat', 'diketik', '2026-12-01');
+        $lingkup = fn (callable $f): mixed => app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-10', $f);
+
+        $this->assertSamaHitungUlang($uiExcel($halus), $lingkup(fn (): float => $uiAplikasi($halus)), 'pilihan master: ketikan halus dipakai (M24)');
+        $this->assertSamaHitungUlang($uiExcel($master), $lingkup(fn (): float => $uiAplikasi($master)), 'ketikan = master: sama');
+        $this->assertSamaHitungUlang($uiExcel($master * 10), $lingkup(fn (): float => $uiAplikasi($master * 10)), 'ketikan kasar: sama');
     }
 
     /**

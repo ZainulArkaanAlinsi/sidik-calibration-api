@@ -7,6 +7,7 @@ use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\Formula;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\TabelStandarPengenceran;
 
 /**
@@ -77,6 +78,9 @@ class DoMeterProfile extends CalibrationProfile
 
     /** Resolusi alat — INPUT DATA `E16` = 0,01 mg/L (seragam, satu titik). */
     public const RESOLUSI = 0.01;
+
+    /** Saklar P-25: `terbesar` (bawaan) | `diketik` (master). */
+    public const PARAMETER_RESOLUSI = 'do_meter.resolusi_alat';
 
     /**
      * Batas geser titik ukur waktu dicocokin ke pasangan standar. Longgar
@@ -358,6 +362,12 @@ class DoMeterProfile extends CalibrationProfile
             (float) ($this->resolusiTitik($titikUkur) ?? self::RESOLUSI),
             (float) $equipment->resolusi,
         );
+
+        // P-25 (saklar `do_meter.resolusi_alat` = `diketik`): master `PERHITUNGAN U95%!M24 = G6*0.5`,
+        // `G6 = INPUT DATA!E16` memakai resolusi yang diketik apa adanya (boleh lebih halus dari master).
+        if ((float) $equipment->resolusi > 0 && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_RESOLUSI) === 'diketik') {
+            $resolusi = (float) $equipment->resolusi;
+        }
 
         // Uc pengenceran dalam ml (0,01650599966678783), buat ci dan buat
         // diturunin ke L (÷1000) sebagai `u`.

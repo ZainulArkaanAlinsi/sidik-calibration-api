@@ -556,6 +556,16 @@ class ConductivityProfile extends CalibrationProfile
     }
 
     /**
+     * P-16(b), DIPERBAIKI 8 Des 2026 (kelas a): Standard Value dicetak dengan nol di
+     * belakang dipertahankan. `SERTIFIKAT STYLE 2!C35` berformat `0.0` -> `25.0`;
+     * bawaan bersama membuangnya (`25`). Hanya cetak; angka hitung dan U95 tidak berubah.
+     */
+    public function nolBelakangStandarDibuang(): bool
+    {
+        return false;
+    }
+
+    /**
      * Nilai acuan standar untuk titik ini: jalur induk, kecuali titik tengah
      * 1412 µS/cm saat parameter keputusan metode
      * `conductivity.nilai_acuan_larutan_1412` = `polinomial_suhu` (alasan dan

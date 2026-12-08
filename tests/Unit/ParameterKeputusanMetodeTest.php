@@ -89,6 +89,14 @@ class ParameterKeputusanMetodeTest extends TestCase
         'flowmeter_totalizer.lantai_cmc',
         'flowmeter_flowrate.ut_water',
         'flowmeter_flowrate.lantai_cmc',
+        'gas_detector.titik_koreksi_thermohygro',
+        'refractometer.u95_rh_thermohygro',
+        'turbidimeter.rh_awal',
+        'turbidimeter.resolusi_titik',
+        'do_meter.resolusi_alat',
+        'ph_meter.u_temperature',
+        'piston_pipette.u95_tekanan_env',
+        'viscometer.titik_koreksi_thermohygro',
     ];
 
     protected function tearDown(): void
@@ -348,13 +356,13 @@ class ParameterKeputusanMetodeTest extends TestCase
         );
         $this->assertCount(1, $gerbang->barisJejakProfil('spectrophotometer'));
         $this->assertCount(1, $gerbang->barisJejakProfil('conductivity_meter'));
-        $this->assertSame(['ph_meter.vonis_pass_fail'], $kunci('ph_meter'));
+        $this->assertSame(['ph_meter.vonis_pass_fail', 'ph_meter.u_temperature'], $kunci('ph_meter'));
         $this->assertSame(['chlorine_meter.vonis_pass_fail'], $kunci('chlorine_meter'));
         // `timbangan.ui_koreksi_substitusi` senyap selama bawaan (SENYAP_BAWAAN): keluaran lama tetap identik.
         $this->assertSame(['timbangan.sumber_ui_koreksi_kg'], $kunci('timbangan'));
         $this->assertSame(['proving_ring.pita_cmc'], $kunci('proving_ring'));
         // Parameter `cetak` (tanggal terbit, tanda minus nol) tidak ikut: nilainya beku di snapshot.
-        $this->assertSame(['turbidimeter.vonis_pass_fail'], $kunci('turbidimeter'));
+        $this->assertSame(['turbidimeter.vonis_pass_fail', 'turbidimeter.resolusi_titik'], $kunci('turbidimeter'));
         $this->assertSame([], $gerbang->barisJejakProfil('micrometer'));
     }
 

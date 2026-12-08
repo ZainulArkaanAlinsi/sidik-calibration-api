@@ -45,3 +45,7 @@ Catatan V-6 (hitungan tangan dari sel fixture, tidak ada tes yang mengunci U blo
 - Pembacaan ke-5 titik 60000 cP rusak (butir 1): tidak ada di sampel ini.
 - Render PDF penuh dan cetak kondisi lingkungan di sertifikat (hanya nilai antara dan format sel).
 - Gate MySQL penuh: wajib sebelum modul disebut selesai.
+
+## Sapu paritas 8 Des 2026: Viscometer
+
+**V-7 (saklar `viscometer.titik_koreksi_thermohygro`, kelas b).** Pertanyaan TM: titik koreksi suhu dan RH dipilih menurut kolom instrumen terdekat ke rata-rata (`instrumen_rata2`, bawaan, suhu tercetak `24.8`) atau kolom Standard Indication terdekat ke pembacaan AKHIR seperti `PERHITUNGAN!H14/H15` (`master`, `24.7`)? Mekanisme dipakai bersama Gas Detector (B9A-4). V-4 dan V-2 adalah DATA tabel larutan (3987/1613 lawan 3437/1398 diketik; 0,17 % lawan 0,13 %) dan diubah lewat Studio, bukan saklar kode. V-1, V-3, V-5, V-6 belum dikerjakan (tidak mengubah angka cetak pada sampel).

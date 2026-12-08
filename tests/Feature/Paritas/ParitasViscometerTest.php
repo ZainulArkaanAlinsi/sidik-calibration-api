@@ -4,6 +4,7 @@ namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationCapability;
 use App\Models\Equipment;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\Profiles\ViscometerProfile;
 use App\Services\GumCalculator;
 use App\Support\Angka;
@@ -14,6 +15,7 @@ use Illuminate\Support\Collection;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
 use Tests\Concerns\MenyiapkanAlatAnalitik;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -40,6 +42,7 @@ class ParitasViscometerTest extends TestCase
 {
     use MenegakkanParitas;
     use MenyiapkanAlatAnalitik;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     private const STANDAR = [
@@ -381,6 +384,32 @@ class ParitasViscometerTest extends TestCase
             $this->assertSamaExcel($x['delta'], $app['delta'], "{$parameter}: delta");
             $this->assertSamaExcel($x['u95_std_th'], $app['u95_std_th'], "{$parameter}: U95 thermohygro");
             $this->assertSamaExcel($x['u95_sertifikat'], $app['u95_sertifikat'], "{$parameter}: U95 sertifikat");
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
+    /**
+     * V-7 saklar `viscometer.titik_koreksi_thermohygro` (kelas b): bawaan tak berubah (dikunci
+     * `test_selisih_v7_*`); pilihan `master` = Excel `PERHITUNGAN!H14/H15`: titik, koreksi, nilai tercetak.
+     */
+    public function test_saklar_v7_pilihan_master_sama_dengan_excel(): void
+    {
+        $k = self::w()['kondisi_lingkungan'];
+        $this->pakaiPenetapan('viscometer.titik_koreksi_thermohygro', 'master', '2000-01-01');
+
+        foreach (['suhu', 'kelembaban'] as $parameter) {
+            $x = $k[$parameter];
+            $app = $this->kondisiLingkunganAlat('Viscometer', $k['th']['nilai'], $parameter, self::nilai($x['masukan_diketik']['awal']), self::nilai($x['masukan_diketik']['akhir']));
+
+            $this->assertSamaExcel($x['indexed_value'], $app['indexed_value'], "{$parameter}: titik terpilih");
+            $this->assertSamaExcel($x['koreksi'], $app['correction'], "{$parameter}: koreksi");
+            $this->assertSamaExcel($x['nilai_cetak'], $app['nilai_terkoreksi'], "{$parameter}: nilai tercetak");
+            $this->assertSamaExcel($x['u95_sertifikat'], $app['u95_sertifikat'], "{$parameter}: U95 sertifikat tidak berubah");
         }
     }
 
