@@ -226,6 +226,7 @@ final class ParameterKeputusanMetode
         'autoclave.pemetaan_titik_waktu_disk',
         'autoclave.komponen_ekstrapolasi_tekanan',
         'dispensett.mpe_nominal',
+        'viscometer.k_pendekatan_t',
     ];
 
     /**

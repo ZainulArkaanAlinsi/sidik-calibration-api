@@ -204,8 +204,8 @@ class StudioParameterMetodeApiTest extends TestCase
         $respons = $this->studio('GET', '/api/studio/parameter-metode')->assertOk();
 
         $data = collect($respons->json('data'));
-        // 72 sejak sapu paritas suhu (8 Des 2026): +15 saklar Suhu; 44 sejak sapu Autoklaf dan Dispensett (+3).
-        $this->assertCount(72, $data);
+        // 73 sejak sapu paritas suhu (8 Des 2026): +15 saklar Suhu.
+        $this->assertCount(73, $data);
 
         $spektro = $data->firstWhere('kunci', self::KUNCI);
         $this->assertSame('semua_titik', $spektro['bawaan']);

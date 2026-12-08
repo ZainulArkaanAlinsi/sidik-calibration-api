@@ -2393,6 +2393,15 @@ abstract class CalibrationProfile
     }
 
     /**
+     * Pembilang pendekatan t workbook per titik (k = (C + v_eff x 1,9599999) / v_eff), atau null = tanpa (bawaan semua
+     * alat). Bila non-null, menggantikan [faktorCakupanTetap] untuk titik itu. Sekarang hanya Viscometer (V-3).
+     */
+    public function konstantaPendekatanTFaktorCakupan(float $titikUkur, Standard $standard): ?float
+    {
+        return null;
+    }
+
+    /**
      * `U95` dicetak sebagai KOLOM sendiri di tiap baris tabel hasil, bukan satu
      * baris ringkas `Uncertainty U95% = ±` di bawah tabel.
      *

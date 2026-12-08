@@ -2528,6 +2528,38 @@
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 1feda814",
       "dampak": "Hanya Dispensett Graduated, hanya titik yang nominalnya tidak ada di tabel MPE. MPE hanya masuk usulan kesesuaian di jejak audit (vonis dan toleransi tetap tidak terbit); angka U95 tidak berubah.",
       "penetapan": []
+    },
+    {
+      "kunci": "viscometer.k_pendekatan_t",
+      "profil": "viscometer",
+      "lingkup": "hitung",
+      "judul": "Faktor cakupan blok 3000, 60000, dan 100000 cP Viscometer (V-3)",
+      "pertanyaan": "Faktor cakupan blok 3000, 60000, dan 100000 cP dikunci 2 (perilaku kode, seperti k=2 di sertifikat), atau pendekatan t master k = ((2,35746 x 1,099) + (v_eff x 1,9599999)) / v_eff seperti PERHITUNGAN U95%!AC61/AC80/AC99?",
+      "butir_tm": [
+        "V-3"
+      ],
+      "pilihan": [
+        {
+          "kode": "tetap_2",
+          "label": "k = 2 di semua titik",
+          "perilaku": "U = 2 x uc. Titik 3000 cP sampel: U 10,0881 (tercetak 10).",
+          "setara_master": "tidak",
+          "bukti": "ViscometerProfile::faktorCakupanTetap @79280fc2; docs/paritas-viscometer.md V-3",
+          "bukti_singkat": "kode: k = 2"
+        },
+        {
+          "kode": "pendekatan_t_master",
+          "label": "Pendekatan t master di blok 3000, 60000, 100000 cP",
+          "perilaku": "k = ((2,35746 x 1,099) + (v_eff x 1,9599999)) / v_eff pada blok 3000, 60000, 100000 cP; blok 100 dan 1000 cP tetap k = 2. Sampel 3000 cP: k 1,9724, U 9,9488 (tercetak 10). v_eff dari komponen, tanpa dipotong.",
+          "setara_master": "ya",
+          "bukti": "Workbook master (.xlsm) Viscometer: PERHITUNGAN U95%!AC61 (dan baris k blok 60000 dan 100000 cP) (tests/Fixtures/paritas/viscometer.json)",
+          "bukti_singkat": "workbook: PERHITUNGAN U95%!AC61"
+        }
+      ],
+      "bawaan": "tetap_2",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 9 Des 2026); ViscometerProfile::faktorCakupanTetap @79280fc2",
+      "dampak": "Hanya Viscometer blok 3000, 60000, dan 100000 cP. Pilihan master MENURUNKAN U hitung (k sekitar 1,97 lawan 2; 3000 cP 9,9488 lawan 10,0881). Tercetak sama pada sampel, tetapi blok 100000 cP tanpa lantai CMC mencetak U hitung langsung. Jawab TM sebelum dipilih.",
+      "penetapan": []
     }
   ]
 }

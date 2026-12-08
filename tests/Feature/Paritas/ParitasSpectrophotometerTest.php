@@ -15,6 +15,7 @@ use App\Support\TataLetakSertifikat;
 use Database\Seeders\CalibrationCapabilitySeeder;
 use Database\Seeders\OrganizationSeeder;
 use Database\Seeders\SpectrophotometerCapabilitySeeder;
+use Database\Seeders\SpectrophotometerSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 use ReflectionMethod;
@@ -562,6 +563,23 @@ class ParitasSpectrophotometerTest extends TestCase
         }
 
         $this->assertSame(['SERTIFIKAT!O48', 'SERTIFIKAT!O52'], $ditemukan);
+    }
+
+    /**
+     * S-29 U95 standar 0,1 / 0,2 / 0,5: sumbunya di aplikasi adalah data standar seeder produksi
+     * (`SpectrophotometerSeeder::STANDAR`, kolom `standards.ketidakpastian`), diadu ke sel
+     * `STANDAR_KALIBRATOR!M5`/`M18`/`M29` (bukan lagi hanya diteruskan dari fixture).
+     */
+    public function test_s29_u95_standar_seeder_sama_dengan_standar_kalibrator_workbook(): void
+    {
+        $seeder = (new \ReflectionClassConstant(SpectrophotometerSeeder::class, 'STANDAR'))->getValue();
+
+        $this->assertCount(3, $seeder);
+
+        foreach (['holmium', 'didymium', 'transmitan'] as $i => $kunci) {
+            $sel = self::grupFixture($kunci)['konstanta']['u_standar'];
+            $this->assertSamaExcel($sel, (float) $seeder[$i]['ketidakpastian'], "{$kunci}: U95 standar seeder = {$sel['sel']}");
+        }
     }
 
     /**

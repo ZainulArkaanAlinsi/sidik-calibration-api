@@ -129,6 +129,8 @@ class ViscometerProfile extends CalibrationProfile
 
     /** Saklar V-6: `nominal` (bawaan) | `nol_master` (master `X75`/`X94` merujuk sel kosong). */
     public const PARAMETER_CI_SUHU_BLOK_TINGGI = 'viscometer.ci_suhu_blok_tinggi';
+    /** Saklar V-3: `tetap_2` (bawaan) | `pendekatan_t_master` (master `AC61`, blok 3000/60000/100000 cP). */
+    public const PARAMETER_K_PENDEKATAN_T = 'viscometer.k_pendekatan_t';
 
     public const SATUAN = 'cP';
 
@@ -577,6 +579,32 @@ class ViscometerProfile extends CalibrationProfile
     public function faktorCakupanTetap(): ?float
     {
         return 2.0;
+    }
+
+    /**
+     * V-3 (saklar `viscometer.k_pendekatan_t` = `pendekatan_t_master`): blok 3000, 60000, dan 100000 cP memakai
+     * pendekatan t master `PERHITUNGAN U95%!AC61` = ((2,35746 x 1,099) + (v_eff x 1,9599999)) / v_eff; blok 100 dan
+     * 1000 cP tetap k = 2 (sel k diketik 2). Bawaan `tetap_2`: null, k = 2 di semua titik.
+     */
+    public function konstantaPendekatanTFaktorCakupan(float $titikUkur, Standard $standard): ?float
+    {
+        if (app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_K_PENDEKATAN_T) !== 'pendekatan_t_master') {
+            return null;
+        }
+
+        $nominal = $this->nominalTitik($titikUkur, $standard);
+
+        if ($nominal === null) {
+            return null;
+        }
+
+        foreach ([3987.0, 59003.0, 99613.0] as $blok) {
+            if (abs($nominal - $blok) < 1e-9) {
+                return 2.35746 * 1.099;
+            }
+        }
+
+        return null;
     }
 
     /**

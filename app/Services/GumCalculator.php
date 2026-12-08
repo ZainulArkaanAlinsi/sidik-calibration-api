@@ -276,7 +276,10 @@ class GumCalculator
         // profil yang konstanta budgetnya udah diturunkan dapat budget penuh,
         // yang belum tetap jalan lewat jalur lama tanpa berubah perilaku.
         if ($komponen !== null && $kemampuan !== null) {
-            $hasil = $this->hitungDariBudget($komponen, $kemampuan, $typeA, $n, $profil->faktorCakupanTetap());
+            $hasil = $this->hitungDariBudget(
+                $komponen, $kemampuan, $typeA, $n, $profil->faktorCakupanTetap(),
+                $profil->konstantaPendekatanTFaktorCakupan($titikUkur, $standard),
+            );
         } elseif ($kemampuan !== null) {
             $hasil = $this->hitungDariKemampuan($kemampuan, $typeA, $n);
         } else {
@@ -487,11 +490,12 @@ class GumCalculator
         float $typeA,
         int $n,
         ?float $kTetap = null,
+        ?float $konstantaPendekatanT = null,
     ): array {
         $agg = $this->agregasiBudget(array_map(
             fn (array $k): array => ['u' => $k['u'], 'ci' => $k['ci'], 'vi' => $k['vi']],
             $komponen,
-        ), $kTetap);
+        ), $konstantaPendekatanT === null ? $kTetap : null, $konstantaPendekatanT);
 
         // Aturan akreditasi: lab nggak boleh ngeklaim ketidakpastian lebih baik
         // dari CMC-nya. Kalau U hitung < CMC, yang dilaporkan CMC-nya.
@@ -572,9 +576,10 @@ class GumCalculator
      * masternya).
      *
      * @param  list<array{u: float, ci: float, vi: float}>  $komponen
+     * @param  ?float  $konstantaPendekatanT  pembilang pendekatan t workbook (V-3); null = tanpa
      * @return array{ketidakpastian_gabungan: float, derajat_kebebasan_efektif: float|null, faktor_cakupan_k: float, ketidakpastian_diperluas: float}
      */
-    public function agregasiBudget(array $komponen, ?float $kTetap = null): array
+    public function agregasiBudget(array $komponen, ?float $kTetap = null, ?float $konstantaPendekatanT = null): array
     {
         $uici = array_map(fn (array $k): float => $k['u'] * $k['ci'], $komponen);
 
@@ -618,7 +623,14 @@ class GumCalculator
         // `$kTetap` menang atas t-student — dan `v_eff` tetap dihitung &
         // disimpan, karena jejak auditnya masih perlu nunjukin dari mana
         // angkanya datang walau bukan dia yang dipakai.
+        // Pendekatan t workbook (opsional, hanya diisi profil yang memintanya): k = (C + v_eff x 1,9599999) / v_eff,
+        // v_eff TANPA dipotong (Viscometer `PERHITUNGAN U95%!AC61`). `$kTetap` tetap menang.
+        $kPendekatan = $konstantaPendekatanT !== null && $veff !== null
+            ? ($konstantaPendekatanT + $veff * 1.9599999) / $veff
+            : null;
+
         $k = $kTetap
+            ?? $kPendekatan
             ?? ($veff !== null
                 ? (new StudentTDistribution)->quantile(0.975, max(1.0, floor($veff)))
                 : self::FAKTOR_CAKUPAN);
