@@ -274,6 +274,107 @@ class StudioKemampuanApiTest extends TestCase
             ->whereIn('action', [AuditLog::ACTION_DIUBAH, AuditLog::ACTION_DIHAPUS])->count());
     }
 
+    public function test_tambah_kemampuan_201_di_lab_sendiri_dengan_audit_dan_sumber_admin(): void
+    {
+        $r = $this->studio($this->pemilik, 'POST', '/api/studio/kemampuan', [
+            'kategori_kode' => 'panjang', 'nama_alat' => '  Mikrometer   Luar ', 'parameter' => 'Panjang',
+            'satuan' => 'mm', 'range_min' => 0, 'range_max' => 25,
+            'ketidakpastian_terbaik' => 0.002, 'satuan_ketidakpastian' => 'mm', 'faktor_cakupan' => 2,
+            'metode' => 'IK-01', 'alasan' => 'Lampiran revisi 2026',
+            // tidak boleh datang dari klien:
+            'sumber' => 'akreditasi', 'organization_id' => $this->labLain->id,
+        ])->assertCreated()
+            ->assertJsonPath('data.nama_alat', 'Mikrometer Luar')
+            ->assertJsonPath('data.kategori_kode', 'panjang')
+            ->assertJsonPath('data.sumber', 'admin')
+            ->assertJsonPath('data.tanpa_cmc', false)
+            ->assertJsonPath('data.dari_akreditasi', false);
+
+        $id = $r->json('data.id');
+        $k = CalibrationCapability::findOrFail($id);
+        $this->assertSame($this->lab->id, $k->organization_id);
+
+        $baris = AuditLog::query()->where('entity_type', 'calibration_capabilities')->where('entity_id', $id)->get();
+        $this->assertCount(1, $baris);
+        $this->assertSame(AuditLog::ACTION_DIBIKIN, $baris->first()->action);
+        $this->assertSame($this->pemilik->id, $baris->first()->changed_by);
+        $this->assertSame('Lampiran revisi 2026', $baris->first()->new_data['alasan']);
+        $this->assertSame('super_admin', $baris->first()->new_data['peran_pelaku']);
+    }
+
+    public function test_tambah_kemampuan_hanya_nama_boleh_tanpa_cmc(): void
+    {
+        $this->studio($this->pemilik, 'POST', '/api/studio/kemampuan', [
+            'kategori_kode' => 'panjang', 'nama_alat' => 'Jangka Sorong Baru', 'alasan' => 'Alat baru',
+        ])->assertCreated()->assertJsonPath('data.tanpa_cmc', true);
+    }
+
+    public function test_tambah_kemampuan_validasi_422(): void
+    {
+        $this->kemampuan(['nama_alat' => 'Vernier Caliper']);
+        $url = '/api/studio/kemampuan';
+        $dasar = ['kategori_kode' => 'panjang', 'nama_alat' => 'Alat X', 'alasan' => 'uji'];
+
+        $this->studio($this->pemilik, 'POST', $url, [])->assertStatus(422)
+            ->assertJsonValidationErrors(['kategori_kode', 'nama_alat', 'alasan']);
+        $this->studio($this->pemilik, 'POST', $url, ['nama_alat' => 'Alat X', 'kategori_kode' => 'panjang'])
+            ->assertStatus(422)->assertJsonValidationErrors(['alasan']);
+        // nama kembar (tak peduli huruf besar-kecil) -- aturan diwarisi dari rute lab
+        $this->studio($this->pemilik, 'POST', $url, [...$dasar, 'nama_alat' => 'vernier caliper'])
+            ->assertStatus(422)->assertJsonValidationErrors(['nama_alat']);
+        $this->studio($this->pemilik, 'POST', $url, [...$dasar, 'kategori_kode' => 'tidak-ada'])
+            ->assertStatus(422)->assertJsonValidationErrors(['kategori_kode']);
+        $this->studio($this->pemilik, 'POST', $url, [...$dasar, 'ketidakpastian_terbaik' => 0, 'satuan_ketidakpastian' => 'mm'])
+            ->assertStatus(422)->assertJsonValidationErrors(['ketidakpastian_terbaik']);
+        $this->studio($this->pemilik, 'POST', $url, [...$dasar, 'ketidakpastian_terbaik' => 1])
+            ->assertStatus(422)->assertJsonValidationErrors(['satuan_ketidakpastian']);
+        $this->studio($this->pemilik, 'POST', $url, [...$dasar, 'faktor_cakupan' => 11])
+            ->assertStatus(422)->assertJsonValidationErrors(['faktor_cakupan']);
+        $this->studio($this->pemilik, 'POST', $url, [...$dasar, 'range_min' => 5, 'range_max' => 5])
+            ->assertStatus(422)->assertJsonValidationErrors(['range_max']);
+
+        $this->assertSame(1, CalibrationCapability::count());
+    }
+
+    public function test_tambah_kemampuan_ditolak_untuk_selain_super_admin_dan_token_lab(): void
+    {
+        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER] as $peran) {
+            $pengguna = $this->akunLab($this->lab, $peran, "tambah-{$peran}@sidik.test");
+            $this->studio($pengguna, 'POST', '/api/studio/kemampuan', [
+                'kategori_kode' => 'panjang', 'nama_alat' => 'Alat X', 'alasan' => 'uji',
+            ])->assertForbidden();
+        }
+
+        // Token lab biasa (ability `internal`) bukan token Studio.
+        $this->app['auth']->forgetGuards();
+        $tokenLab = $this->pemilik->createToken('lab', ['internal'])->plainTextToken;
+        $this->withToken($tokenLab)->postJson('/api/studio/kemampuan', [
+            'kategori_kode' => 'panjang', 'nama_alat' => 'Alat X', 'alasan' => 'uji',
+        ])->assertForbidden();
+
+        $this->assertSame(0, CalibrationCapability::count());
+    }
+
+    public function test_tambah_kemampuan_tidak_menembus_lab_lain(): void
+    {
+        EquipmentCategory::factory()->create([
+            'organization_id' => $this->labLain->id, 'kode' => 'massa', 'nama' => 'Massa',
+        ]);
+
+        // Kategori lab lain tidak terlihat dari lab ini.
+        $this->studio($this->pemilik, 'POST', '/api/studio/kemampuan', [
+            'kategori_kode' => 'massa', 'nama_alat' => 'Timbangan', 'alasan' => 'uji',
+        ])->assertStatus(422)->assertJsonValidationErrors(['kategori_kode']);
+        $this->assertSame(0, CalibrationCapability::count());
+
+        // Nama yang sama di lab lain bukan kembar.
+        $katLain = EquipmentCategory::query()->where('organization_id', $this->labLain->id)->first();
+        $this->kemampuan(['nama_alat' => 'Vernier Caliper'], $katLain);
+        $this->studio($this->pemilik, 'POST', '/api/studio/kemampuan', [
+            'kategori_kode' => 'panjang', 'nama_alat' => 'Vernier Caliper', 'alasan' => 'uji',
+        ])->assertCreated();
+    }
+
     public function test_peran_selain_super_admin_403_dan_token_studio_tetap_403_di_rute_lab(): void
     {
         $k = $this->kemampuanAdmin();
@@ -324,6 +425,7 @@ class StudioKemampuanApiTest extends TestCase
             'DELETE api/studio/kemampuan/{capability}',
             'GET api/studio/kemampuan',
             'GET api/studio/kemampuan/{capability}',
+            'POST api/studio/kemampuan',
             'PUT api/studio/kemampuan/{capability}',
         ], $ditemukan);
     }

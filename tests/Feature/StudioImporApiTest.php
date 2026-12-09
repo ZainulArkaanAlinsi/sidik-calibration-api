@@ -47,7 +47,7 @@ class StudioImporApiTest extends TestCase
         $this->siapkanFolderUji();
 
         $this->lab = Organization::factory()->create();
-        $this->studio = User::factory()->create(['organization_id' => $this->lab->id, 'role' => User::ROLE_TEKNISI, 'status' => User::STATUS_AKTIF]);
+        $this->studio = User::factory()->create(['organization_id' => $this->lab->id, 'role' => User::ROLE_SUPER_ADMIN, 'status' => User::STATUS_AKTIF]);
     }
 
     protected function tearDown(): void

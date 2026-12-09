@@ -7,6 +7,7 @@ use App\Models\Certificate;
 use App\Models\User;
 use App\Services\BerkasPdfSertifikat;
 use Database\Seeders\DatabaseSeeder;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
@@ -102,6 +103,11 @@ class BerkasPdfSertifikatTest extends TestCase
      */
     public function test_render_berbarengan_dikunci(): void
     {
+        // `Lock::block()` mengukur batas tunggunya dengan `Carbon::now()`. Di bawah jam beku
+        // (SIDIK_UJI_HARI_INI) waktu tidak maju, batasnya tidak pernah tercapai, dan test ini
+        // menggantung selamanya. Test ini memang butuh waktu nyata, jadi bekuannya dilepas.
+        Carbon::setTestNow();
+
         $sertifikat = $this->sertifikat();
         Storage::disk('arsip')->delete($sertifikat->pdf_path);
 

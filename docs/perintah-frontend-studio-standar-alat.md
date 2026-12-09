@@ -1,7 +1,7 @@
 # Perintah frontend: Studio mengelola standar acuan per alat + Simpan langsung Data Acuan
 
 Berlaku 9 Des 2026. Untuk klien Sidik Studio. Dasarnya keputusan pemilik 9 Des 2026
-(`docs/permintaan-user-7.md` §62): standar acuan = standar milik PT Sidik sendiri, ditautkan ke
+(`docs/permintaan-user-7.md` §63): standar acuan = standar milik PT Sidik sendiri, ditautkan ke
 alat SEBAGAI DATA (satu standar fisik boleh melayani banyak alat), dan menyunting standar / tabel
 koreksi di Studio berlaku SEKARANG untuk sesi baru oleh satu orang setelah dampaknya ditinjau.
 Sesi dan sertifikat yang sudah ada TIDAK berubah (angkanya beku per sesi; versi lama hanya

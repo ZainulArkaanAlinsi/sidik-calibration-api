@@ -82,12 +82,27 @@ angka tersimpan di `uncertainty_calculations` tidak dihitung ulang; perubahan ha
 |---|---|---|
 | GET | `/studio/kemampuan` | `kategori` (kode), `q` (nama alat), `per_page`. `{data:[...], meta}`. |
 | GET | `/studio/kemampuan/{id}` | `{data}`. |
+| POST | `/studio/kemampuan` | Tambah baris. Lihat "POST" di bawah. |
 | PUT | `/studio/kemampuan/{id}` | Lihat bawah. |
 | DELETE | `/studio/kemampuan/{id}` | Hapus-lunak. Body `alasan` (wajib), `konfirmasi_lampiran?`. |
 
 Item: `id, kategori_kode, kategori_nama, nama_alat, parameter, range_min, range_max, range_note, satuan,
 ketidakpastian_terbaik, satuan_ketidakpastian, faktor_cakupan, metode, keterangan, sumber, tanpa_cmc,
 dari_akreditasi`. `nama_alat`, kategori, `sumber`, dan organisasi **tidak bisa diubah**.
+
+### POST
+
+Body: `kategori_kode` (wajib, kode kategori milik lab akun), `nama_alat` (wajib; spasi dirapikan, tidak boleh
+kembar dalam kategori yang sama tanpa peduli huruf besar-kecil, aturan yang SAMA dengan
+`POST /categories/{kode}/kemampuan`), `alasan` (wajib, 3-500 karakter), dan opsional `parameter, satuan,
+keterangan, range_min, range_max, range_note, ketidakpastian_terbaik (> 0), satuan_ketidakpastian (wajib bila
+ketidakpastian diisi), faktor_cakupan (1-10, bawaan 2), metode`. `sumber` dan organisasi tidak dibaca dari
+body: `sumber` selalu `admin`, organisasi dari akun. Throttle sama dengan PUT/DELETE (20/menit).
+
+Respons `201 {message:"Kemampuan ditambahkan.", data:{...item...}}` (bentuk item sama dengan GET).
+`422` untuk validasi (termasuk nama kembar dan `kategori_kode` tak dikenal), `422 {kode:"kategori_nonaktif"}`,
+`403` bukan super_admin / bukan token Studio. Audit: satu baris `dibikin` (pelaku, alasan, nilai baru).
+Baris tanpa `ketidakpastian_terbaik` lahir `tanpa_cmc: true`.
 
 ### PUT
 
@@ -157,6 +172,5 @@ Pembungkus `StandardController` lab (validasi, penyaring organisasi, 404 lintas 
 
 ## Yang BELUM ada
 
-Tambah kemampuan baru lewat Studio (rute lab `POST /categories/{kode}/kemampuan` hanya nama dan tetap
-tertutup untuk token Studio), pulihkan kemampuan terhapus, hapus pengguna (lab hanya nonaktifkan),
+Pulihkan kemampuan terhapus, hapus pengguna (lab hanya nonaktifkan),
 anggota/undangan pelanggan, kode akses alat.

@@ -21,13 +21,10 @@ return [
     'versi_minimum' => (string) env('STUDIO_VERSI_MINIMUM', '0.0.0'),
 
     /*
-     * K-50-12 (15 Okt 2026) — Studio dipakai SATU orang: email akun itu di sini
-     * (disimpan huruf kecil). Tidak ada peran/tim Studio.
-     *
-     * KOSONG = Studio tertutup total (login Studio dan semua rute `/api/studio/*`
-     * dijawab 403), bukan terbuka. Diganti = token Studio akun lama mati di
-     * request berikutnya (email diadu ulang di server tiap request, lihat
-     * `PastikanAkunStudio`).
+     * DEPRECATED (9 Des 2026): TIDAK lagi menentukan akses. Studio dipakai semua
+     * `super_admin` aktif (`AkunStudio::cocok`). Kunci dibiarkan hanya karena
+     * `.env.example`, `render.yaml`, `phpunit*.xml`, dan beberapa test masih menyetelnya;
+     * aman dikosongkan atau dihapus dari env.
      */
     'akun' => strtolower(trim((string) env('STUDIO_AKUN', ''))),
 
