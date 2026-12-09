@@ -472,23 +472,24 @@ Route::prefix('simulasi')->middleware([PintuSimulasi::class, 'throttle:simulasi'
 
 /*
 |--------------------------------------------------------------------------
-| Sidik Studio — SATU akun (K-50-12, 15 Okt 2026)
+| Sidik Studio — semua super admin AKTIF (K-50-12, diubah 9 Des 2026)
 |--------------------------------------------------------------------------
 |
-| Studio dipakai satu orang (pemilik): `STUDIO_AKUN`. Login lewat `POST /login`
-| dengan `X-Klien: sidik-studio` menerbitkan token ber-ability `studio` hanya
-| untuk akun itu; gerbang `studio` (`PastikanAkunStudio`) menuntut token itu DAN
-| email == `STUDIO_AKUN` di tiap request. Hak penuh: semua izin `workbook.*`,
+| Studio dipakai SEMUA `super_admin` aktif sebuah lab (keputusan pemilik 9 Des 2026;
+| `STUDIO_AKUN` tidak lagi dibaca). Login lewat `POST /login` dengan
+| `X-Klien: sidik-studio` menerbitkan token ber-ability `studio` hanya untuk akun itu;
+| gerbang `studio` (`PastikanAkunStudio`) menuntut token itu DAN pemilik token
+| `super_admin` aktif di tiap request. Hak penuh: semua izin `workbook.*`,
 | sel terkunci boleh disunting. Karena itu rute-rute ini TIDAK memakai
 | `aplikasi:internal`/`role:` — token lab (`internal`, wildcard, sesi panel) dan
-| akun lab lain (termasuk super admin) dijawab 403, dan sebaliknya token `studio`
+| akun lab non-super-admin dijawab 403, dan sebaliknya token `studio`
 | ditolak `aplikasi:internal` di semua rute lab. (Satu-satunya `role:` di grup
 | ini: blok `equipments`, `role:super_admin` — lihat komentarnya.) Klien Studio memakai
 | `/studio/me` dan `/studio/logout` sebagai ganti `/me`, `/me/permissions`,
 | dan `/logout`.
 |
 | Workbook lab lain tetap 404 (`PenjagaOrganisasi`): hak penuh bukan lintas lab.
-| Dijaga `StudioSatuAkunTest`, `StudioImporApiTest`, dan sapuan rute.
+| Dijaga `StudioBanyakAkunTest`, `StudioImporApiTest`, dan sapuan rute.
 |
 */
 Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function () {
@@ -718,7 +719,7 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
 | profil; versi lab lain → 404. Rute tulis lahir di P2 bersama izinnya.
 |
 | `aplikasi:internal,studio`: layar Data Acuan juga dipakai Sidik Studio, jadi
-| token `studio` (akun `STUDIO_AKUN` saja, diperiksa tiap request) boleh MEMBACA
+| token `studio` (super admin aktif saja, diperiksa tiap request) boleh MEMBACA
 | di sini, organisasi sendiri. Grup ini cuma GET; rute tulis data-acuan nanti
 | tetap di grup `aplikasi:internal` biasa (token Studio ditolak).
 */

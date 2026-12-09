@@ -86,7 +86,7 @@ class AuthController extends Controller
         // HANYA super admin aktif yang dapat token, dan tokennya ber-ability
         // `studio` saja (tidak memuat `internal`, jadi mati di semua rute lab;
         // sebaliknya token lab tidak membuka Studio). Diperiksa SESUDAH sandi
-        // cocok, pesan sama untuk "bukan akun Studio" dan "STUDIO_AKUN kosong".
+        // cocok, pesan sama untuk "bukan akun Studio" dan peran selain super admin.
         // Aplikasi lapangan (tanpa header itu) tidak tersentuh.
         if (IdentitasKlien::dariStudio($request)) {
             if (! AkunStudio::cocok($user)) {

@@ -37,7 +37,7 @@ class IdentitasKlien
     /**
      * Request ini mengaku dari Sidik Studio? Hanya penanda untuk MENERBITKAN
      * token Studio (login) — header bisa dipalsukan, jadi yang menjaga akses
-     * tetap `PastikanAkunStudio` (ability token + `STUDIO_AKUN`), bukan ini.
+     * tetap `PastikanAkunStudio` (ability token + super admin aktif), bukan ini.
      */
     public static function dariStudio(Request $request): bool
     {
