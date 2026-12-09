@@ -77,7 +77,7 @@ class StudioProteksiLembarTest extends TestCase
         $this->assertEqualsCanonicalizing(array_keys(KanonikWorkbook::tataLetakKosong()), array_keys($input));
 
         // API detail: tata letak membawa proteksi; izin melewati kunci dari server.
-        $admin = $this->pengguna(User::ROLE_ADMIN);
+        $admin = $this->pengguna(User::ROLE_SUPER_ADMIN);
         $detail = $this->sebagaiStudio($admin)->getJson("/api/studio/workbook/{$this->wb->id}")->assertOk()->json('data');
         $this->assertTrue($detail['boleh_edit_sel_terkunci']);
         $tata = array_column($detail['lembar'], 'tata_letak', 'nama');
@@ -85,11 +85,14 @@ class StudioProteksiLembarTest extends TestCase
         $this->assertSame([false, []], [$tata['Bebas']['dilindungi'], $tata['Bebas']['sel_tidak_terkunci']]);
         $this->app['auth']->forgetGuards();
 
-        // K-50-12: hak penuh milik AKUN Studio, bukan peran lab-nya.
-        foreach ([User::ROLE_TEKNISI, User::ROLE_SUPER_ADMIN, User::ROLE_VIEWER] as $role) {
-            $this->sebagaiStudio($this->pengguna($role))->getJson("/api/studio/workbook/{$this->wb->id}")
-                ->assertOk()
-                ->assertJsonPath('data.boleh_edit_sel_terkunci', true);
+        // 9 Des 2026: hak penuh milik tiap super admin aktif; peran lain bahkan tak lolos gerbang `studio`.
+        $this->sebagaiStudio($this->pengguna(User::ROLE_SUPER_ADMIN))->getJson("/api/studio/workbook/{$this->wb->id}")
+            ->assertOk()
+            ->assertJsonPath('data.boleh_edit_sel_terkunci', true);
+        $this->app['auth']->forgetGuards();
+
+        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER] as $role) {
+            $this->sebagaiStudio($this->pengguna($role))->getJson("/api/studio/workbook/{$this->wb->id}")->assertForbidden();
             $this->app['auth']->forgetGuards();
         }
     }
@@ -129,7 +132,7 @@ class StudioProteksiLembarTest extends TestCase
     {
         $id = $this->lembar('INPUT DATA')->id;
 
-        $sel = $this->hitung(User::ROLE_TEKNISI, [
+        $sel = $this->hitung(User::ROLE_SUPER_ADMIN, [
             ['lembar_id' => $id, 'a' => 'B2', 'isi' => '6'],
             ['lembar_id' => $id, 'a' => 'C3', 'isi' => '=B2*10'],
             ['lembar_id' => $id, 'a' => 'A20', 'isi' => 'catatan'],
@@ -145,7 +148,7 @@ class StudioProteksiLembarTest extends TestCase
     {
         $id = $this->lembar('INPUT DATA')->id;
 
-        $sel = $this->hitung(User::ROLE_ADMIN, [
+        $sel = $this->hitung(User::ROLE_SUPER_ADMIN, [
             ['lembar_id' => $id, 'a' => 'B2', 'isi' => '6'],     // gaya sel
             ['lembar_id' => $id, 'a' => 'C5', 'isi' => '1'],     // sel kosong bergaya
             ['lembar_id' => $id, 'a' => 'E20', 'isi' => '2'],    // gaya kolom E
@@ -161,7 +164,7 @@ class StudioProteksiLembarTest extends TestCase
     {
         $id = $this->lembar('Bebas')->id;
 
-        $sel = $this->hitung(User::ROLE_ADMIN, [
+        $sel = $this->hitung(User::ROLE_SUPER_ADMIN, [
             ['lembar_id' => $id, 'a' => 'A1', 'isi' => '4'],
             ['lembar_id' => $id, 'a' => 'C9', 'isi' => '=B1+1'],
         ])->assertOk()->json('data.lembar.0.sel');
@@ -178,10 +181,10 @@ class StudioProteksiLembarTest extends TestCase
         unset($tata['dilindungi'], $tata['sel_tidak_terkunci']);
         $input->forceFill(['tata_letak' => $tata])->save();
 
-        $this->hitung(User::ROLE_ADMIN, [['lembar_id' => $input->id, 'a' => 'C2', 'isi' => '99']])->assertOk();
+        $this->hitung(User::ROLE_SUPER_ADMIN, [['lembar_id' => $input->id, 'a' => 'C2', 'isi' => '99']])->assertOk();
         $this->app['auth']->forgetGuards();
 
-        $lembar = $this->sebagaiStudio($this->pengguna(User::ROLE_ADMIN))->getJson("/api/studio/workbook/{$this->wb->id}")->json('data.lembar');
+        $lembar = $this->sebagaiStudio($this->pengguna(User::ROLE_SUPER_ADMIN))->getJson("/api/studio/workbook/{$this->wb->id}")->json('data.lembar');
         $kabel = array_column($lembar, 'tata_letak', 'nama')['INPUT DATA'];
         $this->assertSame([false, []], [$kabel['dilindungi'], $kabel['sel_tidak_terkunci']]);
     }

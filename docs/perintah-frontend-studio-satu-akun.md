@@ -1,4 +1,6 @@
-# K-50-12 — Studio satu akun (catatan desain, untuk dikerjakan saat merge Studio)
+# K-50-12 — Studio satu akun (catatan desain)
+
+> **DIGANTI 9 Des 2026:** Studio kini dipakai semua `super_admin` aktif lab; `STUDIO_AKUN` tidak lagi dibaca. Lihat `docs/permintaan-user-7.md` §62. Sisa dokumen = sejarah.
 
 Status: DIIMPLEMENTASI (17 Okt 2026, merge Studio di `release/revisi-1510`). Kontrak final:
 `docs/kontrak-api.md` bagian "Satu akun Studio, login, dan unggah master". Keputusan terbuka di bawah

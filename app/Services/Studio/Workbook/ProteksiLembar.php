@@ -52,8 +52,8 @@ final class ProteksiLembar
     /**
      * Satu-satunya aturan "boleh menyunting sel terkunci" — dipakai `/hitung`
      * dan detail workbook (`boleh_edit_sel_terkunci`), supaya klien tidak
-     * menebak dari peran. K-50-12: hak penuh akun Studio (token `studio` +
-     * `STUDIO_AKUN`), bukan lagi peran `super_admin` lab.
+     * menebak dari peran. K-50-12: hak penuh pemegang token `studio` (super admin
+     * aktif), bukan lagi peran `super_admin` lab.
      */
     public static function bolehMelewati(?User $user): bool
     {

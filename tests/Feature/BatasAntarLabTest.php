@@ -231,9 +231,13 @@ class BatasAntarLabTest extends TestCase
         // soal PERAN dan test ini jadi hijau tanpa pernah menguji organisasi —
         // hijau karena alasan yang salah, bentuk kegagalan paling mahal di
         // seluruh berkas ini.
+        // Rute Studio hanya meloloskan super admin aktif (9 Des 2026), jadi di sana
+        // penyerang dan pemilik super admin lab masing-masing; kontrol organisasinya sama.
+        $peran = str_starts_with($uri, 'api/studio/') ? 'super_admin' : 'admin';
+
         $penyerang = User::factory()->create([
             'organization_id' => $labA->id,
-            'role' => 'admin',
+            'role' => $peran,
             'status' => 'aktif',
         ]);
 
@@ -255,7 +259,7 @@ class BatasAntarLabTest extends TestCase
         // meledak di sini — bukan lolos diam-diam bareng yang lain.
         $pemilik = User::factory()->create([
             'organization_id' => $labB->id,
-            'role' => 'admin',
+            'role' => $peran,
             'status' => 'aktif',
         ]);
 
