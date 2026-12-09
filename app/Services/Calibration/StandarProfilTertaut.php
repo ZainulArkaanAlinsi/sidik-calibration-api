@@ -181,8 +181,9 @@ class StandarProfilTertaut
      * dan `label_cetak` adalah teks kertas lembar, bukan nama standar. Tanpa baris =
      * daftar apa adanya (sertifikat identik). `$kecualiId` = standar yang dipakai
      * rumus profil (`standarTambahanSesi`): tidak pernah disembunyikan dari
-     * ketertelusuran. Hanya dipanggil saat membangun snapshot BARU; snapshot
-     * terbit tersimpan beku.
+     * ketertelusuran; pemanggil mengisinya dengan semua standar yang masuk angka sesi
+     * (titik, standar sesi, centang dipakai, tambahan), jadi yang tersaring hanya standar
+     * cetak-saja. Hanya dipanggil saat membangun snapshot BARU; snapshot terbit beku.
      *
      * @param  Collection<int, Standard>  $standar
      * @param  callable(): list<int>  $kecualiId

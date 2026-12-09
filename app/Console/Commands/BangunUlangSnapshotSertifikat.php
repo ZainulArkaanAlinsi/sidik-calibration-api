@@ -195,7 +195,8 @@ class BangunUlangSnapshotSertifikat extends Command
             $lama = $sertifikat->snapshot['header']['env_condition'] ?? '—';
 
             try {
-                $baru = $snapshotBuilder->bangun($sesi, $sertifikat);
+                // Sertifikat terbit: daftar standar tercetak TIDAK disaring daftar tertaut (standar_profil).
+                $baru = $snapshotBuilder->bangun($sesi, $sertifikat, saringStandarTertaut: false);
             } catch (Throwable $e) {
                 $this->error("{$sertifikat->nomor}: gagal nyusun snapshot — {$e->getMessage()}");
                 $gagal++;

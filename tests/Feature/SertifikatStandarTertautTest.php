@@ -77,54 +77,103 @@ class SertifikatStandarTertautTest extends TestCase
         }
     }
 
-    public function test_daftar_tertaut_menyaring_standar_tercetak_dan_angka_tidak_berubah(): void
+    /**
+     * Sesi pH (profil yang master-nya SELALU mencetak termometer) dengan standar termometer
+     * terdaftar: cetak-saja = termometer; masuk angka = standar titik/sesi/centang.
+     *
+     * @return array{0: CalibrationSession, 1: string, 2: int, 3: Standard}
+     */
+    private function sesiDenganTermometer(): array
     {
         $this->seed(DatabaseSeeder::class);
 
-        // Sesi yang mencetak >= 2 standar.
-        $sesi = null;
-        $awal = null;
+        foreach (CalibrationSession::query()->whereHas('equipment')->orderBy('id')->get() as $sesi) {
+            $kode = app(CalibrationProfileRegistry::class)->untukAlat($sesi->equipment)->kode();
 
-        foreach (CalibrationSession::query()->orderBy('id')->get() as $kandidat) {
-            try {
-                $s = $this->snapshot($kandidat);
-            } catch (\Throwable) {
+            if ($kode !== 'ph_meter') {
                 continue;
             }
 
-            if (count($s['standar_digunakan'] ?? []) >= 2 && $kandidat->equipment !== null) {
-                $sesi = $kandidat;
-                $awal = $s;
-                break;
-            }
+            $org = (int) $sesi->organization_id;
+            $termo = Standard::query()->where('organization_id', $org)->where('nama', 'Termometer & Sensor Std.')->first()
+                ?? Standard::factory()->create(['organization_id' => $org, 'nama' => 'Termometer & Sensor Std.', 'serial_number' => '23P1005', 'parameter_kondisi' => null]);
+
+            return [$sesi, $kode, $org, $termo];
         }
 
-        $this->assertNotNull($sesi, 'Tidak ada sesi bawaan dengan >= 2 standar tercetak.');
+        $this->fail('Tidak ada sesi pH bawaan.');
+    }
 
-        $kode = app(CalibrationProfileRegistry::class)->untukAlat($sesi->equipment)->kode();
-        $org = (int) $sesi->organization_id;
-        $dicetak = collect($awal['standar_digunakan']);
-        $simpan = Standard::query()->where('organization_id', $org)->where('nama', $dicetak->first()['name'])->firstOrFail();
+    public function test_daftar_tertaut_hanya_menyembunyikan_standar_cetak_saja_bukan_standar_angka(): void
+    {
+        [$sesi, $kode, $org, $termo] = $this->sesiDenganTermometer();
 
-        // Hapus: hanya standar pertama yang tertaut.
-        StandarProfil::query()->create(['organization_id' => $org, 'standard_id' => $simpan->id, 'kode_profil' => $kode, 'urutan' => 0]);
+        $awal = $this->snapshot($sesi);
+        $nama = array_column($awal['standar_digunakan'], 'name');
+        $this->assertContains('Termometer & Sensor Std.', $nama);
+
+        // Standar yang masuk angka sesi ini (titik, standar sesi, centang).
+        $angka = collect([$sesi->standard])->merge($sesi->uncertaintyCalculations->pluck('standard'))
+            ->merge($sesi->standarDicek->filter(fn ($d) => (bool) $d->pivot->dipakai))
+            ->filter()->unique('id')->values();
+        $this->assertNotEmpty($angka);
+
+        // Tertaut hanya SATU standar sembarang yang bukan angka & bukan termometer → termometer (cetak-saja,
+        // tak tertaut) hilang, SEMUA standar angka tetap tercetak walau tidak tertaut.
+        $lain = Standard::factory()->create(['organization_id' => $org, 'nama' => 'Standar Lain Tertaut', 'parameter_kondisi' => null]);
+        StandarProfil::query()->create(['organization_id' => $org, 'standard_id' => $lain->id, 'kode_profil' => $kode, 'urutan' => 0]);
+
         $sesudah = $this->snapshot($sesi);
+        $namaSesudah = array_column($sesudah['standar_digunakan'], 'name');
+        $this->assertNotContains('Termometer & Sensor Std.', $namaSesudah);
 
-        $this->assertSame([$simpan->nama], array_column($sesudah['standar_digunakan'], 'name'));
-        // Angka tidak dibaca dari tabel ini: seluruh snapshot selain daftar standar sama.
+        foreach ($angka as $s) {
+            $this->assertContains($s->nama, $namaSesudah, "standar angka {$s->nama} hilang dari sertifikat");
+        }
+
+        // Angka tidak berubah: seluruh snapshot selain daftar standar sama.
         unset($awal['standar_digunakan'], $sesudah['standar_digunakan']);
         $this->assertEquals($awal, $sesudah);
 
-        // Tambah: standar baru yang dicentang teknisi dan tertaut tetap tercetak; yang tak tertaut tidak.
+        // Menautkan termometer mengembalikannya.
+        StandarProfil::query()->create(['organization_id' => $org, 'standard_id' => $termo->id, 'kode_profil' => $kode, 'urutan' => 1]);
+        $this->assertContains('Termometer & Sensor Std.', array_column($this->snapshot($sesi)['standar_digunakan'], 'name'));
+    }
+
+    public function test_standar_dicentang_tercetak_baik_tertaut_maupun_tidak(): void
+    {
+        [$sesi, $kode, $org] = $this->sesiDenganTermometer();
+
         $baru = Standard::factory()->create(['organization_id' => $org, 'nama' => 'Standar Tambahan Uji', 'parameter_kondisi' => null]);
         $sesi->standarDicek()->attach($baru->id, ['dipakai' => true]);
-        $this->assertNotContains('Standar Tambahan Uji', array_column($this->snapshot($sesi)['standar_digunakan'], 'name'));
 
+        $lain = Standard::factory()->create(['organization_id' => $org, 'nama' => 'Standar Lain Tertaut', 'parameter_kondisi' => null]);
+        StandarProfil::query()->create(['organization_id' => $org, 'standard_id' => $lain->id, 'kode_profil' => $kode, 'urutan' => 0]);
+
+        // Dicentang & dipakai = masuk angka: tercetak walau tak tertaut.
+        $this->assertContains('Standar Tambahan Uji', array_column($this->snapshot($sesi)['standar_digunakan'], 'name'));
+
+        // Ditautkan: tetap tercetak.
         StandarProfil::query()->create(['organization_id' => $org, 'standard_id' => $baru->id, 'kode_profil' => $kode, 'urutan' => 1]);
-        $nama = array_column($this->snapshot($sesi)['standar_digunakan'], 'name');
-        $this->assertContains('Standar Tambahan Uji', $nama);
-        $this->assertContains($simpan->nama, $nama);
-        $this->assertCount(2, $nama);
+        $this->assertContains('Standar Tambahan Uji', array_column($this->snapshot($sesi)['standar_digunakan'], 'name'));
+    }
+
+    public function test_bangun_ulang_sertifikat_terbit_tidak_menyaring_daftar_standar(): void
+    {
+        [$sesi, $kode, $org] = $this->sesiDenganTermometer();
+        $lain = Standard::factory()->create(['organization_id' => $org, 'nama' => 'Standar Lain Tertaut', 'parameter_kondisi' => null]);
+        StandarProfil::query()->create(['organization_id' => $org, 'standard_id' => $lain->id, 'kode_profil' => $kode, 'urutan' => 0]);
+
+        $sertifikat = new Certificate;
+        $sertifikat->forceFill(['organization_id' => $org, 'calibration_session_id' => $sesi->id, 'nomor' => 'TERBIT/1', 'qr_token' => 'terbit-1',
+            'qr_payload' => 'https://contoh.invalid/verify/terbit-1', 'diterbitkan_pada' => now(), 'berlaku_sampai' => now()->addYear(), 'status' => Certificate::STATUS_TERBIT]);
+        $lengkap = CalibrationSession::with(['equipment.customer', 'organization', 'teknisi', 'reviewer', 'standard', 'thermohygro', 'standarDicek', 'calibrationMethod', 'room', 'rawMeasurements', 'uncertaintyCalculations.standard'])->findOrFail($sesi->id);
+
+        $disaring = app(CertificateSnapshotBuilder::class)->bangun($lengkap, $sertifikat);
+        $utuh = app(CertificateSnapshotBuilder::class)->bangun($lengkap, $sertifikat, saringStandarTertaut: false);
+
+        $this->assertNotContains('Termometer & Sensor Std.', array_column($disaring['standar_digunakan'], 'name'));
+        $this->assertContains('Termometer & Sensor Std.', array_column($utuh['standar_digunakan'], 'name'));
     }
 
     public function test_snapshot_tersimpan_tidak_berubah_saat_daftar_diubah(): void
