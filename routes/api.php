@@ -695,12 +695,10 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
             Route::get('/versi/{versi}/hash', [StudioAcuanSuntingController::class, 'hash'])
                 ->middleware('throttle:studio-baca');
 
-            // Simpan langsung (keputusan pemilik 9 Des 2026): simulasi dampak lewat pintu
-            // Studio, lalu simpan = berlaku SEKARANG oleh satu orang (BR-08 dikesampingkan
+            // Simpan langsung (keputusan pemilik 9 Des 2026): simulasi dampak lewat
+            // `POST versi/{v}/simulasi` di bawah (pintu Studio #366), lalu simpan = berlaku SEKARANG oleh satu orang (BR-08 dikesampingkan
             // di jalur ini saja; jalur dua orang di bawah `aplikasi:internal` tetap).
             // Kontrak: docs/perintah-frontend-studio-standar-alat.md.
-            Route::post('/versi/{versi}/simulasi', [StudioAcuanSuntingController::class, 'simulasikan'])
-                ->middleware('throttle:data-acuan-simulasi');
             Route::post('/versi/{versi}/simpan-langsung', [StudioAcuanSuntingController::class, 'simpanLangsung'])
                 ->middleware('throttle:data-acuan-tulis');
 

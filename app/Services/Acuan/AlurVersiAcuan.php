@@ -222,6 +222,27 @@ final class AlurVersiAcuan
     }
 
     /**
+     * Ringkasan simulasi terakhir sebuah versi — bentuk respons bersama
+     * (`GET/POST .../simulasi`, daftar alur, dan layar Studio).
+     *
+     * @return array<string, mixed>
+     */
+    public static function ringkasSimulasi(PaketAcuanVersi $v): array
+    {
+        ['simulasi' => $sim, 'status' => $status] = self::statusSimulasi($v);
+
+        return [
+            'status' => $status,
+            'id' => $sim?->id,
+            'isi_sha256' => $sim?->isi_sha256_saat_jalan,
+            'dijalankan_oleh' => $sim?->dijalankan_oleh,
+            'selesai' => $sim?->selesai?->toIso8601String(),
+            'ringkasan' => $sim?->ringkasan,
+            'wajib_diakui' => $sim === null ? [] : self::butirWajibDiakui($sim),
+        ];
+    }
+
+    /**
      * Butir yang wajib diakui menurut simulasi.
      *
      * @return list<string>

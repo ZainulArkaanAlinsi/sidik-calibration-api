@@ -4339,7 +4339,7 @@ Keputusan pemilik 9 Des 2026 (`docs/permintaan-user-7.md` §62). Semua di grup S
 | `GET /api/studio/alat-standar` | daftar profil alat: `{kode, nama, kode_paket_acuan, sumber: bawaan\|tabel, jumlah_standar}` |
 | `GET /api/studio/alat-standar/{kode}` | identitas lengkap standar tertaut + `paket_acuan:{id, versi_aktif_id, nomor_versi_aktif}` |
 | `PUT /api/studio/alat-standar/{kode}/standar` | tetapkan daftar `{standar:[{standard_id,label_cetak?,urutan?}], alasan}`; `[]` = bawaan; audit |
-| `POST /api/studio/data-acuan/versi/{versi}/simulasi` | simulasi dampak lewat pintu Studio (201) |
+| `POST /api/studio/data-acuan/versi/{versi}/simulasi` | simulasi dampak (rute #366, dipakai ulang; 201) |
 | `POST /api/studio/data-acuan/versi/{versi}/simpan-langsung` | `{simulasi_id, alasan, pengakuan?}` → aktif hari ini, satu orang |
 
 Tabel baru `standar_profil` (N:N standar ↔ `kode_profil`). Tanpa baris untuk sebuah kode, baris

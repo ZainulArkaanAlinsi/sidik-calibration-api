@@ -275,24 +275,6 @@ class StudioAcuanSuntingController extends Controller
     }
 
     /**
-     * `POST versi/{versi}/simulasi` — simulasi dampak untuk draf (pintu Studio
-     * dari `AlurVersiAcuan::simulasikan`; rute lab-nya menolak token Studio).
-     * Responsnya yang dipakai layar dampak: sesi mana & angka cetak mana berubah.
-     */
-    public function simulasikan(Request $request, PaketAcuanVersi $versi, AlurVersiAcuan $alur): JsonResponse
-    {
-        PenjagaOrganisasi::pastikanSatu($request, $versi);
-
-        try {
-            $alur->simulasikan($versi, $request->user());
-        } catch (AlurVersiAcuanDitolak $e) {
-            return $this->json(['message' => $e->getMessage(), 'kode' => $e->kode, ...($e->rincian === [] ? [] : ['rincian' => $e->rincian])], $e->status);
-        }
-
-        return $this->json(['message' => 'Simulasi selesai.', 'data' => $this->ringkasSimulasi($versi->fresh() ?? $versi)], 201);
-    }
-
-    /**
      * `POST versi/{versi}/simpan-langsung` — keputusan pemilik 9 Des 2026:
      * simpan = berlaku SEKARANG untuk sesi baru, oleh satu orang, setelah
      * dampaknya ditinjau (`simulasi_id` yang ditampilkan dikirim balik).
@@ -361,22 +343,6 @@ class StudioAcuanSuntingController extends Controller
         PaketAcuan::withTrashed()->whereKey($paketId)->lockForUpdate()->first();
 
         return PaketAcuanVersi::query()->with('paketAcuan')->lockForUpdate()->findOrFail($versi->id);
-    }
-
-    /** @return array<string, mixed> bentuk yang sama dengan `GET /data-acuan/versi/{v}/simulasi` (tanpa laporan) */
-    private function ringkasSimulasi(PaketAcuanVersi $v): array
-    {
-        ['simulasi' => $sim, 'status' => $status] = AlurVersiAcuan::statusSimulasi($v);
-
-        return [
-            'status' => $status,
-            'id' => $sim?->id,
-            'isi_sha256' => $sim?->isi_sha256_saat_jalan,
-            'dijalankan_oleh' => $sim?->dijalankan_oleh,
-            'selesai' => $sim?->selesai?->toIso8601String(),
-            'ringkasan' => $sim?->ringkasan,
-            'wajib_diakui' => $sim === null ? [] : AlurVersiAcuan::butirWajibDiakui($sim),
-        ];
     }
 
     /** @return array<string, mixed> */

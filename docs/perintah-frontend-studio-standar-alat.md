@@ -74,7 +74,7 @@ Alur layar: buat draf (`POST /api/studio/data-acuan/paket/{kode}/draf`) → sunt
 (`PUT .../versi/{v}/sel`) → **simulasi dampak** → tampilkan dampak → **Simpan**. Jalur dua orang
 (ajukan/aktifkan di rute lab) tetap ada dan tidak berubah.
 
-### `POST /api/studio/data-acuan/versi/{versi}/simulasi` → 201
+### `POST /api/studio/data-acuan/versi/{versi}/simulasi` (rute #366, dipakai ulang) → 201
 Menjalankan simulasi yang SAMA dengan jalur lab terhadap semua sesi tersimpan profil itu.
 ```json
 {"message":"Simulasi selesai.","data":{"status":"terbaru","id":88,"isi_sha256":"...","dijalankan_oleh":1,
