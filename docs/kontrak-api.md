@@ -4329,6 +4329,25 @@ Gambar dan teks hasil TIDAK disimpan. Penolakan lokal (env mati, batas) masuk de
 
 ---
 
+## 22C. Studio: tambah kemampuan kalibrasi (CMC) — `POST /api/studio/kemampuan` (9 Des 2026)
+
+Token Studio, `role:super_admin`, throttle `studio-kemampuan-tulis` (20/menit/akun). Kontrak lengkap Studio:
+`docs/perintah-frontend-studio-pengguna.md` §4. Rute lab `POST /categories/{kode}/kemampuan` tetap hanya nama
+dan tertutup untuk token Studio; aturan nama alat dipakai bersama (`KemampuanKalibrasiRequest`).
+
+```json
+POST /api/studio/kemampuan
+{ "kategori_kode": "panjang", "nama_alat": "Mikrometer Luar", "alasan": "Alat baru",
+  "parameter": null, "satuan": "mm", "range_min": 0, "range_max": 25, "range_note": null,
+  "ketidakpastian_terbaik": 0.002, "satuan_ketidakpastian": "mm", "faktor_cakupan": 2,
+  "metode": null, "keterangan": null }
+```
+
+`201 { "message": "Kemampuan ditambahkan.", "data": { id, kategori_kode, kategori_nama, nama_alat, parameter,
+range_min, range_max, range_note, satuan, ketidakpastian_terbaik, satuan_ketidakpastian, faktor_cakupan,
+metode, keterangan, sumber: "admin", tanpa_cmc, dari_akreditasi } }`. Wajib: `kategori_kode`, `nama_alat`,
+`alasan`. `422` validasi / nama kembar / kategori tak dikenal, `403` bukan super_admin atau bukan token Studio.
+
 ## Operasional: kesehatan dan saklar fitur (19 Nov 2026)
 
 Semuanya **aditif**: kunci, rute, dan izin lama tidak berubah. Latar dan keputusan:
