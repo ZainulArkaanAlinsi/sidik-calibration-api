@@ -65,9 +65,12 @@
                 <span class="nomor">{{ $certificate->nomor }}</span>
                 {{-- Sertifikat FAIL tetap sah & tetap terbit — statusnya aja beda.
                      Jangan ditampilin seolah-olah sertifikatnya nggak valid. --}}
-                <span class="lencana lencana-{{ strtolower($certificate->session->keputusan ?? 'pass') }}">
-                    {{ $certificate->session->keputusan ?? '—' }}
-                </span>
+                {{-- keputusan null = tanpa vonis (master tanpa PASS/FAIL): tanpa lencana, bukan lencana hijau. --}}
+                @if (filled($certificate->session->keputusan))
+                    <span class="lencana lencana-{{ strtolower($certificate->session->keputusan) }}">
+                        {{ $certificate->session->keputusan }}
+                    </span>
+                @endif
             </div>
         </div>
 
