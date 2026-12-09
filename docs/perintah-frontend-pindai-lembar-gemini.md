@@ -153,3 +153,52 @@ secara bawaan** (`store: true`, 55 hari di tier berbayar), padahal syarat jalur 
 (`WorksheetVisionExtractor`). Migrasi ke Interactions (dengan `store: false` wajib) bisa jadi tugas terpisah.
 
 Akurasi baca tulisan tangan: **belum terukur** (butuh set foto nyata berlabel manusia).
+
+## Lapisan semantik (kunci TAMBAHAN `semantik`) — pemetaan menurut kunci skema
+
+Kelemahan lama: HP mencocokkan tabel awan ke lembar dengan BENTUK tabel yang persis sama, sehingga kertas yang
+kolom/garis/urutannya berubah tidak terisi. Sekarang server memetakan kolom foto ke KUNCI SKEMA profil menurut
+makna judulnya, dan HP cukup memakai kunci itu. Semua kunci lama (`nama_alat`, `judul`, `identitas`, `tabel`, ...) tetap
+sama; `semantik` hanya ditambahkan.
+
+**Permintaan (opsional, additif):** `kode_profil` (mis. `ph_meter`; kode profil lembar yang aktif). Tanpa itu server mencoba
+mengenali profil dari `petunjuk_alat` dengan aturan pencocokan yang sama dengan penghitung; tidak dikenal = tanpa `semantik`.
+
+**Jawaban `data.semantik`** (`null` bila lapisan ini gagal; kunci tidak ada bila profil tidak dikenal / dimatikan):
+
+```
+versi, profil, baca_ulang: selesai | gagal | tidak_aktif
+bidang:  { <kunci field skema>: bukti }                       // mis. suhu_awal
+tabel:   [ { key: <tahap skema>, judul, kolom_terpetakan: [{header, key|null}],
+             sel: [ { kolom, titik_ukur|null, titik_teks, pengulangan, ...bukti, peringatan[] } ],
+             peringatan: [urutan_titik_tidak_monoton | satuan_beda:<kolom>] } ]
+tak_terpetakan: [{jenis: field|kolom|tabel, teks}]            // judul/field yang tidak dikenal; TIDAK ada nilai
+peringatan: []
+bukti = { raw_text|null, nilai|null, status, confidence|null, bbox{x0,y0,x1,y1}|null, ragu, alasan[], baca_ulang? }
+status ∈ terbaca | kosong | dicoret_diganti | tak_terbaca        // bbox ternormalisasi 0..1
+```
+
+Aturan yang dijamin server: `nilai` hanya lahir dari `raw_text` berupa angka murni (digit, tanda, SATU pemisah desimal);
+tanpa `raw_text`/`bbox` = `tak_terbaca` tanpa nilai; `kosong` tidak pernah punya nilai; teks tidak pernah dibulatkan/diubah.
+`ragu` = keyakinan rendah, nilai hasil coretan, baca ulang dari potongan foto berbeda (`baca_ulang_beda`, bacaan pertama tetap
+dipakai, bacaan kedua di `baca_ulang`), atau pemeriksaan kewajaran (`desimal_melebihi_resolusi`, `pencilan_pengulangan`,
+`titik_tak_dikenal`, `duplikat`, `kolom_diragukan`). Server hanya menandai, tidak membetulkan.
+
+Env (bawaan hidup; tiap satu menambah SATU panggilan Gemini per foto): `GEMINI_PINDAI_SEMANTIK`, `GEMINI_PINDAI_BACA_ULANG`
+(`false`/`0`/`off`/`no` mematikan), `GEMINI_PINDAI_AMBANG_YAKIN` (0,6), `GEMINI_PINDAI_SINONIM_PATH` (berkas sinonim lain; bawaan
+`database/data/pindai-sinonim.json`).
+
+Evaluasi: `php artisan pindai:evaluasi --n=15` (simulasi, tanpa kunci) atau `--live` (Gemini sungguhan, hanya bila
+`GEMINI_API_KEY` ada di env; maks 30 lembar). Lembar sintetis ≠ tulisan tangan teknisi: angka dunia nyata belum terukur.
+
+### Biaya lapisan semantik (netral terhadap baca ganda)
+
+- Bila lapisan semantik hidup, panggilan semantik MENGGANTIKAN run kedua baca ganda: 2 panggilan foto penuh per foto (sama seperti
+  baca ganda). Nilai yang tidak disepakati dua bacaan penuh ditandai `ragu` (`beda_bacaan_penuh`); kunci lama yang tampak angka tetapi
+  tidak ada di bacaan semantik juga `ragu`. Semantik gagal = semua `ragu` (tanpa panggilan tambahan). Semantik mati = baca ganda lama.
+- Baca ulang hanya untuk nilai yang `ragu` (keyakinan rendah, kewajaran, dicoret/diganti, tidak sepakat): SATU panggilan batch, model
+  `GEMINI_PINDAI_MODEL`, berpikir minimal, token kecil. Tidak ada yang perlu = tidak ada panggilan.
+- `GEMINI_KUOTA_HARIAN` dihitung per PANGGILAN HTTP (utama, semantik, baca ulang), bukan per foto. Jatah kurang untuk semantik = jalur lama;
+  kuota habis untuk baca ulang = nilai yang perlu tetap `ragu`; habis total = 503 seperti dulu. Hitungan harian per jenis ada di log
+  `pindai-lembar-gemini` (`panggilan_*_hari`, `kuota_harian`); percobaan ulang 429/5xx dalam satu panggilan tidak dihitung terpisah.
+- Foto yang sama (isi + model + petunjuk + profil + mode) dalam 30 menit dijawab dari cache tanpa panggilan dan tanpa jatah.

@@ -1,0 +1,24 @@
+{
+  "versi": 1,
+  "catatan": "Sinonim judul kolom/label yang BOLEH muncul di kertas untuk tiap kunci skema. Dipakai prompt pindai (makna, bukan posisi) dan pencocokan cadangan di server. Bisa ditimpa dari data Studio lewat services.gemini.pindai_sinonim_path.",
+  "kolom": {
+    "pembacaan": ["pembacaan", "bacaan", "reading", "readings", "hasil ukur", "hasil pengukuran", "nilai", "value", "display", "penunjukan", "uut", "uut reading", "repeat", "ulangan", "pengulangan"],
+    "suhu": ["suhu", "temperature", "temp", "temp.", "°c", "suhu larutan", "temp larutan"],
+    "titik_ukur": ["titik ukur", "titik", "set point", "setpoint", "nominal", "standard", "solution standard", "larutan standar", "buffer"],
+    "nominal": ["nominal", "titik ukur", "set point", "setpoint"],
+    "tinggi": ["tinggi", "ketinggian", "height"],
+    "diameter": ["diameter", "dia", "ø"]
+  },
+  "field": {
+    "suhu_awal": ["suhu awal", "env. condition first", "kondisi lingkungan awal", "temperature first", "temp awal", "suhu ruang awal"],
+    "suhu_akhir": ["suhu akhir", "env. condition end", "kondisi lingkungan akhir", "temperature end", "temp akhir", "suhu ruang akhir"],
+    "kelembaban_awal": ["kelembaban awal", "humidity first", "rh awal", "env. condition first rh"],
+    "kelembaban_akhir": ["kelembaban akhir", "humidity end", "rh akhir", "env. condition end rh"],
+    "alat_model": ["type/model", "tipe/model", "model", "tipe", "type"],
+    "alat_serial_number": ["serial number", "serial number/lpi", "no. seri", "nomor seri", "s/n", "sn"],
+    "alat_merk": ["merk", "merk/manufacture", "manufacture", "manufacturer", "brand"],
+    "tanggal_kalibrasi": ["calibration date", "tanggal kalibrasi", "tgl kalibrasi"],
+    "tanggal_terima": ["received date", "tanggal terima", "tgl terima"],
+    "catatan_teknisi": ["catatan", "notes", "remarks", "keterangan"]
+  }
+}

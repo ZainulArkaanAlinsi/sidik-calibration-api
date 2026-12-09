@@ -2,6 +2,7 @@
 
 namespace App\Services\Visual;
 
+use App\Services\Calibration\Profiles\CalibrationProfile;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Pool;
@@ -71,6 +72,12 @@ class PembacaLembarGemini
     /** Foto yang sama dalam jendela ini tidak dibayar dua kali. */
     private const MENIT_CACHE_HASIL = 30;
 
+    /** Detik. Batas waktu panggilan baca ulang (tanpa coba ulang). */
+    private const BATAS_BACA_ULANG = 15;
+
+    /** Baca ulang dilewati bila pembacaan utama sudah memakan lebih dari ini (ms): sisa waktu klien (75 s) dijaga. */
+    private const MS_MAKS_SEBELUM_BACA_ULANG = 35_000;
+
     public function aktif(): bool
     {
         return trim((string) config('services.gemini.api_key')) !== '';
@@ -93,20 +100,86 @@ class PembacaLembarGemini
      */
     public function ambilJatahHarian(): bool
     {
+        return $this->ambilJatah(1, ['utama' => 1]);
+    }
+
+    /**
+     * Ambil `$n` jatah SEKALIGUS: kuota dihitung per PANGGILAN HTTP ke Gemini (bukan per foto), jadi baca
+     * utama, panggilan semantik, dan baca ulang masing-masing memakan jatah. `$rincian` (jenis => jumlah)
+     * hanya untuk hitungan harian per jenis ([hitunganHarian]). Lewat batas = jatah dikembalikan dan false.
+     * Percobaan ulang HTTP 429/5xx di dalam satu panggilan tidak dihitung terpisah.
+     *
+     * @param  array<string, int>  $rincian
+     */
+    public function ambilJatah(int $n, array $rincian): bool
+    {
         $kuota = max(0, (int) config('services.gemini.kuota_harian', 0));
-        if ($kuota === 0) {
+        if ($kuota === 0 || $n < 1) {
             return false;
         }
 
         $kunci = 'pindai-lembar-gemini:kuota:'.now()->format('Y-m-d');
         Cache::add($kunci, 0, now()->addDays(2));
 
-        $terpakai = Cache::increment($kunci);
+        $terpakai = Cache::increment($kunci, $n);
         if (! is_int($terpakai) || $terpakai < 1) {
             return false;
         }
+        if ($terpakai > $kuota) {
+            // Ditolak: yang tidak jadi dipanggil tidak boleh menghabiskan jatah orang lain.
+            Cache::decrement($kunci, $n);
 
-        return $terpakai <= $kuota;
+            return false;
+        }
+
+        foreach ($rincian as $jenis => $jumlah) {
+            $perJenis = 'pindai-lembar-gemini:kuota:'.now()->format('Y-m-d').':'.$jenis;
+            Cache::add($perJenis, 0, now()->addDays(2));
+            Cache::increment($perJenis, $jumlah);
+        }
+
+        return true;
+    }
+
+    /**
+     * Rencana panggilan utama untuk satu foto: dengan lapisan semantik, panggilan semantik MENGGANTIKAN
+     * baca ganda penuh kedua (dua panggilan foto penuh, sama seperti baca ganda). Jatah kurang untuk
+     * rencana itu = turun ke perilaku lama (tanpa semantik, baca ganda bila hidup). null = kuota habis.
+     *
+     * @return array{semantik: bool}|null
+     */
+    public function reservasiUtama(bool $inginSemantik): ?array
+    {
+        if ($inginSemantik && $this->semantikAktif() && $this->ambilJatah(2, ['utama' => 1, 'semantik' => 1])) {
+            return ['semantik' => true];
+        }
+        $ganda = $this->bacaGanda() ? 2 : 1;
+
+        return $this->ambilJatah($ganda, ['utama' => $ganda]) ? ['semantik' => false] : null;
+    }
+
+    /**
+     * Hitungan hari ini (hanya angka, tanpa isi): panggilan Gemini per jenis, total, dan batas.
+     *
+     * @return array{panggilan_hari: int, panggilan_utama_hari: int, panggilan_semantik_hari: int, panggilan_baca_ulang_hari: int, kuota_harian: int}
+     */
+    public function hitunganHarian(): array
+    {
+        $dasar = 'pindai-lembar-gemini:kuota:'.now()->format('Y-m-d');
+        $ambil = fn (string $k): int => (int) Cache::get($k, 0);
+
+        return [
+            'panggilan_hari' => $ambil($dasar),
+            'panggilan_utama_hari' => $ambil($dasar.':utama'),
+            'panggilan_semantik_hari' => $ambil($dasar.':semantik'),
+            'panggilan_baca_ulang_hari' => $ambil($dasar.':baca_ulang'),
+            'kuota_harian' => max(0, (int) config('services.gemini.kuota_harian', 0)),
+        ];
+    }
+
+    private function bacaGanda(): bool
+    {
+        return filter_var(config('services.gemini.baca_ganda', true), FILTER_VALIDATE_BOOLEAN);
     }
 
     /**
@@ -132,16 +205,34 @@ class PembacaLembarGemini
     /** Detik. >= batas waktu + 5 sesuai syarat; dihitung untuk kasus terburuk dengan satu coba ulang. */
     public function ttlSlot(): int
     {
-        return 2 * $this->batasWaktu() + 1 + 2 * 10 + 5;
+        return 2 * $this->batasWaktu() + 1 + 2 * 10 + 5 + ($this->bacaUlangAktif() ? self::BATAS_BACA_ULANG : 0);
     }
 
     /**
      * Kunci cache hasil: sha256 isi foto + model + petunjuk (petunjuk mengubah prompt). Kunci ini
      * hanya dipakai sebagai nama baris cache, tidak pernah ditulis ke log.
      */
-    public function kunciHasil(string $isiGambar, ?string $petunjukAlat): string
+    public function kunciHasil(string $isiGambar, ?string $petunjukAlat, ?string $kodeProfil = null): string
     {
-        return 'pindai-lembar-gemini:hasil:'.hash('sha256', $this->model()."\0".trim((string) $petunjukAlat)."\0".$isiGambar);
+        // Kode profil + mode semantik mengubah isi jawaban (kunci `semantik`), jadi ikut kunci cache.
+        $mode = $kodeProfil !== null && $this->semantikAktif()
+            ? "\0".$kodeProfil."\0".($this->bacaUlangAktif() ? '1' : '0')
+            : '';
+
+        return 'pindai-lembar-gemini:hasil:'.hash('sha256', $this->model()."\0".trim((string) $petunjukAlat).$mode."\0".$isiGambar);
+    }
+
+    /** Lapisan semantik (pemetaan kolom menurut makna + bukti per nilai). Bawaan hidup; `GEMINI_PINDAI_SEMANTIK=false` mematikannya. */
+    public function semantikAktif(): bool
+    {
+        return filter_var(config('services.gemini.pindai_semantik', true), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /** Baca ulang potongan nilai (verifikasi). Menambah satu panggilan murah; bawaan hidup. */
+    public function bacaUlangAktif(): bool
+    {
+        return $this->semantikAktif()
+            && filter_var(config('services.gemini.pindai_baca_ulang', true), FILTER_VALIDATE_BOOLEAN);
     }
 
     /** @return array{data: array<string, mixed>, model: string}|null */
@@ -191,7 +282,7 @@ class PembacaLembarGemini
      * @throws PembacaAwanGagal bila tidak ada panggilan yang sukses
      * @throws RuntimeException bila kunci API kosong (pemanggil wajib cek [aktif] dulu)
      */
-    public function baca(string $isiGambar, string $mimeType, ?string $petunjukAlat = null): array
+    public function baca(string $isiGambar, string $mimeType, ?string $petunjukAlat = null, ?array $skema = null, ?CalibrationProfile $profil = null): array
     {
         $apiKey = trim((string) config('services.gemini.api_key'));
         if ($apiKey === '') {
@@ -199,7 +290,7 @@ class PembacaLembarGemini
         }
 
         $model = $this->model();
-        $jumlah = filter_var(config('services.gemini.baca_ganda', true), FILTER_VALIDATE_BOOLEAN) ? 2 : 1;
+        $jumlahGanda = $this->bacaGanda() ? 2 : 1;
         $url = '/v1beta/models/'.rawurlencode($model).':generateContent';
         $badan = [
             'system_instruction' => ['parts' => [['text' => $this->instruksiSistem()]]],
@@ -212,14 +303,26 @@ class PembacaLembarGemini
             ]],
             'generationConfig' => $this->konfigurasiGenerasi(),
         ];
+        // Lapisan semantik: panggilan KETIGA (paralel) memetakan kolom foto ke kunci skema profil.
+        $semantik = $skema !== null && $this->semantikAktif();
+        $badanSemantik = $semantik ? $this->badanSemantik($isiGambar, $mimeType, $petunjukAlat, $skema) : null;
+        // Panggilan semantik adalah bacaan penuh KEDUA yang independen: ia menggantikan run kedua baca ganda.
+        $jumlah = $semantik ? 1 : $jumlahGanda;
         $mulai = hrtime(true);
 
         // Paralel lewat pool (juga untuk satu panggilan, supaya jalurnya satu): total tetap
         // ~30 + 1 + 30 s seperti satu panggilan, di bawah batas klien mobile 75 s.
-        $respons = Http::pool(function (Pool $pool) use ($jumlah, $apiKey, $url, $badan): array {
+        $respons = Http::pool(function (Pool $pool) use ($jumlah, $apiKey, $url, $badan, $badanSemantik): array {
             $permintaan = [];
+            $antrean = [];
             for ($i = 0; $i < $jumlah; $i++) {
-                $permintaan[] = $pool->as('run'.($i + 1))
+                $antrean['run'.($i + 1)] = $badan;
+            }
+            if ($badanSemantik !== null) {
+                $antrean['sem'] = $badanSemantik;
+            }
+            foreach ($antrean as $nama => $isiBadan) {
+                $permintaan[] = $pool->as($nama)
                     ->baseUrl((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com'))
                     ->withHeaders(['x-goog-api-key' => $apiKey])
                     ->acceptJson()
@@ -232,7 +335,7 @@ class PembacaLembarGemini
                     // SEMUA sel ragu di baca ganda). Terburuk 30 + 1,5 + 30 s, masih di bawah 75 s klien.
                     ->retry(2, 1500, fn (Throwable $e): bool => $e instanceof RequestException
                         && in_array($e->response->status(), self::STATUS_COBA_ULANG, true), throw: false)
-                    ->post($url, $badan);
+                    ->post($url, $isiBadan);
             }
 
             return $permintaan;
@@ -262,11 +365,39 @@ class PembacaLembarGemini
             throw new PembacaAwanGagal($sebab[0] ?? 'tidak_diketahui', $model, $durasi);
         }
 
+        $hasilSem = ['data' => null, 'input_tokens' => null, 'output_tokens' => null];
+        if ($semantik) {
+            $hasilSem = $this->olahSemantik($respons['sem'] ?? null, $skema, $profil);
+            $tokenMasuk = $hasilSem['input_tokens'] === null ? $tokenMasuk : (int) $tokenMasuk + $hasilSem['input_tokens'];
+            $tokenKeluar = $hasilSem['output_tokens'] === null ? $tokenKeluar : (int) $tokenKeluar + $hasilSem['output_tokens'];
+        }
+
         $data = match (true) {
             count($sukses) === 2 => self::gabung($sukses[0], $sukses[1]),
-            $jumlah === 2 => self::tandaiRaguSemua($sukses[0]),
+            // Semantik berhasil = bacaan kedua ada: dibandingkan di bawah, bukan ditandai ragu semua.
+            $semantik && $hasilSem['data'] !== null => $sukses[0],
+            // Baca ganda hidup tetapi bacaan kedua (semantik) gagal: tak ada pembanding, semua ragu
+            // (tanpa panggilan tambahan: biaya tidak naik).
+            $jumlahGanda === 2 => self::tandaiRaguSemua($sukses[0]),
             default => $sukses[0],
         };
+
+        if ($semantik) {
+            if ($hasilSem['data'] !== null) {
+                // Dua bacaan penuh: nilai yang tidak disepakati keduanya ditandai (dan dibaca ulang di bawah).
+                $hasilSem['data'] = PembacaSemantik::silangkan($hasilSem['data'], self::barisTeks($data));
+                $data = self::tandaiLegacyTakSepakat($data, $hasilSem['data']);
+            }
+            if ($hasilSem['data'] !== null && $this->bacaUlangAktif()) {
+                $ulang = $this->bacaUlang($hasilSem['data'], $isiGambar, $apiKey, $mulai);
+                $hasilSem['data'] = $ulang['data'];
+                $tokenMasuk = $ulang['input_tokens'] === null ? $tokenMasuk : (int) $tokenMasuk + $ulang['input_tokens'];
+                $tokenKeluar = $ulang['output_tokens'] === null ? $tokenKeluar : (int) $tokenKeluar + $ulang['output_tokens'];
+            }
+            // Kunci TAMBAHAN. Gagal = null; kunci lama tidak terpengaruh.
+            $data['semantik'] = $hasilSem['data'];
+            $durasi = $this->durasi($mulai);
+        }
 
         return [
             'data' => $data,
@@ -612,15 +743,223 @@ class PembacaLembarGemini
         return $data;
     }
 
+    /**
+     * Badan permintaan panggilan semantik (skema sasaran + bukti per nilai). Token keluar lebih besar
+     * daripada jalur ringkas karena tiap sel membawa kotak dan keyakinan: batasnya digandakan.
+     *
+     * @param  array<string, mixed>  $skema
+     * @return array<string, mixed>
+     */
+    private function badanSemantik(string $isiGambar, string $mimeType, ?string $petunjukAlat, array $skema): array
+    {
+        return [
+            'system_instruction' => ['parts' => [['text' => PembacaSemantik::instruksiSistem($skema)]]],
+            'contents' => [[
+                'role' => 'user',
+                'parts' => [
+                    ['inline_data' => ['mime_type' => $mimeType, 'data' => base64_encode($isiGambar)]],
+                    ['text' => PembacaSemantik::instruksiPengguna($petunjukAlat)],
+                ],
+            ]],
+            'generationConfig' => $this->konfigurasiGenerasi(
+                PembacaSemantik::skemaJawaban(),
+                max(512, 2 * (int) config('services.gemini.pindai_maks_token', 8192)),
+                true,
+            ),
+        ];
+    }
+
+    /**
+     * Respons panggilan semantik -> struktur `semantik` tervalidasi, atau null (galat apa pun menjatuhkan
+     * HANYA lapisan ini; jawaban lama tetap utuh).
+     *
+     * @param  array<string, mixed>  $skema
+     * @return array{data: array<string, mixed>|null, input_tokens: int|null, output_tokens: int|null}
+     */
+    private function olahSemantik(mixed $resp, array $skema, ?CalibrationProfile $profil): array
+    {
+        if (! $resp instanceof Response || $resp->failed()) {
+            return ['data' => null, 'input_tokens' => null, 'output_tokens' => null];
+        }
+        $json = (array) $resp->json();
+        $token = self::token($json);
+        $alasan = (string) ($json['candidates'][0]['finishReason'] ?? '');
+        $jawaban = $alasan === '' || $alasan === 'STOP' ? $this->uraiJawaban($resp) : null;
+        if ($jawaban === null || ! array_key_exists('f', $jawaban)) {
+            return ['data' => null] + $token;
+        }
+
+        try {
+            return ['data' => PembacaSemantik::olah($jawaban, $skema, $profil)] + $token;
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['data' => null] + $token;
+        }
+    }
+
+    /**
+     * Baca ulang tiap nilai berisi dari potongan fotonya (satu panggilan). Gagal / dilewati = tak satu pun
+     * nilai terverifikasi, jadi semuanya ragu (bukan dianggap benar).
+     *
+     * @param  array<string, mixed>  $semantik
+     * @return array{data: array<string, mixed>, input_tokens: int|null, output_tokens: int|null}
+     */
+    private function bacaUlang(array $semantik, string $isiGambar, string $apiKey, int $mulai): array
+    {
+        $daftar = BacaUlangNilai::daftar($semantik);
+        if ($daftar === []) {
+            // Tidak ada nilai yang perlu diverifikasi: TANPA panggilan.
+            return ['data' => BacaUlangNilai::gabung($semantik, [], []), 'input_tokens' => null, 'output_tokens' => null];
+        }
+        $tanpaToken = ['input_tokens' => null, 'output_tokens' => null];
+        if (! $this->ambilJatah(1, ['baca_ulang' => 1])) {
+            // Kuota habis: turun mulus, nilai yang perlu dibaca ulang tetap ragu (tidak terverifikasi).
+            return ['data' => BacaUlangNilai::gabung($semantik, $daftar, [], true)] + $tanpaToken;
+        }
+        if ($this->durasi($mulai) > self::MS_MAKS_SEBELUM_BACA_ULANG) {
+            return ['data' => BacaUlangNilai::gabung($semantik, $daftar, [], true)] + $tanpaToken;
+        }
+
+        $bagian = [];
+        $citra = \App\Support\PengamanCitra::dekode($isiGambar);
+        foreach ($citra === null ? [] : array_slice($daftar, 0, BacaUlangNilai::MAKS_POTONGAN) as $butir) {
+            $potongan = BacaUlangNilai::potong($citra, $butir['bbox']);
+            if ($potongan !== null) {
+                $bagian[] = ['text' => 'Crop '.$butir['id']];
+                $bagian[] = ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => $potongan]];
+            }
+        }
+        if ($bagian === []) {
+            return ['data' => BacaUlangNilai::gabung($semantik, $daftar, [], true)] + $tanpaToken;
+        }
+        $bagian[] = ['text' => 'Return t for each crop.'];
+
+        try {
+            $resp = Http::baseUrl((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com'))
+                ->withHeaders(['x-goog-api-key' => $apiKey])
+                ->acceptJson()
+                ->asJson()
+                ->timeout(self::BATAS_BACA_ULANG)
+                ->connectTimeout(10)
+                ->post('/v1beta/models/'.rawurlencode($this->model()).':generateContent', [
+                    'system_instruction' => ['parts' => [['text' => BacaUlangNilai::instruksi()]]],
+                    'contents' => [['role' => 'user', 'parts' => $bagian]],
+                    'generationConfig' => $this->konfigurasiGenerasi(
+                        BacaUlangNilai::skemaJawaban(),
+                        max(512, 24 * count($daftar) + 256),
+                        true,
+                    ),
+                ]);
+        } catch (Throwable) {
+            return ['data' => BacaUlangNilai::gabung($semantik, $daftar, [], true)] + $tanpaToken;
+        }
+
+        $json = $resp->failed() ? [] : (array) $resp->json();
+        $token = self::token($json);
+        $alasan = (string) ($json['candidates'][0]['finishReason'] ?? '');
+        $jawaban = $json !== [] && ($alasan === '' || $alasan === 'STOP') ? $this->uraiJawabanBebas($resp) : null;
+        if (! is_array($jawaban) || ! is_array($jawaban['r'] ?? null)) {
+            return ['data' => BacaUlangNilai::gabung($semantik, $daftar, [], true)] + $token;
+        }
+
+        $bacaan = [];
+        foreach ($jawaban['r'] as $r) {
+            if (is_array($r) && is_int($r['i'] ?? null) && is_string($r['t'] ?? null)) {
+                $bacaan[$r['i']] ??= $r['t'];
+            }
+        }
+
+        return ['data' => BacaUlangNilai::gabung($semantik, $daftar, $bacaan)] + $token;
+    }
+
+    /**
+     * Teks sel berisi per BARIS di tabel kontrak lama (untuk dibandingkan ke bacaan semantik).
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<list<string>>
+     */
+    private static function barisTeks(array $data): array
+    {
+        $hasil = [];
+        foreach ($data['tabel'] ?? [] as $t) {
+            foreach ($t['baris'] ?? [] as $baris) {
+                $hasil[] = array_values(array_filter(array_map(fn (array $sel): mixed => $sel['teks'] ?? null, $baris), 'is_string'));
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Sel tabel lama yang tampak ANGKA tetapi tidak ditemukan di bacaan semantik (nilai atau titik tercetak)
+     * ditandai `ragu`. Ini menjaga manfaat baca ganda untuk kunci lama tanpa panggilan penuh kedua.
+     * Hanya menandai; teks tidak diubah.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $semantik
+     * @return array<string, mixed>
+     */
+    private static function tandaiLegacyTakSepakat(array $data, array $semantik): array
+    {
+        $ada = [];
+        $catat = function (mixed $t) use (&$ada): void {
+            if (is_string($t) && $t !== '') {
+                $ada[str_replace(',', '.', trim($t))] = true;
+            }
+        };
+        foreach ($semantik['bidang'] as $b) {
+            $catat($b['raw_text'] ?? null);
+        }
+        foreach ($semantik['tabel'] as $t) {
+            foreach ($t['sel'] as $s) {
+                $catat($s['raw_text'] ?? null);
+                $catat($s['titik_teks'] ?? null);
+            }
+        }
+        foreach ($data['tabel'] as $i => $t) {
+            foreach ($t['baris'] as $j => $baris) {
+                foreach ($baris as $k => $sel) {
+                    $teks = $sel['teks'] ?? null;
+                    if (is_string($teks) && BuktiNilai::uraiAngka($teks) !== null && ! isset($ada[str_replace(',', '.', $teks)])) {
+                        $data['tabel'][$i]['baris'][$j][$k]['ragu'] = true;
+                    }
+                }
+            }
+        }
+
+        return $data;
+    }
+
+    /** @return array<string, mixed>|null JSON jawaban apa adanya (tanpa syarat kunci `tb`). */
+    private function uraiJawabanBebas(Response $resp): ?array
+    {
+        $teks = '';
+        foreach ((array) $resp->json('candidates.0.content.parts', []) as $bagian) {
+            if (is_array($bagian) && ($bagian['thought'] ?? false) !== true) {
+                $teks .= (string) ($bagian['text'] ?? '');
+            }
+        }
+        $data = json_decode($teks, true);
+
+        return is_array($data) && ! array_is_list($data) ? $data : null;
+    }
+
     /** @return array<string, mixed> */
-    private function konfigurasiGenerasi(): array
+    private function konfigurasiGenerasi(?array $skemaJawaban = null, ?int $maksToken = null, bool $suhuNol = false): array
     {
         $konfig = [
             'responseMimeType' => 'application/json',
-            'responseJsonSchema' => self::skema(),
+            'responseJsonSchema' => $skemaJawaban ?? self::skema(),
             // Batas sendiri, bukan `GEMINI_MAX_TOKENS` jalur lain. Termasuk token berpikir.
-            'maxOutputTokens' => max(256, (int) config('services.gemini.pindai_maks_token', 8192)),
+            'maxOutputTokens' => $maksToken ?? max(256, (int) config('services.gemini.pindai_maks_token', 8192)),
         ];
+
+        // Jalur semantik / baca ulang: pembacaan angka tulisan tangan tidak boleh acak. Jalur ringkas lama
+        // sengaja tanpa `temperature` (kontrak permintaannya dijaga test).
+        if ($suhuNol) {
+            $konfig['temperature'] = 0;
+        }
 
         // `minimal` didukung gemini-3.6-flash, 3.5-flash-lite, 3.1-flash-lite; TIDAK oleh
         // gemini-3.8-flash / Gemini 4 (400). Env kosong = pakai bawaan model.

@@ -1,0 +1,432 @@
+<?php
+
+namespace App\Services\Visual;
+
+use App\Services\Calibration\Profiles\CalibrationProfile;
+
+/**
+ * Lapisan SEMANTIK pembaca foto: model diminta memetakan kolom foto ke KUNCI SKEMA profil menurut
+ * makna judulnya (bukan posisi), dan memberi bukti per nilai (teks persis, kotak, status, keyakinan).
+ * Server memvalidasi buktinya ([BuktiNilai]), memetakan baris ke titik ukur, dan memeriksa
+ * kewajaran ([PemeriksaKewajaran]). Hasilnya menjadi kunci TAMBAHAN `semantik` di jawaban
+ * `POST /api/v1/pindai-lembar`; kunci lama (`tabel`, `identitas`, ...) tidak disentuh.
+ *
+ * Bentuk jawaban model (ringkas, semua kunci wajib):
+ *   f  : [{k, raw, st, cf, bb}]                    field di luar tabel (kunci skema)
+ *   tb : [{k, j, h[], c:[{c, h, r, n, raw, st, cf, bb}]}]  tabel; sel = SEMUA sel kisi, termasuk yang kosong
+ */
+class PembacaSemantik
+{
+    public const VERSI = 1;
+
+    /** @return array<string, mixed> */
+    public static function skemaJawaban(): array
+    {
+        $teks = ['type' => 'string'];
+        $angka = ['type' => 'number'];
+        $butir = [
+            'raw' => $teks + ['description' => 'text exactly as written, "" if the cell is empty'],
+            'st' => ['type' => 'string', 'enum' => BuktiNilai::STATUS],
+            'cf' => $angka + ['description' => 'confidence 0..1'],
+            'bb' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => '[ymin,xmin,ymax,xmax] 0..1000 of the written value; [] when empty'],
+        ];
+
+        return [
+            'type' => 'object',
+            'properties' => [
+                'f' => ['type' => 'array', 'items' => [
+                    'type' => 'object',
+                    'properties' => ['k' => $teks] + $butir,
+                    'required' => ['k', 'raw', 'st', 'cf', 'bb'],
+                ]],
+                'tb' => ['type' => 'array', 'items' => [
+                    'type' => 'object',
+                    'properties' => [
+                        'k' => $teks + ['description' => 'schema table key, "" if none matches'],
+                        'j' => $teks + ['description' => 'table title as printed'],
+                        'h' => ['type' => 'array', 'items' => $teks, 'description' => 'column headers as printed'],
+                        'c' => ['type' => 'array', 'items' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'c' => $teks + ['description' => 'schema column key by MEANING of the header, "" if none'],
+                                'h' => $teks + ['description' => 'printed header of this cell column'],
+                                'r' => $teks + ['description' => 'printed row label / set point of this cell row'],
+                                'n' => ['type' => 'integer', 'description' => 'repeat number 1..n, 0 if not applicable'],
+                            ] + $butir,
+                            'required' => ['c', 'h', 'r', 'n', 'raw', 'st', 'cf', 'bb'],
+                        ]],
+                    ],
+                    'required' => ['k', 'j', 'h', 'c'],
+                ]],
+            ],
+            'required' => ['f', 'tb'],
+        ];
+    }
+
+    /** @param  array<string, mixed>  $skema */
+    public static function instruksiSistem(array $skema): string
+    {
+        $baris = [];
+        foreach ($skema['field'] as $f) {
+            $baris[] = '  - '.$f['key'].' = "'.$f['label'].'"'.($f['satuan'] ? ' ['.$f['satuan'].']' : '').' ('.$f['tipe'].')'
+                .($f['sinonim'] !== [] ? ' also printed as: '.implode(' | ', $f['sinonim']) : '');
+        }
+        $tabel = [];
+        foreach ($skema['tabel'] as $t) {
+            $tabel[] = '  TABLE '.$t['key'].' "'.$t['judul'].'"';
+            foreach ($t['kolom'] as $k) {
+                $tabel[] = '    column '.$k['key'].' = "'.$k['label'].'"'.($k['satuan'] ? ' ['.$k['satuan'].']' : '')
+                    .($k['sinonim'] !== [] ? ' also printed as: '.implode(' | ', $k['sinonim']) : '');
+            }
+            if ($t['titik'] !== []) {
+                $tabel[] = '    expected set points (rows): '.implode(', ', array_map(fn (array $b): string => $b['label'], $t['titik']));
+            }
+            if ($t['pengulangan'] !== []) {
+                $tabel[] = '    repeats: '.implode(',', $t['pengulangan']);
+            }
+        }
+
+        $daftarField = self::gabung($baris);
+        $daftarTabel = self::gabung($tabel);
+
+        return <<<TXT
+You read a photographed HANDWRITTEN calibration worksheet for an accredited laboratory and fill a FIXED TARGET SCHEMA.
+A wrong number is far worse than a missing one: never infer, compute, round, complete, or "correct" anything.
+
+TARGET SCHEMA
+Fields (outside tables):
+{$daftarField}
+Tables:
+{$daftarTabel}
+
+RULES
+1. The paper layout is NOT fixed. Column order, line positions, row order, extra/missing columns may differ from the schema.
+   Map every printed column to a schema column by the MEANING of its printed header (use the "also printed as" lists), never by position.
+   If a printed column matches no schema column, set its "c" to "" (do not force it).
+2. Return EVERY grid cell of every table you can see, including empty ones, one entry per cell:
+   "r" = the row label / set point exactly as printed on that row, "n" = repeat number (1..n) if the column group is a repeat, else 0.
+3. For each value give "raw" = the characters exactly as written (keep comma vs point, zeros, sign), "bb" = tight box [ymin,xmin,ymax,xmax] in 0..1000 of the written value, "cf" = your confidence 0..1.
+4. "st" is exactly one of: terbaca (clearly legible), kosong (nothing written; raw "" and bb []), dicoret_diganti (a value was struck out and replaced: raw = ONLY the replacement),
+   tak_terbaca (something is written but cannot be read, or a struck-out value has no replacement; do NOT guess).
+5. Never copy a value from a neighbouring cell, row, or earlier cell into an empty cell. A smudge or ruled line is not a digit. Empty stays empty.
+6. Only handwritten/typed values go in; printed labels and units are not values. Signatures and stamps are not values.
+7. Fields: output only fields from the schema that appear on the sheet. Tables: "k" = schema table key, "" if it matches none.
+8. Output only JSON matching the response schema.
+TXT;
+    }
+
+    /** @param  list<string>  $baris */
+    private static function gabung(array $baris): string
+    {
+        return $baris === [] ? '  (none)' : implode("\n", $baris);
+    }
+
+    public static function instruksiPengguna(?string $petunjuk): string
+    {
+        $teks = 'Fill the target schema from this worksheet photo following the rules.';
+        $petunjuk = $petunjuk === null ? '' : trim($petunjuk);
+        if ($petunjuk !== '') {
+            $teks .= "\nContext from the phone (may be wrong): the instrument is probably \"".str_replace('"', "'", mb_substr($petunjuk, 0, 120)).'".';
+        }
+
+        return $teks;
+    }
+
+    /**
+     * Jawaban model -> struktur `semantik` yang sudah divalidasi. Tidak ada nilai yang lahir selain dari
+     * `raw` yang lolos [BuktiNilai]; tidak ada pemetaan yang diisi dari tebakan.
+     *
+     * @param  array<string, mixed>  $jawaban
+     * @param  array<string, mixed>  $skema  [SkemaLembarPindai::dariProfil]
+     * @return array<string, mixed>
+     */
+    public static function olah(array $jawaban, array $skema, ?CalibrationProfile $profil = null): array
+    {
+        $peringatan = [];
+        $takTerpetakan = [];
+
+        // ---- field di luar tabel
+        $petaField = [];
+        foreach ($skema['field'] as $f) {
+            $petaField[$f['key']] = $f;
+        }
+        $bidang = [];
+        foreach (self::daftar($jawaban['f'] ?? null) as $f) {
+            $kunci = is_string($f['k'] ?? null) ? $f['k'] : '';
+            if (! isset($petaField[$kunci])) {
+                $takTerpetakan[] = ['jenis' => 'field', 'teks' => $kunci];
+
+                continue;
+            }
+            $bukti = BuktiNilai::periksa($f, $petaField[$kunci]['tipe']);
+            if (isset($bidang[$kunci])) {
+                // Dua jawaban untuk satu field: tidak ada yang dipilih diam-diam.
+                $bidang[$kunci]['ragu'] = true;
+                $bidang[$kunci]['alasan'][] = 'duplikat';
+                $peringatan[] = 'field_ganda:'.$kunci;
+
+                continue;
+            }
+            $bidang[$kunci] = $bukti;
+        }
+
+        // ---- tabel
+        $tabelKeluar = [];
+        foreach (self::daftar($jawaban['tb'] ?? null) as $t) {
+            $skemaTabel = self::cariTabel($t, $skema);
+            if ($skemaTabel === null) {
+                $takTerpetakan[] = ['jenis' => 'tabel', 'teks' => is_string($t['j'] ?? null) ? $t['j'] : ''];
+
+                continue;
+            }
+            $tabelKeluar[] = self::olahTabel($t, $skemaTabel, $profil, $takTerpetakan);
+        }
+
+        return [
+            'versi' => self::VERSI,
+            'profil' => $skema['profil'],
+            'bidang' => $bidang,
+            'tabel' => $tabelKeluar,
+            'tak_terpetakan' => $takTerpetakan,
+            'peringatan' => $peringatan,
+            'baca_ulang' => 'tidak_aktif',
+        ];
+    }
+
+    /**
+     * Bandingkan nilai semantik ke bacaan penuh KEDUA (baris-baris teks sel jawaban ringkas). Nilai sel tabel
+     * dicocokkan di BARIS yang memuat titik tercetaknya (jadi nilai yang kebetulan sama dengan sel lain tidak
+     * dianggap sepakat); tanpa baris yang cocok (atau tanpa titik) dipakai kumpulan teks seluruh lembar.
+     * Teks dibandingkan dengan koma = titik. Tidak ditemukan = `ragu` + `beda_bacaan_penuh` (ikut dibaca
+     * ulang). Hanya menandai.
+     *
+     * @param  array<string, mixed>  $semantik
+     * @param  list<list<string>>  $barisLain
+     * @return array<string, mixed>
+     */
+    public static function silangkan(array $semantik, array $barisLain): array
+    {
+        $norm = fn (string $t): string => str_replace(',', '.', trim($t));
+        $baris = [];
+        $global = [];
+        foreach ($barisLain as $b) {
+            $hitung = [];
+            foreach ($b as $t) {
+                $k = $norm($t);
+                $hitung[$k] = ($hitung[$k] ?? 0) + 1;
+                $global[$k] = ($global[$k] ?? 0) + 1;
+            }
+            $baris[] = $hitung;
+        }
+
+        // Kelompokkan sel semantik per (baris bacaan lain, teks). Kelompok yang lebih banyak daripada
+        // kemunculannya di bacaan lain (atau tanpa kemunculan) ditandai SEMUA anggotanya: bila satu
+        // salah-baca kebetulan sama dengan nilai sel saudara, keduanya diperiksa, bukan hanya yang kalah cepat.
+        $kelompok = [];
+        $letak = function (array $bukti, ?string $titik) use ($norm, $baris): ?array {
+            if ($bukti['nilai'] === null || ! is_string($bukti['raw_text'])) {
+                return null;
+            }
+            $k = $norm($bukti['raw_text']);
+            if ($titik !== null && $titik !== '') {
+                foreach ($baris as $n => $h) {
+                    if (isset($h[$norm($titik)])) {
+                        // Teks judul baris itu sendiri (titik tercetak) bukan nilai: tidak dihitung sebagai kemunculan.
+                        return ['b'.$n.'|'.$k, max(0, ($h[$k] ?? 0) - ($k === $norm($titik) ? 1 : 0))];
+                    }
+                }
+            }
+
+            return ['g|'.$k, null];
+        };
+        $daftar = [];
+        foreach ($semantik['bidang'] as $k => $b) {
+            $daftar[] = [['bidang', $k], $b, null];
+        }
+        foreach ($semantik['tabel'] as $i => $t) {
+            foreach ($t['sel'] as $j => $sel) {
+                $daftar[] = [['tabel', $i, 'sel', $j], $sel, $sel['titik_teks'] ?? null];
+            }
+        }
+        foreach ($daftar as $n => [$jalur, $bukti, $titik]) {
+            $l = $letak($bukti, $titik);
+            if ($l !== null) {
+                $kelompok[$l[0]]['anggota'][] = $n;
+                $kelompok[$l[0]]['ada'] = $l[1] ?? ($global[explode('|', $l[0], 2)[1]] ?? 0);
+            }
+        }
+        foreach ($kelompok as $g) {
+            if (count($g['anggota']) <= $g['ada']) {
+                continue;
+            }
+            foreach ($g['anggota'] as $n) {
+                $jalur = $daftar[$n][0];
+                $bukti = &$semantik[$jalur[0]];
+                foreach (array_slice($jalur, 1) as $kunci) {
+                    $bukti = &$bukti[$kunci];
+                }
+                $bukti['ragu'] = true;
+                $bukti['alasan'][] = 'beda_bacaan_penuh';
+                unset($bukti);
+            }
+        }
+
+        // Baris yang punya sel tak terbaca (nilai dibuang): bacaan lain yang kebetulan sama dengan nilai sel itu
+        // tidak bisa dibedakan dari bacaan benar lewat hitungan teks. Semua nilai di baris itu ikut diperiksa.
+        foreach ($semantik['tabel'] as $i => $t) {
+            $rusak = [];
+            foreach ($t['sel'] as $sel) {
+                if ($sel['status'] === BuktiNilai::TAK_TERBACA && ($sel['titik_teks'] ?? null) !== null) {
+                    $rusak[$sel['titik_teks']] = true;
+                }
+            }
+            foreach ($t['sel'] as $j => $sel) {
+                if ($sel['nilai'] !== null && isset($rusak[$sel['titik_teks'] ?? '']) && ! in_array('beda_bacaan_penuh', $sel['alasan'], true)) {
+                    $semantik['tabel'][$i]['sel'][$j]['ragu'] = true;
+                    $semantik['tabel'][$i]['sel'][$j]['alasan'][] = 'baris_ada_sel_hilang';
+                }
+            }
+        }
+
+        return $semantik;
+    }
+
+    /**
+     * @param  array<string, mixed>  $t
+     * @param  array<string, mixed>  $skema
+     * @return array<string, mixed>|null
+     */
+    private static function cariTabel(array $t, array $skema): ?array
+    {
+        $kunci = is_string($t['k'] ?? null) ? $t['k'] : '';
+        foreach ($skema['tabel'] as $s) {
+            if ($s['key'] === $kunci) {
+                return $s;
+            }
+        }
+        // Kunci tidak dikenal: cocokkan JUDUL tercetak ke judul skema; atau, bila skema hanya punya satu tabel,
+        // itulah satu-satunya sasaran yang mungkin.
+        $judul = is_string($t['j'] ?? null) ? $t['j'] : '';
+        $kandidat = array_map(fn (array $s): array => ['key' => $s['key'], 'label' => $s['judul']], $skema['tabel']);
+        $cocok = SinonimPindai::cocokkan($judul, $kandidat);
+        foreach ($skema['tabel'] as $s) {
+            if ($s['key'] === $cocok) {
+                return $s;
+            }
+        }
+
+        return count($skema['tabel']) === 1 ? $skema['tabel'][0] : null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $t
+     * @param  array<string, mixed>  $skemaTabel
+     * @param  list<array<string, mixed>>  $takTerpetakan
+     * @return array<string, mixed>
+     */
+    private static function olahTabel(array $t, array $skemaTabel, ?CalibrationProfile $profil, array &$takTerpetakan): array
+    {
+        $petaKolom = [];
+        foreach ($skemaTabel['kolom'] as $k) {
+            $petaKolom[$k['key']] = $k;
+        }
+
+        $kolomTerpetakan = [];   // header => key|null (urutan kemunculan)
+        $sel = [];
+        $terlihat = [];
+
+        foreach (self::daftar($t['c'] ?? null) as $c) {
+            $header = is_string($c['h'] ?? null) ? trim($c['h']) : '';
+            $kunciModel = is_string($c['c'] ?? null) ? $c['c'] : '';
+            $kunciSinonim = SinonimPindai::cocokkan($header, $skemaTabel['kolom']);
+            $alasan = [];
+            if (isset($petaKolom[$kunciModel])) {
+                $kunci = $kunciModel;
+                if ($kunciSinonim !== null && $kunciSinonim !== $kunciModel) {
+                    $alasan[] = 'kolom_diragukan';
+                }
+            } else {
+                $kunci = $kunciSinonim;
+            }
+            if (! array_key_exists($header, $kolomTerpetakan)) {
+                $kolomTerpetakan[$header] = $kunci;
+            }
+            if ($kunci === null) {
+                $takTerpetakan[] = ['jenis' => 'kolom', 'teks' => $header];
+
+                continue;
+            }
+
+            $titikTeks = is_string($c['r'] ?? null) ? trim($c['r']) : '';
+            $titik = self::cocokkanTitik($titikTeks, $skemaTabel['titik'], $alasan);
+            $ulang = is_int($c['n'] ?? null) && $c['n'] > 0 ? $c['n'] : 0;
+
+            $bukti = BuktiNilai::periksa($c, $petaKolom[$kunci]['tipe']);
+            $bukti['alasan'] = array_merge($bukti['alasan'], $alasan);
+            $bukti['ragu'] = $bukti['ragu'] || $alasan !== [];
+
+            $sel[] = ['kolom' => $kunci, 'titik_ukur' => $titik, 'titik_teks' => $titikTeks === '' ? null : $titikTeks, 'pengulangan' => $ulang]
+                + $bukti + ['peringatan' => []];
+
+            // Dua jawaban untuk satu posisi (kolom, titik, pengulangan): keduanya ragu.
+            $pos = $kunci.'|'.($titik ?? 'T:'.$titikTeks).'|'.$ulang;
+            if (isset($terlihat[$pos])) {
+                foreach ([$terlihat[$pos], array_key_last($sel)] as $i) {
+                    $sel[$i]['ragu'] = true;
+                    $sel[$i]['alasan'][] = 'duplikat';
+                }
+            } else {
+                $terlihat[$pos] = array_key_last($sel);
+            }
+        }
+
+        $kolomList = [];
+        foreach ($kolomTerpetakan as $h => $k) {
+            $kolomList[] = ['header' => (string) $h, 'key' => $k];
+        }
+        $peringatan = PemeriksaKewajaran::periksa($sel, $skemaTabel, $kolomList, $profil);
+
+        return [
+            'key' => $skemaTabel['key'],
+            'judul' => is_string($t['j'] ?? null) ? trim($t['j']) : '',
+            'kolom_terpetakan' => $kolomList,
+            'sel' => $sel,
+            'peringatan' => $peringatan,
+        ];
+    }
+
+    /**
+     * Titik tercetak -> titik ukur skema (angka sama persis), atau angka tercetaknya sendiri dengan alasan
+     * `titik_tak_dikenal` (tabel tanpa daftar titik tidak memberi alasan).
+     *
+     * @param  list<array{titik_ukur: float|null, label: string}>  $titikSkema
+     * @param  list<string>  $alasan
+     */
+    private static function cocokkanTitik(string $teks, array $titikSkema, array &$alasan): ?float
+    {
+        $angka = BuktiNilai::uraiAngka($teks);
+        if ($angka === null) {
+            if ($teks !== '' && $titikSkema !== []) {
+                $alasan[] = 'titik_tak_dikenal';
+            }
+
+            return null;
+        }
+        foreach ($titikSkema as $b) {
+            if ($b['titik_ukur'] !== null && abs($b['titik_ukur'] - $angka) < 1e-9) {
+                return $b['titik_ukur'];
+            }
+        }
+        if ($titikSkema !== []) {
+            $alasan[] = 'titik_tak_dikenal';
+        }
+
+        return $angka;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function daftar(mixed $nilai): array
+    {
+        return is_array($nilai) && array_is_list($nilai) ? array_values(array_filter($nilai, 'is_array')) : [];
+    }
+}

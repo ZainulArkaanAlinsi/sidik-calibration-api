@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\WorksheetExtractionLog;
+use App\Services\Calibration\CalibrationProfileRegistry;
+use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Services\Visual\PembacaAwanGagal;
 use App\Services\Visual\PembacaLembarGemini;
+use App\Services\Visual\SkemaLembarPindai;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -37,6 +40,8 @@ class PindaiLembarController extends Controller
             // `mimetypes` memakai finfo atas ISI berkas; `mimes` mencocokkan ekstensi tebakan dari isi.
             'foto' => ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
             'petunjuk_alat' => ['sometimes', 'nullable', 'string', 'max:120'],
+            // Kode profil (mis. `ph_meter`), bila HP sudah tahu lembar mana yang aktif: skema sasaran pemetaan.
+            'kode_profil' => ['sometimes', 'nullable', 'string', 'max:60'],
         ], [
             'foto.required' => 'Fotonya wajib ada.',
             'foto.mimetypes' => 'Foto harus JPEG, PNG, atau WebP.',
@@ -70,11 +75,12 @@ class PindaiLembarController extends Controller
         $isi = (string) file_get_contents($file->getRealPath());
         $this->hapusSementara($file);
         $petunjuk = $data['petunjuk_alat'] ?? null;
+        [$profil, $skema] = $this->skemaSasaran($data['kode_profil'] ?? null, $petunjuk, $pembaca);
         $mulai = hrtime(true);
 
         // Foto yang SAMA (isi + model + petunjuk) dalam 30 menit tidak dibayar dua kali: tidak
         // memotong kuota, tidak memakai slot, tidak memanggil Gemini. Yang tersimpan hanya JSON hasil.
-        $kunciHasil = $pembaca->kunciHasil($isi, $petunjuk);
+        $kunciHasil = $pembaca->kunciHasil($isi, $petunjuk, $skema['profil'] ?? null);
         $tersimpan = $pembaca->hasilTersimpan($kunciHasil);
         if ($tersimpan !== null) {
             $durasi = (int) round((hrtime(true) - $mulai) / 1_000_000);
@@ -97,7 +103,10 @@ class PindaiLembarController extends Controller
         }
 
         try {
-            if (! $pembaca->ambilJatahHarian()) {
+            // Kuota dihitung per PANGGILAN Gemini (utama + semantik). Jatah kurang untuk semantik = turun ke
+            // perilaku lama (tanpa semantik); habis sama sekali = 503 seperti sebelumnya.
+            $rencana = $pembaca->reservasiUtama($skema !== null);
+            if ($rencana === null) {
                 // Kuota harian server (`GEMINI_KUOTA_HARIAN`) habis: jawaban SAMA dengan kunci kosong,
                 // supaya HP jatuh ke ML Kit tanpa perlu kenal kode baru.
                 $this->catat($user->id, $pembaca->model(), 'kuota_habis', null, $ukuran, null, null);
@@ -108,8 +117,15 @@ class PindaiLembarController extends Controller
                 ], 503);
             }
 
+            if (! $rencana['semantik'] && $skema !== null) {
+                $skema = null;
+                $profil = null;
+                // Hasil tanpa semantik disimpan di kunci tanpa semantik, bukan di kunci semantik.
+                $kunciHasil = $pembaca->kunciHasil($isi, $petunjuk);
+            }
+
             try {
-                $hasil = $pembaca->baca($isi, $mime, $petunjuk);
+                $hasil = $pembaca->baca($isi, $mime, $petunjuk, $skema, $profil);
             } catch (PembacaAwanGagal $e) {
                 $this->catat($user->id, $e->model, 'gagal', $e->sebab, $ukuran, $e->durasiMs, null);
 
@@ -127,6 +143,28 @@ class PindaiLembarController extends Controller
         $this->catat($user->id, $hasil['model'], 'sukses', $hasil['sebab'] ?? null, $ukuran, $hasil['durasi_ms'], $hasil, $hasil['data']);
 
         return $this->jawab($hasil['data'], $hasil['model'], $hasil['durasi_ms'], $hasil['input_tokens'], $hasil['output_tokens']);
+    }
+
+    /**
+     * Profil + skema sasaran pemetaan: dari `kode_profil` yang dikirim HP, atau (cadangan) dari nama alat
+     * di `petunjuk_alat` lewat aturan pencocokan registry yang SAMA dengan penghitung. Nama tidak dikenal
+     * = tanpa skema = perilaku lama (tanpa kunci `semantik`); tidak ada profil yang ditebak.
+     *
+     * @return array{0: CalibrationProfile|null, 1: array<string, mixed>|null}
+     */
+    private function skemaSasaran(?string $kodeProfil, ?string $petunjuk, PembacaLembarGemini $pembaca): array
+    {
+        if (! $pembaca->semantikAktif()) {
+            return [null, null];
+        }
+        $registry = app(CalibrationProfileRegistry::class);
+        $kode = $kodeProfil !== null && trim($kodeProfil) !== '' ? trim($kodeProfil) : $registry->kodeProfilDariNama((string) $petunjuk);
+        $profil = $kode !== null ? $registry->untukKode($kode) : null;
+        if ($profil === null) {
+            return [null, null];
+        }
+
+        return [$profil, app(SkemaLembarPindai::class)->dariProfil($profil)];
     }
 
     /**
@@ -198,6 +236,7 @@ class PindaiLembarController extends Controller
                 'token_masuk' => $hasil['input_tokens'] ?? null,
                 'token_keluar' => $hasil['output_tokens'] ?? null,
                 ...self::hitungSel($data),
+                ...self::hitunganHarian(),
                 'user_id' => $userId,
             ]);
         } catch (Throwable $e) {
@@ -231,6 +270,20 @@ class PindaiLembarController extends Controller
             'token_masuk' => $l->input_tokens,
             'token_keluar' => $l->output_tokens,
         ])->values()]);
+    }
+
+    /**
+     * Hitungan panggilan Gemini hari ini per jenis (angka saja). Gagal membaca tidak mengubah jawaban.
+     *
+     * @return array<string, int>
+     */
+    private static function hitunganHarian(): array
+    {
+        try {
+            return app(PembacaLembarGemini::class)->hitunganHarian();
+        } catch (Throwable) {
+            return [];
+        }
     }
 
     /**
