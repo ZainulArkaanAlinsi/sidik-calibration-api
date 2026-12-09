@@ -133,4 +133,25 @@ trait MenyiapkanAlatAnalitik
 
         return app(KondisiLingkungan::class)->hitung($sesi, $parameter);
     }
+
+    /**
+     * Seperti [kondisiLingkungan] tetapi sesinya membawa alat (`$namaAlat`) dan tanggal kalibrasi,
+     * supaya saklar parameter metode per profil dan penetapannya terbaca (sapu paritas 8 Des 2026).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function kondisiLingkunganAlat(string $namaAlat, string $namaTh, string $parameter, float $awal, float $akhir, string $tanggal = '2026-12-10'): ?array
+    {
+        $sesi = new CalibrationSession;
+        $sesi->forceFill(match ($parameter) {
+            'suhu' => ['suhu_awal' => $awal, 'suhu_akhir' => $akhir],
+            'tekanan' => ['tekanan_awal' => $awal, 'tekanan_akhir' => $akhir],
+            default => ['kelembaban_awal' => $awal, 'kelembaban_akhir' => $akhir],
+        });
+        $sesi->forceFill(['tanggal_kalibrasi' => $tanggal]);
+        $sesi->setRelation('equipment', (new Equipment)->forceFill(['nama_alat' => $namaAlat, 'nama_alat_kemampuan' => $namaAlat]));
+        $sesi->setRelation('thermohygro', $this->standarSeeder($namaTh));
+
+        return app(KondisiLingkungan::class)->hitung($sesi, $parameter);
+    }
 }

@@ -200,3 +200,7 @@ py -3.12 -I -X utf8 docs/skrip/gen-fixture-paritas-micrometer-ph.py "<folder Dow
 ```
 
 Skrip berhenti bila rekonstruksi rantai menyimpang > 1e-11 dari cache. Hasil terakhir: Micrometer 0-25/25-50/50-75/75-100 = 2,3e-14 / 2,2e-14 / 1,3e-13 / 1,4e-13; pH `for trial` 7,1e-13, `IMTE-WQ-129` 1,1e-12.
+
+## Sapu paritas 8 Des 2026: pH Meter P-6
+
+**P-6 (saklar `ph_meter.u_temperature`, kelas b).** Pertanyaan TM: UTemperature pH Meter memakai konstanta kemampuan terseed (termometer Yokogawa U95 0,72 -> 0,36124784; `kemampuan`, bawaan) atau konstanta termometer Constant U95 0,5 seperti `IMTE-WQ-129` (0,25179357; `constant`)? Pilihan `constant` mengubah SEMUA sesi pH Meter, termasuk yang memakai Yokogawa, dan menurunkan U sebelum lantai; U cetak tidak berubah pada sampel (lantai CMC). Tes: `ParitasPhMeterTest::test_saklar_p6_*` (uc, v_eff, k, U = `AB17:AB20`).

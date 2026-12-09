@@ -6,6 +6,7 @@ use App\Models\CalibrationCapability;
 use App\Models\Equipment;
 use App\Models\Formula;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\LembarKerjaTemplate;
 
 /**
@@ -33,6 +34,9 @@ class PhMeterProfile extends CalibrationProfile
      * dokumen terakreditasi.
      */
     public const KODE_METODE = 'SIDIK-IK-CAL-0506_Rev.6';
+
+    /** Saklar P-6/J1: `kemampuan` (bawaan) | `constant` (master `IMTE-WQ-129`). */
+    public const PARAMETER_U_TEMPERATURE = 'ph_meter.u_temperature';
 
     public function __construct(private readonly LembarKerjaTemplate $template = new LembarKerjaTemplate) {}
 
@@ -115,6 +119,14 @@ class PhMeterProfile extends CalibrationProfile
         $sqrt3 = sqrt(3);
         $kStandar = $standard->faktor_cakupan ?: 2.0;
 
+        // P-6 / J1 (saklar `ph_meter.u_temperature`): `kemampuan` (bawaan) = UTemperature dari
+        // kemampuan terseed (termometer Yokogawa U95 0,72); `constant` = termometer Constant
+        // U95 0,5 seperti workbook `IMTE-WQ-129` (`PERHITUNGAN U95%!M13`).
+        $putusanUTemp = app(ParameterKeputusanMetode::class)->putusan(self::PARAMETER_U_TEMPERATURE);
+        $uTemperature = $putusanUTemp->nilai === 'constant' && isset($putusanUTemp->data['u_temperature'])
+            ? (float) $putusanUTemp->data['u_temperature']
+            : (float) $kemampuan->u_temperature;
+
         return [
             [
                 'sumber' => 'ketidakpastian_standar',
@@ -139,10 +151,10 @@ class PhMeterProfile extends CalibrationProfile
                 'sumber' => 'ketidakpastian_temperature',
                 'keterangan' => sprintf(
                     'UTemperature %s °C (÷k=2), ci %s',
-                    $kemampuan->u_temperature, $kemampuan->ci_suhu,
+                    $uTemperature, $kemampuan->ci_suhu,
                 ),
                 'distribusi' => 'normal',
-                'u' => (float) $kemampuan->u_temperature / 2.0,
+                'u' => $uTemperature / 2.0,
                 'ci' => (float) $kemampuan->ci_suhu,
                 'vi' => 200,
             ],

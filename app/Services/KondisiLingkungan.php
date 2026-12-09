@@ -3,6 +3,9 @@
 namespace App\Services;
 
 use App\Models\CalibrationSession;
+use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
+use App\Services\Calibration\CalibrationProfileRegistry;
 
 /**
  * Blok "PERHITUNGAN KONDISI LINGKUNGAN" di lembar olah data lab.
@@ -44,6 +47,14 @@ class KondisiLingkungan
             default => [null, null, ''],
         };
 
+        // P-23 (saklar `turbidimeter.rh_awal` = `akhir_dua_kali`): master Turbidimeter
+        // `PERHITUNGAN!E15 = F15 = 'INPUT DATA'!$F$23` memakai RH AKHIR untuk awal DAN akhir,
+        // jadi rata-rata = akhir dan delta = 0. Bawaan: kedua isian dipakai.
+        if ($parameter === 'kelembaban' && $akhir !== null && $this->kodeProfil($sesi) === 'turbidimeter'
+            && app(ParameterKeputusanMetode::class)->nilai('turbidimeter.rh_awal', $sesi->tanggal_kalibrasi) === 'akhir_dua_kali') {
+            $awal = $akhir;
+        }
+
         // Belum ada satu pun pembacaan → nggak ada yang bisa dihitung. Balikin
         // null, bukan nol: "belum diukur" beda dari "diukur, hasilnya nol".
         $terisi = array_values(array_filter([$awal, $akhir], fn ($n): bool => $n !== null));
@@ -59,9 +70,29 @@ class KondisiLingkungan
 
         // Titik koreksi dipilih menurut RATA-RATA pembacaan, bukan titik
         // pertama yang kebetulan kesimpen. Lihat `Standard::parameterKondisi`.
-        $sertifikat = $sesi->thermohygro?->parameterKondisi($parameter, $average);
+        $sertifikat = $sesi->thermohygro?->parameterKondisi(
+            $parameter,
+            $average,
+            $this->aturanTitik($sesi),
+            $akhir,
+        );
         $correction = $sertifikat['correction'] ?? null;
         $u95StdTh = $sertifikat['u95'] ?? null;
+
+        // P-21 (saklar `refractometer.u95_rh_thermohygro` = `per_unit`): master Refractometer
+        // `PERHITUNGAN!O15` = VLOOKUP per UNIT thermohygro (baris pertama unit), bukan per titik RH.
+        if ($parameter === 'kelembaban' && $this->kodeProfil($sesi) === 'refractometer'
+            && app(ParameterKeputusanMetode::class)->nilai('refractometer.u95_rh_thermohygro', $sesi->tanggal_kalibrasi) === 'per_unit') {
+            $u95StdTh = $sesi->thermohygro?->u95BarisPertama($parameter) ?? $u95StdTh;
+        }
+
+        // PVF-1 (saklar `piston_pipette.u95_tekanan_env` = `kolom_kelembaban`): master Piston
+        // Pipette `PERHITUNGAN!N18 = DATABASE!J32` membaca kolom U95 KELEMBABAN untuk baris
+        // tekanan (salin-tempel dari `N16`); bawaan = kolom tekanan (`DATABASE!N32`).
+        if ($parameter === 'tekanan' && $this->kodeProfil($sesi) === 'piston_pipette'
+            && app(ParameterKeputusanMetode::class)->nilai('piston_pipette.u95_tekanan_env', $sesi->tanggal_kalibrasi) === 'kolom_kelembaban') {
+            $u95StdTh = $sesi->thermohygro?->u95BarisPertama('kelembaban') ?? $u95StdTh;
+        }
 
         return [
             'awal' => $awal,
@@ -98,6 +129,36 @@ class KondisiLingkungan
             'tekanan_udara' => $tekanan['nilai_terkoreksi'] ?? null,
             'tekanan_ketidakpastian' => $tekanan['u95_sertifikat'] ?? null,
         ], fn ($nilai): bool => $nilai !== null));
+    }
+
+    /**
+     * Aturan pemilihan titik koreksi thermohygro. Bawaan (semua alat) = kolom
+     * instrumen terdekat ke rata-rata. Gas Detector (B9A-4) dan Viscometer (V-7) punya saklar
+     * `gas_detector.titik_koreksi_thermohygro` / `viscometer.titik_koreksi_thermohygro`: `master` = kolom standar
+     * terdekat ke pembacaan akhir (suhu, RH), seperti `PERHITUNGAN!H19/H20`.
+     */
+    private function aturanTitik(CalibrationSession $sesi): string
+    {
+        $kunci = match ($this->kodeProfil($sesi)) {
+            'gas_detector' => 'gas_detector.titik_koreksi_thermohygro',
+            'viscometer' => 'viscometer.titik_koreksi_thermohygro',
+            default => null,
+        };
+
+        if ($kunci === null) {
+            return Standard::ATURAN_TITIK_INSTRUMEN_RATA2;
+        }
+
+        $pilihan = app(ParameterKeputusanMetode::class)->nilai($kunci, $sesi->tanggal_kalibrasi);
+
+        return $pilihan === 'master' ? Standard::ATURAN_TITIK_STANDAR_AKHIR : Standard::ATURAN_TITIK_INSTRUMEN_RATA2;
+    }
+
+    private function kodeProfil(CalibrationSession $sesi): ?string
+    {
+        $alat = $sesi->equipment;
+
+        return $alat === null ? null : app(CalibrationProfileRegistry::class)->untukAlat($alat)->kode();
     }
 
     /**

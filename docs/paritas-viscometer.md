@@ -45,3 +45,13 @@ Catatan V-6 (hitungan tangan dari sel fixture, tidak ada tes yang mengunci U blo
 - Pembacaan ke-5 titik 60000 cP rusak (butir 1): tidak ada di sampel ini.
 - Render PDF penuh dan cetak kondisi lingkungan di sertifikat (hanya nilai antara dan format sel).
 - Gate MySQL penuh: wajib sebelum modul disebut selesai.
+
+## Sapu paritas 8 Des 2026: Viscometer
+
+**V-7 (saklar `viscometer.titik_koreksi_thermohygro`, kelas b).** Pertanyaan TM: titik koreksi suhu dan RH dipilih menurut kolom instrumen terdekat ke rata-rata (`instrumen_rata2`, bawaan, suhu tercetak `24.8`) atau kolom Standard Indication terdekat ke pembacaan AKHIR seperti `PERHITUNGAN!H14/H15` (`master`, `24.7`)? Mekanisme dipakai bersama Gas Detector (B9A-4). V-4 dan V-2 adalah DATA tabel larutan (3987/1613 lawan 3437/1398 diketik; 0,17 % lawan 0,13 %) dan diubah lewat Studio, bukan saklar kode. V-3 dan V-5 belum dikerjakan (lihat bawah).
+
+**V-1 (saklar `viscometer.resolusi_blok_1000`, kelas b).** Pertanyaan TM: blok 1000 cP memakai resolusi alat 0,1 cP (`resolusi_alat`, bawaan) atau 1 cP yang diketik di `INPUT DATA!E16` seperti `PERHITUNGAN U95%!N36` (`diketik_1`)? Pilihan master menaikkan U blok itu (2,3733 menjadi 2,4418; tercetak tetap `2.4`). Tes: `test_saklar_v1_*`.
+
+**V-6 (saklar `viscometer.ci_suhu_blok_tinggi`, kelas b).** Pertanyaan TM: ci suhu blok 60000 dan 100000 cP = (UTemperature/400) x nominal (`nominal`, bawaan) atau 0 seperti master, yang merujuk sel kosong `AE28`/`AE47` (`nol_master`)? Pilihan master MENURUNKAN U hitung dan perlu jawaban TM sebelum dipilih. Tes: `test_saklar_v6_*`.
+
+**V-3 (belum).** k 1,9724 master (pendekatan t per titik 3000 cP) butuh kait k per titik di `GumCalculator::agregasiBudget` (kode bersama); tercetak `2` di kedua sisi dan pilihan master menurunkan U 1,4 %. **V-5**: tidak ada selisih angka (perilaku setara); tetap menunggu TM.

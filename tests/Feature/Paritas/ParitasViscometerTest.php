@@ -4,6 +4,7 @@ namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationCapability;
 use App\Models\Equipment;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\Profiles\ViscometerProfile;
 use App\Services\GumCalculator;
 use App\Support\Angka;
@@ -14,6 +15,7 @@ use Illuminate\Support\Collection;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
 use Tests\Concerns\MenyiapkanAlatAnalitik;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -40,6 +42,7 @@ class ParitasViscometerTest extends TestCase
 {
     use MenegakkanParitas;
     use MenyiapkanAlatAnalitik;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     private const STANDAR = [
@@ -381,6 +384,70 @@ class ParitasViscometerTest extends TestCase
             $this->assertSamaExcel($x['delta'], $app['delta'], "{$parameter}: delta");
             $this->assertSamaExcel($x['u95_std_th'], $app['u95_std_th'], "{$parameter}: U95 thermohygro");
             $this->assertSamaExcel($x['u95_sertifikat'], $app['u95_sertifikat'], "{$parameter}: U95 sertifikat");
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
+    /**
+     * V-7 saklar `viscometer.titik_koreksi_thermohygro` (kelas b): bawaan tak berubah (dikunci
+     * `test_selisih_v7_*`); pilihan `master` = Excel `PERHITUNGAN!H14/H15`: titik, koreksi, nilai tercetak.
+     */
+    public function test_saklar_v7_pilihan_master_sama_dengan_excel(): void
+    {
+        $k = self::w()['kondisi_lingkungan'];
+        $this->pakaiPenetapan('viscometer.titik_koreksi_thermohygro', 'master', '2000-01-01');
+
+        foreach (['suhu', 'kelembaban'] as $parameter) {
+            $x = $k[$parameter];
+            $app = $this->kondisiLingkunganAlat('Viscometer', $k['th']['nilai'], $parameter, self::nilai($x['masukan_diketik']['awal']), self::nilai($x['masukan_diketik']['akhir']));
+
+            $this->assertSamaExcel($x['indexed_value'], $app['indexed_value'], "{$parameter}: titik terpilih");
+            $this->assertSamaExcel($x['koreksi'], $app['correction'], "{$parameter}: koreksi");
+            $this->assertSamaExcel($x['nilai_cetak'], $app['nilai_terkoreksi'], "{$parameter}: nilai tercetak");
+            $this->assertSamaExcel($x['u95_sertifikat'], $app['u95_sertifikat'], "{$parameter}: U95 sertifikat tidak berubah");
+        }
+    }
+
+    /**
+     * V-1 saklar `viscometer.resolusi_blok_1000` (kelas b): bawaan tak berubah (dikunci `test_selisih_v1_*`);
+     * pilihan `diketik_1` = Excel `N36 = E16/2`: ui resolusi, uc, v_eff dan U blok 1000 cP = sel master.
+     */
+    public function test_saklar_v1_pilihan_diketik_sama_dengan_excel(): void
+    {
+        $t = self::w()['titik'][1];
+        $this->pakaiPenetapan('viscometer.resolusi_blok_1000', 'diketik_1', '2026-12-01');
+        $lingkup = fn (callable $f): mixed => app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-10', $f);
+
+        $h = $lingkup(fn (): array => $this->hitung(1));
+
+        $this->assertSamaExcel($t['komponen']['resolusi_alat']['ui'], (float) $this->komponen($h)['resolusi_alat']['u_baku'], 'ui resolusi = U36', rel: self::TOL_REL);
+        $this->assertSamaExcel($t['agregat']['uc'], $h['ketidakpastian_gabungan'], 'uc = AC40', rel: self::TOL_SIMPAN_UC_VISCOMETER);
+        $this->assertSamaExcel($t['agregat']['veff'], (float) $h['derajat_kebebasan_efektif'], 'v_eff', rel: self::TOL_SIMPAN_VEFF_VISCOMETER);
+        $this->assertUSamaExcel($t['agregat']['u_hitung'], $h['ketidakpastian_diperluas'], 'U blok 1000 cP');
+    }
+
+    /**
+     * V-6 saklar `viscometer.ci_suhu_blok_tinggi` (kelas b): bawaan tak berubah (dikunci `test_selisih_v6_*`);
+     * pilihan `nol_master` = Excel `X75`/`X94`: ci suhu 0.
+     */
+    public function test_saklar_v6_pilihan_nol_master_sama_dengan_excel(): void
+    {
+        $profil = new ViscometerProfile;
+        $this->pakaiPenetapan('viscometer.ci_suhu_blok_tinggi', 'nol_master', '2026-12-01');
+        $lingkup = fn (callable $f): mixed => app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-10', $f);
+
+        foreach (['60000 cP' => 0, '100000 cP' => 1] as $nama => $i) {
+            $t = self::w()['titik_tanpa_pembacaan'][$i];
+            $std = $this->standarSeeder(self::STANDAR[$nama]);
+            $hitung = fn (): array => collect($profil->komponenBudget($this->kemampuan($nama), $this->alat(), $std, self::nilai($t['nominal']), 0.0, 5))->keyBy('sumber')->all();
+
+            $this->assertGreaterThan(10.0, (float) $hitung()['ketidakpastian_temperature']['ci'], "{$nama}: bawaan ci suhu nominal");
+            $this->assertSamaExcel($t['komponen']['ketidakpastian_temperature']['ci'], (float) $lingkup($hitung)['ketidakpastian_temperature']['ci'], "{$nama}: pilihan master ci suhu = {$t['rumus_ci_suhu']['sel']}");
         }
     }
 

@@ -6,6 +6,7 @@ use App\Models\CalibrationCapability;
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\HydrometerCalculator;
 use App\Services\Calibration\TabelStandarHydrometer;
 use App\Support\HydrometerMentah;
@@ -93,6 +94,19 @@ class HydrometerProfile extends CalibrationProfile
      * yang kepakai beda dari angka ini.
      */
     public const CMC_MASTER = 0.0007;
+
+    /**
+     * Saklar keputusan metode (`database/data/parameter-keputusan-metode.json`), sapu paritas 8 Des 2026.
+     * Bawaan = perilaku produksi sebelum saklar; pilihan lain = ikut workbook master.
+     *  - `lantai_cmc`: `pita_akreditasi` (bawaan, B7-1) | `master` (0,0007 di semua skala, `NILAI U95%!L79`).
+     *  - `penyebut_tegangan_berat`: `skala_1` (bawaan, B7-2) | `skala_sendiri` (master berat `F92`/`F126`).
+     *  - `ci_stem_skala3`: `per_skala` (bawaan, B7-3) | `master` (`J139 = C57`, ci stem skala 1).
+     */
+    public const PARAMETER_LANTAI_CMC = 'hydrometer.lantai_cmc';
+
+    public const PARAMETER_PENYEBUT_TEGANGAN = 'hydrometer.penyebut_tegangan_berat';
+
+    public const PARAMETER_CI_STEM_SKALA3 = 'hydrometer.ci_stem_skala3';
 
     /**
      * Titik skala pertama yang rujukan `ci` Stem Diameter-nya rusak di master.
@@ -699,7 +713,11 @@ class HydrometerProfile extends CalibrationProfile
         // menyimpan ulang lembar yang sama.
         $blok['resolusi'] = HydrometerMentah::keGramPerMl($blok['resolusi'] ?? 0.0, $satuan);
 
-        $hasil = $this->kalk()->hitungSesi($masukan, $blok);
+        $saklar = app(ParameterKeputusanMetode::class);
+        $hasil = $this->kalk()->hitungSesi($masukan, $blok, [
+            'penyebut_tegangan_berat' => $saklar->nilai(self::PARAMETER_PENYEBUT_TEGANGAN),
+            'ci_stem_skala3' => $saklar->nilai(self::PARAMETER_CI_STEM_SKALA3),
+        ]);
 
         // Budget yang tidak utuh TIDAK melahirkan satu pun baris hitungan.
         // Alasannya sama dengan Micrometer: sertifikat ber-`± 0,000` itu klaim
@@ -728,7 +746,9 @@ class HydrometerProfile extends CalibrationProfile
             // `kemampuanSesi()` memulangkan yang pertama apa pun titiknya.
             // Dipakai begitu, hydrometer 0,600-0,650 dilantai 0,0007 — persis
             // kekeliruan yang dilakukan masternya sendiri.
-            $cmc = $this->cmcTitik($pita, (float) $h['titik_ukur']);
+            $cmc = app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_LANTAI_CMC) === 'master'
+                ? self::CMC_MASTER
+                : $this->cmcTitik($pita, (float) $h['titik_ukur']);
             $u95 = max((float) $h['ketidakpastian_diperluas'], $cmc ?? 0.0);
 
             $hitungan[] = [
@@ -1139,6 +1159,11 @@ class HydrometerProfile extends CalibrationProfile
             $cmc,
             self::SATUAN,
         );
+
+        // Jejak saklar keputusan metode (nilai + nomor penetapan), AGENTS.md Olah data butir 4.
+        foreach ($this->jejakParameterMetode() as $baris) {
+            $budget[] = $baris;
+        }
 
         // Dua penyimpangan DARI MASTER yang disengaja. Ditulis di sini karena
         // aturan repo-nya begitu: master ditiru, dan kalau tidak ditiru

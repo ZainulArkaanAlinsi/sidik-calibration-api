@@ -1845,6 +1845,592 @@
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); TimbanganCalculator::budgetPenimbangan memakai U/k @79280fc2",
       "dampak": "Hanya Timbangan varian substitusi. Cetak U95 Weighing dan teks k sama di kedua pilihan (lantai CMC); nilai antara berbeda sedikit.",
       "penetapan": []
+    },
+    {
+      "kunci": "hydrometer.lantai_cmc",
+      "profil": "hydrometer",
+      "judul": "Lantai CMC U95 Hydrometer (B7-1)",
+      "pertanyaan": "Lantai CMC U95 Hydrometer diambil dari pita lampiran akreditasi yang memuat titik (0,60-1,00 g/mL = 0,00051; 1,10-1,70 = 0,00070; di luar pita tanpa lantai), atau 0,0007 untuk semua skala seperti sel L79/L113/L147 workbook master?",
+      "butir_tm": [
+        "B7-1"
+      ],
+      "pilihan": [
+        {
+          "kode": "pita_akreditasi",
+          "label": "Pita lampiran akreditasi yang memuat titik",
+          "perilaku": "Lantai CMC = baris pita lampiran LK-285-IDN butir 32 yang memuat titik ukur; di luar kedua pita tidak ada lantai. Sampel ringan: U95 tercetak 0.00051.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/Profiles/HydrometerProfile.php cmcTitik() @79280fc2; jejak audit hydrometer_cmc_pita_akreditasi; docs/pertanyaan-lab-hydrometer.md §7",
+          "bukti_singkat": "kode: HydrometerProfile::cmcTitik (pita yang memuat titik)"
+        },
+        {
+          "kode": "master",
+          "label": "0,0007 untuk semua skala, seperti workbook master",
+          "perilaku": "Lantai CMC = 0,0007 g/mL di semua titik (varian ringan dan berat), U95 = max(U hitung, 0,0007). Sampel ringan: U95 tercetak 0.00070.",
+          "setara_master": "ya",
+          "bukti": "Hydrometer 0.600 - 0.650 gmL.xlsx NILAI U95%!L79, L113, L147 = 0,0007 (diketik); SERTIFIKAT!S17 = 0,0007 cetak 0.00070 (tests/Fixtures/paritas/hydrometer.json)",
+          "bukti_singkat": "workbook: NILAI U95%!L79/L113/L147 = 0,0007 -> SERTIFIKAT!S17:S19"
+        }
+      ],
+      "bawaan": "pita_akreditasi",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026, aturan pemilik: beda karena keputusan lab/kesalahan master -> saklar, bawaan = kode lama); HydrometerProfile::cmcTitik @79280fc2",
+      "dampak": "Hanya Hydrometer ringan (0,60-1,00 g/mL): U95 cetak 0.00051 (bawaan) lawan 0.00070 (master). Hydrometer berat tidak terdampak karena U hitung 0,00087 sudah di atas 0,0007.",
+      "lingkup": "hitung",
+      "penetapan": []
+    },
+    {
+      "kunci": "hydrometer.penyebut_tegangan_berat",
+      "profil": "hydrometer",
+      "judul": "Penyebut koefisien tegangan permukaan Hydrometer berat (B7-2)",
+      "pertanyaan": "Koefisien sensitivitas tegangan permukaan Hydrometer berat skala 2 dan 3 memakai penyebut skala 1 (O55, seperti master ringan), atau penyebut skala sendiri (O90, O124) seperti master berat?",
+      "butir_tm": [
+        "B7-2"
+      ],
+      "pilihan": [
+        {
+          "kode": "skala_1",
+          "label": "Penyebut skala 1 (O55) di semua skala",
+          "perilaku": "ci tegangan = (dH x (Ma + E45) x E43) x O55 di semua skala, ditiru dari master ringan. Berat skala 2: 0,09533804.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/HydrometerCalculator.php budget() cTegangan @79280fc2; docs/pertanyaan-lab-hydrometer.md §8",
+          "bukti_singkat": "kode: HydrometerCalculator::budget (cTegangan x o55)"
+        },
+        {
+          "kode": "skala_sendiri",
+          "label": "Penyebut skala sendiri (O90, O124), seperti master berat",
+          "perilaku": "Hanya varian tanpa beban tambahan (berat): ci tegangan memakai penyebut skalanya sendiri. Berat skala 2: 0,10616095. Tidak mengubah U sampel (ui tegangan berat = 0).",
+          "setara_master": "ya",
+          "bukti": "Hydrometer 1.800 - 2.000 gmL.xlsx NILAI U95%!F92 (pakai O90) = 0,10616095 dan F126 (pakai O124); tests/Fixtures/paritas/hydrometer.json",
+          "bukti_singkat": "workbook: NILAI U95%!F92/F126 memakai O90/O124"
+        }
+      ],
+      "bawaan": "skala_1",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); HydrometerCalculator::budget @79280fc2, ditiru dari master ringan",
+      "dampak": "Hanya Hydrometer berat skala 2-3 dengan sebaran tegangan permukaan tidak nol; pada sampel ui tegangan = 0, jadi U dan angka cetak tidak berubah.",
+      "lingkup": "hitung",
+      "penetapan": []
+    },
+    {
+      "kunci": "hydrometer.ci_stem_skala3",
+      "profil": "hydrometer",
+      "judul": "ci Stem Diameter skala 3 Hydrometer (B7-3)",
+      "pertanyaan": "ci Stem Diameter skala 3 dihitung dari massa cairan skala 3 sendiri (C126, perbaikan aplikasi), atau mengikuti sel master J139 = C57 (milik skala 1)?",
+      "butir_tm": [
+        "B7-3"
+      ],
+      "pilihan": [
+        {
+          "kode": "per_skala",
+          "label": "Dari massa cairan skala 3 sendiri (C126)",
+          "perilaku": "ci stem skala 3 = rumus C126. Ringan skala 3: U hitung 0,00049433, k 1,97993.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/HydrometerCalculator.php budget() cStem @79280fc2; jejak audit hydrometer_ci_stem_per_skala; docs/pertanyaan-lab-hydrometer.md §14",
+          "bukti_singkat": "kode: HydrometerCalculator::budget (cStem per skala)"
+        },
+        {
+          "kode": "master",
+          "label": "Ikut master: J139 = C57 (ci stem skala 1)",
+          "perilaku": "ci stem skala 3 = ci stem skala 1. Ringan skala 3: U hitung 0,00047722, k 1,97912 (sama dengan K146 master).",
+          "setara_master": "ya",
+          "bukti": "Hydrometer 0.600 - 0.650 gmL.xlsx NILAI U95%!J139 =C57 (seharusnya C126), K144:K146; tests/Fixtures/paritas/hydrometer.json",
+          "bukti_singkat": "workbook: NILAI U95%!J139 = C57"
+        }
+      ],
+      "bawaan": "per_skala",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); HydrometerCalculator::budget @79280fc2; rujukan sel master dianggap salah",
+      "dampak": "Hydrometer ringan skala 3 (ui stem tidak nol): U hitung 0,00049433 (bawaan) lawan 0,00047722 (master); tertutup lantai CMC pada sampel sehingga angka cetak sama. Berat: ui stem 0, tidak berdampak.",
+      "lingkup": "hitung",
+      "penetapan": []
+    },
+    {
+      "kunci": "flowmeter_totalizer.ut_water",
+      "profil": "flowmeter_totalizer",
+      "judul": "Komponen Ut-water (suhu fluida) Flowmeter Totalizer (B9B-1)",
+      "pertanyaan": "Komponen Ut-water = (Tmax-Tmin)/(2 akar 3) dari suhu air sesi (aplikasi), atau nol seperti PERHITUNGAN U95%!I24 master yang menunjuk sel kosong?",
+      "butir_tm": [
+        "B9B-1"
+      ],
+      "pilihan": [
+        {
+          "kode": "hitung",
+          "label": "Dihitung dari suhu air sesi",
+          "perilaku": "Ut-water = (Tmax-Tmin)/(2 akar 3); u_temperature sampel 0,2795234039. Selisih ke master 1e-7 relatif pada U.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/FlowmeterCalculator.php ketidakpastianSuhu @79280fc2; docs/paritas-batch9b.md B9B-1",
+          "bukti_singkat": "kode: FlowmeterCalculator::ketidakpastianSuhu"
+        },
+        {
+          "kode": "master",
+          "label": "Nol, seperti workbook master",
+          "perilaku": "Ut-water = 0; u_temperature sampel 0,2780287755 = master.",
+          "setara_master": "ya",
+          "bukti": "Master Olah Data Flowmeter Totalizer .xlsx PERHITUNGAN U95%!I24 menunjuk sel kosong (PERHITUNGAN FC!Q52-Q54); tests/Fixtures/paritas/flowmeter-totalizer.json",
+          "bukti_singkat": "workbook: PERHITUNGAN U95%!I24 -> sel kosong, Ut-water = 0"
+        }
+      ],
+      "bawaan": "hitung",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); FlowmeterCalculator::ketidakpastianSuhu @79280fc2",
+      "dampak": "U dan uc bergeser sekitar 1e-7 relatif; angka cetak sampel tidak bergeser. Pilihan master memperkecil U sangat sedikit.",
+      "lingkup": "hitung",
+      "penetapan": []
+    },
+    {
+      "kunci": "flowmeter_totalizer.lantai_cmc",
+      "profil": "flowmeter_totalizer",
+      "judul": "Lantai CMC U95 Flowmeter Totalizer (B9B-3)",
+      "pertanyaan": "U95 = max(U, CMC% x UUT) dari pita DATABASE!S5:S6 (aplikasi), atau U95 = U tanpa lantai karena sel CMC di blok titik master kosong/teks?",
+      "butir_tm": [
+        "B9B-3"
+      ],
+      "pilihan": [
+        {
+          "kode": "dipasang",
+          "label": "Lantai CMC dipasang",
+          "perilaku": "U95 = max(U, CMC persen x UUT rata-rata / 100). Flowrate titik 2 sampel: U95 relatif cetak 1.2.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/FlowmeterCalculator.php hitungTitik (u95 = max) @79280fc2; FlowmeterLantaiCmcTest; docs/paritas-batch9b.md B9B-3",
+          "bukti_singkat": "kode: FlowmeterCalculator::hitungTitik u95 = max(u, lantai)"
+        },
+        {
+          "kode": "master",
+          "label": "Tanpa lantai, seperti workbook master",
+          "perilaku": "U95 = U hasil budget. Flowrate titik 2 sampel: U 3,2512388, U95 relatif cetak 1.0.",
+          "setara_master": "ya",
+          "bukti": "Master Olah Data Flowmeter Totalizer .xlsx blok CMC PERHITUNGAN U95% (sel CMC kosong atau teks, menunjuk DATABASE!S42); tests/Fixtures/paritas/flowmeter-totalizer.json sel_cmc_kosong",
+          "bukti_singkat": "workbook: sel CMC blok titik kosong/teks, U95 = U"
+        }
+      ],
+      "bawaan": "dipasang",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); FlowmeterCalculator::hitungTitik @79280fc2; arah aman (U95 tidak lebih kecil dari CMC akreditasi)",
+      "dampak": "Hanya titik yang U hitungnya di bawah lantai CMC (Flowrate sampel titik 2: 1.0 master lawan 1.2 bawaan). Pilihan master MENURUNKAN U95 cetak di bawah CMC terakreditasi; jawab TM sebelum dipilih.",
+      "lingkup": "hitung",
+      "penetapan": []
+    },
+    {
+      "kunci": "flowmeter_flowrate.ut_water",
+      "profil": "flowmeter_flowrate",
+      "judul": "Komponen Ut-water (suhu fluida) Flowmeter Flowrate (B9B-1)",
+      "pertanyaan": "Komponen Ut-water = (Tmax-Tmin)/(2 akar 3) dari suhu air sesi (aplikasi), atau nol seperti PERHITUNGAN U95%!I24 master yang menunjuk sel kosong?",
+      "butir_tm": [
+        "B9B-1"
+      ],
+      "pilihan": [
+        {
+          "kode": "hitung",
+          "label": "Dihitung dari suhu air sesi",
+          "perilaku": "Ut-water = (Tmax-Tmin)/(2 akar 3); u_temperature sampel 0,2795234039. Selisih ke master 1e-7 relatif pada U.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/FlowmeterCalculator.php ketidakpastianSuhu @79280fc2; docs/paritas-batch9b.md B9B-1",
+          "bukti_singkat": "kode: FlowmeterCalculator::ketidakpastianSuhu"
+        },
+        {
+          "kode": "master",
+          "label": "Nol, seperti workbook master",
+          "perilaku": "Ut-water = 0; u_temperature sampel 0,2780287755 = master.",
+          "setara_master": "ya",
+          "bukti": "Master Olah Data Flowmeter Flowrate .xlsx PERHITUNGAN U95%!I24 menunjuk sel kosong (PERHITUNGAN FC!P53-P55); tests/Fixtures/paritas/flowmeter-flowrate.json",
+          "bukti_singkat": "workbook: PERHITUNGAN U95%!I24 -> sel kosong, Ut-water = 0"
+        }
+      ],
+      "bawaan": "hitung",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); FlowmeterCalculator::ketidakpastianSuhu @79280fc2",
+      "dampak": "U dan uc bergeser sekitar 1e-7 relatif; angka cetak sampel tidak bergeser. Pilihan master memperkecil U sangat sedikit.",
+      "lingkup": "hitung",
+      "penetapan": []
+    },
+    {
+      "kunci": "flowmeter_flowrate.lantai_cmc",
+      "profil": "flowmeter_flowrate",
+      "judul": "Lantai CMC U95 Flowmeter Flowrate (B9B-3)",
+      "pertanyaan": "U95 = max(U, CMC% x UUT) dari pita DATABASE!S5:S6 (aplikasi), atau U95 = U tanpa lantai karena sel CMC di blok titik master kosong/teks?",
+      "butir_tm": [
+        "B9B-3"
+      ],
+      "pilihan": [
+        {
+          "kode": "dipasang",
+          "label": "Lantai CMC dipasang",
+          "perilaku": "U95 = max(U, CMC persen x UUT rata-rata / 100). Flowrate titik 2 sampel: U95 relatif cetak 1.2.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/FlowmeterCalculator.php hitungTitik (u95 = max) @79280fc2; FlowmeterLantaiCmcTest; docs/paritas-batch9b.md B9B-3",
+          "bukti_singkat": "kode: FlowmeterCalculator::hitungTitik u95 = max(u, lantai)"
+        },
+        {
+          "kode": "master",
+          "label": "Tanpa lantai, seperti workbook master",
+          "perilaku": "U95 = U hasil budget. Flowrate titik 2 sampel: U 3,2512388, U95 relatif cetak 1.0.",
+          "setara_master": "ya",
+          "bukti": "Master Olah Data Flowmeter Flowrate .xlsx blok CMC PERHITUNGAN U95% (sel CMC kosong atau teks, menunjuk DATABASE!S42); tests/Fixtures/paritas/flowmeter-flowrate.json sel_cmc_kosong",
+          "bukti_singkat": "workbook: sel CMC blok titik kosong/teks, U95 = U"
+        }
+      ],
+      "bawaan": "dipasang",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); FlowmeterCalculator::hitungTitik @79280fc2; arah aman (U95 tidak lebih kecil dari CMC akreditasi)",
+      "dampak": "Hanya titik yang U hitungnya di bawah lantai CMC (Flowrate sampel titik 2: 1.0 master lawan 1.2 bawaan). Pilihan master MENURUNKAN U95 cetak di bawah CMC terakreditasi; jawab TM sebelum dipilih.",
+      "lingkup": "hitung",
+      "penetapan": []
+    },
+    {
+      "kunci": "gas_detector.titik_koreksi_thermohygro",
+      "profil": "gas_detector",
+      "judul": "Titik koreksi thermobarometer suhu dan RH Gas Detector (B9A-4)",
+      "pertanyaan": "Titik koreksi suhu dan RH dari sertifikat thermobarometer dipilih menurut kolom instrumen terdekat ke rata-rata pembacaan (seperti alat lain), atau menurut kolom standar terdekat ke pembacaan AKHIR seperti PERHITUNGAN!H19/H20 workbook master?",
+      "butir_tm": [
+        "B9A-4"
+      ],
+      "pilihan": [
+        {
+          "kode": "instrumen_rata2",
+          "label": "Kolom instrumen terdekat ke rata-rata",
+          "perilaku": "Suhu dan RH: baris tabel koreksi dengan kolom instrumen terdekat ke rata-rata awal/akhir. Sampel: suhu 23,85 (koreksi 1,0), RH 53,0 (koreksi -1,5).",
+          "setara_master": "tidak",
+          "bukti": "app/Models/Standard.php parameterKondisi() @79280fc2; docs/paritas-batch9a.md B9A-4",
+          "bukti_singkat": "kode: Standard::parameterKondisi (instrumen terdekat ke rata-rata)"
+        },
+        {
+          "kode": "master",
+          "label": "Kolom standar terdekat ke pembacaan akhir (suhu, RH), seperti workbook",
+          "perilaku": "Suhu dan RH: kolom standar (indexed) terdekat ke pembacaan AKHIR; tekanan tetap kolom standar terdekat ke rata-rata. Sampel: suhu 22,95 (koreksi 0,1), RH 53,7 (koreksi -0,8). U95 tidak berubah.",
+          "setara_master": "ya",
+          "bukti": "Workbook master (.xlsm): Gas Detector master PERHITUNGAN!H19/H20 = INDEX(DATABASE!C31:C35, MATCH(MIN(ABS(C31:C35 - F19/F20)))); SERTIFIKAT!U14 = 22.95, U15 = 53.7 (tests/Fixtures/paritas/gas-detector.json)",
+          "bukti_singkat": "workbook: PERHITUNGAN!H19/H20 -> SERTIFIKAT!U14/U15"
+        }
+      ],
+      "bawaan": "instrumen_rata2",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); Standard::parameterKondisi @79280fc2",
+      "dampak": "Hanya Gas Detector, kondisi lingkungan tercetak (suhu dan %RH). Kode bersama Standard::parameterKondisi tetap dipakai profil lain dengan aturan bawaan; B9A-3 Autoclave, V-7 Viscometer, P-21 Refractometer memakai selisih sejenis dan belum disaklarkan.",
+      "lingkup": "cetak",
+      "penetapan": []
+    },
+    {
+      "kunci": "refractometer.u95_rh_thermohygro",
+      "profil": "refractometer",
+      "judul": "U95 kelembaban thermohygro pada Env. Condition Refractometer (P-21)",
+      "pertanyaan": "U95 kelembaban sertifikat thermohygro diambil per titik RH terdekat (seperti Turbidimeter dan Chlorine), atau per unit thermohygro = baris pertama unit seperti PERHITUNGAN!O15 workbook Refractometer?",
+      "butir_tm": [
+        "P-21"
+      ],
+      "pilihan": [
+        {
+          "kode": "per_titik",
+          "label": "Per titik RH terdekat",
+          "perilaku": "U95 std TH = u95 baris tabel TH yang titiknya terdekat ke rata-rata RH. Sampel TH-5 pada 60 %RH: 4,8; U95 Env tercetak ± 5,2.",
+          "setara_master": "tidak",
+          "bukti": "app/Models/Standard.php parameterKondisi() @79280fc2; docs/paritas-analitik-batch2.md P-21",
+          "bukti_singkat": "kode: Standard::parameterKondisi (titik terdekat)"
+        },
+        {
+          "kode": "per_unit",
+          "label": "Per unit thermohygro (baris pertama), seperti workbook",
+          "perilaku": "U95 std TH = u95 baris pertama unit (TH-5: 4,9). Sampel: U95 Env tercetak ± 5,3 (master 5,2924). Hanya kelembaban Refractometer.",
+          "setara_master": "ya",
+          "bukti": "Workbook master (.xlsm): Master Olah Data_Refractometer PERHITUNGAN!O15 = VLOOKUP($E$16,Termohygro_Lingkungan,9,0) = 4,9 -> Q15 = 5,2924; SERTIFIKAT Env. Condition ± 5,3 (tests/Fixtures/paritas/refractometer.json)",
+          "bukti_singkat": "workbook: PERHITUNGAN!O15 (VLOOKUP per unit) -> Q15"
+        }
+      ],
+      "bawaan": "per_titik",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); Standard::parameterKondisi @79280fc2",
+      "dampak": "Hanya Refractometer, U95 kelembaban pada Env. Condition tercetak (5,2 lawan 5,3 pada sampel). Turbidimeter dan Chlorine tidak berubah (master mereka per titik).",
+      "lingkup": "cetak",
+      "penetapan": []
+    },
+    {
+      "kunci": "turbidimeter.rh_awal",
+      "profil": "turbidimeter",
+      "judul": "RH awal pada Env. Condition Turbidimeter (P-23)",
+      "pertanyaan": "Kelembaban rata-rata dan delta kondisi lingkungan memakai RH awal dan RH akhir yang diketik, atau RH akhir dipakai dua kali seperti PERHITUNGAN!E15/F15 workbook (rujukan sel sama, kemungkinan salah rujuk)?",
+      "butir_tm": [
+        "P-23"
+      ],
+      "pilihan": [
+        {
+          "kode": "isian_awal_akhir",
+          "label": "RH awal dan akhir sesuai isian",
+          "perilaku": "Rata-rata = (awal + akhir)/2, delta = |akhir - awal|. Sampel (2 dan 55): rata-rata 28,5, delta 53, U95 Env ± 53,2.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/KondisiLingkungan.php hitung() @79280fc2; docs/paritas-analitik-batch2.md P-23",
+          "bukti_singkat": "kode: KondisiLingkungan::hitung (dua isian)"
+        },
+        {
+          "kode": "akhir_dua_kali",
+          "label": "RH akhir dipakai untuk awal dan akhir, seperti workbook",
+          "perilaku": "Awal := akhir; rata-rata = akhir, delta = 0. Sampel (2 dan 55): rata-rata 55, delta 0, U95 Env ± 4,8.",
+          "setara_master": "ya",
+          "bukti": "Workbook master (.xlsm): Master Olah Data_Turbidimeter PERHITUNGAN!E15 dan F15 = 'INPUT DATA'!$F$23 (RH akhir); SERTIFIKAT Env. Condition 51,83 ± 4,8 (tests/Fixtures/paritas/turbidimeter.json)",
+          "bukti_singkat": "workbook: PERHITUNGAN!E15,F15 = INPUT DATA!F23"
+        }
+      ],
+      "bawaan": "isian_awal_akhir",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); KondisiLingkungan::hitung @79280fc2",
+      "dampak": "Hanya Turbidimeter, hanya bila RH awal berbeda dari RH akhir: nilai RH dan U95 RH pada Env. Condition tercetak. Pilihan master memberi U95 RH lebih KECIL bila awal jauh dari akhir; jawab TM sebelum dipilih.",
+      "lingkup": "cetak",
+      "penetapan": []
+    },
+    {
+      "kunci": "turbidimeter.resolusi_titik",
+      "profil": "turbidimeter",
+      "judul": "Sumber resolusi per titik Turbidimeter (P-25)",
+      "pertanyaan": "Komponen resolusi memakai yang LEBIH BESAR antara resolusi master dan resolusi yang diketik teknisi, atau resolusi yang diketik apa adanya seperti INPUT DATA!E17:G17 -> M12 = L9*0.5 workbook?",
+      "butir_tm": [
+        "P-25"
+      ],
+      "pilihan": [
+        {
+          "kode": "terbesar",
+          "label": "Terbesar antara master dan ketikan",
+          "perilaku": "resolusi = max(master, diketik); perbaikan tidak pernah mengecilkan U.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/Profiles/TurbidimeterProfile.php resolusiDipakai() @79280fc2; docs/paritas-analitik-batch2.md P-25",
+          "bukti_singkat": "kode: TurbidimeterProfile::resolusiDipakai (max)"
+        },
+        {
+          "kode": "diketik",
+          "label": "Resolusi yang diketik apa adanya, seperti workbook",
+          "perilaku": "Bila teknisi mengetik resolusi titik, angka itu dipakai (boleh lebih halus dari master); tanpa ketikan tetap master.",
+          "setara_master": "ya",
+          "bukti": "Workbook master (.xlsm): Master Olah Data_Turbidimeter PERHITUNGAN U95%!M12, M26, M40 = L9*0.5 / L23*0.5 / L37*0.5 dari INPUT DATA!E17:G17 (tests/Fixtures/paritas/turbidimeter.json)",
+          "bukti_singkat": "workbook: INPUT DATA!E17:G17 -> PERHITUNGAN U95%!M12/M26/M40"
+        }
+      ],
+      "bawaan": "terbesar",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026, aturan emas: perbaikan tidak mengecilkan U); TurbidimeterProfile::resolusiDipakai @79280fc2",
+      "dampak": "Hanya Turbidimeter dengan resolusi ketikan lebih halus dari master dan komponen resolusi yang berarti; pada sampel lantai CMC menang. Pilihan master dapat MENURUNKAN U hitung; jawab TM sebelum dipilih.",
+      "lingkup": "hitung",
+      "penetapan": []
+    },
+    {
+      "kunci": "do_meter.resolusi_alat",
+      "profil": "do_meter",
+      "judul": "Sumber resolusi DO Meter (P-25)",
+      "pertanyaan": "Komponen resolusi memakai yang LEBIH BESAR antara resolusi master (0,01 mg/L) dan resolusi alat yang diketik, atau resolusi yang diketik apa adanya seperti INPUT DATA!E16 -> PERHITUNGAN U95%!M24 = G6*0.5 workbook?",
+      "butir_tm": [
+        "P-25"
+      ],
+      "pilihan": [
+        {
+          "kode": "terbesar",
+          "label": "Terbesar antara master dan resolusi alat",
+          "perilaku": "resolusi = max(0,01 master, resolusi alat); resolusi alat lebih halus tidak mengecilkan U.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/Profiles/DoMeterProfile.php budget @79280fc2; docs/paritas-batch4.md P-25",
+          "bukti_singkat": "kode: DoMeterProfile (max resolusi master, alat)"
+        },
+        {
+          "kode": "diketik",
+          "label": "Resolusi alat yang diketik apa adanya, seperti workbook",
+          "perilaku": "Bila resolusi alat terisi (> 0), dipakai apa adanya; resolusi lebih halus dari 0,01 memberi u resolusi lebih kecil.",
+          "setara_master": "ya",
+          "bukti": "Workbook master (.xlsm): Master Olah Data_DO Meter PERHITUNGAN U95%!M24 = ($G$6*0.5), G6 = INPUT DATA!E16 (tests/Fixtures/paritas/do-meter.json)",
+          "bukti_singkat": "workbook: INPUT DATA!E16 -> PERHITUNGAN U95%!M24"
+        }
+      ],
+      "bawaan": "terbesar",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026, aturan emas: perbaikan tidak mengecilkan U); DoMeterProfile @79280fc2",
+      "dampak": "Hanya DO Meter dengan resolusi alat lebih halus dari 0,01 mg/L dan komponen resolusi yang berarti; pada sampel lantai CMC/ketikan = master tidak berubah. Pilihan master dapat MENURUNKAN U hitung; jawab TM sebelum dipilih.",
+      "lingkup": "hitung",
+      "penetapan": []
+    },
+    {
+      "kunci": "ph_meter.u_temperature",
+      "profil": "ph_meter",
+      "judul": "Sumber UTemperature pH Meter (P-6 / J1)",
+      "pertanyaan": "UTemperature komponen suhu pH Meter memakai satu konstanta kemampuan terseed (termometer Yokogawa CA 150, U95 0,72), atau konstanta termometer Constant (U95 0,5) seperti workbook IMTE-WQ-129?",
+      "butir_tm": [
+        "ph_meter#19",
+        "P-6"
+      ],
+      "pilihan": [
+        {
+          "kode": "kemampuan",
+          "label": "UTemperature dari kemampuan terseed (Yokogawa, U95 0,72)",
+          "perilaku": "UTemperature = 0,36124784 untuk semua sesi (sqrt(0,36^2 + 0,03^2)); arah aman (U aplikasi >= Excel pada vektor Constant).",
+          "setara_master": "tidak",
+          "bukti": "database/seeders/PhMeterCapabilitySeeder.php @79280fc2; docs/paritas-micrometer-ph.md P-6",
+          "bukti_singkat": "kode: PhMeterCapabilitySeeder (u_temperature 0,36124784)",
+          "data": {}
+        },
+        {
+          "kode": "constant",
+          "label": "UTemperature termometer Constant (U95 0,5), seperti IMTE-WQ-129",
+          "perilaku": "UTemperature = 0,25179357 (sqrt(0,25^2 + 0,03^2)); ui temperature 0,12589678, uc, v_eff, k, U sebelum lantai = sel Excel. Cetak tetap sama (lantai CMC).",
+          "setara_master": "ya",
+          "bukti": "Workbook master (.xlsm): Master IMTE-WQ-129 PERHITUNGAN U95%!M13 = 0,25179356624028343, T13 = 0,12589678312014171, AB17/32/47 (tests/Fixtures/paritas/ph-meter.json imte_wq_129)",
+          "bukti_singkat": "workbook: PERHITUNGAN U95%!M13 -> T13 -> AB17",
+          "data": {
+            "u_temperature": 0.25179356624028343
+          }
+        }
+      ],
+      "bawaan": "kemampuan",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); PhMeterProfile::komponenBudget memakai kemampuan->u_temperature @79280fc2",
+      "dampak": "Hanya pH Meter. Pilihan constant MENURUNKAN U sebelum lantai (selisih aplikasi - Excel pada vektor IMTE-WQ-129: U +8,5e-7 / +2,0e-5 / +1,1e-4 pH untuk pH 4/7/10); U cetak berubah hanya bila lantai CMC tidak menang (pada sampel lantai menang di ketiga titik). Berlaku untuk SEMUA sesi pH Meter, termasuk yang memakai termometer Yokogawa; jawab TM sebelum dipilih.",
+      "lingkup": "hitung",
+      "penetapan": []
+    },
+    {
+      "kunci": "piston_pipette.u95_tekanan_env",
+      "profil": "piston_pipette",
+      "judul": "U95 tekanan pada Env. Condition Piston Pipette (PVF-1)",
+      "pertanyaan": "U95 tekanan thermobarometer pada blok lingkungan sertifikat diambil dari kolom tekanan tabel thermobarometer, atau dari kolom U95 kelembaban seperti PERHITUNGAN!N18 = DATABASE!J32 workbook (rujukan salin-tempel dari baris kelembaban)?",
+      "butir_tm": [
+        "PVF-1",
+        "V-20"
+      ],
+      "pilihan": [
+        {
+          "kode": "kolom_tekanan",
+          "label": "Kolom tekanan tabel thermobarometer",
+          "perilaku": "U95 std TH tekanan = 2,0 hPa (DATABASE!N32); U95 tekanan tercetak ± 2.0.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/KondisiLingkungan.php hitung() @79280fc2; docs/paritas-piston-volume-fixed.md PVF-1",
+          "bukti_singkat": "kode: KondisiLingkungan::hitung (kolom tekanan)"
+        },
+        {
+          "kode": "kolom_kelembaban",
+          "label": "Kolom U95 kelembaban, seperti workbook",
+          "perilaku": "U95 std TH tekanan = 3,0 (u95 kelembaban unit); U95 tekanan tercetak ± 3.0. Hanya blok lingkungan; tidak masuk budget.",
+          "setara_master": "ya",
+          "bukti": "Workbook master (.xlsm): Master Piston Volume Fixed PERHITUNGAN!N18 = DATABASE!J32 = 3,0; SERTIFIKAT!X13 \"3.0\" (tests/Fixtures/paritas/piston-volume-fixed.json)",
+          "bukti_singkat": "workbook: PERHITUNGAN!N18 -> SERTIFIKAT!X13"
+        }
+      ],
+      "bawaan": "kolom_tekanan",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); KondisiLingkungan::hitung @79280fc2",
+      "dampak": "Hanya Piston Pipette, U95 tekanan pada Env. Condition tercetak (2.0 bawaan lawan 3.0 master). Tidak masuk budget; pilihan master menaikkan U95 tercetak.",
+      "lingkup": "cetak",
+      "penetapan": []
+    },
+    {
+      "kunci": "viscometer.titik_koreksi_thermohygro",
+      "profil": "viscometer",
+      "judul": "Titik koreksi thermohygro suhu dan RH Viscometer (V-7)",
+      "pertanyaan": "Titik koreksi suhu dan RH dari sertifikat thermohygro dipilih menurut kolom instrumen terdekat ke rata-rata pembacaan (seperti alat lain), atau menurut kolom Standard Indication terdekat ke pembacaan AKHIR seperti PERHITUNGAN!H14/H15 workbook Viscometer?",
+      "butir_tm": [
+        "V-7"
+      ],
+      "pilihan": [
+        {
+          "kode": "instrumen_rata2",
+          "label": "Kolom instrumen terdekat ke rata-rata",
+          "perilaku": "Suhu dan RH: baris tabel koreksi dengan kolom instrumen terdekat ke rata-rata. Sampel TH-3: suhu 19,83 (koreksi -0,43) tercetak 24.8; RH 47,05 (koreksi -2,55) tercetak 55.",
+          "setara_master": "tidak",
+          "bukti": "app/Models/Standard.php parameterKondisi() @79280fc2; docs/paritas-viscometer.md V-7",
+          "bukti_singkat": "kode: Standard::parameterKondisi (instrumen terdekat ke rata-rata)"
+        },
+        {
+          "kode": "master",
+          "label": "Kolom standar terdekat ke pembacaan akhir, seperti workbook",
+          "perilaku": "Suhu dan RH: kolom Standard Indication terdekat ke pembacaan AKHIR. Sampel TH-3: suhu 29,87 (koreksi -0,59) tercetak 24.7; RH 67,94 (koreksi -2,06) tercetak 55. U95 tidak berubah.",
+          "setara_master": "ya",
+          "bukti": "Workbook master (.xlsm): Master Viscometer PERHITUNGAN!H14/H15 (kolom Standard Indication terdekat ke pembacaan akhir); SERTIFIKAT Env. Condition (tests/Fixtures/paritas/viscometer.json)",
+          "bukti_singkat": "workbook: PERHITUNGAN!H14/H15 -> Env. Condition"
+        }
+      ],
+      "bawaan": "instrumen_rata2",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); Standard::parameterKondisi @79280fc2 (ThermohygroSeeder mencatat pilihan ini)",
+      "dampak": "Hanya Viscometer, kondisi lingkungan tercetak (suhu 24.8 lawan 24.7 pada sampel; RH sama). Mekanisme sama dengan gas_detector.titik_koreksi_thermohygro; satu jawaban TM soal kolom standar lawan instrumen menutup Gas Detector, Viscometer, Refractometer, dan Autoclave.",
+      "lingkup": "cetak",
+      "penetapan": []
+    },
+    {
+      "kunci": "volumetrik_fixed.format_cetak",
+      "profil": "labu_ukur",
+      "judul": "Format desimal tabel hasil sertifikat Labu Ukur dan Pipet Volume (VF-1)",
+      "pertanyaan": "Tabel hasil sertifikat Fixed mencetak satu format tetap master 143 (Standard Value 0.0; UUT, Correction, U95 0.0000; k 0), atau format sel per alat salinan workbook Rev.7 (Labu Ukur 0.00/0.00/0.00/0.000; Pipet Volume per nominal)?",
+      "butir_tm": [
+        "VF-1",
+        "K-50-15"
+      ],
+      "pilihan": [
+        {
+          "kode": "tetap_143",
+          "label": "Format tetap master 143",
+          "perilaku": "Satu format untuk semua nominal. Labu 200 mL tercetak 200.0 | 199.8513 | -0.1487 | 0.0440 | 2.",
+          "setara_master": "tidak",
+          "bukti": "FixedVolumetricGlasswareProfile::formatKolomSertifikat; commit 6cda2c3d (K-50-15, master 143 menang); (NEW) Master Olah Data_Fixed Volumetric Glassware_2026.xlsm; docs/paritas-volumetrik.md VF-1",
+          "bukti_singkat": "kode: format tetap 0.0/0.0000 (K-50-15 master 143)"
+        },
+        {
+          "kode": "per_alat_rev7",
+          "label": "Format per alat salinan Rev.7",
+          "perilaku": "Labu Ukur 0.00/0.00/0.00/0.000; Pipet Volume 0,5 dan 3 mL 0.000/0.0000, 2 mL 0.00/0.0000, 4 mL 0.0000. Labu 200 mL tercetak 200.00 | 199.85 | -0.15 | 0.044 | 2. Nominal tanpa sampel master memakai format tetap. Hanya cetak; nilai tidak berubah.",
+          "setara_master": "ya",
+          "bukti": "Workbook master Rev.7 (tujuh sampel, (NEW) Master Olah Data_Fixed Volumetric Glassware_2026.xlsm): SERTIFIKAT!E21, N21, S21, Q22, V23 (tests/Fixtures/paritas/volumetrik-fixed.json)",
+          "bukti_singkat": "workbook Rev.7: SERTIFIKAT!E21/N21/S21/Q22/V23"
+        }
+      ],
+      "bawaan": "tetap_143",
+      "bukti_bawaan": "app/Services/Calibration/Profiles/FixedVolumetricGlasswareProfile.php:64 @79280fc2 (formatKolomSertifikat, perilaku produksi sebelum saklar); commit 6cda2c3d",
+      "dampak": "Hanya cetak Labu Ukur dan Pipet Volume (jumlah desimal; U95 Labu 0.044 lawan 0.0440). Picnometer tidak terpengaruh. Peringatan angka cetak bergeser masih memakai desimal bawaan.",
+      "lingkup": "cetak",
+      "penetapan": []
+    },
+    {
+      "kunci": "viscometer.resolusi_blok_1000",
+      "profil": "viscometer",
+      "judul": "Resolusi blok 1000 cP Viscometer (V-1)",
+      "pertanyaan": "Resolusi untuk blok 1000 cP memakai resolusi alat (0,1 cP, seperti empat blok lain), atau 1 cP yang diketik di INPUT DATA!E16 seperti PERHITUNGAN U95%!N36 workbook?",
+      "butir_tm": [
+        "V-1"
+      ],
+      "pilihan": [
+        {
+          "kode": "resolusi_alat",
+          "label": "Resolusi alat di semua titik",
+          "perilaku": "ui resolusi 0,0289; uc 1,1867; U 2,3733 (tercetak 2.4).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/Profiles/ViscometerProfile.php:853 @79280fc2 (komponenBudget); docs/paritas-viscometer.md V-1",
+          "bukti_singkat": "kode: resolusi alat"
+        },
+        {
+          "kode": "diketik_1",
+          "label": "1 cP di blok 1000 cP, seperti workbook",
+          "perilaku": "ui resolusi 0,2887; uc 1,2209; U 2,4418 (tercetak 2.4). Hanya blok 1000 cP.",
+          "setara_master": "ya",
+          "bukti": "Workbook master Viscometer (5. Viscometer 86068360 terbaru .xlsm): PERHITUNGAN U95%!N36 = INPUT DATA!E16 (1) (tests/Fixtures/paritas/viscometer.json)",
+          "bukti_singkat": "workbook: PERHITUNGAN U95%!N36",
+          "data": {
+            "resolusi": 1.0
+          }
+        }
+      ],
+      "bawaan": "resolusi_alat",
+      "bukti_bawaan": "app/Services/Calibration/Profiles/ViscometerProfile.php:853 @79280fc2 (komponenBudget); perilaku produksi sebelum saklar (sapu paritas 8 Des 2026)",
+      "dampak": "Hanya titik 1000 cP; pilihan master MENAIKKAN U hitung (arah aman). Tercetak sama pada sampel.",
+      "lingkup": "hitung",
+      "penetapan": []
+    },
+    {
+      "kunci": "viscometer.ci_suhu_blok_tinggi",
+      "profil": "viscometer",
+      "judul": "Koefisien sensitivitas suhu blok 60000 dan 100000 cP Viscometer (V-6)",
+      "pertanyaan": "ci suhu blok 60000 dan 100000 cP = (UTemperature/400) x nominal seperti blok lain, atau 0 seperti master (X75 dan X94 merujuk sel AE28/AE47 yang kosong, kemungkinan salah rujuk)?",
+      "butir_tm": [
+        "V-6"
+      ],
+      "pilihan": [
+        {
+          "kode": "nominal",
+          "label": "(UTemperature/400) x nominal",
+          "perilaku": "ci suhu 53,29 (60000 cP) dan 89,96 (100000 cP); komponen suhu ikut di uc.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/Profiles/ViscometerProfile.php:853 @79280fc2 (komponenBudget); docs/paritas-viscometer.md V-6",
+          "bukti_singkat": "kode: ci suhu dari nominal"
+        },
+        {
+          "kode": "nol_master",
+          "label": "ci suhu 0, seperti workbook",
+          "perilaku": "Komponen suhu hilang dari uc di dua blok itu. MENURUNKAN U hitung (60000 cP master 133,87 lawan aplikasi sekitar 137,5; 100000 cP 452,02 lawan 459,75).",
+          "setara_master": "ya",
+          "bukti": "Workbook master Viscometer (5. Viscometer 86068360 terbaru .xlsm): PERHITUNGAN U95%!X75 = AE28/400*B71 dan X94 = AE47/400*B90 (AE28/AE47 kosong) (tests/Fixtures/paritas/viscometer.json)",
+          "bukti_singkat": "workbook: PERHITUNGAN U95%!X75/X94"
+        }
+      ],
+      "bawaan": "nominal",
+      "bukti_bawaan": "app/Services/Calibration/Profiles/ViscometerProfile.php:853 @79280fc2 (komponenBudget); perilaku produksi sebelum saklar (sapu paritas 8 Des 2026)",
+      "dampak": "Hanya blok 60000 dan 100000 cP. Pilihan master MENURUNKAN U95; jawab TM sebelum dipilih (60000 cP tetap di lantai CMC 140).",
+      "lingkup": "hitung",
+      "penetapan": []
     }
   ]
 }

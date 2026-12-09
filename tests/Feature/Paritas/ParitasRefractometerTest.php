@@ -4,6 +4,7 @@ namespace Tests\Feature\Paritas;
 
 use App\Models\CalibrationCapability;
 use App\Models\Equipment;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\Profiles\RefractometerProfile;
 use App\Support\Angka;
 use App\Support\FormatMasterSertifikat;
@@ -13,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
 use Tests\Concerns\MenyiapkanAlatAnalitik;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -37,6 +39,7 @@ class ParitasRefractometerTest extends TestCase
 {
     use MenegakkanParitas;
     use MenyiapkanAlatAnalitik;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     /** nama larutan seeder per titik fixture. */
@@ -319,6 +322,39 @@ class ParitasRefractometerTest extends TestCase
         $this->assertNotEqualsWithDelta(self::nilai($k['kelembaban']['u95_sertifikat']), $rh['u95_sertifikat'], 1e-3, 'RH: U95 sertifikat 5,2 (aplikasi) lawan 5,29 (Excel)');
         $this->assertSame('5,2', Angka::id($rh['u95_sertifikat'], 1), 'tercetak aplikasi `± 5,2`');
         $this->assertSame('5,3', Angka::id(self::nilai($k['kelembaban']['u95_sertifikat']), 1), 'tercetak Excel `± 5,3`');
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
+    /**
+     * P-21 saklar `refractometer.u95_rh_thermohygro` (kelas b): bawaan per titik (4,8; cetak 5,2);
+     * pilihan `per_unit` = Excel `PERHITUNGAN!O15` (4,9 -> Q15 5,2924; cetak 5,3). Suhu tidak berubah.
+     */
+    public function test_saklar_p21_u95_rh_bawaan_tak_berubah_dan_pilihan_per_unit_sama_dengan_excel(): void
+    {
+        $k = self::w()['kondisi_lingkungan'];
+        $th = $k['th']['nilai'];
+        $awal = self::nilai($k['kelembaban']['masukan_diketik']['awal']);
+        $akhir = self::nilai($k['kelembaban']['masukan_diketik']['akhir']);
+
+        $bawaan = $this->kondisiLingkunganAlat('Refractometer', $th, 'kelembaban', $awal, $akhir);
+        $this->assertEqualsWithDelta(4.8, $bawaan['u95_std_th'], 1e-9, 'bawaan: per titik');
+        $this->assertSame('5,2', Angka::id($bawaan['u95_sertifikat'], 1));
+
+        $this->pakaiPenetapan('refractometer.u95_rh_thermohygro', 'per_unit', '2000-01-01');
+        $master = $this->kondisiLingkunganAlat('Refractometer', $th, 'kelembaban', $awal, $akhir);
+
+        $this->assertSamaExcel($k['kelembaban']['u95_std_th'], $master['u95_std_th'], 'pilihan per_unit: U95 std TH (O15)');
+        $this->assertSamaExcel($k['kelembaban']['u95_sertifikat'], $master['u95_sertifikat'], 'pilihan per_unit: U95 sertifikat (Q15)');
+        $this->assertSame('5,3', Angka::id($master['u95_sertifikat'], 1), 'tercetak Excel `± 5,3`');
+        $this->assertSamaExcel($k['kelembaban']['nilai_cetak'], $master['nilai_terkoreksi'], 'nilai RH tidak berubah');
+
+        $suhu = $this->kondisiLingkunganAlat('Refractometer', $th, 'suhu', self::nilai($k['suhu']['masukan_diketik']['awal']), self::nilai($k['suhu']['masukan_diketik']['akhir']));
+        $this->assertSamaExcel($k['suhu']['u95_sertifikat'], $suhu['u95_sertifikat'], 'suhu tidak berubah');
     }
 
     /**

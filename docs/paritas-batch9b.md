@@ -164,3 +164,13 @@ Menurut catatan repo 23 Sep 2026 belum ada sertifikat terbit untuk ketiga alat i
 6. Lab AT §20: jawaban "per mg" menggeser U95 tercetak titik 1 g dan 2 g dari `0.12` ke `0.13` (N-3).
 7. M-b: apakah penyimpangan 1,15 sampai 2,55 mg untuk keping 0,1 g sampai 2 g diterima untuk diterbitkan, atau titik itu diblokir sampai master dibetulkan?
 8. `SERTIFIKAT!N11` dan `Q11` diketik tangan: apakah sertifikat final mengikuti sel itu atau `PERHITUNGAN FC!G17`/`P17`?
+
+## Saklar keputusan metode Flowmeter UFM (sapu paritas 8 Des 2026)
+
+B9B-1 dan B9B-3 sekarang saklar `parameter_metode` per profil (`flowmeter_totalizer.*`, `flowmeter_flowrate.*`); BAWAAN = perilaku produksi sebelumnya, `penetapan` kosong. Pilihan `master` dikunci tes terhadap nilai sel Excel (`MenegakkanParitasFlowmeter::test_saklar_*`). B9B-2 (rentang densitas H64) TIDAK disentuh (sudah diputuskan).
+
+**B9B-1 `*.ut_water`.** Pertanyaan TM: komponen `Ut-water` dihitung dari suhu air sesi (`hitung`, bawaan) atau nol seperti `PERHITUNGAN U95%!I24` master yang menunjuk sel kosong (`master`)? Efek sekitar 1e-7 relatif pada U; cetak tidak bergeser.
+
+**B9B-3 `*.lantai_cmc`.** Pertanyaan TM: U95 diberi lantai CMC dari pita `DATABASE!S5:S6` (`dipasang`, bawaan) atau tanpa lantai seperti master yang sel CMC-nya kosong/teks (`master`)? Pilihan `master` MENURUNKAN U95 di bawah CMC terakreditasi (Flowrate titik 2: `1.0` lawan `1.2`), jadi jangan dipilih tanpa jawaban TM.
+
+**Pembagi `cross_sectional_area` (2 Totalizer lawan 1,73 Flowrate).** Tiap profil sudah sama dengan masternya sendiri; tidak ada selisih app-lawan-Excel untuk disaklarkan. Pertanyaan TM tetap: apakah dua master metode yang sama memang berbeda pembagi? Tidak ada perubahan kode.

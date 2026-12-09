@@ -215,13 +215,16 @@ class FlowmeterCalculator
      * memberi `Ut_water` nol, dan itu benar: satu pembacaan memang belum punya
      * sebaran yang bisa dinilai.
      *
+     * `$utWaterNolSepertiMaster` (saklar `flowmeter_*.ut_water` = `master`, B9B-1): komponen `Ut_water` nol seperti
+     * `PERHITUNGAN U95%!I24` master yang menunjuk sel kosong.
+     *
      * @param  array<int|string, mixed>  $suhuAir
      */
-    public function ketidakpastianSuhu(array $suhuAir): float
+    public function ketidakpastianSuhu(array $suhuAir, bool $utWaterNolSepertiMaster = false): float
     {
         $k = $this->tabel()->konstanta();
         $nilai = $this->deretAngka($suhuAir);
-        $utWater = count($nilai) >= 2 ? (max($nilai) - min($nilai)) / (2 * sqrt(3.0)) : 0.0;
+        $utWater = ! $utWaterNolSepertiMaster && count($nilai) >= 2 ? (max($nilai) - min($nilai)) / (2 * sqrt(3.0)) : 0.0;
 
         return sqrt(
             ($k['u95_yokogawa_c'] / 2) ** 2 + ($k['u95_thermocouple_c'] / 2) ** 2 + $utWater ** 2
@@ -342,7 +345,9 @@ class FlowmeterCalculator
             );
         }
 
-        $uTemperature = $this->ketidakpastianSuhu($suhuSesi);
+        // Saklar keputusan metode (`$konteks['metode']`): kosong = bawaan (Ut_water dihitung, lantai CMC dipasang).
+        $metode = (array) ($konteks['metode'] ?? []);
+        $uTemperature = $this->ketidakpastianSuhu($suhuSesi, ($metode['ut_water'] ?? 'hitung') === 'master');
         // Resolusi dioper MENTAH dan dikonversi di dalam [hitungTitik], bukan
         // di sini. Alasannya bukan kerapian: satuan berbasis massa butuh
         // densitas UUT untuk bisa dikonversi sama sekali, dan densitas itu
@@ -355,7 +360,7 @@ class FlowmeterCalculator
 
         foreach ($titik as $t) {
             $nomor = (int) $t['titik_ke'];
-            $hasil = $this->hitungTitik($t, $mode, $satuan, $resolusiMentah, $geometri, $uTemperature, $satuanStd);
+            $hasil = $this->hitungTitik($t, $mode, $satuan, $resolusiMentah, $geometri, $uTemperature, $satuanStd, ($metode['lantai_cmc'] ?? 'dipasang') === 'master');
 
             if (isset($hasil['alasan'])) {
                 $ditolak[] = ['titik_ke' => $nomor, 'alasan' => $hasil['alasan']];
@@ -416,6 +421,7 @@ class FlowmeterCalculator
         ?array $geometri,
         float $uTemperature,
         ?string $satuanStd = null,
+        bool $tanpaLantaiCmc = false,
     ): array {
         $tabel = $this->tabel();
         $flowrate = $mode === TabelStandarFlowmeter::MODE_FLOWRATE;
@@ -678,7 +684,8 @@ class FlowmeterCalculator
         // Lantai CMC — dalam PERSEN, karena lampiran akreditasi menulisnya
         // `% of reading`. Membandingkan angka absolut akan salah di kedua arah.
         $lantai = $pita['cmc_persen_of_reading'] / self::PERSEN * $uutRata;
-        $u95 = max($u, $lantai);
+        // B9B-3 saklar `flowmeter_*.lantai_cmc` = `master`: master tidak punya lantai (sel CMC kosong/teks), U95 = U.
+        $u95 = $tanpaLantaiCmc ? $u : max($u, $lantai);
 
         return [
             'uut' => $ulanganKonv,

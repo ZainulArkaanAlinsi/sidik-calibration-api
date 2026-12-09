@@ -423,6 +423,16 @@ class GasDetectorProfile extends CalibrationProfile
     }
 
     /**
+     * %RH kondisi lingkungan dicetak format `General` (B9A-5): master `SERTIFIKAT!U15`
+     * `53.7`, bukan bulat `54`. Suhu tetap `0.0` (`SERTIFIKAT!U14`), jadi `desimalSuhuEnv()`
+     * tidak ditimpa. Hanya cetak; nilai penuh di DB dan U95 tidak berubah.
+     */
+    public function desimalKelembabanEnv(): ?int
+    {
+        return null;
+    }
+
+    /**
      * Resolusi per gas — 1 ppm / 1 ppm / 1 %LEL / 0,1 %.
      *
      * Dibaca per gas, BUKAN dikunci ke sel CO seperti master (lihat kejanggalan

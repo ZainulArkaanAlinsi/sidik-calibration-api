@@ -6,6 +6,7 @@ use App\Models\CalibrationCapability;
 use App\Models\Equipment;
 use App\Models\EquipmentCategory;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\Profiles\PhMeterProfile;
 use App\Services\GumCalculator;
 use App\Support\Angka;
@@ -16,6 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\MenegakkanParitas;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -51,6 +53,7 @@ use Tests\TestCase;
 class ParitasPhMeterTest extends TestCase
 {
     use MenegakkanParitas;
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     /** nama sumber budget aplikasi (`PhMeterProfile::komponenBudget`) -> kunci komponen fixture (urutan sheet baris 11-15). */
@@ -311,6 +314,35 @@ class ParitasPhMeterTest extends TestCase
             // (c) yang tercetak sama: lantai CMC menang di kedua sisi.
             $this->assertSamaExcel($a['u_cetak'], $h['ketidakpastian_diperluas'], "{$ke}: U cetak sesudah lantai CMC");
             $this->assertSamaExcel($a['cmc'], $h['ketidakpastian_diperluas'], "{$ke}: U cetak = CMC (lantai menang)");
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        parent::tearDown();
+    }
+
+    /**
+     * P-6 saklar `ph_meter.u_temperature` (kelas b): bawaan tak berubah (uc aplikasi > Excel, dikunci tes di atas);
+     * pilihan `constant` = Excel `imte_wq_129`: ui temperature (T13), uc, v_eff, k, U sebelum lantai (AB17..AB20).
+     */
+    public function test_saklar_p6_pilihan_constant_sama_dengan_excel_imte_wq_129(): void
+    {
+        $this->pakaiPenetapan('ph_meter.u_temperature', 'constant', '2026-12-01');
+
+        foreach (self::w('imte_wq_129')['titik'] as $t) {
+            $h = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-10', fn (): array => $this->hitung('imte_wq_129', $t));
+            $a = $t['agregat'];
+            $ke = $t['nama'];
+            $komp = collect($h['type_b_components'])->keyBy('sumber');
+
+            $this->assertSamaExcel($t['komponen']['temperature']['ui'], (float) $komp['ketidakpastian_temperature']['u_baku'], "{$ke}: ui temperature", mutlak: 1e-12);
+            $this->assertSamaExcel($a['uc'], $h['ketidakpastian_gabungan'], "{$ke}: uc", rel: self::TOL_SIMPAN_REL);
+            $this->assertSamaExcel($a['veff'], (float) $h['derajat_kebebasan_efektif'], "{$ke}: v_eff", rel: self::TOL_SIMPAN_VEFF);
+            $this->assertKSamaExcel($a['k'], $h['faktor_cakupan_k'], "{$ke}: k");
+            $this->assertUSamaExcel($a['u_hitung'], $h['ketidakpastian_gabungan'] * $h['faktor_cakupan_k'], "{$ke}: U sebelum lantai");
+            $this->assertSamaExcel($a['u_cetak'], $h['ketidakpastian_diperluas'], "{$ke}: U cetak");
         }
     }
 

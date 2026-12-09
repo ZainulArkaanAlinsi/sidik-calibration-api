@@ -81,6 +81,25 @@ class ParameterKeputusanMetodeTest extends TestCase
         'timer_stopwatch.tabel_drift_reaksi',
         'volumetrik.veff_penyebut',
         'timbangan.ui_koreksi_substitusi',
+        // Sapu paritas analitik 8 Des 2026.
+        'hydrometer.lantai_cmc',
+        'hydrometer.penyebut_tegangan_berat',
+        'hydrometer.ci_stem_skala3',
+        'flowmeter_totalizer.ut_water',
+        'flowmeter_totalizer.lantai_cmc',
+        'flowmeter_flowrate.ut_water',
+        'flowmeter_flowrate.lantai_cmc',
+        'gas_detector.titik_koreksi_thermohygro',
+        'refractometer.u95_rh_thermohygro',
+        'turbidimeter.rh_awal',
+        'turbidimeter.resolusi_titik',
+        'do_meter.resolusi_alat',
+        'ph_meter.u_temperature',
+        'piston_pipette.u95_tekanan_env',
+        'viscometer.titik_koreksi_thermohygro',
+        'volumetrik_fixed.format_cetak',
+        'viscometer.resolusi_blok_1000',
+        'viscometer.ci_suhu_blok_tinggi',
     ];
 
     protected function tearDown(): void

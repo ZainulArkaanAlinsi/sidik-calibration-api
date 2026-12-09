@@ -186,3 +186,9 @@ Dokumen ini tidak memutuskan mana yang benar. Keadaan di dokumen lain: B9A-1 dan
 - **Keanehan data tabel MPE Dispenset** (baris 0,003 ml, multi 0,075 µl lebih kecil dari baris 0,002 ml): aplikasi menyalin apa adanya; layak ditanyakan ke lab.
 - **Kepekaan fixture:** hasil mutasi di §2. Mutasi dilakukan pada salinan, fixture dipulihkan identik (`git status` bersih).
 - **Data pelanggan:** fixture dan tes tidak memuat nama, alamat, nomor sertifikat, nomor seri, atau sandi workbook. Nama berkas workbook mengikuti yang sudah ada di repo (`GasDetectorProfile`, seeder).
+
+## Sapu paritas 8 Des 2026: Gas Detector
+
+**B9A-5 (DIPERBAIKI, kelas a).** `SERTIFIKAT!U15` berformat `General` (tercetak `53.7`). `GasDetectorProfile::desimalKelembabanEnv()` sekarang `null` (General, pola Chlorine `156!O12`), jadi %RH tercetak `53.7` bukan `54`. Hanya cetak; U95 dan nilai tersimpan tidak berubah. Tes: `ParitasGasDetectorTest::test_b9a5_format_rh_kondisi_lingkungan_general_sama_dengan_master`.
+
+**B9A-4 (saklar `gas_detector.titik_koreksi_thermohygro`, kelas b).** Pertanyaan TM: titik koreksi suhu dan RH thermobarometer dipilih menurut kolom instrumen terdekat ke rata-rata (`instrumen_rata2`, bawaan) atau kolom standar terdekat ke pembacaan AKHIR seperti `PERHITUNGAN!H19/H20` (`master`)? Pilihan `master` pada sampel: suhu 22,95 (bawaan 23,85) dan %RH 53,7 (bawaan 53,0), U95 tidak berubah; tekanan tetap. Tes: `ParitasGasDetectorTest::test_b9a4_saklar_*`. B9A-6 tidak disaklarkan: aplikasi sengaja membaca resolusi per gas dari profil (docblock kelas) dan master mengunci dua gas ke sel CO; tidak ada pilihan hitung yang bisa dibedakan pada sampel. B9A-7 (tanggal botol) tetap MENUNGGU, bukan angka cetak.

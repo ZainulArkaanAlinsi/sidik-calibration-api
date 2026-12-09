@@ -7,6 +7,7 @@ use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\Formula;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\TabelStandarViscometer;
 use App\Support\Angka;
 use RuntimeException;
@@ -122,6 +123,12 @@ class ViscometerProfile extends CalibrationProfile
     public const KODE_METODE = 'SIDIK-IK-CAL-0517_Rev.3';
 
     public const JUMLAH_PENGULANGAN = 5;
+
+    /** Saklar V-1: `resolusi_alat` (bawaan) | `diketik_1` (master `INPUT DATA!E16`). */
+    public const PARAMETER_RESOLUSI_BLOK_1000 = 'viscometer.resolusi_blok_1000';
+
+    /** Saklar V-6: `nominal` (bawaan) | `nol_master` (master `X75`/`X94` merujuk sel kosong). */
+    public const PARAMETER_CI_SUHU_BLOK_TINGGI = 'viscometer.ci_suhu_blok_tinggi';
 
     public const SATUAN = 'cP';
 
@@ -898,6 +905,24 @@ class ViscometerProfile extends CalibrationProfile
         // Rumus rumah lab, sama persis kayak Turbidimeter & Chlorine —
         // bedanya cuma pengalinya nilai NOMINAL, bukan titik tergeser.
         $ciSuhu = ($uTemperature / self::PEMBAGI_CI_SUHU) * $nominal;
+
+        $gerbang = app(ParameterKeputusanMetode::class);
+
+        // V-1 (saklar `viscometer.resolusi_blok_1000` = `diketik_1`): master `N36 = INPUT DATA!E16`
+        // = 1 cP hanya di blok 1000 cP. Bawaan `resolusi_alat` (resolusi alat di semua titik).
+        if (abs($nominal - 1018.0) < 1e-9) {
+            $putusanRes = $gerbang->putusan(self::PARAMETER_RESOLUSI_BLOK_1000);
+            if ($putusanRes->nilai === 'diketik_1' && isset($putusanRes->data['resolusi'])) {
+                $resolusi = (float) $putusanRes->data['resolusi'];
+            }
+        }
+
+        // V-6 (saklar `viscometer.ci_suhu_blok_tinggi` = `nol_master`): master `X75`/`X94` merujuk
+        // sel kosong (`AE28`/`AE47`), jadi ci suhu blok 60000 dan 100000 cP = 0. Bawaan `nominal`.
+        if ((abs($nominal - 59003.0) < 1e-9 || abs($nominal - 99613.0) < 1e-9)
+            && $gerbang->nilai(self::PARAMETER_CI_SUHU_BLOK_TINGGI) === 'nol_master') {
+            $ciSuhu = 0.0;
+        }
 
         return [
             [

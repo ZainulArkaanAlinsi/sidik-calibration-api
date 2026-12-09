@@ -56,6 +56,12 @@ class TurbidimeterProfile extends CalibrationProfile
     /** Parameter keputusan metode butir TM turbidimeter#29 — lihat [tandaNolDicetakUntukSesi]. */
     public const PARAMETER_TANDA_MINUS_NOL = 'turbidimeter.tanda_minus_nol';
 
+    /** Saklar P-25: `terbesar` (bawaan) | `diketik` (master). */
+    public const PARAMETER_RESOLUSI_TITIK = 'turbidimeter.resolusi_titik';
+
+    /** Saklar P-23: `isian_awal_akhir` (bawaan) | `akhir_dua_kali` (master). */
+    public const PARAMETER_RH_AWAL = 'turbidimeter.rh_awal';
+
     /**
      * Tiga titik standar turbidity yang lab BENERAN punya (DATABASE S13/S14/S15),
      * dengan resolusi per titik (INPUT DATA E17/F17/G17). `desimal` dikirim ke
@@ -308,6 +314,13 @@ class TurbidimeterProfile extends CalibrationProfile
     {
         $master = $this->resolusiTitik($titikUkur) ?? (float) $equipment->resolusi;
         $ditulis = $this->resolusiDitulis((array) ($konteksTitik['spesifikasi_alat'] ?? []), $titikUkur);
+
+        // P-25 (saklar `turbidimeter.resolusi_titik`): `diketik` = ikut master Excel
+        // (`INPUT DATA!E17:G17` -> `M12 = L9*0.5`), angka yang diketik dipakai apa adanya
+        // (boleh lebih halus dari master, U boleh turun); bawaan `terbesar`.
+        if ($ditulis !== null && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_RESOLUSI_TITIK) === 'diketik') {
+            return $ditulis;
+        }
 
         return $ditulis === null ? $master : max($master, $ditulis);
     }
