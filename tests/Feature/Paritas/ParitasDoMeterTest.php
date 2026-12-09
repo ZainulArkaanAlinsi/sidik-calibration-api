@@ -145,9 +145,9 @@ class ParitasDoMeterTest extends TestCase
 
         $this->assertSame(self::KOMPONEN, array_keys($t['komponen']), 'urutan komponen = baris 23-27 PERHITUNGAN U95%');
         // `perbandingan_cmc` adalah baris jejak audit lantai CMC yang selalu ditambahkan `GumCalculator`,
-        // bukan komponen budget; `parameter_metode` = jejak saklar `do_meter.resolusi_alat` (sapu paritas 8 Des 2026).
+        // bukan komponen budget; saklar `do_meter.resolusi_alat` senyap di jejak selama bawaan (SENYAP_BAWAAN).
         // Lima baris Excel (`PERHITUNGAN U95%` 23-27) harus ada semuanya, tidak lebih.
-        $this->assertSame(['perbandingan_cmc', 'parameter_metode'], array_values(array_diff($komp->keys()->all(), self::KOMPONEN)), 'komponen aplikasi = lima komponen Excel + jejak audit');
+        $this->assertSame(['perbandingan_cmc'], array_values(array_diff($komp->keys()->all(), self::KOMPONEN)), 'komponen aplikasi = lima komponen Excel + jejak audit');
 
         foreach (self::KOMPONEN as $nama) {
             $x = $t['komponen'][$nama];
