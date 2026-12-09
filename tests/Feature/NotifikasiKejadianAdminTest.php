@@ -108,7 +108,7 @@ class NotifikasiKejadianAdminTest extends TestCase
 
         $this->app->bind(CertificateSnapshotBuilder::class, fn () => new class extends CertificateSnapshotBuilder
         {
-            public function bangun(CalibrationSession $sesi, Certificate $sertifikat): array
+            public function bangun(CalibrationSession $sesi, Certificate $sertifikat, bool $saringStandarTertaut = true): array
             {
                 throw new \RuntimeException('Snapshot meledak (disengaja buat test).');
             }
@@ -135,7 +135,7 @@ class NotifikasiKejadianAdminTest extends TestCase
 
         $this->app->bind(CertificateSnapshotBuilder::class, fn () => new class extends CertificateSnapshotBuilder
         {
-            public function bangun(CalibrationSession $sesi, Certificate $sertifikat): array
+            public function bangun(CalibrationSession $sesi, Certificate $sertifikat, bool $saringStandarTertaut = true): array
             {
                 throw new \RuntimeException('Meledak.');
             }
