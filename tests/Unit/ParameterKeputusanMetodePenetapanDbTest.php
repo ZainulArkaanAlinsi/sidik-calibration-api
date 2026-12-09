@@ -48,6 +48,7 @@ class ParameterKeputusanMetodePenetapanDbTest extends TestCase
         parent::setUp();
 
         ParameterKeputusanMetode::lupakan();
+        $this->registriTanpaPenetapan('spectrophotometer.max_stdev_holmium');
     }
 
     protected function tearDown(): void
@@ -298,6 +299,7 @@ class ParameterKeputusanMetodePenetapanDbTest extends TestCase
             $this->assertSame('semua_titik', $gerbang->nilai(self::KUNCI, '2099-12-31'));
 
             ParameterKeputusanMetode::lupakan();
+            $this->registriTanpaPenetapan(self::KUNCI);
             $this->assertSame('semua_titik', $this->gerbang()->nilai(self::KUNCI, '2099-12-31'));
         } finally {
             DB::setDefaultConnection($asli);

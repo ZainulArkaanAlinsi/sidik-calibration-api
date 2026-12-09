@@ -17,6 +17,7 @@ use App\Services\CalibrationValidator;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -44,6 +45,7 @@ use Tests\TestCase;
  */
 class ParameterMetodePenetapanStudioSesiTest extends TestCase
 {
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     /** Toleransi simpan: kolom `decimal(20,8)` (lihat `SpectrophotometerApiTest`). */
@@ -68,6 +70,7 @@ class ParameterMetodePenetapanStudioSesiTest extends TestCase
         parent::setUp();
 
         ParameterKeputusanMetode::lupakan();
+        $this->registriTanpaPenetapan('spectrophotometer.max_stdev_holmium');
 
         // `id` dipatok 1: lihat catatan di `SpectrophotometerApiTest::setUp()`.
         $org = Organization::factory()->create(['id' => 1]);

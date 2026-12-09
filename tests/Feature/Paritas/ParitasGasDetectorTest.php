@@ -473,7 +473,7 @@ class ParitasGasDetectorTest extends TestCase
                 : ($parameter === 'kelembaban'
                     ? ['kelembaban_awal' => $awal, 'kelembaban_akhir' => $akhir]
                     : ['tekanan_awal' => $awal, 'tekanan_akhir' => $akhir]));
-            $sesi->forceFill(['tanggal_kalibrasi' => '2026-12-10']);
+            $sesi->forceFill(['tanggal_kalibrasi' => '2026-12-09']);
             $sesi->setRelation('equipment', $alat);
             $sesi->setRelation('thermohygro', $this->standarSeeder('Thermobarometer Lutron'));
 

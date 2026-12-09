@@ -580,7 +580,7 @@ class ParitasVolumetrikFixedTest extends TestCase
     public function test_saklar_vf1_bawaan_tak_berubah_dan_pilihan_rev7_sama_dengan_excel(): void
     {
         $tetap = ['standar' => '0.0', 'uut' => '0.0000', 'koreksi' => '0.0000', 'u95' => '0.0000', 'k' => '0'];
-        $sesi = (new CalibrationSession)->forceFill(['tanggal_kalibrasi' => '2026-12-10']);
+        $sesi = (new CalibrationSession)->forceFill(['tanggal_kalibrasi' => '2026-12-09']);
         $kunciSampel = ['LU-200-1', 'LU-250-1', 'LU-500-1', 'PV-0.5', 'PV-2', 'PV-3', 'PV-4'];
 
         foreach ($kunciSampel as $kunci) {

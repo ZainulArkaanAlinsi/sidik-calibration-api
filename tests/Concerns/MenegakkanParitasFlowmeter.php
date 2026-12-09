@@ -722,6 +722,7 @@ trait MenegakkanParitasFlowmeter
 
         foreach ($isi['parameter'] as &$p) {
             if (isset($pilihan[$p['kunci']])) {
+                $p['penetapan'] = [];
                 $p['penetapan'][] = [
                     'nomor' => 1,
                     'berlaku_mulai' => '2026-12-01',

@@ -19,6 +19,7 @@ use Laravel\Sanctum\Sanctum;
 use LogicException;
 use PDOException;
 use RuntimeException;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -35,6 +36,7 @@ use Tests\TestCase;
  */
 class StudioParameterMetodeApiTest extends TestCase
 {
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     private const SANDI = 'sandi-akun-studio-1';
@@ -57,6 +59,7 @@ class StudioParameterMetodeApiTest extends TestCase
 
         Carbon::setTestNow(self::HARI_INI.' 09:30:00');
         ParameterKeputusanMetode::lupakan();
+        $this->registriTanpaPenetapan('spectrophotometer.max_stdev_holmium');
 
         $this->lab = Organization::factory()->create();
         $this->pemilik = $this->akun(User::ROLE_SUPER_ADMIN, 'pemilik@sidik.test');
@@ -130,6 +133,7 @@ class StudioParameterMetodeApiTest extends TestCase
     private function berlaku(string $tanggal): string
     {
         ParameterKeputusanMetode::lupakan();
+        $this->registriTanpaPenetapan(self::KUNCI);
 
         return app(ParameterKeputusanMetode::class)->nilai(self::KUNCI, $tanggal);
     }

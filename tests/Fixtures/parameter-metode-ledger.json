@@ -1,8 +1,197 @@
 {
   "_aturan": "Ledger APPEND-ONLY hash tiap penetapan di database/data/parameter-keputusan-metode.json. Format: \"penetapan\": {\"<kunci>\": {\"<nomor>\": \"<hash>\"}} dengan hash dari ParameterKeputusanMetode::hashPenetapan($entri) atas SELURUH isi entri, termasuk `dicatat_pada` (mengubah tanggal itu sesudahnya memutus ledger). Entri baru WAJIB didaftarkan di sini dalam PR yang sama; entri lama tidak boleh berubah atau hilang (ParameterKeputusanMetodeTest::test_ledger_penetapan_append_only).",
   "penetapan": {
+    "refractometer.sumber_deviasi_suhu": {
+      "1": "fe5a572820a1e208c66fb1a91bab2c76d8db50403bd1837152ef1a50633f8da2"
+    },
+    "spectrophotometer.max_stdev_holmium": {
+      "1": "7167b8279a1d7a3dba952954508e29c9f13358136ad7673cd87848c4346bcbc8"
+    },
     "sertifikat.tambah_hari.ph_meter": {
       "1": "f0aee4bd9cbadebc481840e243f4ed147936d281a718a376c7afb49ca83b3c77"
+    },
+    "turbidimeter.tanda_minus_nol": {
+      "1": "58d56cc718867ba0a4d07199e9303552b662d4d35e13d5bd46e4af6e827b4b7c"
+    },
+    "chlorine_meter.vonis_pass_fail": {
+      "1": "cd1dca6f362ddc4a981b43ac3a6cc80f507ff003fa7dc2dc1240ce8e84c1228d"
+    },
+    "ph_meter.vonis_pass_fail": {
+      "1": "6c8ef82822e93d468a2e6bb715feb3a5d0c5fe5e93cc6fa538579aa8c6d2a1c2"
+    },
+    "refractometer.vonis_pass_fail": {
+      "1": "476b0a4ee2ca0483eb2da53c5306757eda1a4bea06a397aafad8c932c8ab0695"
+    },
+    "turbidimeter.vonis_pass_fail": {
+      "1": "9cc16ca241eeed5fa6ca3792645c87d41989007f880c026578a0b5a24dc702b1"
+    },
+    "refractometer.sumber_resolusi": {
+      "1": "e547025902e1ea7392c33e6ffcffa8ce497b7c3e7f545d2ce9b2f818464775a2"
+    },
+    "pressure_gauge.versi_metode": {
+      "1": "d7911afc5bbe141d4438956f7f5bb6d44561d84622ddb4d6a0207682b947f095"
+    },
+    "vacuum_gauge.versi_metode": {
+      "1": "d7911afc5bbe141d4438956f7f5bb6d44561d84622ddb4d6a0207682b947f095"
+    },
+    "differential_pressure.versi_metode": {
+      "1": "d7911afc5bbe141d4438956f7f5bb6d44561d84622ddb4d6a0207682b947f095"
+    },
+    "piston_volume.versi_metode": {
+      "1": "16316e2bf1731c963cd7cc57d9dd107bec73b2f81fbd69e36474e9d38efd7ac2"
+    },
+    "piston_pipette.versi_metode": {
+      "1": "16316e2bf1731c963cd7cc57d9dd107bec73b2f81fbd69e36474e9d38efd7ac2"
+    },
+    "buret_digital.versi_metode": {
+      "1": "16316e2bf1731c963cd7cc57d9dd107bec73b2f81fbd69e36474e9d38efd7ac2"
+    },
+    "dispensett.versi_metode": {
+      "1": "16316e2bf1731c963cd7cc57d9dd107bec73b2f81fbd69e36474e9d38efd7ac2"
+    },
+    "bath.radiasi_pembebanan": {
+      "1": "c1029dd4b10d8e8967376f65e8b50b89791f3004f33596067d88e845048db141"
+    },
+    "height_gauge.pembagi_umur_drift": {
+      "1": "b8b263e05005c4c00635d3f4841c356e385e471e68557de96d40c7c0ceb7f66f"
+    },
+    "dial_indicator.pembagi_umur_drift": {
+      "1": "3d15f59eb13cde271e1ae3f3cdd40bad60af694479491e58240590fce86ad777"
+    },
+    "volumetrik_graduated.keterulangan_sel_kosong": {
+      "1": "356de1ce75f714f4b13cef3551c3b17b9e196acb923c51865b934387c9edc13c"
+    },
+    "suhu.algoritma_k": {
+      "1": "7cbae15848c2794fc98a124ed242b3464f610643a891a0eb11c63d32247aaf60"
+    },
+    "thermohygro.k_v_eff": {
+      "1": "7a525cf5d2ac49ae899ea4c7f7a6a70f956461f170b3d9d842a9bdd985539a6c"
+    },
+    "thermohygro.pembagi_akar_ganda": {
+      "1": "55f952d311c8f1cef88e0550e7482dd1dda3ea633e1c97d1e307c0d8b828ecc3"
+    },
+    "tits.pembagi_ac_pickup": {
+      "1": "3601af533cad653715b33de1373800f36e100bcf9a1aad251953b2ce97fb51cd"
+    },
+    "tits.drift_mati_source": {
+      "1": "eafbe949d60b30329514407439d68fa1bf63fff3dc25fe022d38b22c023a9d93"
+    },
+    "tids.u95_sensor_recorder": {
+      "1": "e65b77c06dc1505873866de700395b16e3ef09de03672d6c373f330e9da8bfc1"
+    },
+    "tids.drift_meter_recorder": {
+      "1": "27fb7eaa67736109ff9af7636164ee8ab18db8756bab9745854fb773981dd191"
+    },
+    "tids.tiga_komponen_yokogawa": {
+      "1": "e2b523e4527e5ccffd3cd09b55a419080e7f33c1334bc2bb1469779fa1a00f84"
+    },
+    "enclosure.pembagi_pengulangan_recorder": {
+      "1": "18577f01d184f94791fc76ab8cb1c2097c463b3ffb5a70a94d1cd7f46ec70830"
+    },
+    "enclosure.u95_kalibrator_sp3": {
+      "1": "5d14724ce1fb8790c10240c65fd2597b12f2bcaf20bd32b21d0ccbc48240a2b7"
+    },
+    "thermocouple.keterulangan_di_budget": {
+      "1": "2d57490d4c56d201b5b8da1db8d0b26a6dd4be44a6765a0ec4f6d691ac242635"
+    },
+    "thermocouple.pita_cmc_celah": {
+      "1": "72c7bf8d9dac23b661e874a338971598a04320ecf6e264e0391b2f2e3a65be9d"
+    },
+    "thermometer_glass.pembagi_keterulangan_standar": {
+      "1": "496081881a64f245ba06508047fa9089182c3e46f918a09f5421cf67b83b91ac"
+    },
+    "thermometer_glass.format_uut": {
+      "1": "db99e7204e3c8ebf6975b0a56a1f47f6ba594f929d9912fe2d3ad079ee4b7e6f"
+    },
+    "jangka_sorong.pembagi_umur_drift": {
+      "1": "1e786b1f90f85aa36e5b7cecec6db57f63ac68754d6cbf559b705eaac3b1d343"
+    },
+    "jangka_sorong.repeatability_depth": {
+      "1": "0d15dff6c2d5d8fcaea4b0ac4e835c1374e5f529127aa35bf1ec1304ae458e85"
+    },
+    "putaran.drift_standar_kalibrator": {
+      "1": "78614c3b16b2937b0af515afea859a219de638036606b5c67d8f02ac66c16f1b"
+    },
+    "centrifuge.pengulangan_blok1": {
+      "1": "857bae9da00ac253b9c61fa059583465f25c7c8e0218d7b2a3b1572a87f20ac8"
+    },
+    "sieve.koreksi_standar": {
+      "1": "eaf8ccb9ccce347b6e250a5256b55bee19e3df5256b5d3bf58be0e5bebd66cdd"
+    },
+    "sieve.minimum_opening_calibration": {
+      "1": "5918e1fc45ced96a392ac5a056579544c1bd3aaa50abf6547cfcea1343503fd6"
+    },
+    "gaya.kolom_drift_standar": {
+      "1": "7ff68e7fcb1bcb3378f84805806503c3eefd98d62b8649c937368726869ac606"
+    },
+    "timer_stopwatch.tabel_drift_reaksi": {
+      "1": "5614669510e5864120a8a4d597a8fede1ddb6d9ecab5af00ee7c0eccbdfbaa20"
+    },
+    "volumetrik.veff_penyebut": {
+      "1": "9092ef5febdde9f2f4954a0303e6d92d5cddbf820a7682a650e306e6dd330f07"
+    },
+    "timbangan.ui_koreksi_substitusi": {
+      "1": "8a7416947a36a8dc2852456ade1db9a45bddab6908451c520c618d77628eca04"
+    },
+    "hydrometer.lantai_cmc": {
+      "1": "48a58264a00e1547b9dcdfcfc74928b74426b4cc1b519b9e4123e9b8ff9b9115"
+    },
+    "hydrometer.penyebut_tegangan_berat": {
+      "1": "18b7bd82fa5065a14409fe695201284759d275a48366fa6e193aca6ff292eccd"
+    },
+    "hydrometer.ci_stem_skala3": {
+      "1": "a2e5e3355daf73e11d6ba3f3c485e71a660e0e7a499dcd90afa8a73faec079a2"
+    },
+    "flowmeter_totalizer.ut_water": {
+      "1": "93ae69ef40463548267660165b216b21e37aa04358aca726aca584c9b32554a9"
+    },
+    "flowmeter_flowrate.ut_water": {
+      "1": "2a797f34c4356e39310293f849a5ffd22fd7077c233f19e3a581f0522b37f67f"
+    },
+    "gas_detector.titik_koreksi_thermohygro": {
+      "1": "d6a1cfcd59045f16debed7c8cd0b2e37d5c1761dc33ec08ded95fbd14b8ba556"
+    },
+    "refractometer.u95_rh_thermohygro": {
+      "1": "57f8c2b87440097768902b361ffd2154acf91db82f2b8078a550eadf6e981287"
+    },
+    "turbidimeter.rh_awal": {
+      "1": "ee82fb471635461b132e7119ac377d1df50fbc0188761403bf210358aead46a8"
+    },
+    "turbidimeter.resolusi_titik": {
+      "1": "8921480d6d2a1ae009df7325b57d66769384c40bcee01cd4564ed6c60619c264"
+    },
+    "do_meter.resolusi_alat": {
+      "1": "592cc5147f3785209b8cb6ca13dee79f714e68e87a74e34ddea2cc75ef1470c4"
+    },
+    "ph_meter.u_temperature": {
+      "1": "31d9b477eee9f5ed183577ea056ab7f64d037560f8225780899b13ceb866dbde"
+    },
+    "piston_pipette.u95_tekanan_env": {
+      "1": "77ad2df376e483efe83c645371056431ec684ce69f092ce7f06d19037f99bd53"
+    },
+    "viscometer.titik_koreksi_thermohygro": {
+      "1": "a79c76d331892b07aa74bda5480b5ae74233552200556d8dba335d8c037abd63"
+    },
+    "volumetrik_fixed.format_cetak": {
+      "1": "cd703d570b9887ce82a4b3abc9f9c48835b916b79d2dca746a71477130b25389"
+    },
+    "viscometer.resolusi_blok_1000": {
+      "1": "3007d1788b5ffff7ef6d1c26cf424dc32ec49cd17cea90098a2280b6beb03c1f"
+    },
+    "viscometer.ci_suhu_blok_tinggi": {
+      "1": "c07a59624a96c4c189a8c2b1bb1cca36cbe96de1bc4d920177debcc2fb3ffd3e"
+    },
+    "autoclave.pemetaan_titik_waktu_disk": {
+      "1": "6b34c5e068731d48ea819daad2ee90bb8cb371249eef1ca8c4a538dc394af1a0"
+    },
+    "autoclave.komponen_ekstrapolasi_tekanan": {
+      "1": "4b8b40161ccf40fc5b6441c2c3062ae3085a53d20a259870fc5d73a769e83b9b"
+    },
+    "dispensett.mpe_nominal": {
+      "1": "fc0a092272198ed27f5dade69d824c563b77c2774d74f9a51f824fc98f7d476f"
+    },
+    "viscometer.k_pendekatan_t": {
+      "1": "706531c7fccfb83b9bd242c06aee7f2cec247bafd4354b8c5af139cde728c7f9"
     }
   }
 }

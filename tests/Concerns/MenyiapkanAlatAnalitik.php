@@ -140,7 +140,7 @@ trait MenyiapkanAlatAnalitik
      *
      * @return array<string, mixed>|null
      */
-    private function kondisiLingkunganAlat(string $namaAlat, string $namaTh, string $parameter, float $awal, float $akhir, string $tanggal = '2026-12-10'): ?array
+    private function kondisiLingkunganAlat(string $namaAlat, string $namaTh, string $parameter, float $awal, float $akhir, string $tanggal = '2026-12-09'): ?array
     {
         $sesi = new CalibrationSession;
         $sesi->forceFill(match ($parameter) {
