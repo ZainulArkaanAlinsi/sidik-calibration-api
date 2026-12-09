@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Services\Visual\Evaluasi\JalurEvaluasi;
+use App\Services\Visual\PembacaAwanGagal;
+use App\Services\Visual\PembacaLembarGemini;
+use Illuminate\Console\Command;
+
+/**
+ * Evaluasi pembaca foto lembar kerja pada lembar SINTETIS berlabel.
+ *
+ *  - tanpa `--live`: jawaban model disimulasikan dari label (tanpa jaringan/kunci); mengukur pipeline server;
+ *  - `--live`: foto sintetis dikirim ke Gemini (biaya nyata) HANYA bila `GEMINI_API_KEY` ada di env. Kunci tidak
+ *    pernah dicetak. Angka live adalah akurasi pada tulisan "sintetis", BUKAN pada tulisan tangan teknisi.
+ */
+class PindaiEvaluasi extends Command
+{
+    protected $signature = 'pindai:evaluasi {--n=10 : jumlah lembar (maks 30 untuk --live)} {--seed=1 : benih awal} {--live : panggil Gemini sungguhan}';
+
+    protected $description = 'Evaluasi pembaca foto lembar kerja pada lembar sintetis berlabel (akurasi sel + halusinasi)';
+
+    public function handle(JalurEvaluasi $jalur, PembacaLembarGemini $pembaca): int
+    {
+        $n = max(1, (int) $this->option('n'));
+        $seed = (int) $this->option('seed');
+        $live = (bool) $this->option('live');
+
+        if ($live) {
+            if (! $pembaca->aktif()) {
+                $this->error('GEMINI_API_KEY tidak ada di env: evaluasi live dibatalkan (tidak ada panggilan dikirim).');
+
+                return self::FAILURE;
+            }
+            $n = min($n, 30);
+            $this->warn("Mode LIVE: {$n} lembar sintetis dikirim ke Gemini (biaya nyata).");
+        }
+
+        $total = ['jumlah' => 0, 'berisi' => 0, 'benar' => 0, 'salah' => 0, 'salah_diam' => 0, 'hilang' => 0, 'kosong' => 0, 'kosong_benar' => 0, 'halusinasi' => 0, 'halusinasi_diam' => 0];
+        $token = ['masuk' => 0, 'keluar' => 0];
+        $gagal = 0;
+        for ($i = 0; $i < $n; $i++) {
+            try {
+                $h = $live ? $jalur->live($seed + $i, $pembaca) : $jalur->simulasi($seed + $i);
+            } catch (PembacaAwanGagal $e) {
+                $gagal++;
+
+                continue;
+            }
+            foreach (array_keys($total) as $k) {
+                $total[$k] += $h[$k];
+            }
+            $token['masuk'] += (int) ($h['token_masuk'] ?? 0);
+            $token['keluar'] += (int) ($h['token_keluar'] ?? 0);
+        }
+
+        $this->table(['metrik', 'nilai'], [
+            ['lembar', $n - $gagal.' / '.$n],
+            ['sel berlabel isi', $total['berisi']],
+            ['akurasi sel (benar / berisi)', $total['berisi'] > 0 ? round(100 * $total['benar'] / $total['berisi'], 1).'%' : '-'],
+            ['salah (nilai keluar beda)', $total['salah']],
+            ['salah tanpa ragu', $total['salah_diam']],
+            ['hilang (isi tidak terbaca)', $total['hilang']],
+            ['sel berlabel kosong', $total['kosong']],
+            ['HALUSINASI (kosong tapi ada nilai)', $total['halusinasi']],
+            ['halusinasi tanpa ragu', $total['halusinasi_diam']],
+            ['token masuk / keluar', $token['masuk'].' / '.$token['keluar']],
+        ]);
+        $this->line('Catatan: lembar sintetis, bukan tulisan tangan teknisi; akurasi dunia nyata belum terukur.');
+
+        return $total['halusinasi_diam'] === 0 ? self::SUCCESS : self::FAILURE;
+    }
+}

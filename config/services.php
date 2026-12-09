@@ -187,6 +187,15 @@ return [
         // beda = ragu. Biaya sekitar 2x. Hanya `false`/`0`/`off`/`no` yang mematikan.
         'baca_ganda' => ! (env('GEMINI_BACA_GANDA') === false
             || in_array(strtolower(trim((string) env('GEMINI_BACA_GANDA'))), ['0', 'off', 'no', 'false'], true)),
+        // LAPISAN SEMANTIK (kunci tambahan `semantik`): pemetaan kolom menurut makna ke skema profil + bukti per
+        // nilai (teks, kotak, status). Menambah satu panggilan paralel. Hanya `false`/`0`/`off`/`no` yang mematikan.
+        'pindai_semantik' => ! in_array(strtolower(trim((string) env('GEMINI_PINDAI_SEMANTIK'))), ['0', 'off', 'no', 'false'], true),
+        // Baca ULANG tiap nilai dari potongan fotonya (satu panggilan murah, sesudah semantik). Beda = ragu.
+        'pindai_baca_ulang' => ! in_array(strtolower(trim((string) env('GEMINI_PINDAI_BACA_ULANG'))), ['0', 'off', 'no', 'false'], true),
+        // Keyakinan model di bawah ambang ini = ragu.
+        'pindai_ambang_yakin' => is_numeric(env('GEMINI_PINDAI_AMBANG_YAKIN')) ? (float) env('GEMINI_PINDAI_AMBANG_YAKIN') : 0.6,
+        // Berkas sinonim judul kolom (bawaan database/data/pindai-sinonim.json); bisa dialihkan ke data dari Studio.
+        'pindai_sinonim_path' => env('GEMINI_PINDAI_SINONIM_PATH'),
         // Panggilan Gemini BERSAMAAN untuk seluruh server (slot `Cache::lock`). Penuh = 503 langsung.
         // Bawaan 1: log Render produksi 4 Des 2026 menunjukkan FrankenPHP `total_threads:2,
         // max_threads:2`, dan satu panggilan memegang thread PHP sampai ~65 s. Dengan 1 slot, satu

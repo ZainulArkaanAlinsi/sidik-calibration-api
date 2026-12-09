@@ -54,6 +54,8 @@ class PindaiLembarGeminiTest extends TestCase
             'services.gemini.pindai_maks_token' => 8192,
             // Tes jalur dasar memakai satu panggilan; baca ganda diuji tersendiri di bawah.
             'services.gemini.baca_ganda' => false,
+            // Lapisan semantik (kunci tambahan) diuji di PindaiLembarSemantikTest; kontrak lama diuji tanpanya.
+            'services.gemini.pindai_semantik' => false,
         ]);
         Cache::flush();
 
