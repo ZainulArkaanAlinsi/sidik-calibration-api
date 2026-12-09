@@ -2,6 +2,8 @@
 
 namespace App\Services\Visual;
 
+use App\Support\PengamanCitra;
+use GdImage;
 use Throwable;
 
 /**
@@ -57,11 +59,13 @@ class BacaUlangNilai
      *
      * @param  array{x0: float, y0: float, x1: float, y1: float}  $bbox
      */
-    public static function potong(string $isiGambar, array $bbox): ?string
+    public static function potong(string|GdImage $isiGambar, array $bbox): ?string
     {
         try {
-            $gambar = @imagecreatefromstring($isiGambar);
-            if ($gambar === false) {
+            // Decode hanya lewat PengamanCitra (batas piksel dari header); pemanggil berulang
+            // sebaiknya mendekode sekali lalu mengirim GdImage.
+            $gambar = $isiGambar instanceof GdImage ? $isiGambar : PengamanCitra::dekode($isiGambar);
+            if ($gambar === null) {
                 return null;
             }
             $w = imagesx($gambar);

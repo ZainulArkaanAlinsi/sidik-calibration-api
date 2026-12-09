@@ -822,8 +822,9 @@ class PembacaLembarGemini
         }
 
         $bagian = [];
-        foreach (array_slice($daftar, 0, BacaUlangNilai::MAKS_POTONGAN) as $butir) {
-            $potongan = BacaUlangNilai::potong($isiGambar, $butir['bbox']);
+        $citra = \App\Support\PengamanCitra::dekode($isiGambar);
+        foreach ($citra === null ? [] : array_slice($daftar, 0, BacaUlangNilai::MAKS_POTONGAN) as $butir) {
+            $potongan = BacaUlangNilai::potong($citra, $butir['bbox']);
             if ($potongan !== null) {
                 $bagian[] = ['text' => 'Crop '.$butir['id']];
                 $bagian[] = ['inline_data' => ['mime_type' => 'image/jpeg', 'data' => $potongan]];
