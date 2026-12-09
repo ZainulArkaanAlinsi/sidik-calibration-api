@@ -48,7 +48,7 @@ class StudioGambarWorkbookTest extends TestCase
 
     public function test_tata_letak_gambar_dan_byte_png_jpeg_serta_415_untuk_jenis_lain(): void
     {
-        $viewer = $this->pengguna($this->lab1, User::ROLE_VIEWER);
+        $viewer = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
         $lembar = collect($this->sebagaiStudio($viewer)->getJson("/api/studio/workbook/{$this->wb->id}")->assertOk()->json('data.lembar'))->keyBy('nama');
 
         $input = $lembar['INPUT DATA']['tata_letak']['gambar'];
@@ -89,12 +89,16 @@ class StudioGambarWorkbookTest extends TestCase
         $id = $this->wb->lembar()->where('nama', 'INPUT DATA')->sole()->tata_letak['gambar'][0]['id'];
         $uri = "/api/studio/workbook/{$this->wb->id}/gambar/{$id}";
 
-        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER, User::ROLE_SUPER_ADMIN] as $role) {
-            $this->sebagaiStudio($this->pengguna($this->lab1, $role))->get($uri)->assertOk();
+        // 9 Des 2026: hanya super admin aktif yang lolos gerbang `studio`.
+        $this->sebagaiStudio($this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN))->get($uri)->assertOk();
+        $this->app['auth']->forgetGuards();
+
+        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER] as $role) {
+            $this->sebagaiStudio($this->pengguna($this->lab1, $role))->getJson($uri)->assertForbidden();
             $this->app['auth']->forgetGuards();
         }
 
-        $this->sebagaiStudio($this->pengguna(Organization::factory()->create(), User::ROLE_ADMIN))->getJson($uri)->assertNotFound();
+        $this->sebagaiStudio($this->pengguna(Organization::factory()->create(), User::ROLE_SUPER_ADMIN))->getJson($uri)->assertNotFound();
         $this->app['auth']->forgetGuards();
 
         Sanctum::actingAs($this->pengguna($this->lab1, User::ROLE_PELANGGAN), ['internal']);
@@ -147,7 +151,7 @@ class StudioGambarWorkbookTest extends TestCase
         $this->assertFalse($disk->exists($labLain), 'sha sama tapi lab lain tanpa baris = yatim');
         $this->assertCount(2, $disk->files($dipakai), 'gambar workbook yang masih ada barisnya tetap');
 
-        $this->sebagaiStudio($this->pengguna($this->lab1, User::ROLE_VIEWER))
+        $this->sebagaiStudio($this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN))
             ->get("/api/studio/workbook/{$this->wb->id}/gambar/".$this->wb->lembar()->where('nama', 'INPUT DATA')->sole()->tata_letak['gambar'][0]['id'])
             ->assertOk();
     }
