@@ -56,7 +56,7 @@ class StudioPagarHitungTest extends TestCase
         SumberModelHitung::lupakan();
         $this->siapkanFolderUji();
         $this->lab = Organization::factory()->create();
-        $this->admin = User::factory()->create(['organization_id' => $this->lab->id, 'role' => User::ROLE_ADMIN, 'status' => User::STATUS_AKTIF]);
+        $this->admin = User::factory()->create(['organization_id' => $this->lab->id, 'role' => User::ROLE_SUPER_ADMIN, 'status' => User::STATUS_AKTIF]);
 
         $this->artisan('studio:impor-workbook', ['--xlsm' => [$this->buatXlsxHitung()], '--organisasi' => (string) $this->lab->id, '--oleh' => $this->admin->email])
             ->assertSuccessful();

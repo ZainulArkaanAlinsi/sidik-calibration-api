@@ -571,6 +571,8 @@ class AppServiceProvider extends ServiceProvider
         $perMenitPengguna('studio-kemampuan-tulis', 20);
         // Studio sunting sel Data Acuan: satu ketukan = satu sel; longgar untuk pengetikan beruntun, tetap berpagar.
         $perMenitPengguna('studio-acuan-tulis', 120);
+        // Studio ganti sandi sendiri: tebakan sandi lama dibatasi per akun, ember terpisah dari app lab.
+        $perMenitPengguna('studio-ganti-sandi', 5);
         // Studio alur versi Data Acuan (ajukan/tolak/aktifkan; simulasi lebih berat) — ember sendiri
         // supaya sunting sel beruntun tidak menghabiskan jatah pengesahan, dan sebaliknya.
         $perMenitPengguna('studio-acuan-alur', 20);

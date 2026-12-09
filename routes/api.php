@@ -472,27 +472,33 @@ Route::prefix('simulasi')->middleware([PintuSimulasi::class, 'throttle:simulasi'
 
 /*
 |--------------------------------------------------------------------------
-| Sidik Studio — SATU akun (K-50-12, 15 Okt 2026)
+| Sidik Studio — semua super admin AKTIF (K-50-12, diubah 9 Des 2026)
 |--------------------------------------------------------------------------
 |
-| Studio dipakai satu orang (pemilik): `STUDIO_AKUN`. Login lewat `POST /login`
-| dengan `X-Klien: sidik-studio` menerbitkan token ber-ability `studio` hanya
-| untuk akun itu; gerbang `studio` (`PastikanAkunStudio`) menuntut token itu DAN
-| email == `STUDIO_AKUN` di tiap request. Hak penuh: semua izin `workbook.*`,
+| Studio dipakai SEMUA `super_admin` aktif sebuah lab (keputusan pemilik 9 Des 2026;
+| `STUDIO_AKUN` tidak lagi dibaca). Login lewat `POST /login` dengan
+| `X-Klien: sidik-studio` menerbitkan token ber-ability `studio` hanya untuk akun itu;
+| gerbang `studio` (`PastikanAkunStudio`) menuntut token itu DAN pemilik token
+| `super_admin` aktif di tiap request. Hak penuh: semua izin `workbook.*`,
 | sel terkunci boleh disunting. Karena itu rute-rute ini TIDAK memakai
 | `aplikasi:internal`/`role:` — token lab (`internal`, wildcard, sesi panel) dan
-| akun lab lain (termasuk super admin) dijawab 403, dan sebaliknya token `studio`
+| akun lab non-super-admin dijawab 403, dan sebaliknya token `studio`
 | ditolak `aplikasi:internal` di semua rute lab. (Satu-satunya `role:` di grup
 | ini: blok `equipments`, `role:super_admin` — lihat komentarnya.) Klien Studio memakai
 | `/studio/me` dan `/studio/logout` sebagai ganti `/me`, `/me/permissions`,
 | dan `/logout`.
 |
 | Workbook lab lain tetap 404 (`PenjagaOrganisasi`): hak penuh bukan lintas lab.
-| Dijaga `StudioSatuAkunTest`, `StudioImporApiTest`, dan sapuan rute.
+| Dijaga `StudioBanyakAkunTest`, `StudioImporApiTest`, dan sapuan rute.
 |
 */
 Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function () {
     Route::get('/me', [StudioSesiController::class, 'me']);
+    // Ganti sandi akun Studio sendiri (9 Des 2026): `AuthController::gantiSandi` +
+    // `GantiSandiSendiriRequest` yang SAMA dengan `/api/me/ganti-sandi` (aturan sandi,
+    // `sandi_lama_salah`, token lain dicabut, audit lewat `Diaudit`). Ember sendiri.
+    Route::post('/me/ganti-sandi', [AuthController::class, 'gantiSandi'])
+        ->middleware('throttle:studio-ganti-sandi');
     Route::post('/logout', [StudioSesiController::class, 'keluar']);
 
     // Unggah master (Render tanpa shell). Didaftarkan SEBELUM `/{workbook}`
@@ -710,6 +716,19 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 ->middleware('throttle:studio-acuan-alur');
         });
 
+        // Profil/pengaturan organisasi (9 Des 2026): `OrganizationController` lab dipakai
+        // apa adanya (validasi, patch `settings` per kunci, audit `Diaudit`). Selalu lab
+        // pemilik token. Kontrak: docs/perintah-frontend-studio-organisasi.md.
+        Route::prefix('organisasi')->group(function () {
+            Route::get('/', [OrganizationController::class, 'show'])
+                ->middleware('throttle:studio-baca');
+            Route::middleware('throttle:studio-kelola-tulis')->group(function () {
+                Route::put('/', [OrganizationController::class, 'update']);
+                Route::post('/logo', [OrganizationController::class, 'uploadLogo']);
+                Route::delete('/logo', [OrganizationController::class, 'deleteLogo']);
+            });
+        });
+
         // Saklar fitur lab (7 Des 2026): controller lab dipakai ulang apa adanya
         // (`OrganizationFiturController`). Tanpa parameter organisasi: yang dibaca/diubah
         // SELALU lab pemilik token. PUT menetapkan daftar fitur yang MATI (menggantikan
@@ -732,7 +751,7 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
 | profil; versi lab lain → 404. Rute tulis lahir di P2 bersama izinnya.
 |
 | `aplikasi:internal,studio`: layar Data Acuan juga dipakai Sidik Studio, jadi
-| token `studio` (akun `STUDIO_AKUN` saja, diperiksa tiap request) boleh MEMBACA
+| token `studio` (super admin aktif saja, diperiksa tiap request) boleh MEMBACA
 | di sini, organisasi sendiri. Grup ini cuma GET; rute tulis data-acuan nanti
 | tetap di grup `aplikasi:internal` biasa (token Studio ditolak).
 */

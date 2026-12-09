@@ -1086,9 +1086,10 @@ class AlurPelatihanEmpatPeranTest extends TestCase
         return $this->login($peran, self::STUDIO, $sandi);
     }
 
-    public function test_08_login_studio_hanya_untuk_studio_akun_dan_token_berability_studio(): void
+    public function test_08_login_studio_hanya_untuk_super_admin_aktif_dan_token_berability_studio(): void
     {
-        config(['studio.akun' => 'studio@lab.test']);
+        // 9 Des 2026: Studio untuk semua super admin aktif; `STUDIO_AKUN` tidak menentukan.
+        $this->akun['studio']->forceFill(['role' => User::ROLE_SUPER_ADMIN])->save();
 
         $respons = $this->loginStudio('studio')
             ->assertOk()
@@ -1096,8 +1097,8 @@ class AlurPelatihanEmpatPeranTest extends TestCase
         $token = PersonalAccessToken::findToken((string) $respons->json('data.token'));
         $this->assertSame(['studio'], $token->abilities);
 
-        // Akun lab lain, termasuk super admin dan admin lain: 403 tanpa token.
-        foreach (['admin', 'teknisi', 'super', 'viewer'] as $peran) {
+        // Peran selain super admin: 403 tanpa token.
+        foreach (['admin', 'teknisi', 'viewer'] as $peran) {
             $this->loginStudio($peran)
                 ->assertForbidden()
                 ->assertJsonPath('kode', 'bukan_akun_studio')
@@ -1115,7 +1116,7 @@ class AlurPelatihanEmpatPeranTest extends TestCase
 
     public function test_08b_studio_membaca_workbook_data_acuan_dan_garis_waktu(): void
     {
-        config(['studio.akun' => 'studio@lab.test']);
+        $this->akun['studio']->forceFill(['role' => User::ROLE_SUPER_ADMIN])->save();
         Storage::fake('local');
         $this->siapkanFolderUji();
         $this->artisan('studio:impor-workbook', [
