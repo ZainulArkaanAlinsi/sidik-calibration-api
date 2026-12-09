@@ -192,3 +192,17 @@ Dokumen ini tidak memutuskan mana yang benar. Keadaan di dokumen lain: B9A-1 dan
 **B9A-5 (DIPERBAIKI, kelas a).** `SERTIFIKAT!U15` berformat `General` (tercetak `53.7`). `GasDetectorProfile::desimalKelembabanEnv()` sekarang `null` (General, pola Chlorine `156!O12`), jadi %RH tercetak `53.7` bukan `54`. Hanya cetak; U95 dan nilai tersimpan tidak berubah. Tes: `ParitasGasDetectorTest::test_b9a5_format_rh_kondisi_lingkungan_general_sama_dengan_master`.
 
 **B9A-4 (saklar `gas_detector.titik_koreksi_thermohygro`, kelas b).** Pertanyaan TM: titik koreksi suhu dan RH thermobarometer dipilih menurut kolom instrumen terdekat ke rata-rata (`instrumen_rata2`, bawaan) atau kolom standar terdekat ke pembacaan AKHIR seperti `PERHITUNGAN!H19/H20` (`master`)? Pilihan `master` pada sampel: suhu 22,95 (bawaan 23,85) dan %RH 53,7 (bawaan 53,0), U95 tidak berubah; tekanan tetap. Tes: `ParitasGasDetectorTest::test_b9a4_saklar_*`. B9A-6 tidak disaklarkan: aplikasi sengaja membaca resolusi per gas dari profil (docblock kelas) dan master mengunci dua gas ke sel CO; tidak ada pilihan hitung yang bisa dibedakan pada sampel. B9A-7 (tanggal botol) tetap MENUNGGU, bukan angka cetak.
+
+## Sapu saklar 9 Des 2026 (Autoklaf dan Dispensett)
+
+Aturan tetap pemilik 8 Des 2026: bawaan = perilaku produksi, pilihan = master; semua di registri `parameter_metode` (Studio), tanggal sesi lewat `AutoclaveCalculator::hitung($input, $tanggal)` (preview menerima `tanggal_kalibrasi` opsional).
+
+| Butir | Status | Kunci | Pilihan master | Tes |
+|---|---|---|---|---|
+| B9A-1 | saklar | `autoclave.pemetaan_titik_waktu_disk` (bawaan `lima_titik`) | `dfhhi_master`: disk, Tmax, Tmin, delta T, Keseragaman 0,466, cetak F26/K26/F27/K27 = sel cache | `test_saklar_b9a_1_dfhhi_master_sama_excel` |
+| B9A-2 | saklar | `autoclave.komponen_ekstrapolasi_tekanan` (bawaan `komponen_enam`) | `lima_komponen_master`: uc, v_eff, k, U = AC31:AC35 | `test_saklar_b9a_2_lima_komponen_master_sama_excel` |
+| B9A-3 | tidak disaklar | - | - | Master memilih titik thermohygro dari rentang bergeser (titik TH-7) lewat `KondisiLingkungan`/`Standard::parameterKondisi`, jalur bersama semua alat; tak ada sel cache yang beda pada sesi contoh. Perlu bukti master alat lain dan keputusan pemilik sebelum jalur bersama disentuh. |
+| B9A-8 | saklar | `dispensett.mpe_nominal` (bawaan `persis`) | `terdekat_master`: baris `AI9`, lima titik terkunci | `test_saklar_b9a_8_bawaan_persis_pilihan_master_terdekat` |
+| B9A-9 | sudah tersaklar | `dispensett.versi_metode` (4 Des 2026; bawaan `terbesar`, pilihan `master`) | pita CMC master (celah = tanpa lantai) | `test_b9a_9_celah_pita_cmc_ditangani_saklar_versi_metode_yang_sudah_ada`; di atas 100 ml tetap diblokir (errata E-5, lingkup akreditasi) |
+| B9A-10 | tidak disaklar | - | - | Master `#N/A` (bukan angka) dan keduanya tidak menerbitkan vonis; tidak ada angka cetak untuk dicocokkan. |
+| B9A-11 | tidak ada bukti | - | - | Tidak ada sampel Dispensett di kedua master; rantai hitung tidak bisa diadu. |

@@ -87,6 +87,13 @@ class ParitasViscometerTest extends TestCase
         $this->siapkanAnalitik([ViscometerCapabilitySeeder::class, ViscometerSeeder::class], thermohygro: true);
     }
 
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+
+        parent::tearDown();
+    }
+
     /** @return array<string, mixed> */
     private static function w(): array
     {
@@ -387,12 +394,6 @@ class ParitasViscometerTest extends TestCase
         }
     }
 
-    protected function tearDown(): void
-    {
-        ParameterKeputusanMetode::lupakan();
-        parent::tearDown();
-    }
-
     /**
      * V-7 saklar `viscometer.titik_koreksi_thermohygro` (kelas b): bawaan tak berubah (dikunci
      * `test_selisih_v7_*`); pilihan `master` = Excel `PERHITUNGAN!H14/H15`: titik, koreksi, nilai tercetak.
@@ -540,6 +541,57 @@ class ParitasViscometerTest extends TestCase
         $d = $profil->desimalSertifikatTitik($t['masukan']['titik_ukur']['nilai']);
         $this->assertSame($t['cetak']['u95']['teks'], self::keTitik(Angka::hasil($h['ketidakpastian_diperluas'], $d)), 'angka cetak U95 3000 cP tetap sama dengan master (10)');
         $this->assertSame(2.0, self::nilai(self::w()['konstanta']['k_cetak']), 'SERTIFIKAT!U38 mencetak k = 2');
+    }
+
+    /**
+     * V-3 saklar `viscometer.k_pendekatan_t` (kelas b): bawaan `tetap_2` tak berubah (dikunci `test_selisih_v3_*`);
+     * pilihan `pendekatan_t_master` = Excel `AC61`/`AC62`/`AC64`: k, U hitung, U cetak blok 3000 cP. Titik 100 dan
+     * 1000 cP tetap k = 2 (sel k diketik 2). PERINGATAN: pilihan master MENURUNKAN U (9,9488 lawan 10,0881).
+     */
+    public function test_saklar_v3_pilihan_pendekatan_t_master_sama_dengan_excel(): void
+    {
+        $t = self::w()['titik'][2];
+        $this->pakaiPenetapan('viscometer.k_pendekatan_t', 'pendekatan_t_master', '2026-12-01');
+        $lingkup = fn (callable $f): mixed => app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-10', $f);
+
+        $h = $lingkup(fn (): array => $this->hitung(2));
+
+        $this->assertSamaExcel($t['agregat']['uc'], $h['ketidakpastian_gabungan'], 'uc = AC59 tidak berubah', rel: self::TOL_SIMPAN_UC_VISCOMETER);
+        $this->assertSamaExcel($t['agregat']['k'], $h['faktor_cakupan_k'], 'k = AC61', rel: 1e-9);
+        $this->assertUSamaExcel($t['agregat']['u_hitung'], $h['ketidakpastian_diperluas'], 'U hitung = AC62');
+        $this->assertUSamaExcel($t['agregat']['u_cetak'], $h['ketidakpastian_diperluas'], 'U cetak = AC64');
+        $this->assertLessThan($t['dengan_k_dua']['u_hitung'], $h['ketidakpastian_diperluas'], 'pilihan master menurunkan U dibanding k = 2');
+
+        $d = (new ViscometerProfile)->desimalSertifikatTitik($t['masukan']['titik_ukur']['nilai']);
+        $this->assertSame($t['cetak']['u95']['teks'], self::keTitik(Angka::hasil($h['ketidakpastian_diperluas'], $d)), 'angka cetak U95 tetap 10');
+
+        foreach ([0, 1] as $i) {
+            $this->assertSame(2.0, $lingkup(fn (): array => $this->hitung($i))['faktor_cakupan_k'], "titik {$i}: k tetap 2 (sel diketik 2)");
+        }
+    }
+
+    /** V-3: hook per titik hanya aktif pada pilihan master dan hanya di blok 3000/60000/100000 cP. */
+    public function test_hook_pendekatan_t_hanya_blok_master_dan_hanya_bila_dipilih(): void
+    {
+        $profil = new ViscometerProfile;
+        $blok = ['100 cP' => 99.65, '1000 cP' => 1018.0, '3000 cP' => 3987.0, '60000 cP' => 59003.0, '100000 cP' => 99613.0];
+        $lingkup = fn (callable $f): mixed => app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-10', $f);
+
+        foreach ($blok as $nama => $nominal) {
+            $this->assertNull($profil->konstantaPendekatanTFaktorCakupan($nominal, $this->standarSeeder(self::STANDAR[$nama])), "{$nama}: bawaan tanpa pendekatan");
+        }
+
+        $this->pakaiPenetapan('viscometer.k_pendekatan_t', 'pendekatan_t_master', '2026-12-01');
+
+        foreach ($blok as $nama => $nominal) {
+            $c = $lingkup(fn (): ?float => $profil->konstantaPendekatanTFaktorCakupan($nominal, $this->standarSeeder(self::STANDAR[$nama])));
+
+            if (in_array($nama, ['100 cP', '1000 cP'], true)) {
+                $this->assertNull($c, "{$nama}: tetap k = 2");
+            } else {
+                $this->assertEqualsWithDelta(2.35746 * 1.099, $c, 1e-12, "{$nama}: pembilang AC61");
+            }
+        }
     }
 
     /**

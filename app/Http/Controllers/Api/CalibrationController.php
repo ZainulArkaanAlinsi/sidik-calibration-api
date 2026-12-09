@@ -829,7 +829,8 @@ class CalibrationController extends Controller
      */
     private function snapshotAutoclave(AutoclaveStoreRequest $request): array
     {
-        $hasil = $this->autoclave->hitung($this->perakitAutoclave->dari($request->dataUkur()));
+        // Tanggal kalibrasi sesi menentukan penetapan saklar parameter_metode (sama dengan preview).
+        $hasil = $this->autoclave->hitung($this->perakitAutoclave->dari($request->dataUkur()), $request->input('tanggal_kalibrasi'));
 
         // Hasil olah data + LEMBAR MENTAHNYA. Kalkulator cuma balikin
         // angka olahan, jadi tanpa `lembar` yang ditulis teknisi

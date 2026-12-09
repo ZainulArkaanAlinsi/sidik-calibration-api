@@ -100,3 +100,8 @@ Butir S-1..S-19 bernilai SAMA hanya untuk data master apa adanya. Tidak ada sesi
 | P-38 | Tampilan MAX STDEV | MENUNGGU | Nol (hanya tampilan) | #43 |
 
 P-39 tidak dipakai di batch ini.
+
+## 6. Penutupan sapu paritas (9 Des 2026)
+
+- S-29: SAMA, `test_s29_*` mengadu `SpectrophotometerSeeder::STANDAR` (0,1 / 0,2 / 0,5) ke `STANDAR_KALIBRATOR!M5/M18/M29`.
+- Tanpa saklar, alasan: P-33 (bukti hanya simulasi generator; docblock profil mencatat master mencetak `0,0`), P-34 (pilihan formulir Rev.5 lawan master, bukan selisih hitung), P-35 (nilai sama, selisih nol), P-36 (CMC = data kemampuan lampiran, bukan kode; `kemampuan:pastikan`), P-37 (workbook tanpa rentang), P-38 (tampilan saja). S-30 (header/identitas sertifikat) tidak ada sel pembanding bernilai di fixture; tetap belum diuji.
