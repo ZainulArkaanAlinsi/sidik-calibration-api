@@ -9,6 +9,7 @@ use App\Models\RawMeasurement;
 use App\Models\Standard;
 use App\Services\Acuan\FormatSertifikatAcuan;
 use App\Services\Acuan\ParameterKeputusanMetode;
+use App\Services\Calibration\StandarProfilTertaut;
 use App\Services\Calibration\TitikUkurSesi;
 use App\Services\GumCalculator;
 use App\Services\PenahananProfil;
@@ -768,6 +769,21 @@ abstract class CalibrationProfile
         }
 
         return $bentuk;
+    }
+
+    /**
+     * Terapkan tautan standar ↔ alat dari DATA (`standar_profil`, keputusan
+     * pemilik 9 Des 2026) ke baris `usage_check` bentuk lembar. Tanpa baris
+     * tautan untuk profil ini bentuknya dikembalikan apa adanya, jadi lembar
+     * tetap ikut `STANDARD_TERCETAK`. Dipanggil di pintu lembar kerja HTTP
+     * (`CalibrationController::lembarKerja`), sesudah `bentukLembarKerja()`.
+     *
+     * @param  array<string, mixed>  $bentuk
+     * @return array<string, mixed>
+     */
+    public function terapkanStandarProfil(array $bentuk, ?Equipment $equipment): array
+    {
+        return app(StandarProfilTertaut::class)->terapkan($bentuk, $equipment?->organization_id, $this->kode());
     }
 
     /**
@@ -3145,6 +3161,39 @@ abstract class CalibrationProfile
     protected function tipeSensorStandarTercetak(CalibrationSession $sesi): ?string
     {
         return null;
+    }
+
+    /**
+     * Standar master-selalu-cetak profil ini (semua tipe sensor bila profil memilih
+     * sensor per sesi) yang terdaftar di lab — bahan penyemaian `standar_profil`
+     * supaya sertifikat tidak berubah saat mengikuti daftar tertaut.
+     *
+     * @return list<Standard>
+     */
+    public function standarCetakUntukSemai(int $organisasiId): array
+    {
+        $daftar = StandarCetakMaster::untukProfil($this->kode());
+
+        if ((new \ReflectionMethod($this, 'tipeSensorStandarTercetak'))->getDeclaringClass()->getName() !== self::class) {
+            $daftar = [...$daftar, ...array_values(StandarCetakMaster::SENSOR_PER_TIPE)];
+        }
+
+        if ($daftar === []) {
+            return [];
+        }
+
+        $master = $this->masterStandarTertaut(new Equipment(['organization_id' => $organisasiId]));
+        $hasil = [];
+
+        foreach ($daftar as $kunci) {
+            $s = $this->cocokkanStandar($master, $kunci);
+
+            if ($s !== null) {
+                $hasil[$s->id] = $s;
+            }
+        }
+
+        return array_values($hasil);
     }
 
     /**

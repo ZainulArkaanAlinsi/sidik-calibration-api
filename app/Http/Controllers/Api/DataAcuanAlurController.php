@@ -53,7 +53,7 @@ class DataAcuanAlurController extends Controller
 
                 return [
                     ...(new PaketAcuanVersiResource($v))->toArray($request),
-                    'simulasi' => $this->ringkasSimulasi($v),
+                    'simulasi' => AlurVersiAcuan::ringkasSimulasi($v),
                     'log' => $this->log($v),
                 ];
             })
@@ -71,7 +71,7 @@ class DataAcuanAlurController extends Controller
         ['simulasi' => $sim] = AlurVersiAcuan::statusSimulasi($versi);
 
         return $this->json(['data' => [
-            ...$this->ringkasSimulasi($versi),
+            ...AlurVersiAcuan::ringkasSimulasi($versi),
             'laporan' => $sim?->laporanTerurai(),
         ]]);
     }
@@ -97,7 +97,7 @@ class DataAcuanAlurController extends Controller
         PenjagaOrganisasi::pastikanSatu($request, $versi);
 
         return $this->jalankan(fn () => $this->alur->simulasikan($versi, $request->user()),
-            fn () => ['message' => 'Simulasi selesai.', 'data' => $this->ringkasSimulasi($versi->fresh() ?? $versi)], 201);
+            fn () => ['message' => 'Simulasi selesai.', 'data' => AlurVersiAcuan::ringkasSimulasi($versi->fresh() ?? $versi)], 201);
     }
 
     public function sahkan(Request $request, PaketAcuanVersi $versi): JsonResponse
@@ -170,23 +170,7 @@ class DataAcuanAlurController extends Controller
     {
         return [
             ...(new PaketAcuanVersiResource($v->loadMissing('paketAcuan')))->toArray($request),
-            'simulasi' => $this->ringkasSimulasi($v),
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function ringkasSimulasi(PaketAcuanVersi $v): array
-    {
-        ['simulasi' => $sim, 'status' => $status] = AlurVersiAcuan::statusSimulasi($v);
-
-        return [
-            'status' => $status,
-            'id' => $sim?->id,
-            'isi_sha256' => $sim?->isi_sha256_saat_jalan,
-            'dijalankan_oleh' => $sim?->dijalankan_oleh,
-            'selesai' => $sim?->selesai?->toIso8601String(),
-            'ringkasan' => $sim?->ringkasan,
-            'wajib_diakui' => $sim === null ? [] : AlurVersiAcuan::butirWajibDiakui($sim),
+            'simulasi' => AlurVersiAcuan::ringkasSimulasi($v),
         ];
     }
 

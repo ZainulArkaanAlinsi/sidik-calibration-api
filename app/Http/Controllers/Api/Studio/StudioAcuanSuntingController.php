@@ -275,6 +275,49 @@ class StudioAcuanSuntingController extends Controller
     }
 
     /**
+     * `POST versi/{versi}/simpan-langsung` — keputusan pemilik 9 Des 2026:
+     * simpan = berlaku SEKARANG untuk sesi baru, oleh satu orang, setelah
+     * dampaknya ditinjau (`simulasi_id` yang ditampilkan dikirim balik).
+     * Seluruh aturan ada di `AlurVersiAcuan::simpanLangsung`.
+     */
+    public function simpanLangsung(Request $request, PaketAcuanVersi $versi, AlurVersiAcuan $alur): JsonResponse
+    {
+        PenjagaOrganisasi::pastikanSatu($request, $versi);
+
+        $data = $request->validate([
+            'simulasi_id' => ['required', 'integer', 'min:1'],
+            'alasan' => ['required', 'string', 'min:10', 'max:'.AlasanAksi::MAKS],
+            'pengakuan' => ['sometimes', 'array'],
+            'pengakuan.*' => ['nullable', 'string', 'max:2000'],
+        ], ['alasan.min' => 'Alasan minimal 10 karakter.']);
+
+        try {
+            $hasil = $alur->simpanLangsung(
+                $versi,
+                $request->user(),
+                (int) $data['simulasi_id'],
+                $data['alasan'],
+                array_map('strval', array_filter($data['pengakuan'] ?? [], 'is_string')),
+            );
+        } catch (AlurVersiAcuanDitolak $e) {
+            return $this->json(['message' => $e->getMessage(), 'kode' => $e->kode, ...($e->rincian === [] ? [] : ['rincian' => $e->rincian])], $e->status);
+        }
+
+        return $this->json([
+            'message' => "Versi v{$hasil->nomor_versi} aktif, berlaku mulai {$hasil->berlaku_mulai?->toDateString()} untuk sesi baru.",
+            'data' => [
+                'versi_id' => $hasil->id,
+                'paket' => $hasil->paketAcuan?->kode_profil,
+                'nomor' => $hasil->nomor_versi,
+                'status' => $hasil->status,
+                'berlaku_mulai' => $hasil->berlaku_mulai?->toDateString(),
+                'simulasi_id' => (int) $data['simulasi_id'],
+                'jalur' => AlurVersiAcuan::JALUR_SATU_ORANG,
+            ],
+        ]);
+    }
+
+    /**
      * `GET versi/{versi}/hash` — hash isi SEKARANG (basis `base_isi_sha256`).
      * Rute baca `/data-acuan/versi/{v}` mengisi `isi_sha256` hanya sesudah
      * diajukan, jadi klien yang memuat ulang sebuah draf butuh jalan ini.

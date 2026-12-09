@@ -387,6 +387,10 @@ class CalibrationController extends Controller
                 equipment: $konteksAlat,
             );
 
+            // Standar acuan per alat sebagai data (9 Des 2026): tanpa baris
+            // tautan untuk profil ini bentuknya tidak berubah sama sekali.
+            $bentuk = $profil->terapkanStandarProfil($bentuk, $konteksAlat);
+
             // Alat udah ditunjuk tapi lembarnya MASIH nyodorin dua varian satuan
             // buat titik yang sama — artinya master alatnya belum bilang varian
             // mana yang dipakai, dan yang bakal milih jadinya teknisi.

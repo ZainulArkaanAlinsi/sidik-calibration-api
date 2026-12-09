@@ -4352,6 +4352,24 @@ range_min, range_max, range_note, satuan, ketidakpastian_terbaik, satuan_ketidak
 metode, keterangan, sumber: "admin", tanpa_cmc, dari_akreditasi } }`. Wajib: `kategori_kode`, `nama_alat`,
 `alasan`. `422` validasi / nama kembar / kategori tak dikenal, `403` bukan super_admin atau bukan token Studio.
 
+## 23. Studio: standar acuan per alat & Simpan langsung Data Acuan (9 Des 2026)
+
+Keputusan pemilik 9 Des 2026 (`docs/permintaan-user-7.md` §63). Semua di grup Studio (`studio` +
+`role:super_admin`). Bentuk lengkap: `docs/perintah-frontend-studio-standar-alat.md`.
+
+| Rute | Fungsi |
+|---|---|
+| `GET /api/studio/alat-standar` | daftar profil alat: `{kode, nama, kode_paket_acuan, sumber: bawaan\|tabel, jumlah_standar}` |
+| `GET /api/studio/alat-standar/{kode}` | identitas lengkap standar tertaut + `paket_acuan:{id, versi_aktif_id, nomor_versi_aktif}` |
+| `PUT /api/studio/alat-standar/{kode}/standar` | tetapkan daftar `{standar:[{standard_id,label_cetak?,urutan?}], alasan}`; `[]` = bawaan; audit |
+| `POST /api/studio/data-acuan/versi/{versi}/simulasi` | simulasi dampak (rute #366, dipakai ulang; 201) |
+| `POST /api/studio/data-acuan/versi/{versi}/simpan-langsung` | `{simulasi_id, alasan, pengakuan?}` → aktif hari ini, satu orang |
+
+Tabel baru `standar_profil` (N:N standar ↔ `kode_profil`). Tanpa baris untuk sebuah kode, baris
+`usage_check` di `GET /api/calibrations/lembar-kerja` persis seperti sebelumnya; bentuk baris tidak
+berubah. Perintah `php artisan standar-profil:semai [--jalankan]` mengisi tabel dari daftar bawaan
+tiap profil (dry-run bawaan).
+
 ## Operasional: kesehatan dan saklar fitur (19 Nov 2026)
 
 Semuanya **aditif**: kunci, rute, dan izin lama tidak berubah. Latar dan keputusan:

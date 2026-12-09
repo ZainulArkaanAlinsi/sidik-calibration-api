@@ -47,6 +47,13 @@ final class AlurVersiAcuan
     /** Data paket lain di master sumber draf beda dari versi berlakunya (DataBersamaPaket). */
     public const AKUI_BERSAMA_PAKET = 'bersama_antar_paket';
 
+    /**
+     * Penanda log jalur SIMPAN LANGSUNG: keputusan pemilik 9 Des 2026 — satu
+     * orang (super admin) menyimpan dan berlaku seketika setelah meninjau
+     * simulasi; BR-08 (pengesah orang kedua) dikesampingkan HANYA di jalur ini.
+     */
+    public const JALUR_SATU_ORANG = 'satu_orang_keputusan_pemilik_2026-12-09';
+
     public function __construct(
         private readonly SimulasiVersiAcuan $simulasi,
         private readonly DataBersamaVarian $bersama,
@@ -103,9 +110,9 @@ final class AlurVersiAcuan
      *
      * @param  list<array{jenis: string, nilai: string, catatan?: ?string}>  $rujukanTambahan
      */
-    public function ajukan(PaketAcuanVersi $versi, User $oleh, string $alasan, array $rujukanTambahan = []): PaketAcuanVersi
+    public function ajukan(PaketAcuanVersi $versi, User $oleh, string $alasan, array $rujukanTambahan = [], ?string $jalur = null): PaketAcuanVersi
     {
-        return DB::transaction(function () use ($versi, $oleh, $alasan, $rujukanTambahan): PaketAcuanVersi {
+        return DB::transaction(function () use ($versi, $oleh, $alasan, $rujukanTambahan, $jalur): PaketAcuanVersi {
             $v = $this->kunci($versi);
             $this->pastikanJenisData($v);
             $this->pastikanStatus($v, [PaketAcuanVersi::STATUS_DRAF], 'Hanya draf yang bisa diajukan.');
@@ -122,6 +129,7 @@ final class AlurVersiAcuan
 
             self::catat($v, PaketAcuanLog::AKSI_AJUKAN, PaketAcuanVersi::STATUS_DRAF, PaketAcuanVersi::STATUS_DIAJUKAN, $oleh->id, $alasan, rincian: [
                 'rujukan_tambahan' => $rujukanTambahan,
+                ...($jalur !== null ? ['jalur' => $jalur] : []),
             ]);
 
             return $v;
@@ -215,6 +223,27 @@ final class AlurVersiAcuan
     }
 
     /**
+     * Ringkasan simulasi terakhir sebuah versi — bentuk respons bersama
+     * (`GET/POST .../simulasi`, daftar alur, dan layar Studio).
+     *
+     * @return array<string, mixed>
+     */
+    public static function ringkasSimulasi(PaketAcuanVersi $v): array
+    {
+        ['simulasi' => $sim, 'status' => $status] = self::statusSimulasi($v);
+
+        return [
+            'status' => $status,
+            'id' => $sim?->id,
+            'isi_sha256' => $sim?->isi_sha256_saat_jalan,
+            'dijalankan_oleh' => $sim?->dijalankan_oleh,
+            'selesai' => $sim?->selesai?->toIso8601String(),
+            'ringkasan' => $sim?->ringkasan,
+            'wajib_diakui' => $sim === null ? [] : self::butirWajibDiakui($sim),
+        ];
+    }
+
+    /**
      * Butir yang wajib diakui menurut simulasi.
      *
      * @return list<string>
@@ -250,9 +279,9 @@ final class AlurVersiAcuan
      *
      * @param  array<string, string>  $pengakuan  butir => alasan
      */
-    public function sahkan(PaketAcuanVersi $versi, User $oleh, string $berlakuMulai, array $pengakuan = [], ?string $catatan = null): PaketAcuanVersi
+    public function sahkan(PaketAcuanVersi $versi, User $oleh, string $berlakuMulai, array $pengakuan = [], ?string $catatan = null, bool $jalurSatuOrang = false): PaketAcuanVersi
     {
-        return DB::transaction(function () use ($versi, $oleh, $berlakuMulai, $pengakuan, $catatan): PaketAcuanVersi {
+        return DB::transaction(function () use ($versi, $oleh, $berlakuMulai, $pengakuan, $catatan, $jalurSatuOrang): PaketAcuanVersi {
             $v = $this->kunci($versi);
             $this->pastikanJenisData($v);
             $this->pastikanStatus($v, [PaketAcuanVersi::STATUS_DIAJUKAN], 'Hanya versi yang sudah diajukan yang bisa disahkan.');
@@ -269,7 +298,9 @@ final class AlurVersiAcuan
                 ? WorkbookMaster::query()->whereKey($sumber['workbook_master_id'])->value('diimpor_oleh')
                 : null;
 
-            $wewenang = $this->pemisahan->periksaPengesahanVersiAcuan($v, $oleh, $penyunting, $pengimpor === null ? null : (int) $pengimpor);
+            $wewenang = $jalurSatuOrang
+                ? ['memblokir' => false, 'temuan' => []]
+                : $this->pemisahan->periksaPengesahanVersiAcuan($v, $oleh, $penyunting, $pengimpor === null ? null : (int) $pengimpor);
 
             if ($wewenang['memblokir']) {
                 throw new AlurVersiAcuanDitolak(PemisahanWewenang::KODE_PENGESAH_IKUT_MENYUNTING, $wewenang['temuan'][0]['pesan']);
@@ -314,8 +345,16 @@ final class AlurVersiAcuan
                 ->lockForUpdate()
                 ->get();
 
+            // Jalur satu orang boleh menggantikan versi yang juga mulai HARI INI
+            // (beberapa simpan dalam sehari); penentu versi memilih nomor_versi
+            // terbesar bila tanggal mulainya sama. Mulai SESUDAH hari ini tetap bentrok.
+            $mulaiSama = static fn (PaketAcuanVersi $lama): bool => $lama->berlaku_mulai?->toDateString() === $mulai->toDateString();
+
             foreach ($lainAktif as $lama) {
-                if ($lama->berlaku_mulai !== null && ! $lama->berlaku_mulai->lt($mulai)) {
+                $bentrok = $lama->berlaku_mulai !== null
+                    && ($jalurSatuOrang ? $lama->berlaku_mulai->gt($mulai) : ! $lama->berlaku_mulai->lt($mulai));
+
+                if ($bentrok) {
                     throw new AlurVersiAcuanDitolak('rentang_bentrok', 'Versi aktif #'.$lama->id.' (v'.$lama->nomor_versi.') berlaku mulai '
                         .$lama->berlaku_mulai->toDateString().'; versi baru harus mulai sesudahnya (BR-03).');
                 }
@@ -325,8 +364,9 @@ final class AlurVersiAcuan
             $dipensiunkan = [];
 
             foreach ($lainAktif as $lama) {
-                $baruSampai = $lama->berlaku_sampai === null || $lama->berlaku_sampai->gt($sampai)
-                    ? $sampai->toDateString()
+                $batas = $jalurSatuOrang && $mulaiSama($lama) ? $mulai : $sampai;
+                $baruSampai = $lama->berlaku_sampai === null || $lama->berlaku_sampai->gt($batas)
+                    ? $batas->toDateString()
                     : $lama->berlaku_sampai->toDateString();
 
                 $lama->forceFill([
@@ -360,9 +400,47 @@ final class AlurVersiAcuan
                 'ringkasan_simulasi' => $sim->ringkasan,
                 'pengakuan' => $diakui,
                 'versi_dipensiunkan' => $dipensiunkan,
+                ...($jalurSatuOrang ? ['jalur' => self::JALUR_SATU_ORANG] : []),
             ]);
 
             return $v;
+        });
+    }
+
+    /**
+     * SIMPAN LANGSUNG (keputusan pemilik 9 Des 2026): draf → aktif hari ini
+     * oleh SATU orang, tanpa pengesah kedua. Pintunya tetap `ajukan` lalu
+     * `sahkan` di atas (aturan simulasi, pengakuan butir wajib, rentang,
+     * stempel, log) — yang berbeda hanya pemisahan wewenang BR-08 dan
+     * penanda `jalur` di log. Jalur dua orang tidak berubah.
+     *
+     * Bukti tinjauan: klien wajib mengirim balik id simulasi yang ia tampilkan;
+     * bila bukan simulasi terakhir versi ini (atau isi/sesi berubah sesudahnya,
+     * ditangkap `sahkan` sebagai kedaluwarsa) ditolak. Berlaku untuk sesi BARU;
+     * sesi/sertifikat lama memegang versi stempelnya.
+     *
+     * @param  array<string, string>  $pengakuan  butir => alasan
+     */
+    public function simpanLangsung(PaketAcuanVersi $versi, User $oleh, int $simulasiId, string $alasan, array $pengakuan = []): PaketAcuanVersi
+    {
+        return DB::transaction(function () use ($versi, $oleh, $simulasiId, $alasan, $pengakuan): PaketAcuanVersi {
+            $v = $this->kunci($versi);
+            $this->pastikanJenisData($v);
+            $this->pastikanStatus($v, [PaketAcuanVersi::STATUS_DRAF], 'Simpan langsung hanya untuk draf.');
+
+            ['simulasi' => $sim] = self::statusSimulasi($v);
+
+            if ($sim === null) {
+                throw new AlurVersiAcuanDitolak('simulasi_belum_ada', 'Jalankan simulasi dulu; versi tidak boleh aktif sebelum dampaknya ditinjau.');
+            }
+
+            if ((int) $sim->id !== $simulasiId) {
+                throw new AlurVersiAcuanDitolak('simulasi_tidak_cocok', 'Simulasi yang kamu tinjau bukan simulasi terakhir versi ini; muat ulang dampaknya dulu.', ['simulasi_terakhir_id' => $sim->id]);
+            }
+
+            $ajukan = $this->ajukan($v, $oleh, $alasan, [], self::JALUR_SATU_ORANG);
+
+            return $this->sahkan($ajukan, $oleh, CarbonImmutable::today()->toDateString(), $pengakuan, $alasan, true);
         });
     }
 

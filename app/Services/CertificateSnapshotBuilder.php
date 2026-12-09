@@ -15,6 +15,7 @@ use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Services\Calibration\Profiles\Enclosure\EnclosureProfileBase;
 use App\Services\Calibration\Profiles\FlowmeterProfile;
 use App\Services\Calibration\Profiles\TekananProfile;
+use App\Services\Calibration\StandarProfilTertaut;
 use App\Services\Calibration\TitikUkurSesi;
 use App\Support\Angka;
 use App\Support\PresisiPenuh;
@@ -62,7 +63,7 @@ class CertificateSnapshotBuilder
     /**
      * @return array<string, mixed>
      */
-    public function bangun(CalibrationSession $sesi, Certificate $sertifikat): array
+    public function bangun(CalibrationSession $sesi, Certificate $sertifikat, bool $saringStandarTertaut = true): array
     {
         $alat = $sesi->equipment;
         $pengaturan = $sesi->organization?->settings ?? [];
@@ -257,7 +258,7 @@ class CertificateSnapshotBuilder
             // Field kepala di luar enam belas field baku (`header` tetap enam
             // belas — dijaga `CertificateSnapshotTest`).
             ...($kepalaTambahan === [] ? [] : ['header_tambahan' => $kepalaTambahan]),
-            'standar_digunakan' => $this->standarDigunakan($sesi, $profil),
+            'standar_digunakan' => $this->standarDigunakan($sesi, $profil, $saringStandarTertaut),
             'footer' => $this->footer($sesi, $sertifikat, $pengaturan, $tataLetak['tanggal_master']['tambah_hari'] ?? null),
             // Bukan bagian dari dokumen cetak — dipakai halaman verifikasi &
             // API buat nampilin status alat. Ditaruh di luar empat bagian baku
@@ -1035,7 +1036,7 @@ class CertificateSnapshotBuilder
         return $sesi->uncertaintyCalculations->sortBy([['titik_ke', 'asc'], ['id', 'asc']]);
     }
 
-    private function standarDigunakan(CalibrationSession $sesi, ?CalibrationProfile $profil = null): array
+    private function standarDigunakan(CalibrationSession $sesi, ?CalibrationProfile $profil = null, bool $saringTertaut = true): array
     {
         /** @var Collection<int, Standard> $standar */
         $standar = self::titikUrut($sesi)
@@ -1087,6 +1088,24 @@ class CertificateSnapshotBuilder
                 ->reject(static fn (Standard $s): bool => in_array($s->id, $idSelalu, true))
                 ->concat($selalu)
                 ->values();
+        }
+
+        // Standar tertaut per alat (Studio, 9 Des 2026): bila lab punya daftar untuk profil
+        // ini, standar yang TIDAK memengaruhi angka dan tidak tertaut tidak dicetak.
+        // Standar yang masuk perhitungan sesi ini tidak pernah disembunyikan: ketertelusuran
+        // harus selalu cocok dengan angkanya. Sertifikat terbit (bangun ulang) tidak disaring.
+        if ($profil !== null && $saringTertaut) {
+            $standar = app(StandarProfilTertaut::class)->saringCetak(
+                $standar,
+                $sesi->organization_id === null ? null : (int) $sesi->organization_id,
+                $profil->kode(),
+                static fn (): array => [
+                    ...self::titikUrut($sesi)->pluck('standard_id')->filter()->map(fn ($i): int => (int) $i)->all(),
+                    ...($sesi->standard_id === null ? [] : [(int) $sesi->standard_id]),
+                    ...$sesi->standarDicek->filter(fn (Standard $d): bool => (bool) $d->pivot->dipakai)->pluck('id')->map(fn ($i): int => (int) $i)->all(),
+                    ...array_map(static fn (array $t): int => $t['standar']->id, $profil->standarTambahanSesi($sesi)),
+                ],
+            );
         }
 
         return $standar
