@@ -328,7 +328,9 @@ class TidsU95TidakBocorTest extends TestCase
             'equipment_id' => $alat->id,
             'standard_id' => $recorder->id,
             'input_method' => 'manual',
-            'tanggal_kalibrasi' => now()->subDay()->toIso8601ZuluString(),
+            // Dipatok 9 Des 2026 (hari terakhir BAWAAN): dari 10 Des penetapan ikut-master (keputusan pemilik 9 Des)
+            // berlaku dan U95 Recorder = master, bukan "wajib > master" seperti asersi di bawah.
+            'tanggal_kalibrasi' => '2026-12-09T03:00:00Z',
             'suhu_ruang' => 29.55,
             'kelembaban' => 60.5,
             'tipe_sensor' => 'Type K',

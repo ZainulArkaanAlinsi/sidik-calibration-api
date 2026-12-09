@@ -5,6 +5,7 @@ namespace Tests;
 use App\Models\CalibrationSession;
 use App\Models\User;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -17,6 +18,13 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Alat uji waktu: `SIDIK_UJI_HARI_INI=2026-12-11 php artisan test --filter=...` membekukan "sekarang" supaya
+        // tes yang bertanggal relatif (now()/today()) terbukti tidak bergantung pada hari jalannya. Dipakai sesudah
+        // keputusan pemilik 9 Des 2026 (penetapan ikut master berlaku mulai 2026-12-10). Kosong = jam asli.
+        if (($hariUji = getenv('SIDIK_UJI_HARI_INI')) !== false && $hariUji !== '') {
+            Carbon::setTestNow($hariUji.' 09:00:00');
+        }
 
         // Alamat penyedia AI dipatok ke alamat resminya, apa pun isi shell-nya.
         //
