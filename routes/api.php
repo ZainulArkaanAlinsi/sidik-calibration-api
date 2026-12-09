@@ -680,10 +680,15 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
             });
         });
 
-        // Sunting sel Data Acuan (7 Des 2026) — lapis 1 AGENTS.md §Olah data. Hanya
-        // membuat draf dan menyunting selnya; ajukan/simulasi/tolak/aktifkan TETAP di
-        // rute `aplikasi:internal` (token Studio ditolak, BR-08). BACA lewat
-        // `/api/data-acuan/*` yang sudah menerima token Studio.
+        // Sunting sel Data Acuan (7 Des 2026) — lapis 1 AGENTS.md §Olah data. Membuat
+        // draf dan menyunting selnya. Alur ajukan/simulasi/tolak/aktifkan (9 Des 2026)
+        // memakai `DataAcuanAlurController` yang SAMA dengan rute lab (satu pintu):
+        // `AlurVersiAcuan` + `PemisahanWewenang` (BR-08, pengesah != pembuat/penyunting/
+        // pengaju), simulasi-ditinjau, butir pengakuan, sandi konfirmasi, dan jejak
+        // `paket_acuan_log` berlaku persis sama. Token Studio itu SATU akun, jadi akun
+        // yang membuat/mengajukan draf tidak bisa mengesahkannya sendiri (422
+        // `pengesah_ikut_menyunting`); pengesahan butuh super admin lain lewat app lab.
+        // BACA lewat `/api/data-acuan/*` yang sudah menerima token Studio.
         // Kontrak: docs/perintah-frontend-studio-acuan.md.
         Route::prefix('data-acuan')->group(function () {
             Route::get('/versi/{versi}/hash', [StudioAcuanSuntingController::class, 'hash'])
@@ -694,6 +699,15 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 Route::put('/versi/{versi}/sel', [StudioAcuanSuntingController::class, 'sunting']);
                 Route::delete('/versi/{versi}', [StudioAcuanSuntingController::class, 'buang']);
             });
+
+            Route::post('/versi/{versi}/ajukan', [DataAcuanAlurController::class, 'ajukan'])
+                ->middleware('throttle:studio-acuan-alur');
+            Route::post('/versi/{versi}/simulasi', [DataAcuanAlurController::class, 'simulasikan'])
+                ->middleware('throttle:studio-acuan-simulasi');
+            Route::post('/versi/{versi}/tolak', [DataAcuanAlurController::class, 'tolak'])
+                ->middleware('throttle:studio-acuan-alur');
+            Route::post('/versi/{versi}/aktifkan', [DataAcuanAlurController::class, 'sahkan'])
+                ->middleware('throttle:studio-acuan-alur');
         });
 
         // Saklar fitur lab (7 Des 2026): controller lab dipakai ulang apa adanya
