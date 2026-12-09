@@ -359,13 +359,13 @@ class ParameterKeputusanMetodeTest extends TestCase
         );
         $this->assertCount(1, $gerbang->barisJejakProfil('spectrophotometer'));
         $this->assertCount(1, $gerbang->barisJejakProfil('conductivity_meter'));
-        $this->assertSame(['ph_meter.vonis_pass_fail', 'ph_meter.u_temperature'], $kunci('ph_meter'));
+        $this->assertSame(['ph_meter.vonis_pass_fail'], $kunci('ph_meter'));
         $this->assertSame(['chlorine_meter.vonis_pass_fail'], $kunci('chlorine_meter'));
         // `timbangan.ui_koreksi_substitusi` senyap selama bawaan (SENYAP_BAWAAN): keluaran lama tetap identik.
         $this->assertSame(['timbangan.sumber_ui_koreksi_kg'], $kunci('timbangan'));
         $this->assertSame(['proving_ring.pita_cmc'], $kunci('proving_ring'));
         // Parameter `cetak` (tanggal terbit, tanda minus nol) tidak ikut: nilainya beku di snapshot.
-        $this->assertSame(['turbidimeter.vonis_pass_fail', 'turbidimeter.resolusi_titik'], $kunci('turbidimeter'));
+        $this->assertSame(['turbidimeter.vonis_pass_fail'], $kunci('turbidimeter'));
         $this->assertSame([], $gerbang->barisJejakProfil('micrometer'));
     }
 

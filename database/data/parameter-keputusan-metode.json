@@ -2347,7 +2347,7 @@
           "label": "Format tetap master 143",
           "perilaku": "Satu format untuk semua nominal. Labu 200 mL tercetak 200.0 | 199.8513 | -0.1487 | 0.0440 | 2.",
           "setara_master": "tidak",
-          "bukti": "FixedVolumetricGlasswareProfile::formatKolomSertifikat; commit 6cda2c3d (K-50-15, master 143 menang); docs/paritas-volumetrik.md VF-1",
+          "bukti": "FixedVolumetricGlasswareProfile::formatKolomSertifikat; commit 6cda2c3d (K-50-15, master 143 menang); (NEW) Master Olah Data_Fixed Volumetric Glassware_2026.xlsm; docs/paritas-volumetrik.md VF-1",
           "bukti_singkat": "kode: format tetap 0.0/0.0000 (K-50-15 master 143)"
         },
         {
@@ -2355,12 +2355,12 @@
           "label": "Format per alat salinan Rev.7",
           "perilaku": "Labu Ukur 0.00/0.00/0.00/0.000; Pipet Volume 0,5 dan 3 mL 0.000/0.0000, 2 mL 0.00/0.0000, 4 mL 0.0000. Labu 200 mL tercetak 200.00 | 199.85 | -0.15 | 0.044 | 2. Nominal tanpa sampel master memakai format tetap. Hanya cetak; nilai tidak berubah.",
           "setara_master": "ya",
-          "bukti": "Workbook master Rev.7 (tujuh sampel): SERTIFIKAT!E21, N21, S21, Q22, V23 (tests/Fixtures/paritas/volumetrik-fixed.json)",
+          "bukti": "Workbook master Rev.7 (tujuh sampel, (NEW) Master Olah Data_Fixed Volumetric Glassware_2026.xlsm): SERTIFIKAT!E21, N21, S21, Q22, V23 (tests/Fixtures/paritas/volumetrik-fixed.json)",
           "bukti_singkat": "workbook Rev.7: SERTIFIKAT!E21/N21/S21/Q22/V23"
         }
       ],
       "bawaan": "tetap_143",
-      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); commit 6cda2c3d",
+      "bukti_bawaan": "app/Services/Calibration/Profiles/FixedVolumetricGlasswareProfile.php:64 @79280fc2 (formatKolomSertifikat, perilaku produksi sebelum saklar); commit 6cda2c3d",
       "dampak": "Hanya cetak Labu Ukur dan Pipet Volume (jumlah desimal; U95 Labu 0.044 lawan 0.0440). Picnometer tidak terpengaruh. Peringatan angka cetak bergeser masih memakai desimal bawaan.",
       "lingkup": "cetak",
       "penetapan": []
@@ -2379,7 +2379,7 @@
           "label": "Resolusi alat di semua titik",
           "perilaku": "ui resolusi 0,0289; uc 1,1867; U 2,3733 (tercetak 2.4).",
           "setara_master": "tidak",
-          "bukti": "ViscometerProfile::komponenBudget; docs/paritas-viscometer.md V-1",
+          "bukti": "app/Services/Calibration/Profiles/ViscometerProfile.php:853 @79280fc2 (komponenBudget); docs/paritas-viscometer.md V-1",
           "bukti_singkat": "kode: resolusi alat"
         },
         {
@@ -2387,7 +2387,7 @@
           "label": "1 cP di blok 1000 cP, seperti workbook",
           "perilaku": "ui resolusi 0,2887; uc 1,2209; U 2,4418 (tercetak 2.4). Hanya blok 1000 cP.",
           "setara_master": "ya",
-          "bukti": "Workbook master Viscometer: PERHITUNGAN U95%!N36 = INPUT DATA!E16 (1) (tests/Fixtures/paritas/viscometer.json)",
+          "bukti": "Workbook master Viscometer (5. Viscometer 86068360 terbaru .xlsm): PERHITUNGAN U95%!N36 = INPUT DATA!E16 (1) (tests/Fixtures/paritas/viscometer.json)",
           "bukti_singkat": "workbook: PERHITUNGAN U95%!N36",
           "data": {
             "resolusi": 1.0
@@ -2395,7 +2395,7 @@
         }
       ],
       "bawaan": "resolusi_alat",
-      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026)",
+      "bukti_bawaan": "app/Services/Calibration/Profiles/ViscometerProfile.php:853 @79280fc2 (komponenBudget); perilaku produksi sebelum saklar (sapu paritas 8 Des 2026)",
       "dampak": "Hanya titik 1000 cP; pilihan master MENAIKKAN U hitung (arah aman). Tercetak sama pada sampel.",
       "lingkup": "hitung",
       "penetapan": []
@@ -2414,7 +2414,7 @@
           "label": "(UTemperature/400) x nominal",
           "perilaku": "ci suhu 53,29 (60000 cP) dan 89,96 (100000 cP); komponen suhu ikut di uc.",
           "setara_master": "tidak",
-          "bukti": "ViscometerProfile::komponenBudget; docs/paritas-viscometer.md V-6",
+          "bukti": "app/Services/Calibration/Profiles/ViscometerProfile.php:853 @79280fc2 (komponenBudget); docs/paritas-viscometer.md V-6",
           "bukti_singkat": "kode: ci suhu dari nominal"
         },
         {
@@ -2422,12 +2422,12 @@
           "label": "ci suhu 0, seperti workbook",
           "perilaku": "Komponen suhu hilang dari uc di dua blok itu. MENURUNKAN U hitung (60000 cP master 133,87 lawan aplikasi sekitar 137,5; 100000 cP 452,02 lawan 459,75).",
           "setara_master": "ya",
-          "bukti": "Workbook master Viscometer: PERHITUNGAN U95%!X75 = AE28/400*B71 dan X94 = AE47/400*B90 (AE28/AE47 kosong) (tests/Fixtures/paritas/viscometer.json)",
+          "bukti": "Workbook master Viscometer (5. Viscometer 86068360 terbaru .xlsm): PERHITUNGAN U95%!X75 = AE28/400*B71 dan X94 = AE47/400*B90 (AE28/AE47 kosong) (tests/Fixtures/paritas/viscometer.json)",
           "bukti_singkat": "workbook: PERHITUNGAN U95%!X75/X94"
         }
       ],
       "bawaan": "nominal",
-      "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026)",
+      "bukti_bawaan": "app/Services/Calibration/Profiles/ViscometerProfile.php:853 @79280fc2 (komponenBudget); perilaku produksi sebelum saklar (sapu paritas 8 Des 2026)",
       "dampak": "Hanya blok 60000 dan 100000 cP. Pilihan master MENURUNKAN U95; jawab TM sebelum dipilih (60000 cP tetap di lantai CMC 140).",
       "lingkup": "hitung",
       "penetapan": []
