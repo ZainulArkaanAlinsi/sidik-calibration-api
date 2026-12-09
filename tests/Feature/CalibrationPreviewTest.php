@@ -72,7 +72,9 @@ class CalibrationPreviewTest extends TestCase
             'equipment_id' => $this->alat->id,
             'standard_id' => $this->standar->id,
             'input_method' => 'manual',
-            'tanggal_kalibrasi' => now()->subDay()->toIso8601ZuluString(),
+            // Dipatok 9 Des 2026 (hari terakhir BAWAAN): dari 10 Des penetapan ikut-master berlaku (ph_meter tanpa vonis),
+            // sedangkan asersi file ini soal toleransi/vonis bawaan.
+            'tanggal_kalibrasi' => '2026-12-09T00:00:00+07:00',
             'suhu_awal' => 22.2,
             'suhu_akhir' => 22.4,
             'kelembaban_awal' => 55.0,
