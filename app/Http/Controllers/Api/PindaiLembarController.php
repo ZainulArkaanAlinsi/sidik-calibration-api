@@ -103,7 +103,10 @@ class PindaiLembarController extends Controller
         }
 
         try {
-            if (! $pembaca->ambilJatahHarian()) {
+            // Kuota dihitung per PANGGILAN Gemini (utama + semantik). Jatah kurang untuk semantik = turun ke
+            // perilaku lama (tanpa semantik); habis sama sekali = 503 seperti sebelumnya.
+            $rencana = $pembaca->reservasiUtama($skema !== null);
+            if ($rencana === null) {
                 // Kuota harian server (`GEMINI_KUOTA_HARIAN`) habis: jawaban SAMA dengan kunci kosong,
                 // supaya HP jatuh ke ML Kit tanpa perlu kenal kode baru.
                 $this->catat($user->id, $pembaca->model(), 'kuota_habis', null, $ukuran, null, null);
@@ -112,6 +115,13 @@ class PindaiLembarController extends Controller
                     'message' => 'Jatah pembacaan awan hari ini sudah habis. Foto dibaca di HP.',
                     'kode' => 'pembaca_awan_tidak_aktif',
                 ], 503);
+            }
+
+            if (! $rencana['semantik'] && $skema !== null) {
+                $skema = null;
+                $profil = null;
+                // Hasil tanpa semantik disimpan di kunci tanpa semantik, bukan di kunci semantik.
+                $kunciHasil = $pembaca->kunciHasil($isi, $petunjuk);
             }
 
             try {
@@ -226,6 +236,7 @@ class PindaiLembarController extends Controller
                 'token_masuk' => $hasil['input_tokens'] ?? null,
                 'token_keluar' => $hasil['output_tokens'] ?? null,
                 ...self::hitungSel($data),
+                ...self::hitunganHarian(),
                 'user_id' => $userId,
             ]);
         } catch (Throwable $e) {
@@ -259,6 +270,20 @@ class PindaiLembarController extends Controller
             'token_masuk' => $l->input_tokens,
             'token_keluar' => $l->output_tokens,
         ])->values()]);
+    }
+
+    /**
+     * Hitungan panggilan Gemini hari ini per jenis (angka saja). Gagal membaca tidak mengubah jawaban.
+     *
+     * @return array<string, int>
+     */
+    private static function hitunganHarian(): array
+    {
+        try {
+            return app(PembacaLembarGemini::class)->hitunganHarian();
+        } catch (Throwable) {
+            return [];
+        }
     }
 
     /**

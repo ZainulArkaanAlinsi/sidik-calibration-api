@@ -194,6 +194,87 @@ TXT;
     }
 
     /**
+     * Bandingkan nilai semantik ke bacaan penuh KEDUA (baris-baris teks sel jawaban ringkas). Nilai sel tabel
+     * dicocokkan di BARIS yang memuat titik tercetaknya (jadi nilai yang kebetulan sama dengan sel lain tidak
+     * dianggap sepakat); tanpa baris yang cocok (atau tanpa titik) dipakai kumpulan teks seluruh lembar.
+     * Teks dibandingkan dengan koma = titik. Tidak ditemukan = `ragu` + `beda_bacaan_penuh` (ikut dibaca
+     * ulang). Hanya menandai.
+     *
+     * @param  array<string, mixed>  $semantik
+     * @param  list<list<string>>  $barisLain
+     * @return array<string, mixed>
+     */
+    public static function silangkan(array $semantik, array $barisLain): array
+    {
+        $norm = fn (string $t): string => str_replace(',', '.', trim($t));
+        $baris = [];
+        $global = [];
+        foreach ($barisLain as $b) {
+            $hitung = [];
+            foreach ($b as $t) {
+                $k = $norm($t);
+                $hitung[$k] = ($hitung[$k] ?? 0) + 1;
+                $global[$k] = ($global[$k] ?? 0) + 1;
+            }
+            $baris[] = $hitung;
+        }
+
+        // Kelompokkan sel semantik per (baris bacaan lain, teks). Kelompok yang lebih banyak daripada
+        // kemunculannya di bacaan lain (atau tanpa kemunculan) ditandai SEMUA anggotanya: bila satu
+        // salah-baca kebetulan sama dengan nilai sel saudara, keduanya diperiksa, bukan hanya yang kalah cepat.
+        $kelompok = [];
+        $letak = function (array $bukti, ?string $titik) use ($norm, $baris): ?array {
+            if ($bukti['nilai'] === null || ! is_string($bukti['raw_text'])) {
+                return null;
+            }
+            $k = $norm($bukti['raw_text']);
+            if ($titik !== null && $titik !== '') {
+                foreach ($baris as $n => $h) {
+                    if (isset($h[$norm($titik)])) {
+                        // Teks judul baris itu sendiri (titik tercetak) bukan nilai: tidak dihitung sebagai kemunculan.
+                        return ['b'.$n.'|'.$k, max(0, ($h[$k] ?? 0) - ($k === $norm($titik) ? 1 : 0))];
+                    }
+                }
+            }
+
+            return ['g|'.$k, null];
+        };
+        $daftar = [];
+        foreach ($semantik['bidang'] as $k => $b) {
+            $daftar[] = [['bidang', $k], $b, null];
+        }
+        foreach ($semantik['tabel'] as $i => $t) {
+            foreach ($t['sel'] as $j => $sel) {
+                $daftar[] = [['tabel', $i, 'sel', $j], $sel, $sel['titik_teks'] ?? null];
+            }
+        }
+        foreach ($daftar as $n => [$jalur, $bukti, $titik]) {
+            $l = $letak($bukti, $titik);
+            if ($l !== null) {
+                $kelompok[$l[0]]['anggota'][] = $n;
+                $kelompok[$l[0]]['ada'] = $l[1] ?? ($global[explode('|', $l[0], 2)[1]] ?? 0);
+            }
+        }
+        foreach ($kelompok as $g) {
+            if (count($g['anggota']) <= $g['ada']) {
+                continue;
+            }
+            foreach ($g['anggota'] as $n) {
+                $jalur = $daftar[$n][0];
+                $bukti = &$semantik[$jalur[0]];
+                foreach (array_slice($jalur, 1) as $kunci) {
+                    $bukti = &$bukti[$kunci];
+                }
+                $bukti['ragu'] = true;
+                $bukti['alasan'][] = 'beda_bacaan_penuh';
+                unset($bukti);
+            }
+        }
+
+        return $semantik;
+    }
+
+    /**
      * @param  array<string, mixed>  $t
      * @param  array<string, mixed>  $skema
      * @return array<string, mixed>|null

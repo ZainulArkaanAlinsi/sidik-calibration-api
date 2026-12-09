@@ -94,6 +94,30 @@ class SimulasiModel
         return $bacaan;
     }
 
+    /**
+     * Bacaan penuh kedua (jalur ringkas lama) yang jujur: satu baris per titik (judul titik tercetak + nilai berisi),
+     * dan satu baris untuk bidang di luar tabel.
+     *
+     * @param  array<string, mixed>  $label
+     * @param  array<string, mixed>  $tata
+     * @return list<list<string>>
+     */
+    public static function barisPenuh(array $label, array $tata): array
+    {
+        $baris = [];
+        foreach ($label['sel'] as $s) {
+            $k = number_format((float) $s['titik'], 4, '.', '');
+            $baris[$k] ??= [self::angka((float) $s['titik'], $tata)];
+            if ($s['raw'] !== null) {
+                $baris[$k][] = $s['raw'];
+            }
+        }
+        $baris = array_values($baris);
+        $baris[] = array_values(array_filter(array_column($label['bidang'], 'raw'), 'is_string'));
+
+        return $baris;
+    }
+
     /** @param  array<string, mixed>  $tata */
     private static function angka(float $v, array $tata): string
     {

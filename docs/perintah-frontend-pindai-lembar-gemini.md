@@ -190,3 +190,15 @@ Env (bawaan hidup; tiap satu menambah SATU panggilan Gemini per foto): `GEMINI_P
 
 Evaluasi: `php artisan pindai:evaluasi --n=15` (simulasi, tanpa kunci) atau `--live` (Gemini sungguhan, hanya bila
 `GEMINI_API_KEY` ada di env; maks 30 lembar). Lembar sintetis ≠ tulisan tangan teknisi: angka dunia nyata belum terukur.
+
+### Biaya lapisan semantik (netral terhadap baca ganda)
+
+- Bila lapisan semantik hidup, panggilan semantik MENGGANTIKAN run kedua baca ganda: 2 panggilan foto penuh per foto (sama seperti
+  baca ganda). Nilai yang tidak disepakati dua bacaan penuh ditandai `ragu` (`beda_bacaan_penuh`); kunci lama yang tampak angka tetapi
+  tidak ada di bacaan semantik juga `ragu`. Semantik gagal = semua `ragu` (tanpa panggilan tambahan). Semantik mati = baca ganda lama.
+- Baca ulang hanya untuk nilai yang `ragu` (keyakinan rendah, kewajaran, dicoret/diganti, tidak sepakat): SATU panggilan batch, model
+  `GEMINI_PINDAI_MODEL`, berpikir minimal, token kecil. Tidak ada yang perlu = tidak ada panggilan.
+- `GEMINI_KUOTA_HARIAN` dihitung per PANGGILAN HTTP (utama, semantik, baca ulang), bukan per foto. Jatah kurang untuk semantik = jalur lama;
+  kuota habis untuk baca ulang = nilai yang perlu tetap `ragu`; habis total = 503 seperti dulu. Hitungan harian per jenis ada di log
+  `pindai-lembar-gemini` (`panggilan_*_hari`, `kuota_harian`); percobaan ulang 429/5xx dalam satu panggilan tidak dihitung terpisah.
+- Foto yang sama (isi + model + petunjuk + profil + mode) dalam 30 menit dijawab dari cache tanpa panggilan dan tanpa jatah.

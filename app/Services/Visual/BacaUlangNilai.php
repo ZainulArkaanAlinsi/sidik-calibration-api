@@ -22,15 +22,20 @@ class BacaUlangNilai
     private const BANTALAN_MIN = 0.008;
 
     /**
-     * Sel yang layak dibaca ulang: ada nilai (bukan kosong / tak terbaca) dan kotak sah.
+     * Sel yang perlu dibaca ulang: ada nilai (bukan kosong / tak terbaca), kotak sah, dan (bawaan) sudah ragu.
      *
      * @param  array<string, mixed>  $semantik
      * @return list<array{id: int, jalur: list<string|int>, bbox: array{x0: float, y0: float, x1: float, y1: float}, raw: string}>
      */
-    public static function daftar(array $semantik): array
+    public static function daftar(array $semantik, bool $semua = false): array
     {
         $hasil = [];
-        $tambah = function (array $jalur, array $bukti) use (&$hasil): void {
+        $tambah = function (array $jalur, array $bukti) use (&$hasil, $semua): void {
+            // Bawaan: hanya nilai yang PERLU diverifikasi (ragu: keyakinan rendah, kewajaran, dicoret/diganti,
+            // atau tidak disepakati dua bacaan penuh). Nilai yang disepakati dan yakin tidak dibaca ulang.
+            if (! $semua && ! $bukti['ragu']) {
+                return;
+            }
             if ($bukti['nilai'] !== null && $bukti['bbox'] !== null && is_string($bukti['raw_text'])) {
                 $hasil[] = ['id' => count($hasil) + 1, 'jalur' => $jalur, 'bbox' => $bukti['bbox'], 'raw' => $bukti['raw_text']];
             }

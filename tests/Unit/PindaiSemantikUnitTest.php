@@ -277,7 +277,7 @@ class PindaiSemantikUnitTest extends TestCase
             $this->sel('pembacaan', 'pH 4', '4,00', 4, '', 'kosong'),
         ]]]];
         $semantik = PembacaSemantik::olah($jawab, $this->skema());
-        $daftar = BacaUlangNilai::daftar($semantik);
+        $daftar = BacaUlangNilai::daftar($semantik, true);
         // Sel kosong tidak ikut dibaca ulang.
         $this->assertCount(3, $daftar);
 
@@ -305,7 +305,7 @@ class PindaiSemantikUnitTest extends TestCase
     {
         $jawab = ['f' => [], 'tb' => [['k' => 'hasil', 'j' => '', 'h' => [], 'c' => [$this->sel('pembacaan', 'pH 1', '4,00', 1, '4,01')]]]];
         $semantik = PembacaSemantik::olah($jawab, $this->skema());
-        $hasil = BacaUlangNilai::gabung($semantik, BacaUlangNilai::daftar($semantik), [], true);
+        $hasil = BacaUlangNilai::gabung($semantik, BacaUlangNilai::daftar($semantik, true), [], true);
         $this->assertSame('gagal', $hasil['baca_ulang']);
         $this->assertTrue($hasil['tabel'][0]['sel'][0]['ragu']);
         $this->assertContains('baca_ulang_tidak_ada', $hasil['tabel'][0]['sel'][0]['alasan']);

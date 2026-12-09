@@ -33,6 +33,10 @@ class JalurEvaluasi
         $jawab = SimulasiModel::jawab($lembar['label'], $lembar['tata'], $salah);
         $semantik = PembacaSemantik::olah($jawab, $skema, $profil);
 
+        // Bacaan penuh kedua (jalur ringkas lama), disimulasikan sebagai pembaca jujur dari label: nilai semantik yang
+        // tidak disepakati ditandai, lalu hanya yang ragu dibaca ulang (sama dengan jalur produksi).
+        $semantik = PembacaSemantik::silangkan($semantik, SimulasiModel::barisPenuh($lembar['label'], $lembar['tata']));
+
         $daftar = BacaUlangNilai::daftar($semantik);
         $semantik = BacaUlangNilai::gabung($semantik, $daftar, SimulasiModel::bacaanKedua($lembar['label'], $semantik, $daftar));
 

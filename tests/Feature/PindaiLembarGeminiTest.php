@@ -388,8 +388,8 @@ class PindaiLembarGeminiTest extends TestCase
         // Token dijumlah dari dua panggilan: (1200, 340+60) x 2.
         $this->assertSame(2400, $res->json('data.token_masuk'));
         $this->assertSame(800, $res->json('data.token_keluar'));
-        // Kuota dihitung per foto.
-        $this->assertSame(1, Cache::get('pindai-lembar-gemini:kuota:'.now()->format('Y-m-d')));
+        // Kuota dihitung per PANGGILAN HTTP ke Gemini (dua run = dua jatah), bukan per foto.
+        $this->assertSame(2, Cache::get('pindai-lembar-gemini:kuota:'.now()->format('Y-m-d')));
     }
 
     public function test_baca_ganda_beda_jadi_ragu_teks_dari_run_1(): void
@@ -941,7 +941,10 @@ class PindaiLembarGeminiTest extends TestCase
         $rekaman = $logPindai->getRecords()[0];
         $this->assertSame('INFO', $rekaman->level->getName());
         $this->assertSame(
-            ['status', 'model', 'sebab', 'durasi_ms', 'token_masuk', 'token_keluar', 'jumlah_sel', 'jumlah_sel_ragu', 'user_id'],
+            ['status', 'model', 'sebab', 'durasi_ms', 'token_masuk', 'token_keluar', 'jumlah_sel', 'jumlah_sel_ragu',
+                // Hitungan harian panggilan Gemini per jenis (angka saja).
+                'panggilan_hari', 'panggilan_utama_hari', 'panggilan_semantik_hari', 'panggilan_baca_ulang_hari', 'kuota_harian',
+                'user_id'],
             array_keys($rekaman->context),
         );
         $this->assertSame('gemini_ok', $rekaman->context['status']);
