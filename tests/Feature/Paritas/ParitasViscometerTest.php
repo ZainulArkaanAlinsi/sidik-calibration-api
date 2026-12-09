@@ -394,12 +394,6 @@ class ParitasViscometerTest extends TestCase
         }
     }
 
-    protected function tearDown(): void
-    {
-        ParameterKeputusanMetode::lupakan();
-        parent::tearDown();
-    }
-
     /**
      * V-7 saklar `viscometer.titik_koreksi_thermohygro` (kelas b): bawaan tak berubah (dikunci
      * `test_selisih_v7_*`); pilihan `master` = Excel `PERHITUNGAN!H14/H15`: titik, koreksi, nilai tercetak.
