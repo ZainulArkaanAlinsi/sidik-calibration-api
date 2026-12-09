@@ -200,7 +200,9 @@ class BathStandarEnclosure2026Test extends TestCase
         }
 
         foreach (['nol_master_12nov', 'terbesar'] as $opsi) {
-            $baru = $this->hitungBath('recorder', '2026-12-10', $opsi);
+            // Dipatok 9 Des 2026 (hari terakhir BAWAAN, versi acuan 2 berlaku sejak 5 Des): dari 10 Des penetapan ikut-master
+            // mematikan catatan pembagi_pengulangan_sqrtsqrt3 yang diasersi di bawah.
+            $baru = $this->hitungBath('recorder', '2026-12-09', $opsi);
             $this->assertSame(2, $baru['versi']?->nomor_versi);
             $this->assertCount(3, $baru['titik']);
 
@@ -242,8 +244,8 @@ class BathStandarEnclosure2026Test extends TestCase
         config(['acuan.sumber' => 'db']);
         $this->aktifkan($this->siapkanDraf());
 
-        $nol = $this->hitungBath('yokogawa', '2026-12-10', 'nol_master_12nov');
-        $terbesar = $this->hitungBath('yokogawa', '2026-12-10', 'terbesar');
+        $nol = $this->hitungBath('yokogawa', '2026-12-09', 'nol_master_12nov');
+        $terbesar = $this->hitungBath('yokogawa', '2026-12-09', 'terbesar');
         $this->assertCount(count(self::U_MASTER_YOKOGAWA), $terbesar['titik']);
 
         foreach ($terbesar['titik'] as $i => $t) {
@@ -280,7 +282,7 @@ class BathStandarEnclosure2026Test extends TestCase
         $hitung = [];
         foreach (array_keys(self::PROFIL) as $alat) {
             foreach (['recorder', 'yokogawa'] as $kode) {
-                foreach (['lama' => '2024-06-01', 'baru' => '2026-12-10'] as $kapan => $tanggal) {
+                foreach (['lama' => '2024-06-01', 'baru' => '2026-12-09'] as $kapan => $tanggal) {
                     $hitung[$alat][$kode][$kapan] = $this->hitungBath($kode, $tanggal, 'terbesar', $alat);
                 }
             }

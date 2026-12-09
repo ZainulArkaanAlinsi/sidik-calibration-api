@@ -361,7 +361,7 @@ class ViscometerApiTest extends TestCase
                 'standard_id' => $this->standar['100']->id,
                 'input_method' => 'manual',
                 // Dipatok 9 Des 2026 (hari terakhir BAWAAN): asersi di sini angka bawaan; dari 10 Des penetapan ikut-master berlaku.
-                'tanggal_kalibrasi' => '2026-12-09T03:00:00Z',
+                'tanggal_kalibrasi' => '2026-12-09T00:00:00+07:00',
                 'suhu_awal' => 25.2,
                 'suhu_akhir' => 25.3,
                 'kelembaban_awal' => 57.0,
