@@ -66,11 +66,19 @@ class StudioWorkbookApiTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_akun_studio_apa_pun_perannya_boleh_membaca(): void
+    public function test_hanya_super_admin_aktif_boleh_membaca_peran_lain_403(): void
+    {
+        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER] as $role) {
+            $this->sebagaiStudio($this->pengguna($this->lab1, $role))->getJson('/api/studio/workbook')->assertForbidden();
+            $this->app['auth']->forgetGuards();
+        }
+    }
+
+    public function test_super_admin_boleh_membaca_workbook_lab_sendiri(): void
     {
         $perhitungan = $this->micro->lembar()->where('nama', 'PERHITUNGAN')->sole();
 
-        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER, User::ROLE_SUPER_ADMIN] as $role) {
+        foreach ([User::ROLE_SUPER_ADMIN] as $role) { // 9 Des 2026: hanya super admin aktif yang lolos gerbang `studio`
             $user = $this->pengguna($this->lab1, $role);
 
             $daftar = $this->sebagaiStudio($user)->getJson('/api/studio/workbook')->assertOk()->json('data');
@@ -119,7 +127,7 @@ class StudioWorkbookApiTest extends TestCase
 
     public function test_detail_tanpa_sel_dan_lembar_database_bertautan(): void
     {
-        $admin = $this->pengguna($this->lab1, User::ROLE_ADMIN);
+        $admin = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
 
         $respons = $this->sebagaiStudio($admin)->getJson("/api/studio/workbook/{$this->vol->id}")->assertOk();
         $detail = $respons->json('data');
@@ -171,7 +179,7 @@ class StudioWorkbookApiTest extends TestCase
      */
     public function test_isi_database_terbaca_lab_sendiri_dan_terkurung_organisasi(): void
     {
-        $admin = $this->pengguna($this->lab1, User::ROLE_ADMIN);
+        $admin = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
         $isi = '';
 
         foreach ([$this->micro, $this->vol] as $wb) {
@@ -186,7 +194,7 @@ class StudioWorkbookApiTest extends TestCase
         $bertautan = WorkbookMasterLembar::query()->whereIn('workbook_master_id', [$this->micro->id, $this->vol->id])->whereNotNull('tautan_tabel')->get();
         $this->assertCount(4, $bertautan);
 
-        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER, User::ROLE_SUPER_ADMIN] as $role) {
+        foreach ([User::ROLE_SUPER_ADMIN] as $role) { // 9 Des 2026: hanya super admin aktif yang lolos gerbang `studio`
             $orangLab2 = $this->pengguna($this->lab2, $role);
             $bocor = (string) $this->sebagaiStudio($orangLab2)->getJson('/api/studio/workbook')->assertOk()->getContent();
 
@@ -218,7 +226,7 @@ class StudioWorkbookApiTest extends TestCase
         // Nama setara di lab lain → tidak boleh dipasangkan dengan csv lab 1.
         $this->workbookXlsm($this->lab2, 'Master_Olah_Data_Micrometer_0-25mm (lab2)', 'micrometer', null);
 
-        $admin = $this->pengguna($this->lab1, User::ROLE_ADMIN);
+        $admin = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
         $daftar = collect($this->sebagaiStudio($admin)->getJson('/api/studio/workbook')->assertOk()->json('data'));
 
         $this->assertSame([$xlsmVol->id, $xlsmMicro->id, $xlsmLain->id], $daftar->pluck('id')->all(), 'csv kembaran tidak tampil');
@@ -244,7 +252,7 @@ class StudioWorkbookApiTest extends TestCase
             ->assertJsonPath('data.digantikan_oleh_id', $xlsmMicro->id);
 
         // Lab 2: csv-nya tidak berpasangan dengan xlsm lab 1, dan xlsm lab 1 tidak terlihat.
-        $pemilik = $this->pengguna($this->lab2, User::ROLE_ADMIN);
+        $pemilik = $this->pengguna($this->lab2, User::ROLE_SUPER_ADMIN);
         $lab2 = collect($this->sebagaiStudio($pemilik)->getJson('/api/studio/workbook')->assertOk()->json('data'))->keyBy('id');
         $this->assertSame([false, null], [$lab2[$this->milikLab2->id]['ada_versi_xlsm'], $lab2[$this->milikLab2->id]['versi_xlsm_id']]);
         $this->assertFalse($lab2->has($xlsmMicro->id));
@@ -252,7 +260,7 @@ class StudioWorkbookApiTest extends TestCase
 
     public function test_paginasi_sel_per_rentang_baris(): void
     {
-        $admin = $this->pengguna($this->lab1, User::ROLE_ADMIN);
+        $admin = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
         $lembar = $this->micro->lembar()->where('nama', 'PERHITUNGAN')->sole();
         $url = "/api/studio/workbook/{$this->micro->id}/lembar/{$lembar->id}";
 
@@ -292,7 +300,7 @@ class StudioWorkbookApiTest extends TestCase
 
     public function test_filter_kode_profil_dan_cari(): void
     {
-        $admin = $this->pengguna($this->lab1, User::ROLE_ADMIN);
+        $admin = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
 
         $this->assertSame(
             ['Master_Olah_Data_Micrometer_0-25mm'],
@@ -310,7 +318,7 @@ class StudioWorkbookApiTest extends TestCase
         $lembarLab2 = $this->milikLab2->lembar()->first();
         $lembarVol = $this->vol->lembar()->first();
 
-        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER, User::ROLE_SUPER_ADMIN] as $role) {
+        foreach ([User::ROLE_SUPER_ADMIN] as $role) { // 9 Des 2026: hanya super admin aktif yang lolos gerbang `studio`
             $user = $this->pengguna($this->lab1, $role);
 
             $daftar = (string) $this->sebagaiStudio($user)->getJson('/api/studio/workbook')->assertOk()->getContent();
@@ -333,7 +341,7 @@ class StudioWorkbookApiTest extends TestCase
         }
 
         // Pemilik lab 2 sendiri tetap bisa (kontrol: 404 di atas soal lab, bukan soal data).
-        $pemilik = $this->pengguna($this->lab2, User::ROLE_ADMIN);
+        $pemilik = $this->pengguna($this->lab2, User::ROLE_SUPER_ADMIN);
         $this->sebagaiStudio($pemilik)->getJson("/api/studio/workbook/{$this->milikLab2->id}/lembar/{$lembarLab2->id}")->assertOk()
             ->assertJsonPath('data.sel.0.s', self::PENANDA_LAB2);
 

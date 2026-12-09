@@ -6452,6 +6452,10 @@ semua workbook kalibrasi. Kontrak `docs/kontrak-api.md` §16 "Tahap C". Belum co
 - **Perlu impor ulang** (`--ganti`) supaya master yang ada mendapat kunci format 5; sampai itu,
   semua lembar dianggap tidak dilindungi. Dijaga `StudioProteksiLembarTest`.
 
+## §62 — Sidik Studio untuk banyak akun super admin — 9 Des 2026
+
+Keputusan pemilik 9 Des 2026, menggantikan K-50-12 (satu akun `STUDIO_AKUN`): gerbang `studio` (`PastikanAkunStudio`, login `X-Klien: sidik-studio`, `PastikanAplikasi`) meloloskan setiap pengguna `super_admin` berstatus aktif; peran lain dan akun nonaktif/pending 403. Env `STUDIO_AKUN` diabaikan (boleh dihapus dari Render). Tidak berubah: token `studio` ditolak di rute lab, token lab ditolak di rute Studio, blok `role:super_admin`, isolasi per `organization_id`, pemisahan wewenang (kini dua super admin bisa menuntaskan pengesahan Data Acuan lewat Studio). Konsekuensi: "hak penuh" (sel terkunci workbook) berlaku untuk tiap super admin aktif. AGENTS.md terkunci untuk agen; bagian aturan satu-akun di sana perlu disesuaikan oleh pemilik. Dijaga `StudioBanyakAkunTest`.
+
 ## Gelombang & status
 
 Urutannya ditentukan berkas yang bertabrakan, bukan selera — G1 dan G3 sama-sama menyentuh 12

@@ -6,37 +6,27 @@ use App\Models\User;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
- * K-50-12 — Sidik Studio dipakai SATU akun (`config('studio.akun')`, env
- * `STUDIO_AKUN`). Satu-satunya tempat yang menjawab "siapa itu akun Studio" dan
- * "token ini token Studio?", dipakai login, gerbang rute, dan aturan sel
- * terkunci — supaya tiga tempat itu tidak bisa berbeda pendapat.
+ * Sidik Studio dipakai SEMUA super admin AKTIF sebuah lab (keputusan pemilik 9 Des
+ * 2026, menggantikan K-50-12 "satu akun `STUDIO_AKUN`"). Satu-satunya tempat yang
+ * menjawab "siapa boleh memegang token Studio" dan "token ini token Studio?", dipakai
+ * login, gerbang rute, dan aturan sel terkunci — supaya tiga tempat itu tidak bisa
+ * berbeda pendapat. Env `STUDIO_AKUN` tidak lagi dibaca keputusan akses.
  */
 final class AkunStudio
 {
     public const ABILITY = 'studio';
 
-    /** Email akun Studio (huruf kecil), atau null bila belum disetel = Studio tertutup. */
-    public static function email(): ?string
-    {
-        $email = strtolower(trim((string) config('studio.akun', '')));
-
-        return $email === '' ? null : $email;
-    }
-
     /**
-     * Akun ini BOLEH memegang token Studio? Email cocok dengan `STUDIO_AKUN`,
-     * akun aktif, dan orang lab (bukan pelanggan). `STUDIO_AKUN` kosong → tidak
-     * seorang pun.
+     * Akun ini BOLEH memegang token Studio? Peran `super_admin` dan status aktif
+     * (pelanggan, admin, teknisi, viewer, akun nonaktif/pending: tidak). Diperiksa tiap
+     * request, jadi peran dicabut atau akun dinonaktifkan = Studio tertutup seketika.
+     * Isolasi lab tetap lewat `organization_id` di tiap controller.
      */
     public static function cocok(?User $user): bool
     {
-        $email = self::email();
-
-        return $email !== null
-            && $user !== null
+        return $user !== null
             && $user->status === User::STATUS_AKTIF
-            && in_array($user->role, User::rolesInternal(), true)
-            && strtolower((string) $user->email) === $email;
+            && $user->role === User::ROLE_SUPER_ADMIN;
     }
 
     /**

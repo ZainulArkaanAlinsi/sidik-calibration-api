@@ -192,13 +192,11 @@ class StudioParameterMetodeApiTest extends TestCase
         $this->getJson('/api/studio/parameter-metode', self::STUDIO)->assertForbidden();
     }
 
-    public function test_studio_akun_kosong_menutup_semua_rute(): void
+    public function test_studio_akun_env_tidak_lagi_menentukan_akses_super_admin_aktif(): void
     {
         config(['studio.akun' => '']);
 
-        $this->studio('GET', '/api/studio/parameter-metode')
-            ->assertForbidden()
-            ->assertJsonPath('kode', 'studio_tertutup');
+        $this->studio('GET', '/api/studio/parameter-metode')->assertOk();
     }
 
     // ---------------------------------------------------------------- baca

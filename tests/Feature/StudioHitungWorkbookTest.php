@@ -78,14 +78,14 @@ class StudioHitungWorkbookTest extends TestCase
         $this->assertTrue(Storage::disk('local')->exists(SumberModelHitung::jalur($this->wb->sha256)));
 
         // tersembunyi per lembar: kontrak S1b (string), diisi dari state sheet.
-        $admin = $this->pengguna($this->lab1, User::ROLE_ADMIN);
+        $admin = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
         $lembar = $this->sebagaiStudio($admin)->getJson("/api/studio/workbook/{$this->wb->id}")->assertOk()->json('data.lembar');
         $this->assertSame(['INPUT DATA' => 'tidak', 'Kelas' => 'hidden', 'Data' => 'veryHidden'], array_column($lembar, 'tersembunyi', 'nama'));
     }
 
     public function test_kontrak_hitung_sel_beda_saja_format_sama_dengan_get_lembar(): void
     {
-        $admin = $this->pengguna($this->lab1, User::ROLE_ADMIN);
+        $admin = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
         $input = $this->lembar('INPUT DATA');
 
         $respons = $this->sebagaiStudio($admin)->postJson("/api/studio/workbook/{$this->wb->id}/hitung", [
@@ -140,7 +140,7 @@ class StudioHitungWorkbookTest extends TestCase
 
     public function test_tanpa_edit_hanya_sel_bergantung_now_dan_now_sama_dengan_waktu_acuan(): void
     {
-        $admin = $this->pengguna($this->lab1, User::ROLE_ADMIN);
+        $admin = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
         $input = $this->lembar('INPUT DATA');
 
         $data = $this->sebagaiStudio($admin)->postJson("/api/studio/workbook/{$this->wb->id}/hitung", [
@@ -163,9 +163,12 @@ class StudioHitungWorkbookTest extends TestCase
         $badan = ['edit' => [['lembar_id' => $input->id, 'a' => 'B3', 'isi' => '21.5']], 'waktu_acuan' => '2026-10-14T10:00:00+07:00'];
         $uri = "/api/studio/workbook/{$this->wb->id}/hitung";
 
-        // K-50-12: siapa pun yang ditunjuk `STUDIO_AKUN` boleh, apa pun peran labnya.
-        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_SUPER_ADMIN, User::ROLE_VIEWER] as $role) {
-            $this->sebagaiStudio($this->pengguna($this->lab1, $role))->postJson($uri, $badan)->assertOk();
+        // 9 Des 2026: super admin aktif boleh; peran lab lain ditolak gerbang `studio`.
+        $this->sebagaiStudio($this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN))->postJson($uri, $badan)->assertOk();
+        $this->app['auth']->forgetGuards();
+
+        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER] as $role) {
+            $this->sebagaiStudio($this->pengguna($this->lab1, $role))->postJson($uri, $badan)->assertForbidden();
             $this->app['auth']->forgetGuards();
         }
 
@@ -175,19 +178,19 @@ class StudioHitungWorkbookTest extends TestCase
         $this->app['auth']->forgetGuards();
 
         // Lab lain: 404 untuk akun Studio lab itu (API belum lintas organisasi).
-        $this->sebagaiStudio($this->pengguna($this->lab2, User::ROLE_ADMIN))->postJson($uri, $badan)->assertNotFound();
+        $this->sebagaiStudio($this->pengguna($this->lab2, User::ROLE_SUPER_ADMIN))->postJson($uri, $badan)->assertNotFound();
         $this->app['auth']->forgetGuards();
 
         $this->postJson($uri, $badan)->assertUnauthorized();
 
         // Izin tercermin di `/studio/me` (pengganti `/me/permissions` untuk token studio).
-        $boleh = $this->sebagaiStudio($this->pengguna($this->lab1, User::ROLE_TEKNISI))->getJson('/api/studio/me')->assertOk()->json('data.izin.boleh');
+        $boleh = $this->sebagaiStudio($this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN))->getJson('/api/studio/me')->assertOk()->json('data.izin.boleh');
         $this->assertContains('workbook.hitung', $boleh);
     }
 
     public function test_daftar_putih_fungsi_dan_batas_request_422(): void
     {
-        $admin = $this->pengguna($this->lab1, User::ROLE_ADMIN);
+        $admin = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
         $input = $this->lembar('INPUT DATA');
         $uri = "/api/studio/workbook/{$this->wb->id}/hitung";
         $satu = static fn (string $isi, string $a = 'H1', ?int $lembar = null): array => ['edit' => [['lembar_id' => $lembar ?? $input->id, 'a' => $a, 'isi' => $isi]]];
@@ -224,7 +227,7 @@ class StudioHitungWorkbookTest extends TestCase
 
     public function test_csv_409_dan_batas_waktu_504(): void
     {
-        $admin = $this->pengguna($this->lab1, User::ROLE_ADMIN);
+        $admin = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
         $csv = WorkbookMaster::query()->create([
             'organization_id' => $this->lab1->id, 'nama' => 'csv', 'sumber' => 'csv', 'sha256' => str_repeat('b', 64), 'ukuran' => 1, 'jumlah_lembar' => 0,
         ]);
@@ -239,7 +242,7 @@ class StudioHitungWorkbookTest extends TestCase
 
     public function test_cache_model_hilang_dibangun_ulang_dari_berkas_enc(): void
     {
-        $admin = $this->pengguna($this->lab1, User::ROLE_ADMIN);
+        $admin = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
         Storage::disk('local')->delete(SumberModelHitung::jalur($this->wb->sha256));
         SumberModelHitung::lupakan();
 

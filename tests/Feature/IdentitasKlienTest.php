@@ -21,12 +21,16 @@ class IdentitasKlienTest extends TestCase
 
     private User $admin;
 
+    private User $superAdmin;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $lab = Organization::factory()->create();
         $this->admin = User::factory()->admin()->create(['organization_id' => $lab->id]);
+        // Gerbang `studio` hanya meloloskan super admin aktif (9 Des 2026).
+        $this->superAdmin = User::factory()->create(['organization_id' => $lab->id, 'role' => User::ROLE_SUPER_ADMIN, 'status' => User::STATUS_AKTIF]);
     }
 
     public function test_bawaan_tidak_pernah_menolak(): void
@@ -50,7 +54,7 @@ class IdentitasKlienTest extends TestCase
         $this->getJson('/api/health', ['X-Klien' => 'sidik-lapangan', 'X-Versi-Klien' => '0.1.0'])->assertOk();
 
         foreach (['1.1.9', '0.9.0', '1.1.99+300', '', 'bukan-versi'] as $versi) {
-            $this->sebagaiStudio($this->admin)
+            $this->sebagaiStudio($this->superAdmin)
                 ->getJson('/api/studio/workbook', ['X-Klien' => 'sidik-studio', 'X-Versi-Klien' => $versi])
                 ->assertStatus(426)
                 ->assertJsonPath('kode', 'klien_kedaluwarsa')
@@ -62,7 +66,7 @@ class IdentitasKlienTest extends TestCase
             ->assertStatus(426);
 
         foreach (['1.2.0', '1.2.1', '1.10.0', '2.0.0-beta', 'v1.2.0+45'] as $versi) {
-            $this->sebagaiStudio($this->admin)
+            $this->sebagaiStudio($this->superAdmin)
                 ->getJson('/api/studio/workbook', ['X-Klien' => 'sidik-studio', 'X-Versi-Klien' => $versi])
                 ->assertOk();
         }

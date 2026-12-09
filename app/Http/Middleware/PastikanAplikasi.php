@@ -73,7 +73,7 @@ class PastikanAplikasi
     /**
      * `aplikasi:internal,studio` = rute BACA lab yang juga dibutuhkan Sidik Studio
      * (mis. `GET /data-acuan/*`). Token `studio` hanya lolos kalau ditulis
-     * eksplisit di rute dan akunnya masih `STUDIO_AKUN`; rute tanpa kata `studio`
+     * eksplisit di rute dan akunnya masih super admin aktif; rute tanpa kata `studio`
      * tetap menolaknya (`bukan_aplikasi_ini`). Hanya untuk rute baca.
      */
     public function handle(Request $request, Closure $next, string $aplikasi, string ...$tambahan): Response

@@ -46,7 +46,7 @@ class StudioSatuMasterAktifTest extends TestCase
         $this->siapkanFolderUji();
         $this->akar = $this->buatAkarCsv();
         $this->lab = Organization::factory()->create();
-        $this->admin = User::factory()->create(['organization_id' => $this->lab->id, 'role' => User::ROLE_ADMIN, 'status' => User::STATUS_AKTIF]);
+        $this->admin = User::factory()->create(['organization_id' => $this->lab->id, 'role' => User::ROLE_SUPER_ADMIN, 'status' => User::STATUS_AKTIF]);
     }
 
     protected function tearDown(): void
@@ -161,7 +161,7 @@ class StudioSatuMasterAktifTest extends TestCase
     public function test_rapikan_arsip_riwayat_aktifkan_tanpa_menghapus_dan_izin_baca_tetap(): void
     {
         $lab2 = Organization::factory()->create();
-        $orangLain = User::factory()->create(['organization_id' => $lab2->id, 'role' => User::ROLE_ADMIN, 'status' => User::STATUS_AKTIF]);
+        $orangLain = User::factory()->create(['organization_id' => $lab2->id, 'role' => User::ROLE_SUPER_ADMIN, 'status' => User::STATUS_AKTIF]);
         $this->imporCsv()->assertSuccessful();
         $micro = $this->satu(self::MICRO);
         $vol = $this->satu(self::VOL);
@@ -229,9 +229,12 @@ class StudioSatuMasterAktifTest extends TestCase
             array_map(static fn (array $r): array => [$r['id'], $r['status'], $r['versi'], $r['digantikan_oleh_id']], $riwayat),
         );
 
-        // Baca riwayat: lab lain 404, pelanggan 403, tanpa token 401, akun Studio boleh (peran lab tidak relevan).
+        // Baca riwayat: lab lain 404, pelanggan 403, tanpa token 401, super admin boleh, peran lain 403 (9 Des 2026).
         $viewer = User::factory()->create(['organization_id' => $this->lab->id, 'role' => User::ROLE_VIEWER, 'status' => User::STATUS_AKTIF]);
-        $this->sebagaiStudio($viewer)->getJson("/api/studio/workbook/{$micro->id}/riwayat")->assertOk();
+        $this->sebagaiStudio($viewer)->getJson("/api/studio/workbook/{$micro->id}/riwayat")->assertForbidden();
+        $this->app['auth']->forgetGuards();
+        $this->sebagaiStudio($this->admin)->getJson("/api/studio/workbook/{$micro->id}/riwayat")->assertOk();
+        $this->app['auth']->forgetGuards();
         $this->sebagaiStudio($orangLain)->getJson("/api/studio/workbook/{$micro->id}/riwayat")->assertNotFound();
         $pelanggan = User::factory()->create(['organization_id' => $this->lab->id, 'role' => User::ROLE_PELANGGAN, 'status' => User::STATUS_AKTIF]);
         Sanctum::actingAs($pelanggan, ['internal']);

@@ -391,7 +391,7 @@ class StudioImporWorkbookXlsmTest extends TestCase
         $this->assertStringStartsNotWith("PK\x03\x04", $tersimpan);
         $this->assertSame(file_get_contents($berkas), Crypt::decryptString($tersimpan));
 
-        $admin = User::factory()->create(['organization_id' => $lab->id, 'role' => User::ROLE_ADMIN, 'status' => User::STATUS_AKTIF]);
+        $admin = User::factory()->create(['organization_id' => $lab->id, 'role' => User::ROLE_SUPER_ADMIN, 'status' => User::STATUS_AKTIF]);
         $this->sebagaiStudio($admin)->getJson('/api/studio/workbook')->assertOk()
             ->assertJsonPath('data.0.berkas_asli_tersimpan', true)
             ->assertJsonPath('data.0.berkas_asli_terenkripsi', false);
