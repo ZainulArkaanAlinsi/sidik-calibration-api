@@ -6452,6 +6452,22 @@ semua workbook kalibrasi. Kontrak `docs/kontrak-api.md` §16 "Tahap C". Belum co
 - **Perlu impor ulang** (`--ganti`) supaya master yang ada mendapat kunci format 5; sampai itu,
   semua lembar dianggap tidak dilindungi. Dijaga `StudioProteksiLembarTest`.
 
+## §62 — Standar acuan per alat sebagai data & Simpan langsung (keputusan pemilik 9 Des 2026)
+
+- **Standar acuan = standar milik PT Sidik sendiri**, ditautkan ke alat sebagai DATA (`standar_profil`,
+  N:N: satu standar fisik boleh melayani banyak alat), supaya lembar kerja HP menampilkan persis standar
+  yang benar untuk alat itu. Tanpa baris tautan, lembar tetap ikut daftar bawaan profil (`STANDARD_TERCETAK`).
+- **Menyunting standar / tabel koreksi di Studio**: tampilkan dampak (simulasi: sesi dan angka cetak mana
+  berubah), lalu Simpan = **berlaku SEKARANG untuk sesi baru oleh SATU orang**, tanpa pengesah kedua.
+  Ini mengesampingkan BR-08 (pemisahan wewenang pengesahan versi acuan) HANYA untuk jalur
+  `POST /api/studio/data-acuan/versi/{v}/simpan-langsung`; jalur dua orang tetap tersedia. Syaratnya tidak
+  dilonggarkan: simulasi wajib, klien mengirim balik `simulasi_id` yang ditinjau, alasan, dan pengakuan butir
+  yang wajib diakui.
+- **Sertifikat lama tidak berubah**: nilai beku per sesi, versi lama hanya dipensiunkan. Tiap simpan
+  menyimpan versi + baris audit (siapa, kapan, apa yang berubah; log acuan diberi penanda
+  `satu_orang_keputusan_pemilik_2026-12-09`).
+- Kontrak: `docs/perintah-frontend-studio-standar-alat.md`, `docs/kontrak-api.md` §23.
+
 ## Gelombang & status
 
 Urutannya ditentukan berkas yang bertabrakan, bukan selera — G1 dan G3 sama-sama menyentuh 12

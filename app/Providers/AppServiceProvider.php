@@ -569,6 +569,8 @@ class AppServiceProvider extends ServiceProvider
         // CMC lebih ketat: tiap tulisan mengubah angka yang dipakai sertifikat baru.
         $perMenitPengguna('studio-kelola-tulis', 60);
         $perMenitPengguna('studio-kemampuan-tulis', 20);
+        // Standar acuan per alat (9 Des 2026): tiap simpan mengubah lembar kerja sesi BARU; aksi jarang.
+        $perMenitPengguna('studio-standar-alat-tulis', 20);
         // Studio sunting sel Data Acuan: satu ketukan = satu sel; longgar untuk pengetikan beruntun, tetap berpagar.
         $perMenitPengguna('studio-acuan-tulis', 120);
         // Studio tahap C — hitung ulang workbook (±0,5–3 s CPU & ±250 MB per

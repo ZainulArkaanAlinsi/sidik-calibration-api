@@ -9,6 +9,7 @@ use App\Models\RawMeasurement;
 use App\Models\Standard;
 use App\Services\Acuan\FormatSertifikatAcuan;
 use App\Services\Acuan\ParameterKeputusanMetode;
+use App\Services\Calibration\StandarProfilTertaut;
 use App\Services\Calibration\TitikUkurSesi;
 use App\Services\GumCalculator;
 use App\Services\PenahananProfil;
@@ -768,6 +769,21 @@ abstract class CalibrationProfile
         }
 
         return $bentuk;
+    }
+
+    /**
+     * Terapkan tautan standar ↔ alat dari DATA (`standar_profil`, keputusan
+     * pemilik 9 Des 2026) ke baris `usage_check` bentuk lembar. Tanpa baris
+     * tautan untuk profil ini bentuknya dikembalikan apa adanya, jadi lembar
+     * tetap ikut `STANDARD_TERCETAK`. Dipanggil di pintu lembar kerja HTTP
+     * (`CalibrationController::lembarKerja`), sesudah `bentukLembarKerja()`.
+     *
+     * @param  array<string, mixed>  $bentuk
+     * @return array<string, mixed>
+     */
+    public function terapkanStandarProfil(array $bentuk, ?Equipment $equipment): array
+    {
+        return app(StandarProfilTertaut::class)->terapkan($bentuk, $equipment?->organization_id, $this->kode());
     }
 
     /**
