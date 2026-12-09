@@ -141,6 +141,25 @@ class EntrypointBootTest extends TestCase
     }
 
     /**
+     * Dry-run acuan di boot: hanya-baca, di latar belakang, tidak menjatuhkan
+     * boot, dan tidak pernah memanggil impor sungguhan dari hook ini.
+     */
+    public function test_dry_run_acuan_di_boot_latar_belakang_dan_selalu_dry_run(): void
+    {
+        $isi = (string) file_get_contents(base_path(self::ENTRYPOINT));
+
+        $this->assertSame(1, preg_match(
+            '/^[ \t]*\(\s*php artisan acuan:impor-awal --dry-run --ringkasan-json=\S+[^\n]*\|\|\s*true\s*\)\s*&\s*$/m',
+            $isi,
+        ), 'dry-run acuan harus --dry-run, ber-ringkasan-json, `|| true`, dan di latar belakang `&`.');
+
+        // Semua pemanggilan `acuan:impor-awal` di luar gerbang saklar wajib --dry-run.
+        preg_match_all('/^[ \t(]*php artisan acuan:impor-awal(?! --dry-run)[^\n]*$/m', $isi, $lain);
+        $this->assertCount(1, $lain[0], 'hanya impor sungguhan di bawah gerbang saklar yang boleh tanpa --dry-run');
+        $this->assertStringContainsString('STATUS_IMPOR_ACUAN', $lain[0][0]);
+    }
+
+    /**
      * Impor awal data acuan: digerbangi saklar, tidak menjatuhkan boot, dan
      * bawaannya MATI di `.env.example` maupun blueprint.
      *
