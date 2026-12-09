@@ -11,12 +11,34 @@ use App\Services\Acuan\ParameterKeputusanMetode;
  */
 trait PenetapanParameterUji
 {
+    /**
+     * Pakai registri asli tetapi dengan penetapan `$kunci` dikosongkan: tes yang menguji MESIN penetapan (DB, Studio)
+     * dengan satu parameter butuh titik awal tanpa penetapan, padahal keputusan pemilik 9 Des 2026 sudah mengisinya.
+     */
+    protected function registriTanpaPenetapan(string ...$kunci): void
+    {
+        $isi = json_decode((string) file_get_contents(base_path(ParameterKeputusanMetode::BERKAS)), true, 512, JSON_THROW_ON_ERROR);
+
+        foreach ($isi['parameter'] as &$p) {
+            if (in_array($p['kunci'], $kunci, true)) {
+                $p['penetapan'] = [];
+            }
+        }
+
+        unset($p);
+
+        ParameterKeputusanMetode::pakai($isi);
+    }
+
     protected function pakaiPenetapan(string $kunci, string $nilai, string $berlakuMulai = '2026-12-01'): void
     {
         $isi = json_decode((string) file_get_contents(base_path(ParameterKeputusanMetode::BERKAS)), true, 512, JSON_THROW_ON_ERROR);
 
         foreach ($isi['parameter'] as &$p) {
             if ($p['kunci'] === $kunci) {
+                // Mulai dari registri tanpa penetapan: uji mensimulasikan satu jawaban TM di atas bawaan kode,
+                // bukan di atas penetapan nyata (keputusan pemilik 9 Des 2026 mengisi hampir semua parameter).
+                $p['penetapan'] = [];
                 $p['penetapan'][] = [
                     'nomor' => count($p['penetapan']) + 1,
                     'berlaku_mulai' => $berlakuMulai,
@@ -47,6 +69,7 @@ trait PenetapanParameterUji
 
         foreach ($isi['parameter'] as &$p) {
             if (isset($pilihan[$p['kunci']])) {
+                $p['penetapan'] = [];
                 $p['penetapan'][] = [
                     'nomor' => count($p['penetapan']) + 1,
                     'berlaku_mulai' => $berlakuMulai,

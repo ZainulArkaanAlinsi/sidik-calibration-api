@@ -277,9 +277,9 @@ class ParameterMetodeSesiSpektroTest extends TestCase
         $this->pakaiPenetapan(self::KUNCI, 'tanpa_titik_pertama', $this->hariIni(5));
         $sesi = $this->simpan($this->hariIni(1));
 
-        // Registri kembali ke berkas asli (tanpa penetapan): sesi yang dihitung dengan pilihan TM
+        // Registri kembali tanpa penetapan (berkas asli sejak 9 Des 2026 berpenetapan ikut-master): sesi yang dihitung dengan pilihan TM
         // sekarang dihitung ulang dengan bawaan. Itu pelanggaran aturan append-only dan harus berisik.
-        ParameterKeputusanMetode::lupakan();
+        $this->registriTanpaPenetapan(self::KUNCI);
 
         $this->assertContains('hitung_ulang_beda', $this->kodeTemuan($sesi));
     }

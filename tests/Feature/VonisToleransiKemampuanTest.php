@@ -7,6 +7,7 @@ use App\Models\EquipmentCategory;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\Calibration\CalibrationProfileRegistry;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -134,10 +135,55 @@ class VonisToleransiKemampuanTest extends TestCase
         $this->baris($kategori, 'pH Meter', ['satuan' => 'pH']);
         $this->baris($kategori, 'Turbidimeter', ['satuan' => 'NTU']);
 
+        // Dipatok sebelum 10 Des 2026: sesudahnya keempat alat ini tanpa vonis.
+        Carbon::setTestNow('2026-12-09 10:00:00');
+
         $vonis = $this->vonisDariApi('instrumen-analitik');
 
         $this->assertTrue($vonis['pH Meter']);
         $this->assertTrue($vonis['Turbidimeter']);
+    }
+
+    public function test_empat_alat_analitik_punya_toleransi_sebelum_10_des(): void
+    {
+        $vonis = $this->vonisEmpatAlatAnalitik('2026-12-09 10:00:00');
+
+        foreach (['pH Meter', 'Turbidimeter', 'Chlorine Meter', 'Refractometer'] as $nama) {
+            $this->assertTrue($vonis[$nama], "{$nama} masih divonis sebelum 10 Des.");
+        }
+    }
+
+    public function test_empat_alat_analitik_tanpa_toleransi_mulai_10_des(): void
+    {
+        $vonis = $this->vonisEmpatAlatAnalitik('2026-12-11 10:00:00');
+
+        foreach (['pH Meter', 'Turbidimeter', 'Chlorine Meter', 'Refractometer'] as $nama) {
+            $this->assertFalse($vonis[$nama], "{$nama} tanpa vonis sejak 10 Des, form Alat tak boleh minta toleransi.");
+        }
+    }
+
+    /** @return array<string, bool> */
+    private function vonisEmpatAlatAnalitik(string $sekarang): array
+    {
+        $kategori = EquipmentCategory::factory()->create([
+            'organization_id' => 1,
+            'kode' => 'instrumen-analitik',
+            'nama' => 'Instrumen Analitik',
+        ]);
+        foreach (['pH Meter', 'Turbidimeter', 'Chlorine Meter', 'Refractometer'] as $nama) {
+            $this->baris($kategori, $nama, ['satuan' => 'pH']);
+        }
+
+        Carbon::setTestNow($sekarang);
+
+        return $this->vonisDariApi('instrumen-analitik');
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
     }
 
     public function test_nama_alat_di_luar_profil_mana_pun_dianggap_divonis(): void

@@ -40,7 +40,18 @@
       "bawaan": "suhu_ruang",
       "bukti_bawaan": "RefractometerProfile.php:339-348 @79280fc2 (tidak tercatat sebagai penyimpangan sengaja: header profil :37-42 hanya mencatat divisor 1 dan ci 0,0001)",
       "dampak": "Komponen ini = 98% dari uc kuadrat pada sampel master (AC11 6,75e-8 dari AC14 6,90e-8, U cetak 0,000527). Sama hanya bila rata-rata suhu ruang jatuh di 21,0-21,1 C; pada 23,0 C deviasi -0,00135 lawan -0,00045 (U sekitar 3 kali).",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "baris_tetap_21c",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data_Refractometer.xlsm 'PERHITUNGAN U95%'!N11 dan N26 = IF(M4=\"oBrix\",'Tab Konversi Temperatur'!E24,IF(M4=\"n20D\",'Tab Konversi Temperatur'!H24,...)); B24 = 21; H24 = -0,00045000000000006146 (n20D); E24 = -0,07000000000000028 (oBrix); cache-sel Master_Olah_Data_Refractometer.xlsm.json"
+        }
+      ]
     },
     {
       "kunci": "spectrophotometer.max_stdev_holmium",
@@ -76,7 +87,18 @@
       "bawaan": "semua_titik",
       "bukti_bawaan": "SpectrophotometerCalculator.php:209 @79280fc2 (tidak tercatat sebagai penyimpangan sengaja); kertas Rev.5 hanya 9 titik Holmium tanpa 279,6 nm (SpectrophotometerProfile.php:68-70 @79280fc2), jadi pengecualian di workbook bisa sengaja",
       "dampak": "Berbeda hanya bila STDEV titik 279,6 nm adalah yang terbesar (di sampel master M26 = 0). Mengubah Type A, v_eff, k, dan U95 kelompok Holmium.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "tanpa_titik_pertama",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data_Spectrofotometer.xlsm PERHITUNGAN!M36 =MAX(M27:M35) (mengabaikan M26 = titik 1, 279,6 nm); M49 =MAX(M40:M48) dan M67 =MAX(M57:M66) memuat semua titik; M36 disuapkan ke 'PERHITUNGAN U95%'!E10 =PERHITUNGAN!M36; cache-sel Master_Olah_Data_Spectrofotometer.xlsm.json (M36 = 0,15588457268125408, H10 = 0,11844666116576621)"
+        }
+      ]
     },
     {
       "kunci": "conductivity.nilai_acuan_larutan_1412",
@@ -353,7 +375,18 @@
       "bawaan": "dipertahankan",
       "bukti_bawaan": "TurbidimeterProfile.php:684 @79280fc2",
       "dampak": "Hanya tanda minus pada koreksi yang membulat ke nol di sertifikat dan tabel hasil layar untuk sesi dengan tanggal kalibrasi sesudah berlaku_mulai. Dibekukan per baris di snapshot, jadi sertifikat terbit tidak bergeser.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "tanpa_minus",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "PDF master-olah-data-turbidimeter (lebih baru dari kertas 0189-CAL-624) mencetak 0.00 / 0.0; lembar-centang turbidimeter#29; alat lain sudah tanpa minus lewat G0-b (config/sertifikat.php:27 dan :32-34 @79280fc2)"
+        }
+      ]
     },
     {
       "kunci": "chlorine_meter.vonis_pass_fail",
@@ -385,7 +418,18 @@
       "bawaan": "dengan_toleransi",
       "bukti_bawaan": "GumCalculator.php:250-252 dan :302, CalibrationController.php:5496-5497, CalibrationValidator.php:204 dan :266 @79280fc2",
       "dampak": "Hanya vonis dan gerbang toleransi; angka u, U, k, error, dan koreksi sama pada kedua pilihan. Tampilan mobile (CategoryController punya_toleransi) mengikuti bawaan sampai klien disesuaikan.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "tanpa_vonis",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data_Chlorine Meter.xlsm tidak memuat sel toleransi maupun PASS/FAIL (docs/paritas-analitik-batch2.md konflik P-29, tes ParitasChlorineMeterTest::test_p29_profil_menuntut_toleransi_walau_excel_tidak_punya); lembar-centang chlorine_meter#31"
+        }
+      ]
     },
     {
       "kunci": "ph_meter.vonis_pass_fail",
@@ -417,7 +461,18 @@
       "bawaan": "dengan_toleransi",
       "bukti_bawaan": "GumCalculator.php:250-252 dan :302, CalibrationController.php:5496-5497, CalibrationValidator.php:204 dan :266 @79280fc2",
       "dampak": "Hanya vonis dan gerbang toleransi; angka u, U, k, error, dan koreksi sama pada kedua pilihan. Tampilan mobile (CategoryController punya_toleransi) mengikuti bawaan sampai klien disesuaikan.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "tanpa_vonis",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data_pH for trial.xlsm tidak memuat sel toleransi maupun PASS/FAIL; lembar-centang ph_meter#26"
+        }
+      ]
     },
     {
       "kunci": "refractometer.vonis_pass_fail",
@@ -449,7 +504,18 @@
       "bawaan": "dengan_toleransi",
       "bukti_bawaan": "GumCalculator.php:250-252 dan :302, CalibrationController.php:5496-5497, CalibrationValidator.php:204 dan :266 @79280fc2",
       "dampak": "Hanya vonis dan gerbang toleransi; angka u, U, k, error, dan koreksi sama pada kedua pilihan. Tampilan mobile (CategoryController punya_toleransi) mengikuti bawaan sampai klien disesuaikan.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "tanpa_vonis",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data_Refractometer.xlsm tidak memuat sel toleransi maupun PASS/FAIL (docs/paritas-analitik-batch2.md R-35 / konflik P-29); lembar-centang refractometer#31"
+        }
+      ]
     },
     {
       "kunci": "turbidimeter.vonis_pass_fail",
@@ -481,7 +547,18 @@
       "bawaan": "dengan_toleransi",
       "bukti_bawaan": "GumCalculator.php:250-252 dan :302, CalibrationController.php:5496-5497, CalibrationValidator.php:204 dan :266 @79280fc2",
       "dampak": "Hanya vonis dan gerbang toleransi; angka u, U, k, error, dan koreksi sama pada kedua pilihan. Tampilan mobile (CategoryController punya_toleransi) mengikuti bawaan sampai klien disesuaikan.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "tanpa_vonis",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data_Turbidimeter.xlsm tidak memuat sel toleransi maupun PASS/FAIL (docs/paritas-analitik-batch2.md T-28 / konflik P-29, tes ParitasTurbidimeterTest::test_p29_profil_menuntut_toleransi_walau_excel_tidak_punya); lembar-centang turbidimeter#27"
+        }
+      ]
     },
     {
       "kunci": "timbangan.sumber_ui_koreksi_kg",
@@ -553,7 +630,18 @@
       "bawaan": "konstanta",
       "bukti_bawaan": "RefractometerProfile.php:134, :390 dan :456 @79280fc2",
       "dampak": "Mengubah u(Daya Baca) dan ci komponen suhu hanya untuk alat yang resolusinya di data alat berbeda dari 0,0001. Sumber isian adalah data alat (equipments.resolusi), bukan isian per sesi.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "isian_teknisi",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data_Refractometer.xlsm INPUT DATA!E16 (resolusi alat, nilai sampel 0,0001) dipakai PERHITUNGAN U95%!N10 (= E16/2, pembagi akar 3) dan sebagai ci komponen suhu; lembar-centang refractometer#15"
+        }
+      ]
     },
     {
       "kunci": "proving_ring.pita_cmc",
@@ -635,7 +723,18 @@
       "bawaan": "terbesar",
       "bukti_bawaan": "Keputusan pemilik 4 Des 2026 (lepas tahan tahap 2: bawaan = U95 terbesar dari versi master dan versi benar, titik ditandai penanda_metode perlu_cek_tm); perilaku kode lama benar + tahan terbit di TekananProfile.php:284 dan :542 @79280fc2",
       "dampak": "Hanya varian DRUCK07G/DRUCK13G (SPMK tidak memicu cacat, tiga pilihan sama). Sesi contoh DRUCK07G: U master 0,0692 kPa lawan benar 0,7533 kPa; bawaan terbesar mencetak yang lebih besar. Penahanan log metode T-1/T-2 dilepas bersama saklar ini.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "app/Services/Calibration/TekananCalculator.php MODE_MASTER @79280fc2; docs/skrip/gen-tabel-standar-tekanan.py: 962/962 sel mode master cocok dengan cache workbook (log metode TEKANAN-2026.09.28-1, bukti)"
+        }
+      ]
     },
     {
       "kunci": "vacuum_gauge.versi_metode",
@@ -676,7 +775,18 @@
       "bawaan": "terbesar",
       "bukti_bawaan": "Keputusan pemilik 4 Des 2026 (lepas tahan tahap 2: bawaan = U95 terbesar dari versi master dan versi benar, titik ditandai penanda_metode perlu_cek_tm); perilaku kode lama benar + tahan terbit di TekananProfile.php:284 dan :542 @79280fc2",
       "dampak": "Hanya varian DRUCK07G/DRUCK13G. T-11 (DRUCK13G vakum) membalik tanda koreksi UP di 4 dari 5 titik sesi contoh; bawaan terbesar memakai koreksi versi benar dan U95 terbesar. Pilihan master mencetak koreksi master. Penahanan log metode dilepas bersama saklar ini.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "app/Services/Calibration/TekananCalculator.php MODE_MASTER @79280fc2; docs/skrip/gen-tabel-standar-tekanan.py: 962/962 sel mode master cocok dengan cache workbook (log metode TEKANAN-2026.09.28-1, bukti)"
+        }
+      ]
     },
     {
       "kunci": "differential_pressure.versi_metode",
@@ -716,7 +826,18 @@
       "bawaan": "terbesar",
       "bukti_bawaan": "Keputusan pemilik 4 Des 2026 (lepas tahan tahap 2: bawaan = U95 terbesar dari versi master dan versi benar, titik ditandai penanda_metode perlu_cek_tm); perilaku kode lama benar + tahan terbit di TekananProfile.php:284 dan :542 @79280fc2",
       "dampak": "Sesi contoh Differential: U master 3,998 mbar lawan benar 5,047 mbar; bawaan terbesar mencetak 5,047. Penahanan log metode T-2 dilepas bersama saklar ini.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "app/Services/Calibration/TekananCalculator.php MODE_MASTER @79280fc2; docs/skrip/gen-tabel-standar-tekanan.py: 962/962 sel mode master cocok dengan cache workbook (log metode TEKANAN-2026.09.28-1, bukti)"
+        }
+      ]
     },
     {
       "kunci": "piston_volume.versi_metode",
@@ -758,7 +879,18 @@
       "bawaan": "terbesar",
       "bukti_bawaan": "Keputusan pemilik 4 Des 2026 (lepas tahan tahap 2: bawaan = U95 terbesar dari versi master dan versi benar, titik ditandai penanda_metode perlu_cek_tm); perilaku kode lama benar + tahan terbit di PistonVolumeProfile.php:248 dan :435 @79280fc2",
       "dampak": "Hanya Piston Volume yang memicu G-2/G-7/G-8 (sesi contoh tidak memicu, angkanya sama di tiga pilihan). Bawaan terbesar tidak pernah mencetak U95 di bawah versi benar maupun master. Penahanan log metode G-2/G-7/G-8 dilepas bersama saklar ini.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "app/Services/Calibration/PistonVolumeCalculator.php MODE_MASTER @79280fc2; docs/skrip/gen-tabel-standar-piston-volume.py: 274/274 sel mode master cocok dengan cache workbook (log metode PISTON-2026.09.28-1, bukti)"
+        }
+      ]
     },
     {
       "kunci": "piston_pipette.versi_metode",
@@ -800,7 +932,18 @@
       "bawaan": "terbesar",
       "bukti_bawaan": "Keputusan pemilik 4 Des 2026 (lepas tahan tahap 2: bawaan = U95 terbesar dari versi master dan versi benar, titik ditandai penanda_metode perlu_cek_tm); perilaku kode lama benar + tahan terbit di PistonVolumeProfile.php:248 dan :435 @79280fc2",
       "dampak": "Hanya Piston Pipette yang memicu G-2/G-7/G-8 (sesi contoh tidak memicu, angkanya sama di tiga pilihan). Bawaan terbesar tidak pernah mencetak U95 di bawah versi benar maupun master. Penahanan log metode G-2/G-7/G-8 dilepas bersama saklar ini.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "app/Services/Calibration/PistonVolumeCalculator.php MODE_MASTER @79280fc2; docs/skrip/gen-tabel-standar-piston-volume.py: 274/274 sel mode master cocok dengan cache workbook (log metode PISTON-2026.09.28-1, bukti)"
+        }
+      ]
     },
     {
       "kunci": "buret_digital.versi_metode",
@@ -842,7 +985,18 @@
       "bawaan": "terbesar",
       "bukti_bawaan": "Keputusan pemilik 4 Des 2026 (lepas tahan tahap 2: bawaan = U95 terbesar dari versi master dan versi benar, titik ditandai penanda_metode perlu_cek_tm); perilaku kode lama benar + tahan terbit di PistonVolumeProfile.php:248 dan :435 @79280fc2",
       "dampak": "Hanya Buret Digital yang memicu G-2/G-7/G-8 (sesi contoh tidak memicu, angkanya sama di tiga pilihan). Bawaan terbesar tidak pernah mencetak U95 di bawah versi benar maupun master. Penahanan log metode G-2/G-7/G-8 dilepas bersama saklar ini.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "app/Services/Calibration/PistonVolumeCalculator.php MODE_MASTER @79280fc2; docs/skrip/gen-tabel-standar-piston-volume.py: 274/274 sel mode master cocok dengan cache workbook (log metode PISTON-2026.09.28-1, bukti)"
+        }
+      ]
     },
     {
       "kunci": "dispensett.versi_metode",
@@ -884,7 +1038,18 @@
       "bawaan": "terbesar",
       "bukti_bawaan": "Keputusan pemilik 4 Des 2026 (lepas tahan tahap 2: bawaan = U95 terbesar dari versi master dan versi benar, titik ditandai penanda_metode perlu_cek_tm); perilaku kode lama benar + tahan terbit di PistonVolumeProfile.php:248 dan :435 @79280fc2",
       "dampak": "Hanya Dispensett yang memicu G-2/G-7/G-8 (sesi contoh tidak memicu, angkanya sama di tiga pilihan). Bawaan terbesar tidak pernah mencetak U95 di bawah versi benar maupun master. Penahanan log metode G-2/G-7/G-8 dilepas bersama saklar ini.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "app/Services/Calibration/PistonVolumeCalculator.php MODE_MASTER @79280fc2; docs/skrip/gen-tabel-standar-piston-volume.py: 274/274 sel mode master cocok dengan cache workbook (log metode PISTON-2026.09.28-1, bukti)"
+        }
+      ]
     },
     {
       "kunci": "bath.radiasi_pembebanan",
@@ -926,7 +1091,18 @@
       "bawaan": "terbesar",
       "bukti_bawaan": "Keputusan pemilik 4 Des 2026 (lepas tahan tahap 2: bawaan = U95 terbesar dari versi master dan versi benar, titik ditandai penanda_metode perlu_cek_tm); perilaku kode lama aturan jenis lain di EnclosureCalculator.php:723-740 dan tahan terbit config/sertifikat.php:137 @79280fc2",
       "dampak": "Hanya Enclosure Bath. Aturan nol tanpa data standar enclosure 2026 memberi U95 di bawah master pada 7 dari 16 baris Yokogawa/Constant; bawaan terbesar tidak pernah di bawah aturan jenis lain. Data standar 2026 diperbaiki lewat Studio (lapis 1). SP6 Yokogawa M151 atau M180 belum terbukti dari sel master, jadi tidak dibuat saklar: set point 6 diberi penanda. Penahanan TM-8 (profil_ditahan bath) dilepas bersama saklar ini.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "nol_master_12nov",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Enclosure 12 Nov 2026 .xlsm Yokogawa PERHITUNGAN U95%!N31 =IF($U$21=\"bath\",0,0.6), N32 =IF($U$21=\"bath\",0,20/100*'PERHITUNGAN FC'!R42) (diulang N57/N58 sampai N161/N162); Recorder DATABASE!V7:W7 Bath 0/0; commit aebf277c"
+        }
+      ]
     },
     {
       "kunci": "height_gauge.pembagi_umur_drift",
@@ -958,7 +1134,18 @@
       "bawaan": "hari_365",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026: bawaan = perilaku produksi hari_365 (paket keputusan 16 Sep 2026), karena /12 pada master adalah hari dibagi 12 (kesalahan satuan; drift ~30x, U95 membengkak tiap tahun umur standar); HeightGaugeCalculator::PEMBAGI_UMUR_HARI = 365 @79280fc2. master_12 tersedia sebagai pilihan saklar",
       "dampak": "Hanya Height Gauge. Bawaan hari_365: U95 sesi contoh lebih kecil dari Excel (HG 0,0154996 vs 0,0156680 mm, cetak 0.015 vs 0.016; Dial cetak 0.0086 vs 0.0088). Pilihan master_12: angka cetak = Excel, tetapi drift ~30x lebih besar dan terus naik menurut umur standar. Selisih DITERIMA dengan alasan; pertanyaan untuk TM terbuka.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master_12",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master olda Height Gauge 600 mm 2026.xlsm 'PERHITUNGAN U95%'!K10 = ((a + b x L)/1000) x ((umur hari)/12), U10 = K10/akar 3; tests/Fixtures/paritas/height-gauge.json (drift.pembagi_master = 12, k10_cache); docs/paritas-batch6.md B6-1"
+        }
+      ]
     },
     {
       "kunci": "dial_indicator.pembagi_umur_drift",
@@ -990,7 +1177,18 @@
       "bawaan": "hari_365",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026: bawaan = perilaku produksi hari_365 (paket keputusan 16 Sep 2026), karena /12 pada master adalah hari dibagi 12 (kesalahan satuan; drift ~30x, U95 membengkak tiap tahun umur standar); DialIndicatorCalculator::PEMBAGI_UMUR_HARI = 365 @79280fc2. master_12 tersedia sebagai pilihan saklar",
       "dampak": "Hanya Dial Indicator. Bawaan hari_365: U95 sesi contoh lebih kecil dari Excel (HG 0,0154996 vs 0,0156680 mm, cetak 0.015 vs 0.016; Dial cetak 0.0086 vs 0.0088). Pilihan master_12: angka cetak = Excel, tetapi drift ~30x lebih besar dan terus naik menurut umur standar. Selisih DITERIMA dengan alasan; pertanyaan untuk TM terbuka.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master_12",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data_Dial Indicator.xlsm 'PERHITUNGAN U95%'!K10 = ((a + b x kapasitas)/1000) x ((X11 - W13)/12); tests/Fixtures/paritas/dial-indicator.json; docs/paritas-batch5.md P-31"
+        }
+      ]
     },
     {
       "kunci": "volumetrik_graduated.keterulangan_sel_kosong",
@@ -1024,7 +1222,18 @@
       "bawaan": "titik_nyata",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026: bawaan = titik nyata (perilaku kode @79280fc2 sebelum saklar; AGENTS.md); ikut master tersedia sebagai pilihan Studio. Sertifikat tidak berubah secara bawaan.",
       "dampak": "Selisih relatif U 8,05e-4 pada sampel. Tertutup lantai CMC pada Gelas Ukur 100 mL (cetak 0,34); pada Buret dan Pipet Ukur CMC jauh di bawah U sehingga angka U95 tersimpan bergeser.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "ikut_master_nol",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "(New) Master Olah Data_Graduated Volumetric Glassware _ 2026.xlsm PERHITUNGAN!H55, PERHITUNGAN U95%!D43, I45-I48, J50; tests/Fixtures/paritas Gelas Ukur 100 mL"
+        }
+      ]
     },
     {
       "kunci": "suhu.algoritma_k",
@@ -1060,7 +1269,18 @@
       "bawaan": "kuantil_eksak",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77; Thermohygro memakai saklar terpisah `thermohygro.k_v_eff`",
       "dampak": "Termometer Gelas, Thermocouple, TIDS, TITS, dan seluruh jenis Enclosure (oven, inkubator, furnace, refrigerator, bath). Selisih k sampai 1,3e-4 (v_eff kecil); angka cetak sampel tidak bergeser, tetapi U hitung di atas CMC bisa bergeser pada digit cetak terakhir.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "polinomial_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!AC34 (Termometer Gelas), AC32 (Thermocouple), AC27/AC28 (TITS), AC39 (TIDS), AC37 (Enclosure); nilai cache di tests/Fixtures/paritas/*.json"
+        }
+      ]
     },
     {
       "kunci": "thermohygro.k_v_eff",
@@ -1092,7 +1312,18 @@
       "bawaan": "pecahan",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
       "dampak": "Hanya Thermohygro. Selisih U kurang dari 0,005; k tercetak format 0 tidak bergeser.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "dipotong_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!AC29 =TINV(0,05; v_eff); tests/Fixtures/paritas/thermohygro.json"
+        }
+      ]
     },
     {
       "kunci": "thermohygro.pembagi_akar_ganda",
@@ -1125,7 +1356,18 @@
       "bawaan": "pembagi_benar",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
       "dampak": "Hanya Thermohygro. Selisih U hitung suhu 0,2 %, %RH Biobase 8,6 %, %RH GEA 2,9 % (docs/paritas-batch4.md A-1, arah diukur di ParitasSuhuSaklarTest). U95 tercetak sampel tidak bergeser.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "akar_ganda_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!U22..U61 =N/SQRT(Q); tests/Fixtures/paritas/thermohygro.json"
+        }
+      ]
     },
     {
       "kunci": "tits.pembagi_ac_pickup",
@@ -1158,7 +1400,18 @@
       "bawaan": "akar_3",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
       "dampak": "Hanya TITS. Pilihan master menaikkan ui AC Pick Up 0,1155 ke 0,1520; U hitung Measure sampel 0,8521 ke 0,8534, cetak 0.85 sama.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "akar_ganda_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!U22 (Measure), U23 (Source) =N/SQRT(Q); tests/Fixtures/paritas/tits.json"
+        }
+      ]
     },
     {
       "kunci": "tits.drift_mati_source",
@@ -1191,7 +1444,18 @@
       "bawaan": "dibuang",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
       "dampak": "Hanya TITS mode Source. Pilihan master menaikkan uc (sampel 0,3600 ke 0,5761); U cetak sampel tetap CMC 1,2.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "disertakan_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!N22, X22, S22 (Source); tests/Fixtures/paritas/tits.json"
+        }
+      ]
     },
     {
       "kunci": "tids.u95_meter_recorder",
@@ -1255,7 +1519,18 @@
       "bawaan": "tabel",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
       "dampak": "Hanya TIDS Recorder. Pilihan master MENURUNKAN U (sampel uc 0,8828 ke arah 0,8160 bersama D3).",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "literal_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!O25 literal 0,14; tests/Fixtures/paritas/tids.json"
+        }
+      ]
     },
     {
       "kunci": "tids.drift_meter_recorder",
@@ -1287,7 +1562,18 @@
       "bawaan": "tabel",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
       "dampak": "Hanya TIDS Recorder. Pilihan master MENURUNKAN U (ui 0,2887 ke 0,1155).",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "sel_koreksi_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!N27 =Standar_Recorder!AM9; tests/Fixtures/paritas/tids.json"
+        }
+      ]
     },
     {
       "kunci": "tids.tiga_komponen_yokogawa",
@@ -1319,7 +1605,18 @@
       "bawaan": "dijumlah",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
       "dampak": "Hanya TIDS Yokogawa/Constant. Pilihan master MENURUNKAN U (sampel 1,1411 ke 1,0674; cetak 1.1 sama).",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "tidak_dijumlah_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!AC36 =SUM(AC24:AD32); tests/Fixtures/paritas/tids.json"
+        }
+      ]
     },
     {
       "kunci": "enclosure.pembagi_pengulangan_recorder",
@@ -1352,7 +1649,18 @@
       "bawaan": "akar_3",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
       "dampak": "Enclosure berbudget Recorder (Type K). Pilihan master menaikkan ui 0,0115 ke 0,0152; U sampel di bawah CMC 1,5, cetak sama.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "akar_ganda_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsx/.xlsm) Recorder PERHITUNGAN U95%!U29, U50, U71 =N/SQRT(Q); tests/Fixtures/paritas/enclosure.json"
+        }
+      ]
     },
     {
       "kunci": "enclosure.u95_kalibrator_sp3",
@@ -1385,7 +1693,18 @@
       "bawaan": "tabel_u95",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
       "dampak": "Enclosure Yokogawa/Constant set point ke-3 (termasuk Bath). Pilihan master MENURUNKAN U (sampel 1,2448 ke 1,2229).",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "drift_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsx/.xlsm) Yokogawa PERHITUNGAN U95%!O75 VLOOKUP Tabel_Drift_Yokogawa; tests/Fixtures/paritas/enclosure.json"
+        }
+      ]
     },
     {
       "kunci": "thermocouple.keterulangan_di_budget",
@@ -1417,7 +1736,18 @@
       "bawaan": "disertakan",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
       "dampak": "Hanya Thermocouple dengan STDEV > 0. Pilihan master MENURUNKAN U hitung (skenario +0,32 %).",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "tanpa_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!AC29 sembilan komponen Type B; tests/Fixtures/paritas/thermocouple.json"
+        }
+      ]
     },
     {
       "kunci": "thermocouple.pita_cmc_celah",
@@ -1449,7 +1779,18 @@
       "bawaan": "bersambung",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
       "dampak": "Hanya Thermocouple dengan set point maksimum di celah. Pilihan master MENURUNKAN U95 cetak (CMC 1,5 ke U hitung).",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "celah_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!AC34 =IF(AND(U18>=-20,U18<=150),..,IF(AND(U18>151,..)))"
+        }
+      ]
     },
     {
       "kunci": "thermometer_glass.pembagi_keterulangan_standar",
@@ -1481,7 +1822,18 @@
       "bawaan": "akar_n",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
       "dampak": "Hanya Termometer Gelas. Pilihan master MENURUNKAN U (sampel 1,1262 ke 1,1174); cetak 1.1 sama.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "n_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsx/.xlsm) PERHITUNGAN U95%!U27 =N27/Q27; tests/Fixtures/paritas/thermometer-glass.json"
+        }
+      ]
     },
     {
       "kunci": "thermometer_glass.format_uut",
@@ -1513,7 +1865,18 @@
       "bawaan": "satu_desimal",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas suhu: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 87db5d77",
       "dampak": "Hanya cetak kolom UUT Termometer Gelas; nilai tersimpan tidak berubah.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "per_baris_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsx/.xlsm) SERTIFIKAT!J21:J23 format 0, J24:J25 format 0.0; tests/Fixtures/paritas/thermometer-glass.json"
+        }
+      ]
     },
     {
       "kunci": "jangka_sorong.pembagi_umur_drift",
@@ -1545,7 +1908,18 @@
       "bawaan": "hari_365",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); /12 pada master = hari dibagi 12 (kesalahan satuan); JangkaSorongCalculator::PEMBAGI_UMUR_HARI = 365 @79280fc2",
       "dampak": "Hanya Jangka Sorong Outside dan Inside (Depth tanpa faktor umur). Bawaan hari_365: U sekitar 0,24 % lebih kecil dari Excel, teks cetak U95 `0.033` sama. Pilihan master_12: U = Excel, drift terus naik menurut umur Caliper Checker. Pertanyaan untuk TM terbuka.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master_12",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data Caliper 2026 (std caliper checker+gb).xlsm 'PERHITUNGAN U95%'!K10 = ((a + b x L)/1000) x ((NOW() - W14)/12), U!T10 = 1,1980e-3 mm; tests/Fixtures/paritas/jangka-sorong.json; docs/paritas-jangka-sorong-conductivity.md P-11"
+        }
+      ]
     },
     {
       "kunci": "jangka_sorong.repeatability_depth",
@@ -1577,7 +1951,18 @@
       "bawaan": "stdev_terbesar",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); sel master menunjuk sel kosong (nol hantu); JangkaSorongCalculator::budgetDepth memakai STDEV terbesar @79280fc2",
       "dampak": "Hanya Jangka Sorong Depth. Pada sampel (bacaan lokal identik per titik) tidak ada beda cetak. Pilihan master_nol MENURUNKAN U Depth bila ada sebaran bacaan (arah tidak aman); bawaan tidak berubah.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master_nol",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data Caliper 2026 (std caliper checker+gb).xlsm 'PERHITUNGAN U95%'!K43 = PERHITUNGAN!AD121 (kosong, cache 0); STDEV terbesar di AI121; tests/Fixtures/paritas/jangka-sorong.json; docs/paritas-jangka-sorong-conductivity.md P-12"
+        }
+      ]
     },
     {
       "kunci": "putaran.drift_standar_kalibrator",
@@ -1611,7 +1996,18 @@
       "bawaan": "semua_titik",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); TabelStandarPutaran::driftSetengahLebar(lengkap: true) @79280fc2",
       "dampak": "Tachometer dan Centrifuge (satu tabel). Bawaan: U95 cetak lebih besar dari Excel di 4 dari 6 blok Tachometer dan 5 dari 5 blok Centrifuge (arah aman). Pilihan kolom_k_master: angka cetak = Excel (U lebih kecil, arah tidak aman). Blok 5 Tachometer (tautan luar drift 0) tidak tersentuh saklar ini.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "kolom_k_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olda Tachometer.xlsm dan Master Olda Centrifuge.xlsm 'Drift Std Kalibrator'!K35 = MAX(K13:K34)/2, kolom K berrumus di baris 15, 18, 26, 28, 32; tests/Fixtures/paritas/tachometer.json, centrifuge.json; docs/paritas-batch4.md T-7"
+        }
+      ]
     },
     {
       "kunci": "centrifuge.pengulangan_blok1",
@@ -1643,7 +2039,18 @@
       "bawaan": "max_sebaris",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); PutaranCalculator::budget memakai type_a terbesar blok @79280fc2",
       "dampak": "Hanya Centrifuge blok 1. Bawaan: U lebih besar 0,0009 rpm dari Excel, cetak sama. Pilihan sel_tunggal_master: U = Excel (bisa lebih kecil bila sebaran terbesar bukan di titik pertama).",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "sel_tunggal_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olda Centrifuge.xlsm 'PERHITUNGAN U95%'!N13 = PERHITUNGAN!G34 (satu sel; blok lain MAX() sebaris); tests/Fixtures/paritas/centrifuge.json; docs/paritas-batch4.md T-10"
+        }
+      ]
     },
     {
       "kunci": "sieve.koreksi_standar",
@@ -1676,7 +2083,18 @@
       "bawaan": "kolom_koreksi",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); SieveCalculator memakai kolom Koreksi @79280fc2",
       "dampak": "Hanya Sieve. Mengubah angka CETAK nilai terkoreksi dan koreksi (warp, weft) sebesar koreksi standar; budget dan U95 tidak berubah. Vonis kawat memakai terkoreksi, jadi bisa berubah di batas toleransi.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "nol_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data_Sieve Mesh.xlsm PERHITUNGAN!G82 dan J82 = VLOOKUP(indeks; Koreksi_Caliper; 3; 0) menunjuk STANDAR_KALIBRATOR!M17 (kosong); SERTIFIKAT!H20:H21, K20:K21; tests/Fixtures/paritas/sieve.json; docs/paritas-batch8.md B8-3"
+        }
+      ]
     },
     {
       "kunci": "sieve.minimum_opening_calibration",
@@ -1709,7 +2127,18 @@
       "bawaan": "kolom_calibration",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); SieveCalculator::minimumOpening kolom Calibration @79280fc2",
       "dampak": "Hanya Sieve tipe Calibration. Pilihan master MELONGGARKAN syarat jumlah opening minimum (15 lawan 30); U95 tidak berubah.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "kolom_inspection_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data_Sieve Mesh.xlsm 'INPUT DATA'!F16 = IF(Z14=\"Calibration\",VLOOKUP(Z16,Tabel_MPE,6,0),...); STANDAR_KALIBRATOR!G60,H60; tests/Fixtures/paritas/sieve.json; docs/paritas-batch8.md B8-4"
+        }
+      ]
     },
     {
       "kunci": "gaya.kolom_drift_standar",
@@ -1743,7 +2172,18 @@
       "bawaan": "arah_beban",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); GayaProfile membaca kolom drift sesuai arah @79280fc2",
       "dampak": "UTM dan Load Cell (bukan Proving Ring: bukti hanya dua workbook itu). Beda hanya pada beban Tarik; cetak sampel sama. Pilihan master memberi drift berbeda: lebih besar di 5 kN dan sedikit lebih kecil di 100 kN.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "kolom_tekan_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data_Gaya_UTM.xlsm dan Master Olah Data_Gaya_Load Cell.xlsm 'PERHITUNGAN U95%'!N13 = VLOOKUP(Z3; Tabel_Drift; 2; 0) atas STANDAR_LOADCELL!Q5:R7 (kolom Tekan); tests/Fixtures/paritas/utm.json, load-cell.json; docs/paritas-batch8.md B8-1, B8-2"
+        }
+      ]
     },
     {
       "kunci": "timer_stopwatch.tabel_drift_reaksi",
@@ -1777,7 +2217,18 @@
       "bawaan": "lengkap",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); TabelStandarWaktu::driftMs(true) dan uHumanReactionRata(true) @79280fc2",
       "dampak": "Hanya Timer/Stopwatch. Bawaan: uc dan U lebih besar dari Excel (arah aman), U95 cetak sama (lantai CMC 0,81 s). Pilihan master: U = Excel (lebih kecil). Pertanyaan TM B11-T5 (cetak 0.8 di bawah CMC 0,81) tetap terbuka.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olda_Timer dan Stopwatch.xlsm 'PERHITUNGAN U95%'!K26 dan N23; tests/Fixtures/paritas/timer-stopwatch.json; docs/paritas-batch11.md B11-T1"
+        }
+      ]
     },
     {
       "kunci": "volumetrik.veff_penyebut",
@@ -1811,7 +2262,18 @@
       "bawaan": "jumlah",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); GumCalculator::agregasiBudget penyebut jumlah @79280fc2",
       "dampak": "Berlaku bagi semua profil volumetrik Fixed 2026 yang budget-nya memuat baris keterulangan (Labu Ukur, Pipet Volume, Picnometer). Pilihan master memberi k lebih kecil (U lebih kecil, arah tidak aman); teks k cetak sama.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "baris_akhir_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "(NEW) Master Olah Data_Fixed Volumetric Glassware_2026.xlsm 'PERHITUNGAN U95%'!I46 = (I45^4)/K43, I47, I48; tests/Fixtures/paritas/batch11-picnometer.json; docs/paritas-batch11.md B11-PC1"
+        }
+      ]
     },
     {
       "kunci": "timbangan.ui_koreksi_substitusi",
@@ -1844,7 +2306,18 @@
       "bawaan": "bagi_k",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (aturan tetap sapu paritas: selisih karena keputusan metode atau kesalahan di master = saklar, bawaan = perilaku produksi sekarang, pilihan master tersedia); TimbanganCalculator::budgetPenimbangan memakai U/k @79280fc2",
       "dampak": "Hanya Timbangan varian substitusi. Cetak U95 Weighing dan teks k sama di kedua pilihan (lantai CMC); nilai antara berbeda sedikit.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "bagi_akar3_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "(TERBARU) Master Olda Timbangan Subtitusi 291025.xlsm 'PERHITUNGAN U95%-Weighing'!R20 dan Y54; tests/Fixtures/paritas/timbangan.json; docs/paritas-batch11.md B11-TB4"
+        }
+      ]
     },
     {
       "kunci": "hydrometer.lantai_cmc",
@@ -1876,7 +2349,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026, aturan pemilik: beda karena keputusan lab/kesalahan master -> saklar, bawaan = kode lama); HydrometerProfile::cmcTitik @79280fc2",
       "dampak": "Hanya Hydrometer ringan (0,60-1,00 g/mL): U95 cetak 0.00051 (bawaan) lawan 0.00070 (master). Hydrometer berat tidak terdampak karena U hitung 0,00087 sudah di atas 0,0007.",
       "lingkup": "hitung",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Hydrometer 0.600 - 0.650 gmL.xlsx NILAI U95%!L79, L113, L147 = 0,0007 (diketik); SERTIFIKAT!S17 = 0,0007 cetak 0.00070 (tests/Fixtures/paritas/hydrometer.json)"
+        }
+      ]
     },
     {
       "kunci": "hydrometer.penyebut_tegangan_berat",
@@ -1908,7 +2392,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); HydrometerCalculator::budget @79280fc2, ditiru dari master ringan",
       "dampak": "Hanya Hydrometer berat skala 2-3 dengan sebaran tegangan permukaan tidak nol; pada sampel ui tegangan = 0, jadi U dan angka cetak tidak berubah.",
       "lingkup": "hitung",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "skala_sendiri",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Hydrometer 1.800 - 2.000 gmL.xlsx NILAI U95%!F92 (pakai O90) = 0,10616095 dan F126 (pakai O124); tests/Fixtures/paritas/hydrometer.json"
+        }
+      ]
     },
     {
       "kunci": "hydrometer.ci_stem_skala3",
@@ -1940,7 +2435,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); HydrometerCalculator::budget @79280fc2; rujukan sel master dianggap salah",
       "dampak": "Hydrometer ringan skala 3 (ui stem tidak nol): U hitung 0,00049433 (bawaan) lawan 0,00047722 (master); tertutup lantai CMC pada sampel sehingga angka cetak sama. Berat: ui stem 0, tidak berdampak.",
       "lingkup": "hitung",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Hydrometer 0.600 - 0.650 gmL.xlsx NILAI U95%!J139 =C57 (seharusnya C126), K144:K146; tests/Fixtures/paritas/hydrometer.json"
+        }
+      ]
     },
     {
       "kunci": "flowmeter_totalizer.ut_water",
@@ -1972,7 +2478,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); FlowmeterCalculator::ketidakpastianSuhu @79280fc2",
       "dampak": "U dan uc bergeser sekitar 1e-7 relatif; angka cetak sampel tidak bergeser. Pilihan master memperkecil U sangat sedikit.",
       "lingkup": "hitung",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data Flowmeter Totalizer .xlsx PERHITUNGAN U95%!I24 menunjuk sel kosong (PERHITUNGAN FC!Q52-Q54); tests/Fixtures/paritas/flowmeter-totalizer.json"
+        }
+      ]
     },
     {
       "kunci": "flowmeter_totalizer.lantai_cmc",
@@ -2036,7 +2553,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); FlowmeterCalculator::ketidakpastianSuhu @79280fc2",
       "dampak": "U dan uc bergeser sekitar 1e-7 relatif; angka cetak sampel tidak bergeser. Pilihan master memperkecil U sangat sedikit.",
       "lingkup": "hitung",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Master Olah Data Flowmeter Flowrate .xlsx PERHITUNGAN U95%!I24 menunjuk sel kosong (PERHITUNGAN FC!P53-P55); tests/Fixtures/paritas/flowmeter-flowrate.json"
+        }
+      ]
     },
     {
       "kunci": "flowmeter_flowrate.lantai_cmc",
@@ -2100,7 +2628,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); Standard::parameterKondisi @79280fc2",
       "dampak": "Hanya Gas Detector, kondisi lingkungan tercetak (suhu dan %RH). Kode bersama Standard::parameterKondisi tetap dipakai profil lain dengan aturan bawaan; B9A-3 Autoclave, V-7 Viscometer, P-21 Refractometer memakai selisih sejenis dan belum disaklarkan.",
       "lingkup": "cetak",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Workbook master (.xlsm): Gas Detector master PERHITUNGAN!H19/H20 = INDEX(DATABASE!C31:C35, MATCH(MIN(ABS(C31:C35 - F19/F20)))); SERTIFIKAT!U14 = 22.95, U15 = 53.7 (tests/Fixtures/paritas/gas-detector.json)"
+        }
+      ]
     },
     {
       "kunci": "refractometer.u95_rh_thermohygro",
@@ -2132,7 +2671,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); Standard::parameterKondisi @79280fc2",
       "dampak": "Hanya Refractometer, U95 kelembaban pada Env. Condition tercetak (5,2 lawan 5,3 pada sampel). Turbidimeter dan Chlorine tidak berubah (master mereka per titik).",
       "lingkup": "cetak",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "per_unit",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Workbook master (.xlsm): Master Olah Data_Refractometer PERHITUNGAN!O15 = VLOOKUP($E$16,Termohygro_Lingkungan,9,0) = 4,9 -> Q15 = 5,2924; SERTIFIKAT Env. Condition ± 5,3 (tests/Fixtures/paritas/refractometer.json)"
+        }
+      ]
     },
     {
       "kunci": "turbidimeter.rh_awal",
@@ -2164,7 +2714,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); KondisiLingkungan::hitung @79280fc2",
       "dampak": "Hanya Turbidimeter, hanya bila RH awal berbeda dari RH akhir: nilai RH dan U95 RH pada Env. Condition tercetak. Pilihan master memberi U95 RH lebih KECIL bila awal jauh dari akhir; jawab TM sebelum dipilih.",
       "lingkup": "cetak",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "akhir_dua_kali",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Workbook master (.xlsm): Master Olah Data_Turbidimeter PERHITUNGAN!E15 dan F15 = 'INPUT DATA'!$F$23 (RH akhir); SERTIFIKAT Env. Condition 51,83 ± 4,8 (tests/Fixtures/paritas/turbidimeter.json)"
+        }
+      ]
     },
     {
       "kunci": "turbidimeter.resolusi_titik",
@@ -2196,7 +2757,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026, aturan emas: perbaikan tidak mengecilkan U); TurbidimeterProfile::resolusiDipakai @79280fc2",
       "dampak": "Hanya Turbidimeter dengan resolusi ketikan lebih halus dari master dan komponen resolusi yang berarti; pada sampel lantai CMC menang. Pilihan master dapat MENURUNKAN U hitung; jawab TM sebelum dipilih.",
       "lingkup": "hitung",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "diketik",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Workbook master (.xlsm): Master Olah Data_Turbidimeter PERHITUNGAN U95%!M12, M26, M40 = L9*0.5 / L23*0.5 / L37*0.5 dari INPUT DATA!E17:G17 (tests/Fixtures/paritas/turbidimeter.json)"
+        }
+      ]
     },
     {
       "kunci": "do_meter.resolusi_alat",
@@ -2228,7 +2800,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026, aturan emas: perbaikan tidak mengecilkan U); DoMeterProfile @79280fc2",
       "dampak": "Hanya DO Meter dengan resolusi alat lebih halus dari 0,01 mg/L dan komponen resolusi yang berarti; pada sampel lantai CMC/ketikan = master tidak berubah. Pilihan master dapat MENURUNKAN U hitung; jawab TM sebelum dipilih.",
       "lingkup": "hitung",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "diketik",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Workbook master (.xlsm): Master Olah Data_DO Meter PERHITUNGAN U95%!M24 = ($G$6*0.5), G6 = INPUT DATA!E16 (tests/Fixtures/paritas/do-meter.json)"
+        }
+      ]
     },
     {
       "kunci": "ph_meter.u_temperature",
@@ -2265,7 +2848,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); PhMeterProfile::komponenBudget memakai kemampuan->u_temperature @79280fc2",
       "dampak": "Hanya pH Meter. Pilihan constant MENURUNKAN U sebelum lantai (selisih aplikasi - Excel pada vektor IMTE-WQ-129: U +8,5e-7 / +2,0e-5 / +1,1e-4 pH untuk pH 4/7/10); U cetak berubah hanya bila lantai CMC tidak menang (pada sampel lantai menang di ketiga titik). Berlaku untuk SEMUA sesi pH Meter, termasuk yang memakai termometer Yokogawa; jawab TM sebelum dipilih.",
       "lingkup": "hitung",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "constant",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Workbook master (.xlsm): Master IMTE-WQ-129 PERHITUNGAN U95%!M13 = 0,25179356624028343, T13 = 0,12589678312014171, AB17/32/47 (tests/Fixtures/paritas/ph-meter.json imte_wq_129)"
+        }
+      ]
     },
     {
       "kunci": "piston_pipette.u95_tekanan_env",
@@ -2298,7 +2892,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); KondisiLingkungan::hitung @79280fc2",
       "dampak": "Hanya Piston Pipette, U95 tekanan pada Env. Condition tercetak (2.0 bawaan lawan 3.0 master). Tidak masuk budget; pilihan master menaikkan U95 tercetak.",
       "lingkup": "cetak",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "kolom_kelembaban",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Workbook master (.xlsm): Master Piston Volume Fixed PERHITUNGAN!N18 = DATABASE!J32 = 3,0; SERTIFIKAT!X13 \"3.0\" (tests/Fixtures/paritas/piston-volume-fixed.json)"
+        }
+      ]
     },
     {
       "kunci": "viscometer.titik_koreksi_thermohygro",
@@ -2330,7 +2935,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); Standard::parameterKondisi @79280fc2 (ThermohygroSeeder mencatat pilihan ini)",
       "dampak": "Hanya Viscometer, kondisi lingkungan tercetak (suhu 24.8 lawan 24.7 pada sampel; RH sama). Mekanisme sama dengan gas_detector.titik_koreksi_thermohygro; satu jawaban TM soal kolom standar lawan instrumen menutup Gas Detector, Viscometer, Refractometer, dan Autoclave.",
       "lingkup": "cetak",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Workbook master (.xlsm): Master Viscometer PERHITUNGAN!H14/H15 (kolom Standard Indication terdekat ke pembacaan akhir); SERTIFIKAT Env. Condition (tests/Fixtures/paritas/viscometer.json)"
+        }
+      ]
     },
     {
       "kunci": "volumetrik_fixed.format_cetak",
@@ -2363,7 +2979,18 @@
       "bukti_bawaan": "app/Services/Calibration/Profiles/FixedVolumetricGlasswareProfile.php:64 @79280fc2 (formatKolomSertifikat, perilaku produksi sebelum saklar); commit 6cda2c3d",
       "dampak": "Hanya cetak Labu Ukur dan Pipet Volume (jumlah desimal; U95 Labu 0.044 lawan 0.0440). Picnometer tidak terpengaruh. Peringatan angka cetak bergeser masih memakai desimal bawaan.",
       "lingkup": "cetak",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "per_alat_rev7",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Workbook master Rev.7 (tujuh sampel, (NEW) Master Olah Data_Fixed Volumetric Glassware_2026.xlsm): SERTIFIKAT!E21, N21, S21, Q22, V23 (tests/Fixtures/paritas/volumetrik-fixed.json)"
+        }
+      ]
     },
     {
       "kunci": "viscometer.resolusi_blok_1000",
@@ -2398,7 +3025,18 @@
       "bukti_bawaan": "app/Services/Calibration/Profiles/ViscometerProfile.php:853 @79280fc2 (komponenBudget); perilaku produksi sebelum saklar (sapu paritas 8 Des 2026)",
       "dampak": "Hanya titik 1000 cP; pilihan master MENAIKKAN U hitung (arah aman). Tercetak sama pada sampel.",
       "lingkup": "hitung",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "diketik_1",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Workbook master Viscometer (5. Viscometer 86068360 terbaru .xlsm): PERHITUNGAN U95%!N36 = INPUT DATA!E16 (1) (tests/Fixtures/paritas/viscometer.json)"
+        }
+      ]
     },
     {
       "kunci": "viscometer.ci_suhu_blok_tinggi",
@@ -2430,7 +3068,18 @@
       "bukti_bawaan": "app/Services/Calibration/Profiles/ViscometerProfile.php:853 @79280fc2 (komponenBudget); perilaku produksi sebelum saklar (sapu paritas 8 Des 2026)",
       "dampak": "Hanya blok 60000 dan 100000 cP. Pilihan master MENURUNKAN U95; jawab TM sebelum dipilih (60000 cP tetap di lantai CMC 140).",
       "lingkup": "hitung",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "nol_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Workbook master Viscometer (5. Viscometer 86068360 terbaru .xlsm): PERHITUNGAN U95%!X75 = AE28/400*B71 dan X94 = AE47/400*B90 (AE28/AE47 kosong) (tests/Fixtures/paritas/viscometer.json)"
+        }
+      ]
     },
     {
       "kunci": "autoclave.pemetaan_titik_waktu_disk",
@@ -2462,7 +3111,18 @@
       "bawaan": "lima_titik",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 1feda814; docblock AutoclaveCalculator (keputusan pemilik) dan AutoclaveCalculatorTest",
       "dampak": "Hanya Autoklaf, blok suhu. Baris sensor 1 dan 2 serta Keseragaman bergeser di digit kedua (121,40 lawan 121,39; 0,46 lawan 0,47). PERHATIAN: karena titik ke-5 K dibuang, delta T disk dan Kestabilan master bisa LEBIH KECIL, sehingga Variasi dan U95 suhu dapat turun pada masukan lain; pada sesi contoh Kestabilan, Variasi, dan U95 sama.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "dfhhi_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsm) PERHITUNGAN FC!D23:I25 (disk 1 dan 2), J23:J25, F26:F27, K26:K27; tests/Fixtures/paritas/autoclave.json"
+        }
+      ]
     },
     {
       "kunci": "autoclave.komponen_ekstrapolasi_tekanan",
@@ -2494,7 +3154,18 @@
       "bawaan": "komponen_enam",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 1feda814; keputusan pemilik 17 Sep 2026 (Bagian 3 paket keputusan)",
       "dampak": "Hanya Autoklaf, blok tekanan, hanya bila set point < titik terendah tabel (mis. 1,12 bar lawan 1,5 bar). Pilihan master MENURUNKAN uc dan U bentangan; U95 cetak berubah hanya bila U bentangan melebihi CMC (pada sesi contoh CMC 0,059 bar menang, cetak sama).",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "lima_komponen_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsm) PERHITUNGAN U95%!AC31:AC35; uc 0,004428378, v_eff 20,38"
+        }
+      ]
     },
     {
       "kunci": "dispensett.mpe_nominal",
@@ -2527,7 +3198,18 @@
       "bawaan": "persis",
       "bukti_bawaan": "Keputusan pemilik 8 Des 2026 (sapu paritas: bawaan = perilaku produksi sekarang, pilihan master tersedia sebagai saklar); perilaku kode @79280fc2 dan origin/main 1feda814",
       "dampak": "Hanya Dispensett Graduated, hanya titik yang nominalnya tidak ada di tabel MPE. MPE hanya masuk usulan kesesuaian di jejak audit (vonis dan toleransi tetap tidak terbit); angka U95 tidak berubah.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "terdekat_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "workbook master (.xlsm) PERHITUNGAN U95%!AI9 =INDEX/MATCH(MIN(ABS(Index_dispenset-$AE$8)),ABS(Index_dispenset-$AE$8),0); tests/Fixtures/paritas Dispensett"
+        }
+      ]
     },
     {
       "kunci": "viscometer.k_pendekatan_t",
@@ -2559,7 +3241,18 @@
       "bawaan": "tetap_2",
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 9 Des 2026); ViscometerProfile::faktorCakupanTetap @79280fc2",
       "dampak": "Hanya Viscometer blok 3000, 60000, dan 100000 cP. Pilihan master MENURUNKAN U hitung (k sekitar 1,97 lawan 2; 3000 cP 9,9488 lawan 10,0881). Tercetak sama pada sampel, tetapi blok 100000 cP tanpa lantai CMC mencetak U hitung langsung. Jawab TM sebelum dipilih.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-09",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "pendekatan_t_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 9 Des 2026: semua perhitungan disamakan dengan workbook master Excel; sertifikat sebelum 10 Des 2026 tidak berubah.",
+          "rujukan": "Workbook master (.xlsm) Viscometer: PERHITUNGAN U95%!AC61 (dan baris k blok 60000 dan 100000 cP) (tests/Fixtures/paritas/viscometer.json)"
+        }
+      ]
     }
   ]
 }

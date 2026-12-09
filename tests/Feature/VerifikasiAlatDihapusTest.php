@@ -155,6 +155,30 @@ class VerifikasiAlatDihapusTest extends TestCase
         }
     }
 
+    public function test_halaman_verifikasi_keputusan_null_tanpa_lencana_pass(): void
+    {
+        $sertifikat = $this->sertifikatTerbit();
+        // Kartu ringkas (`verifikasi.sertifikat`) hanya dipakai bila snapshot kosong.
+        $sertifikat->forceFill(['snapshot' => null])->save();
+        $sertifikat->session->forceFill(['keputusan' => null])->save();
+
+        $html = $this->get("/verify/{$sertifikat->qr_token}")->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('class="lencana lencana-pass"', $html);
+        $this->assertStringNotContainsString('class="lencana lencana-fail"', $html);
+    }
+
+    public function test_halaman_verifikasi_keputusan_pass_tetap_punya_lencana(): void
+    {
+        $sertifikat = $this->sertifikatTerbit();
+        $sertifikat->forceFill(['snapshot' => null])->save();
+        $sertifikat->session->forceFill(['keputusan' => 'PASS'])->save();
+
+        $this->get("/verify/{$sertifikat->qr_token}")
+            ->assertOk()
+            ->assertSee('class="lencana lencana-pass"', false);
+    }
+
     public function test_token_tak_dikenal_tetap_404_bukan_500(): void
     {
         $this->getJson('/api/verify/tidak-ada-xyz')->assertNotFound();

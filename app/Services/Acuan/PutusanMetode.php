@@ -42,6 +42,10 @@ final class PutusanMetode
     public function barisJejak(): array
     {
         $pilihan = $this->pilihanTerpilih();
+        // Jejak sebuah sesi hanya berbicara tentang tanggalnya sendiri: selama bawaan kode yang berlaku (belum ada
+        // penetapan pada tanggal itu) statusnya tetap "menunggu TM", walau penetapan untuk tanggal LATER sudah masuk
+        // registri. Tanpa ini setiap penetapan baru menggeser teks jejak sesi lama (keputusan pemilik 9 Des 2026).
+        $status = $this->bawaan ? 'menunggu_tm' : $this->status;
         $lain = array_values(array_filter(
             (array) ($this->parameter['pilihan'] ?? []),
             fn (array $p): bool => $p['kode'] !== $this->nilai,
@@ -56,7 +60,7 @@ final class PutusanMetode
             $this->kunci,
             $this->nilai,
             $asal,
-            $this->status === 'diputuskan' ? 'diputuskan' : 'menunggu TM',
+            $status === 'diputuskan' ? 'diputuskan' : 'menunggu TM',
             implode(', ', (array) ($this->parameter['butir_tm'] ?? [])),
             self::kalimatMaster($pilihan['setara_master'] ?? null, (string) ($pilihan['bukti_singkat'] ?? '')),
             $lain === [] ? '' : 'Pilihan lain: '.implode(', ', array_column($lain, 'kode')).'.',
@@ -75,7 +79,7 @@ final class PutusanMetode
             'bawaan_kode' => $this->bawaan,
             'penetapan' => $this->nomorPenetapan,
             'berlaku_mulai' => $this->berlakuMulai,
-            'status' => $this->status,
+            'status' => $status,
             'registri_skema' => (int) ($this->parameter['_skema_versi'] ?? 0),
             'tanggal_acuan' => $this->tanggalAcuan,
         ];

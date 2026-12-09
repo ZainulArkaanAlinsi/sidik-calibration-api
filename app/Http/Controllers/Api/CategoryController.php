@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\CategoryResource;
 use App\Models\CalibrationCapability;
 use App\Models\EquipmentCategory;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\PenahananProfil;
 use Closure;
@@ -38,7 +39,7 @@ class CategoryController extends Controller
      * kayak gitu, tapi nggak nyentuh baris yang udah terlanjur ada di produksi
      * sebelum penjaganya dipasang. Saringan ini yang ngurus itu.
      *
-     * @return \Closure(\Illuminate\Database\Eloquent\Relations\HasMany<CalibrationCapability, EquipmentCategory>): void
+     * @return Closure(HasMany<CalibrationCapability, EquipmentCategory>): void
      */
     private function hanyaMilikOrganisasi(?int $organizationId): Closure
     {
@@ -175,9 +176,19 @@ class CategoryController extends Controller
                     // `true` juga buat nama alat yang nggak dikenal profil mana
                     // pun (jalur generik): di situ toleransi memang penentu
                     // PASS/FAIL-nya.
-                    'punya_toleransi' => $registry
-                        ->untukNamaAlat((string) $c->nama_alat)
-                        ->punyaToleransi(),
+                    //
+                    // Untuk pH, Turbidimeter, Chlorine, dan Refractometer jawabannya
+                    // mengikuti saklar `<alat>.vonis_pass_fail` PADA TANGGAL HARI INI
+                    // (lingkup `ParameterKeputusanMetode::untukTanggal`): begitu
+                    // `tanpa_vonis` berlaku, form Alat berhenti mewajibkan toleransi
+                    // yang memang tidak dipakai lagi. Sesi bertanggal lama tetap
+                    // dihitung menurut tanggalnya sendiri; ini hanya jawaban form.
+                    'punya_toleransi' => app(ParameterKeputusanMetode::class)->untukTanggal(
+                        now(),
+                        fn (): bool => $registry
+                            ->untukNamaAlat((string) $c->nama_alat)
+                            ->punyaToleransi(),
+                    ),
                 ]),
             ],
         ]);
