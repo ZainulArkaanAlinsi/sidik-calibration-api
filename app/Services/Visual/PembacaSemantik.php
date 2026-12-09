@@ -271,6 +271,23 @@ TXT;
             }
         }
 
+        // Baris yang punya sel tak terbaca (nilai dibuang): bacaan lain yang kebetulan sama dengan nilai sel itu
+        // tidak bisa dibedakan dari bacaan benar lewat hitungan teks. Semua nilai di baris itu ikut diperiksa.
+        foreach ($semantik['tabel'] as $i => $t) {
+            $rusak = [];
+            foreach ($t['sel'] as $sel) {
+                if ($sel['status'] === BuktiNilai::TAK_TERBACA && ($sel['titik_teks'] ?? null) !== null) {
+                    $rusak[$sel['titik_teks']] = true;
+                }
+            }
+            foreach ($t['sel'] as $j => $sel) {
+                if ($sel['nilai'] !== null && isset($rusak[$sel['titik_teks'] ?? '']) && ! in_array('beda_bacaan_penuh', $sel['alasan'], true)) {
+                    $semantik['tabel'][$i]['sel'][$j]['ragu'] = true;
+                    $semantik['tabel'][$i]['sel'][$j]['alasan'][] = 'baris_ada_sel_hilang';
+                }
+            }
+        }
+
         return $semantik;
     }
 

@@ -517,6 +517,23 @@ class PindaiLembarSemantikTest extends TestCase
         $this->assertGreaterThan(0, $salah);
     }
 
+    public function test_harness_semua_kesalahan_sekaligus_tak_ada_yang_lolos_tanpa_ragu(): void
+    {
+        $jalur = app(JalurEvaluasi::class);
+        $salah = 0;
+        $hilang = 0;
+        foreach (range(1, 15) as $benih) {
+            $h = $jalur->simulasi($benih, ['salah_baca', 'tanpa_bbox', 'bukan_angka']);
+            $this->assertSame(0, $h['salah_diam'], "benih {$benih}: ".json_encode($h['rincian']));
+            $this->assertSame(0, $h['halusinasi_diam']);
+            $salah += $h['salah'];
+            $hilang += $h['hilang'];
+        }
+        $this->assertGreaterThan(0, $salah);
+        // Nilai tanpa bbox / bukan angka murni tidak terisi (hilang), bukan diisi sembarang.
+        $this->assertGreaterThan(0, $hilang);
+    }
+
     public function test_harness_nilai_tanpa_bbox_atau_bukan_angka_tidak_terisi(): void
     {
         $jalur = app(JalurEvaluasi::class);
