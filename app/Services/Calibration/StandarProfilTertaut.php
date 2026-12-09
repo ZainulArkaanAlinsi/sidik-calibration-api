@@ -4,6 +4,7 @@ namespace App\Services\Calibration;
 
 use App\Models\AuditLog;
 use App\Models\Equipment;
+use App\Models\Organization;
 use App\Models\Standard;
 use App\Models\StandarProfil;
 use App\Models\User;
@@ -102,8 +103,36 @@ class StandarProfilTertaut
 
         $contoh = $baris[0] ?? array_fill_keys(['label', 'standard_id', 'serial_number', 'no_sertifikat', 'tertelusur_ke', 'terdaftar'], null);
 
+        $hilang = $tautan->keys()->reject(fn ($id) => isset($terpakai[$id]) || $master->has($id))->all();
+        $namaHilang = $hilang === [] ? collect() : Standard::withTrashed()->whereIn('id', $hilang)->pluck('nama', 'id');
+        $labelAda = array_map(static fn (array $b): string => mb_strtolower((string) ($b['label'] ?? '')), $baris);
+
         foreach ($tautan as $id => $t) {
-            if (isset($terpakai[$id]) || ! $master->has($id)) {
+            if (isset($terpakai[$id])) {
+                continue;
+            }
+
+            if (! $master->has($id)) {
+                // Standar tertaut yang kemudian dihapus / jadi thermohygro tidak boleh
+                // lenyap diam-diam: tampil seperti baris tercetak yang tidak terdaftar.
+                $nama = (string) ($namaHilang[$id] ?? ('Standar #'.$id));
+
+                if (in_array(mb_strtolower($nama), $labelAda, true)) {
+                    continue; // baris bawaan yang sama sudah tampil sebagai terdaftar:false
+                }
+
+                $kosong = [];
+                foreach (array_keys($contoh) as $k) {
+                    $kosong[$k] = match ($k) {
+                        'label' => $nama,
+                        'label_cetak' => $t->label_cetak,
+                        'terdaftar' => false,
+                        default => null,
+                    };
+                }
+
+                $entri[] = [(int) $t->urutan, $kosong];
+
                 continue;
             }
 
@@ -266,7 +295,7 @@ class StandarProfilTertaut
             $sumber = 'tabel';
         }
 
-        $standar = Standard::query()
+        $standar = Standard::withTrashed()
             ->where('organization_id', $organisasiId)
             ->whereIn('id', $daftar->pluck('standard_id')->all())
             ->get()
@@ -291,6 +320,7 @@ class StandarProfilTertaut
                     'label_cetak' => $d['label_cetak'],
                     'urutan' => $d['urutan'],
                     'dihapus' => $s?->trashed() ?? true,
+                    'bukan_acuan' => $s !== null && $s->parameter_kondisi !== null,
                 ];
             })->values()->all(),
             'baris_tidak_terdaftar' => $tidakTerdaftar,
@@ -311,6 +341,11 @@ class StandarProfilTertaut
         $kode = $profil->kode();
 
         DB::transaction(function () use ($oleh, $org, $kode, $daftar, $alasan): void {
+            // Serialkan PUT bersamaan untuk lab ini: kunci baris organisasi (kunci baris
+            // tautan saja tidak menahan insert bila belum ada baris) lalu baris tautannya.
+            Organization::query()->whereKey($org)->lockForUpdate()->first();
+            StandarProfil::query()->where('organization_id', $org)->where('kode_profil', $kode)->lockForUpdate()->get();
+
             $lama = $this->tautan($org, $kode);
             $sebelum = $this->potret($lama);
 

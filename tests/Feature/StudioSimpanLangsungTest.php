@@ -107,6 +107,8 @@ class StudioSimpanLangsungTest extends TestCase
         $this->assertSame(AlurVersiAcuan::JALUR_SATU_ORANG, $log->rincian['jalur']);
         $this->assertSame($sim->json('data.id'), $log->rincian['simulasi_id']);
         $this->assertSame([$this->v1->id], $log->rincian['versi_dipensiunkan']);
+        $ajukan = PaketAcuanLog::query()->where('paket_acuan_versi_id', $v2->id)->where('aksi', 'ajukan')->sole();
+        $this->assertSame(AlurVersiAcuan::JALUR_SATU_ORANG, $ajukan->rincian['jalur']);
 
         // Simpan kedua di HARI YANG SAMA tetap jalan (penentu versi memilih nomor terbesar).
         $v3 = $this->drafDisunting(0.456);

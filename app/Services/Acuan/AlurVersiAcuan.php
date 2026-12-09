@@ -110,9 +110,9 @@ final class AlurVersiAcuan
      *
      * @param  list<array{jenis: string, nilai: string, catatan?: ?string}>  $rujukanTambahan
      */
-    public function ajukan(PaketAcuanVersi $versi, User $oleh, string $alasan, array $rujukanTambahan = []): PaketAcuanVersi
+    public function ajukan(PaketAcuanVersi $versi, User $oleh, string $alasan, array $rujukanTambahan = [], ?string $jalur = null): PaketAcuanVersi
     {
-        return DB::transaction(function () use ($versi, $oleh, $alasan, $rujukanTambahan): PaketAcuanVersi {
+        return DB::transaction(function () use ($versi, $oleh, $alasan, $rujukanTambahan, $jalur): PaketAcuanVersi {
             $v = $this->kunci($versi);
             $this->pastikanJenisData($v);
             $this->pastikanStatus($v, [PaketAcuanVersi::STATUS_DRAF], 'Hanya draf yang bisa diajukan.');
@@ -129,6 +129,7 @@ final class AlurVersiAcuan
 
             self::catat($v, PaketAcuanLog::AKSI_AJUKAN, PaketAcuanVersi::STATUS_DRAF, PaketAcuanVersi::STATUS_DIAJUKAN, $oleh->id, $alasan, rincian: [
                 'rujukan_tambahan' => $rujukanTambahan,
+                ...($jalur !== null ? ['jalur' => $jalur] : []),
             ]);
 
             return $v;
@@ -437,7 +438,7 @@ final class AlurVersiAcuan
                 throw new AlurVersiAcuanDitolak('simulasi_tidak_cocok', 'Simulasi yang kamu tinjau bukan simulasi terakhir versi ini; muat ulang dampaknya dulu.', ['simulasi_terakhir_id' => $sim->id]);
             }
 
-            $ajukan = $this->ajukan($v, $oleh, $alasan);
+            $ajukan = $this->ajukan($v, $oleh, $alasan, [], self::JALUR_SATU_ORANG);
 
             return $this->sahkan($ajukan, $oleh, CarbonImmutable::today()->toDateString(), $pengakuan, $alasan, true);
         });

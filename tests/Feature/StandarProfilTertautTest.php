@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Services\Calibration\StandarProfilTertaut;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use ReflectionMethod;
 use Tests\Concerns\MasukSebagaiAkunStudio;
@@ -305,5 +306,74 @@ class StandarProfilTertautTest extends TestCase
         $this->assertSame('BARU/2026/001', $baris['no_sertifikat']);
 
         $this->assertTrue(AuditLog::query()->where('entity_type', 'standards')->where('entity_id', $id)->where('action', 'diubah')->where('changed_by', $this->pemilik->id)->exists());
+    }
+
+    public function test_standar_tertaut_yang_dihapus_tetap_tampil_sebagai_tidak_terdaftar(): void
+    {
+        $this->daftarkanStandar($this->lab);
+        $p = $this->profilSampel();
+        $teknisi = $this->akunLab($this->lab, User::ROLE_TEKNISI, 'teknisi@sidik.test');
+        $ids = array_column($this->studio($this->pemilik, 'GET', "/api/studio/alat-standar/{$p->kode()}")->json('data.standar'), 'standard_id');
+
+        $this->studio($this->pemilik, 'PUT', "/api/studio/alat-standar/{$p->kode()}/standar", [
+            'standar' => array_map(fn ($id) => ['standard_id' => $id], $ids), 'alasan' => 'Tautkan semua standar bawaan',
+        ])->assertOk();
+
+        $hapus = $ids[0];
+        $nama = Standard::findOrFail($hapus)->nama;
+        Standard::findOrFail($hapus)->delete();
+
+        $lembar = $this->actingAs($teknisi)->getJson('/api/calibrations/lembar-kerja?instrumen='.urlencode($p->namaAlatKemampuan()))->assertOk()->json();
+        $baris = $this->usageCheck($lembar['data'])[0]['baris'];
+        $this->assertNotContains($hapus, array_column($baris, 'standard_id'));
+        $this->assertContains(false, array_column($baris, 'terdaftar'));
+        $this->assertGreaterThanOrEqual(count($ids), count($baris));
+
+        $detail = $this->studio($this->pemilik, 'GET', "/api/studio/alat-standar/{$p->kode()}")->assertOk();
+        $this->assertTrue(collect($detail->json('data.standar'))->firstWhere('standard_id', $hapus)['dihapus']);
+        $this->assertNotSame('', $nama);
+    }
+
+    public function test_standar_tertaut_yang_jadi_thermohygro_tidak_lenyap(): void
+    {
+        $s = Standard::factory()->create(['organization_id' => $this->lab->id, 'nama' => 'Std Berubah', 'parameter_kondisi' => null]);
+        $this->studio($this->pemilik, 'PUT', '/api/studio/alat-standar/conductivity_meter/standar', [
+            'standar' => [['standard_id' => $s->id]], 'alasan' => 'Tautkan standar uji',
+        ])->assertOk();
+        $s->update(['parameter_kondisi' => ['suhu' => []]]);
+
+        $bentuk = ['bagian' => [['kode' => 'usage_check', 'baris' => [['label' => 'X', 'standard_id' => null, 'terdaftar' => false]]]]];
+        $hasil = app(StandarProfilTertaut::class)->terapkan($bentuk, $this->lab->id, 'conductivity_meter');
+        $labels = array_column($hasil['bagian'][0]['baris'], 'label');
+        $this->assertContains('Std Berubah', $labels);
+        $this->assertContains(false, array_column($hasil['bagian'][0]['baris'], 'terdaftar'));
+
+        $detail = $this->studio($this->pemilik, 'GET', '/api/studio/alat-standar/conductivity_meter')->assertOk();
+        $this->assertTrue($detail->json('data.standar.0.bukan_acuan'));
+    }
+
+    public function test_put_berurutan_dua_kali_aman(): void
+    {
+        $s = Standard::factory()->create(['organization_id' => $this->lab->id, 'nama' => 'Std A', 'parameter_kondisi' => null]);
+        $uri = '/api/studio/alat-standar/conductivity_meter/standar';
+        $badan = ['standar' => [['standard_id' => $s->id]], 'alasan' => 'Simpan berurutan dua kali'];
+
+        $this->studio($this->pemilik, 'PUT', $uri, $badan)->assertOk();
+        $this->studio($this->pemilik, 'PUT', $uri, $badan)->assertOk();
+        $this->assertSame(1, StandarProfil::query()->count());
+    }
+
+    public function test_bentrok_unik_saat_simpan_jadi_409_bukan_500(): void
+    {
+        $s = Standard::factory()->create(['organization_id' => $this->lab->id, 'nama' => 'Std A', 'parameter_kondisi' => null]);
+
+        // Dipasang SEBELUM request pertama: instance controller di-cache per rute.
+        $palsu = \Mockery::mock(StandarProfilTertaut::class)->makePartial();
+        $palsu->shouldReceive('tetapkan')->andThrow(new UniqueConstraintViolationException('sqlite', 'insert', [], new \Exception('dup')));
+        $this->app->instance(StandarProfilTertaut::class, $palsu);
+
+        $this->studio($this->pemilik, 'PUT', '/api/studio/alat-standar/conductivity_meter/standar', [
+            'standar' => [['standard_id' => $s->id]], 'alasan' => 'Simpan bentrok unik',
+        ])->assertStatus(409)->assertJsonPath('kode', 'bentrok_simpan');
     }
 }

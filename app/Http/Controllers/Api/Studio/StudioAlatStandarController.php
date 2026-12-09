@@ -11,6 +11,7 @@ use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Services\Calibration\StandarProfilTertaut;
 use App\Support\AlasanAksi;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -86,7 +87,14 @@ class StudioAlatStandarController extends Controller
             }
         }
 
-        $this->tertaut->tetapkan($request->user(), $profil, $data['standar'], $data['alasan']);
+        try {
+            $this->tertaut->tetapkan($request->user(), $profil, $data['standar'], $data['alasan']);
+        } catch (UniqueConstraintViolationException) {
+            return $this->json([
+                'message' => 'Daftar standar alat ini baru saja diubah di tempat lain; muat ulang lalu simpan lagi.',
+                'kode' => 'bentrok_simpan',
+            ], 409);
+        }
 
         return $this->json(['data' => $this->bentuk($request, $profil)]);
     }
