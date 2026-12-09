@@ -75,7 +75,8 @@ class ImporAwalAcuan extends Command
     protected $signature = 'acuan:impor-awal
         {profil? : Kode profil, mis. micrometer; kosong = semua profil yang punya skemaAcuan()}
         {--organisasi= : Batasi ke satu organization_id; kosong = semua organisasi}
-        {--dry-run : Hanya baca — tampilkan apa yang AKAN ditulis, tanpa menulis satu baris pun}';
+        {--dry-run : Hanya baca — tampilkan apa yang AKAN ditulis, tanpa menulis satu baris pun}
+        {--ringkasan-json= : Tulis ringkasan mesin-baca (kode keluar, hitungan, status per paket) ke berkas ini; hanya bersama --dry-run}';
 
     protected $description = 'Buat versi 1 data acuan (aktif) dari database/data/*.json per organisasi — idempoten, tidak pernah menimpa; --dry-run = hanya baca';
 
@@ -94,7 +95,50 @@ class ImporAwalAcuan extends Command
 
     private bool $kering = false;
 
+    private string $shaBerkas = '';
+
+    /** @var list<array{profil: string, organisasi_id: int|null, status: string, sha12?: string, sha12_db?: string}> */
+    private array $rinci = [];
+
     public function handle(CalibrationProfileRegistry $registry): int
+    {
+        $this->rinci = [];
+        $tujuan = (string) $this->option('ringkasan-json');
+
+        if ($tujuan !== '' && ! $this->option('dry-run')) {
+            $this->error('--ringkasan-json hanya boleh bersama --dry-run.');
+
+            return self::FAILURE;
+        }
+
+        $kode = $this->jalankan($registry);
+
+        if ($tujuan !== '') {
+            $this->tulisRingkasanJson($tujuan, $kode);
+        }
+
+        return $kode;
+    }
+
+    /** Tulis atomik (tmp + rename); kegagalan tulis tidak mengubah kode keluar impor. */
+    private function tulisRingkasanJson(string $tujuan, int $kode): void
+    {
+        $isi = json_encode([
+            'kode' => $kode,
+            'selesai' => now()->utc()->toIso8601ZuluString(),
+            'hitung' => $this->hitung,
+            'paket' => $this->rinci,
+        ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+
+        $tmp = $tujuan.'.tmp';
+
+        if (@file_put_contents($tmp, $isi) === false || ! @rename($tmp, $tujuan)) {
+            @unlink($tmp);
+            $this->warn("Ringkasan JSON gagal ditulis ke {$tujuan}.");
+        }
+    }
+
+    private function jalankan(CalibrationProfileRegistry $registry): int
     {
         $this->kering = (bool) $this->option('dry-run');
         $this->hitung = ['paket_baru' => 0, 'versi_baru' => 0, 'sama' => 0, 'galat' => 0];
@@ -146,6 +190,9 @@ class ImporAwalAcuan extends Command
                 $this->error("Berkas {$relatif} tidak ada. Profil {$profil->kodePaketAcuan()} dilewati.");
                 $gagal = true;
                 $this->hitung['galat'] += $daftarOrganisasi->count();
+                foreach ($daftarOrganisasi as $o) {
+                    $this->catat($profil->kodePaketAcuan(), $o->id, 'galat');
+                }
 
                 continue;
             }
@@ -156,12 +203,16 @@ class ImporAwalAcuan extends Command
                 $this->error("Berkas {$relatif} bukan JSON sah ({$e->getMessage()}). Profil {$profil->kodePaketAcuan()} dilewati.");
                 $gagal = true;
                 $this->hitung['galat'] += $daftarOrganisasi->count();
+                foreach ($daftarOrganisasi as $o) {
+                    $this->catat($profil->kodePaketAcuan(), $o->id, 'galat');
+                }
 
                 continue;
             }
 
             $sha = JsonKanonik::sha256($kanonik);
             $this->line("sha256 kanonik : {$sha}");
+            $this->shaBerkas = $sha;
 
             foreach ($daftarOrganisasi as $organisasi) {
                 $berhasil = $this->imporSatu($registry, $profil, $skema, $organisasi, $relatif, $kanonik, $sha);
@@ -243,6 +294,7 @@ class ImporAwalAcuan extends Command
             if ($paket !== null && $paket->trashed()) {
                 $this->error("{$label}: paket sudah dihapus (soft delete). Pulihkan atau putuskan dulu; tidak diimpor.");
                 $this->hitung['galat']++;
+                $this->catat($profil->kodePaketAcuan(), $organisasi->id, 'galat');
 
                 return false;
             }
@@ -311,6 +363,7 @@ class ImporAwalAcuan extends Command
         if ($paket !== null && $paket->trashed()) {
             $this->error("{$label}: paket sudah dihapus (soft delete). Pulihkan atau putuskan dulu; tidak diimpor.");
             $this->hitung['galat']++;
+            $this->catat($profil->kodePaketAcuan(), $organisasi->id, 'galat');
 
             return false;
         }
@@ -322,6 +375,7 @@ class ImporAwalAcuan extends Command
         $berlakuMulai = $this->berlakuMulai($registry, $profil, $organisasi);
         $this->hitung['paket_baru'] += $paket === null ? 1 : 0;
         $this->hitung['versi_baru']++;
+        $this->catat($profil->kodePaketAcuan(), $organisasi->id, 'akan_dibuat');
 
         $this->info(
             "{$label}: [DRY-RUN] AKAN dibuat: "
@@ -332,6 +386,22 @@ class ImporAwalAcuan extends Command
         return true;
     }
 
+    /** Catatan per paket untuk --ringkasan-json: tanpa isi data, sha dipotong 12 karakter. */
+    private function catat(string $profil, int $organisasiId, string $status, ?string $shaDb = null): void
+    {
+        $baris = ['profil' => $profil, 'organisasi_id' => $organisasiId, 'status' => $status];
+
+        if ($this->shaBerkas !== '' && $status !== 'galat') {
+            $baris['sha12'] = substr($this->shaBerkas, 0, 12);
+        }
+
+        if ($shaDb !== null) {
+            $baris['sha12_db'] = substr($shaDb, 0, 12);
+        }
+
+        $this->rinci[] = $baris;
+    }
+
     /** Paket sudah punya versi data: jangan menimpa, cukup adu versi 1-nya. */
     private function aduVersiSatu(PaketAcuan $paket, string $label, string $sha): bool
     {
@@ -340,9 +410,13 @@ class ImporAwalAcuan extends Command
             ->where('nomor_versi', 1)
             ->first();
 
+        $kodeProfil = (string) $paket->kode_profil;
+        $orgId = (int) $paket->organization_id;
+
         if ($v1 === null) {
             $this->error("{$label}: paket sudah punya versi data tapi tanpa nomor 1. Tidak disentuh; periksa manual.");
             $this->hitung['galat']++;
+            $this->catat($kodeProfil, $orgId, 'galat');
 
             return false;
         }
@@ -357,6 +431,7 @@ class ImporAwalAcuan extends Command
                 ."({$v1->isi_sha256}). Tidak disentuh; periksa manual.",
             );
             $this->hitung['galat']++;
+            $this->catat($kodeProfil, $orgId, 'galat', $shaIsi);
 
             return false;
         }
@@ -364,6 +439,7 @@ class ImporAwalAcuan extends Command
         if (hash_equals($shaIsi, $sha)) {
             $this->info("{$label}: versi 1 sudah ada, sama (sha256 {$sha}).");
             $this->hitung['sama']++;
+            $this->catat($kodeProfil, $orgId, 'sama');
 
             return true;
         }
@@ -373,6 +449,7 @@ class ImporAwalAcuan extends Command
             .'Tidak ditimpa.',
         );
         $this->hitung['galat']++;
+        $this->catat($kodeProfil, $orgId, 'beda', $shaIsi);
 
         return false;
     }

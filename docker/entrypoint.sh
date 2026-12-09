@@ -296,6 +296,12 @@ if [ "${ACUAN_IMPOR_AWAL_ON_BOOT}" = "true" ]; then
     else
         echo "   acuan:impor-awal selesai tanpa galat. Kembalikan ACUAN_IMPOR_AWAL_ON_BOOT ke false." >&2
     fi
+else
+    # Dry-run HANYA-BACA di latar belakang: paket gratis Render tanpa shell, jadi
+    # hasilnya diekspos di /api/health (`acuan_dry_run`). Tidak menunda boot dan
+    # tidak menulis ke database; `|| true` karena gagalnya tidak boleh menjatuhkan
+    # server. Jalur impor sungguhan di atas tidak pernah lewat sini.
+    ( php artisan acuan:impor-awal --dry-run --ringkasan-json=storage/app/acuan-dry-run.json >/tmp/acuan-dry-run.log 2>&1 || true ) &
 fi
 
 # Direktori perusahaan rujukan (10.320 PT) dimuat di sini, bukan lewat shell.

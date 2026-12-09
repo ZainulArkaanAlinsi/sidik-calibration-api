@@ -71,6 +71,7 @@ use App\Services\Direktori\PilihanDriver;
 use App\Services\Pelanggan\PengingatJatuhTempoPelanggan;
 use App\Support\JejakPindaiLembar;
 use App\Support\KesehatanLayanan;
+use App\Support\RingkasanAcuanDryRun;
 use App\Support\StatusSurel;
 use App\Support\TriggerAppendOnlyAcuan;
 use Illuminate\Http\Request;
@@ -219,6 +220,12 @@ Route::get('/health', fn (DirektoriPerusahaan $direktori, KesehatanLayanan $kese
         'seed_saat_boot' => config('deploy.seed_saat_boot'),
         'bangun_ulang_saat_boot' => config('deploy.bangun_ulang_saat_boot'),
     ],
+
+    // Hasil `acuan:impor-awal --dry-run` yang dijalankan entrypoint saat boot
+    // (hanya-baca; paket gratis Render tanpa shell). Dibaca dari satu berkas
+    // kecil — nol query database. Isinya status per paket, bukan data; berkas
+    // hilang/rusak → `ada: false`. Lihat App\Support\RingkasanAcuanDryRun.
+    'acuan_dry_run' => RingkasanAcuanDryRun::untukHealth(),
 
     // Modul pelanggan — saklar yang paling mahal kalau nilainya berubah tanpa
     // ada yang tahu, dan sampai 19 Sep 2026 satu-satunya cara memeriksanya
