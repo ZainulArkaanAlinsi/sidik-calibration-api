@@ -3888,6 +3888,10 @@ Sebaliknya token `studio` di rute lab -> `403 bukan_aplikasi_ini`. Hak penuh: se
 Rute lab `/api/equipments` tidak berubah dan tetap menolak token `studio`. Rincian:
 `docs/perintah-frontend-studio-alat.md`.
 
+**Akun & organisasi (9 Des 2026):** `POST /api/studio/me/ganti-sandi` (`{sandi_lama, sandi, sandi_confirmation}`; aturan = `/api/me/ganti-sandi`,
+token Studio bertahan, token lain dicabut, `studio-ganti-sandi` 5/menit), `GET|PUT /api/studio/organisasi` (+ `POST|DELETE /api/studio/organisasi/logo`;
+`studio` + `role:super_admin`, `OrganizationController` lab yang sama, lab sendiri saja). Rincian: `docs/perintah-frontend-studio-organisasi.md`.
+
 **Pengganti `/me`:** `GET /api/studio/me` -> `{data:{user, izin:{role:"studio", boleh:[workbook.lihat,
 workbook.hitung, workbook.impor, workbook.sel-terkunci.sunting], batasan:{}}}}`;
 `POST /api/studio/logout` mencabut token. `/me/permissions` tidak lagi memuat `workbook.*`.
