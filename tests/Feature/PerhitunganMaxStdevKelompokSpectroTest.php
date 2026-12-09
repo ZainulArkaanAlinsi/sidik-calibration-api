@@ -64,6 +64,7 @@ class PerhitunganMaxStdevKelompokSpectroTest extends TestCase
         parent::setUp();
 
         ParameterKeputusanMetode::lupakan();
+        $this->registriTanpaPenetapan(self::KUNCI);
 
         // `id` dipatok 1: lihat catatan di `SpectrophotometerApiTest::setUp()`.
         $org = Organization::factory()->create(['id' => 1]);

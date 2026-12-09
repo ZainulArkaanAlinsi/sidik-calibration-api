@@ -80,7 +80,8 @@ class AutoclaveCertificateTest extends TestCase
     {
         return [
             'equipment_id' => $this->alat->id,
-            'tanggal_kalibrasi' => now()->subDay()->toDateString(),
+            // Dipatok 9 Des 2026 (hari terakhir BAWAAN): asersi di sini angka bawaan; dari 10 Des penetapan ikut-master berlaku.
+            'tanggal_kalibrasi' => '2026-12-09',
             'suhu_awal' => 24.4,
             'suhu_akhir' => 24.5,
             'kelembaban_awal' => 55,
