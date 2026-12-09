@@ -9,14 +9,14 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Gerbang SEMUA rute `/api/studio/*` — alias `studio` (K-50-12).
+ * Gerbang SEMUA rute `/api/studio/*` — alias `studio`.
  *
  * Tiga syarat, semuanya harus lolos, dan diperiksa DI SERVER tiap request:
  *
  *  1. Token Sanctum sungguhan dengan ability `studio` (bukan wildcard, bukan
  *     sesi panel, bukan tanpa token). Token lab (`internal`) → 403.
- *  2. Email pemilik token == `STUDIO_AKUN` sekarang. `STUDIO_AKUN` diganti =
- *     token lama mati di request berikutnya; kosong = Studio tertutup total.
+ *  2. Pemilik token = `super_admin` AKTIF (9 Des 2026: banyak akun, bukan lagi satu
+ *     `STUDIO_AKUN`). Peran dicabut = token mati di request berikutnya.
  *  3. Akun aktif (nonaktif → 401 + semua token dicabut, pola `role:`).
  *
  * Sebaliknya token `studio` TIDAK lolos `aplikasi:internal`, jadi tidak bisa
@@ -47,7 +47,7 @@ class PastikanAkunStudio
         }
 
         if (! AkunStudio::cocok($user)) {
-            return $this->tolak(AkunStudio::email() === null ? 'studio_tertutup' : 'bukan_akun_studio');
+            return $this->tolak('bukan_akun_studio');
         }
 
         return $next($request);
@@ -57,7 +57,7 @@ class PastikanAkunStudio
     {
         return response()->json([
             'kode' => $kode,
-            'message' => 'Sidik Studio hanya untuk akun Studio. Masuk lewat aplikasi Sidik Studio dengan akun itu.',
+            'message' => 'Sidik Studio hanya untuk super admin lab. Masuk lewat aplikasi Sidik Studio dengan akun itu.',
         ], 403);
     }
 }

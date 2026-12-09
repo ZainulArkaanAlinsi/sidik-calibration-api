@@ -367,24 +367,23 @@ class StudioAlatApiTest extends TestCase
     {
         $admin = $this->akun($this->lab, User::ROLE_ADMIN, 'admin@sidik.test');
 
-        // Akun Studio berperan admin tetap boleh memakai rute Studio lain...
-        $this->studio('GET', '/api/studio/me', [], $admin)->assertOk();
-        // ...tetapi tidak alat.
+        // Sejak 9 Des 2026 gerbang `studio` sendiri hanya meloloskan super admin aktif:
+        // admin yang memegang token `studio` ditolak di rute Studio mana pun, bukan hanya alat.
+        $this->studio('GET', '/api/studio/me', [], $admin)->assertForbidden()->assertJsonPath('kode', 'bukan_akun_studio');
         $this->studio('GET', '/api/studio/equipments', [], $admin)->assertForbidden();
     }
 
-    public function test_super_admin_yang_bukan_akun_studio_dan_token_lab_ditolak(): void
+    public function test_super_admin_lain_boleh_dan_token_lab_ditolak(): void
     {
         $alat = $this->alat();
         $lain = $this->akun($this->lab, User::ROLE_SUPER_ADMIN, 'lain@sidik.test');
 
-        // Super admin lain yang BUKAN `STUDIO_AKUN`.
+        // Super admin lain di lab yang sama juga akun Studio (9 Des 2026: banyak akun);
+        // `STUDIO_AKUN` tidak lagi menentukan.
         config(['studio.akun' => 'pemilik@sidik.test']);
         $tokenLain = $lain->createToken('studio', ['studio'])->plainTextToken;
         $this->app['auth']->forgetGuards();
-        $this->withToken($tokenLain)->getJson('/api/studio/equipments', self::STUDIO)
-            ->assertForbidden()
-            ->assertJsonPath('kode', 'bukan_akun_studio');
+        $this->withToken($tokenLain)->getJson('/api/studio/equipments', self::STUDIO)->assertOk();
 
         // Sesi/token lab milik pemilik sendiri (bukan token `studio`).
         $this->app['auth']->forgetGuards();

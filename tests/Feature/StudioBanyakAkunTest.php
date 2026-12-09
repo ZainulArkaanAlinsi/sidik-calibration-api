@@ -14,14 +14,15 @@ use Tests\Concerns\WorkbookUji;
 use Tests\TestCase;
 
 /**
- * K-50-12 (15 Okt 2026): Sidik Studio dipakai SATU akun (`STUDIO_AKUN`).
+ * Keputusan pemilik 9 Des 2026 (menggantikan K-50-12 "satu akun"): Sidik Studio dipakai
+ * SEMUA super admin AKTIF sebuah lab. `STUDIO_AKUN` tidak lagi menentukan akses.
  *
- * Yang dikunci di sini (docs/perintah-frontend-studio-satu-akun.md butir 6):
- * akun cocok -> token `studio`; email lain -> 403; `STUDIO_AKUN` kosong -> 403;
- * token lab ke rute Studio -> 403; token studio ke rute lab -> 403; aplikasi
- * lapangan tidak berubah; token mati begitu `STUDIO_AKUN` diganti.
+ * Dikunci di sini: dua super admin sama-sama dapat token `studio`; admin/teknisi/viewer/
+ * pelanggan dan super admin nonaktif/pending ditolak; lab lain terisolasi; token lab ke
+ * rute Studio -> 403; token studio ke rute lab -> 403; aplikasi lapangan tidak berubah;
+ * token mati begitu peran dicabut atau akun dinonaktifkan.
  */
-class StudioSatuAkunTest extends TestCase
+class StudioBanyakAkunTest extends TestCase
 {
     use RefreshDatabase;
     use WorkbookUji;
@@ -44,7 +45,6 @@ class StudioSatuAkunTest extends TestCase
 
         $this->lab = Organization::factory()->create();
         $this->pemilik = $this->akun(User::ROLE_SUPER_ADMIN, 'pemilik@sidik.test');
-        config(['studio.akun' => 'pemilik@sidik.test']);
 
         $this->artisan('studio:impor-workbook', ['--csv' => true, '--akar' => $this->buatAkarCsv(), '--organisasi' => (string) $this->lab->id, '--oleh' => $this->olehLab($this->lab)])->assertSuccessful();
         $this->wb = WorkbookMaster::query()->where('nama', 'Master_Olah_Data_Micrometer_0-25mm')->sole();
@@ -75,50 +75,75 @@ class StudioSatuAkunTest extends TestCase
             ->assertOk();
     }
 
-    public function test_email_huruf_besar_dan_spasi_di_env_tetap_cocok(): void
+    public function test_dua_super_admin_sama_sama_dapat_token_studio_dan_studio_akun_diabaikan(): void
     {
-        config(['studio.akun' => strtolower(trim('  Pemilik@Sidik.TEST '))]);
+        $kedua = $this->akun(User::ROLE_SUPER_ADMIN, 'kedua@sidik.test');
 
-        $this->postJson('/api/login', ['identifier' => 'pemilik@sidik.test', 'password' => self::SANDI], self::STUDIO)->assertOk();
+        foreach (['', 'orang.lain@sidik.test'] as $env) {
+            config(['studio.akun' => $env]);
+
+            foreach (['pemilik@sidik.test', 'kedua@sidik.test'] as $email) {
+                $r = $this->postJson('/api/login', ['identifier' => $email, 'password' => self::SANDI], self::STUDIO)
+                    ->assertOk()->assertJsonPath('data.user.email', $email);
+                $this->assertSame(['studio'], PersonalAccessToken::findToken((string) $r->json('data.token'))->abilities);
+
+                $this->app['auth']->forgetGuards();
+                $this->withToken((string) $r->json('data.token'))->getJson('/api/studio/workbook', self::STUDIO)->assertOk();
+                $this->app['auth']->forgetGuards();
+            }
+        }
+
+        $this->assertSame(2, $kedua->tokens()->count());
     }
 
-    public function test_akun_lain_ditolak_403_dan_tidak_dapat_token(): void
+    public function test_peran_selain_super_admin_ditolak_403_dan_tidak_dapat_token(): void
     {
-        $lain = $this->akun(User::ROLE_ADMIN, 'admin.lain@sidik.test');
+        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER, User::ROLE_PELANGGAN] as $role) {
+            $lain = $this->akun($role, "{$role}.lain@sidik.test");
 
-        $this->postJson('/api/login', ['identifier' => 'admin.lain@sidik.test', 'password' => self::SANDI], self::STUDIO)
-            ->assertForbidden()
-            ->assertJsonPath('kode', 'bukan_akun_studio')
-            ->assertJsonMissingPath('data.token');
+            $this->postJson('/api/login', ['identifier' => $lain->email, 'password' => self::SANDI], self::STUDIO)
+                ->assertForbidden()
+                ->assertJsonMissingPath('data.token');
 
-        $this->assertSame(0, $lain->tokens()->count());
+            $this->assertSame(0, $lain->tokens()->count(), $role);
+        }
 
         // Sandi salah tetap 401 (tidak membocorkan siapa akun Studio).
         $this->postJson('/api/login', ['identifier' => 'pemilik@sidik.test', 'password' => 'salah'], self::STUDIO)->assertUnauthorized();
     }
 
-    public function test_studio_akun_kosong_menutup_login_dan_semua_rute(): void
+    public function test_super_admin_tidak_aktif_tidak_dapat_token_studio(): void
     {
-        config(['studio.akun' => '']);
+        foreach ([User::STATUS_NONAKTIF, User::STATUS_PENDING] as $status) {
+            $sa = $this->akun(User::ROLE_SUPER_ADMIN, "sa.{$status}@sidik.test");
+            $sa->forceFill(['status' => $status])->save();
 
-        $this->postJson('/api/login', ['identifier' => 'pemilik@sidik.test', 'password' => self::SANDI], self::STUDIO)
-            ->assertForbidden()
-            ->assertJsonPath('kode', 'bukan_akun_studio');
-
-        // Token studio yang sudah beredar pun mati.
-        $token = $this->pemilik->createToken('studio', ['studio'])->plainTextToken;
-        $this->app['auth']->forgetGuards();
-
-        $this->withToken($token)->getJson('/api/studio/workbook')
-            ->assertForbidden()
-            ->assertJsonPath('kode', 'studio_tertutup');
+            $r = $this->postJson('/api/login', ['identifier' => $sa->email, 'password' => self::SANDI], self::STUDIO);
+            $this->assertNotSame(200, $r->status(), $status);
+            $r->assertJsonMissingPath('data.token');
+            $this->assertSame(0, $sa->tokens()->count(), $status);
+        }
     }
 
-    public function test_token_studio_mati_begitu_studio_akun_diganti(): void
+    public function test_super_admin_lab_lain_dapat_token_tapi_hanya_melihat_labnya(): void
+    {
+        $labLain = Organization::factory()->create();
+        $asing = User::factory()->create([
+            'organization_id' => $labLain->id, 'role' => User::ROLE_SUPER_ADMIN, 'status' => User::STATUS_AKTIF,
+            'email' => 'asing@lab-lain.test', 'password' => Hash::make(self::SANDI),
+        ]);
+        $token = $asing->createToken('studio', ['studio'])->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/studio/workbook', self::STUDIO)->assertOk()
+            ->assertJsonMissing(['nama' => 'Master_Olah_Data_Micrometer_0-25mm']);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson("/api/studio/workbook/{$this->wb->id}", self::STUDIO)->assertNotFound();
+    }
+
+    public function test_token_studio_mati_begitu_peran_super_admin_dicabut(): void
     {
         $token = $this->pemilik->createToken('studio', ['studio'])->plainTextToken;
-
-        config(['studio.akun' => 'orang.baru@sidik.test']);
+        $this->pemilik->forceFill(['role' => User::ROLE_ADMIN])->save();
 
         $this->withToken($token)->getJson('/api/studio/workbook')
             ->assertForbidden()
@@ -171,8 +196,8 @@ class StudioSatuAkunTest extends TestCase
         $this->actingAs($this->pemilik)->getJson($uri)->assertForbidden();
         $this->app['auth']->forgetGuards();
 
-        // Token studio milik akun yang BUKAN akun Studio (mis. dicetak tangan).
-        Sanctum::actingAs($this->akun(User::ROLE_SUPER_ADMIN, 'super@lab.test'), ['studio']);
+        // Token studio milik akun yang BUKAN super admin (mis. dicetak tangan).
+        Sanctum::actingAs($this->akun(User::ROLE_ADMIN, 'bukan-super@lab.test'), ['studio']);
         $this->getJson($uri)->assertForbidden()->assertJsonPath('kode', 'bukan_akun_studio');
         $this->app['auth']->forgetGuards();
 
@@ -194,7 +219,7 @@ class StudioSatuAkunTest extends TestCase
         $this->withToken($token)->postJson('/api/logout')->assertForbidden();
     }
 
-    public function test_token_studio_boleh_membaca_data_acuan_tapi_hanya_akun_studio(): void
+    public function test_token_studio_boleh_membaca_data_acuan_tapi_hanya_super_admin(): void
     {
         $token = $this->pemilik->createToken('studio', ['studio'])->plainTextToken;
 
@@ -213,8 +238,8 @@ class StudioSatuAkunTest extends TestCase
         $this->withToken($lain)->getJson('/api/data-acuan/paket')
             ->assertForbidden()->assertJsonPath('kode', 'bukan_akun_studio');
 
-        // STUDIO_AKUN diganti: token lama mati juga di rute baca lab ini.
-        config(['studio.akun' => 'lain@lab.test']);
+        // Peran dicabut: token lama mati juga di rute baca lab ini.
+        $this->pemilik->forceFill(['role' => User::ROLE_ADMIN])->save();
         $this->app['auth']->forgetGuards();
         $this->withToken($token)->getJson('/api/data-acuan/paket')->assertForbidden();
     }

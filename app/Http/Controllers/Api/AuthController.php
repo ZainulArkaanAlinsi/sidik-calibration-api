@@ -83,7 +83,7 @@ class AuthController extends Controller
         }
 
         // K-50-12 — login dari klien Sidik Studio (`X-Klien: sidik-studio`):
-        // HANYA akun `STUDIO_AKUN` yang dapat token, dan tokennya ber-ability
+        // HANYA super admin aktif yang dapat token, dan tokennya ber-ability
         // `studio` saja (tidak memuat `internal`, jadi mati di semua rute lab;
         // sebaliknya token lab tidak membuka Studio). Diperiksa SESUDAH sandi
         // cocok, pesan sama untuk "bukan akun Studio" dan "STUDIO_AKUN kosong".

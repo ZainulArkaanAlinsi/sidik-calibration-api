@@ -3865,20 +3865,20 @@ x < 0 tetap `#NUM!` — Excel juga. `CHIINV`/`CHISQ.INV.RT` dulu memulangkan **1
 akarnya > 100 (mis. `CHIINV(0.05,150)`); kini akar sebenarnya (Excel 179,58…), p = 1 → 0, p = 0 →
 `#NUM!`. Sisa selisih terhadap Excel di tingkat ULP (rinciannya di laporan bangun).
 
-### Satu akun Studio, login, dan unggah master (K-50-12, 17 Okt 2026)
+### Akun Studio, login, dan unggah master (K-50-12, 17 Okt 2026; DIUBAH 9 Des 2026: banyak akun)
 
 > Catatan penomoran: bagian Studio di berkas ini §17-§18 (bukan §15-§16; §15-§16 dipakai
-> revisi 16 Okt). Env `STUDIO_AKUN` = email SATU akun Studio. Kosong = Studio tertutup total.
+> revisi 16 Okt). **9 Des 2026 (keputusan pemilik, menggantikan K-50-12):** akun Studio = SEMUA `super_admin` AKTIF sebuah lab; env `STUDIO_AKUN` tidak lagi dibaca dan boleh dihapus.
 
 **Login.** Tetap `POST /api/login` yang sama. Dengan header `X-Klien: sidik-studio`:
-akun == `STUDIO_AKUN` (aktif, orang lab) -> `200` `{data:{token, user}}`, token ber-ability
-`studio` SAJA (tidak memuat `internal`). Akun lain, atau `STUDIO_AKUN` kosong ->
+akun `super_admin` aktif -> `200` `{data:{token, user}}`, token ber-ability
+`studio` SAJA (tidak memuat `internal`). Peran lain (admin/teknisi/viewer/pelanggan) atau akun nonaktif/pending ->
 `403 {kode:"bukan_akun_studio", message:"Akun ini tidak punya akses ke Sidik Studio."}`;
 sandi salah tetap `401`. Tanpa header (aplikasi lapangan) tidak berubah: token `internal`.
 
-**Gerbang.** Semua `/api/studio/*` menuntut token `studio` DAN email == `STUDIO_AKUN` (diperiksa
-tiap request; ganti env = token lama mati). Token lab/sesi panel/akun lain -> `403`
-(`bukan_token_studio` | `bukan_akun_studio` | `studio_tertutup`); nonaktif -> `401 akun_nonaktif`.
+**Gerbang.** Semua `/api/studio/*` menuntut token `studio` DAN pemilik token `super_admin` aktif (diperiksa
+tiap request; peran dicabut/akun nonaktif = token lama mati). Token lab/sesi panel/akun lain -> `403`
+(`bukan_token_studio` | `bukan_akun_studio`; `studio_tertutup` tidak lagi dikirim); nonaktif -> `401 akun_nonaktif`.
 Sebaliknya token `studio` di rute lab -> `403 bukan_aplikasi_ini`. Hak penuh: semua izin
 `workbook.*`, sel terkunci boleh disunting (`boleh_edit_sel_terkunci: true`). Workbook lab lain tetap 404.
 
