@@ -54,6 +54,7 @@ use App\Http\Controllers\Api\Studio\HitungWorkbookController;
 use App\Http\Controllers\Api\Studio\ImporWorkbookController;
 use App\Http\Controllers\Api\Studio\ParameterMetodeController;
 use App\Http\Controllers\Api\Studio\StudioAcuanSuntingController;
+use App\Http\Controllers\Api\Studio\StudioAlatStandarController;
 use App\Http\Controllers\Api\Studio\StudioKemampuanController;
 use App\Http\Controllers\Api\Studio\StudioSesiController;
 use App\Http\Controllers\Api\Studio\WorkbookController;
@@ -694,6 +695,15 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
             Route::get('/versi/{versi}/hash', [StudioAcuanSuntingController::class, 'hash'])
                 ->middleware('throttle:studio-baca');
 
+            // Simpan langsung (keputusan pemilik 9 Des 2026): simulasi dampak lewat pintu
+            // Studio, lalu simpan = berlaku SEKARANG oleh satu orang (BR-08 dikesampingkan
+            // di jalur ini saja; jalur dua orang di bawah `aplikasi:internal` tetap).
+            // Kontrak: docs/perintah-frontend-studio-standar-alat.md.
+            Route::post('/versi/{versi}/simulasi', [StudioAcuanSuntingController::class, 'simulasikan'])
+                ->middleware('throttle:data-acuan-simulasi');
+            Route::post('/versi/{versi}/simpan-langsung', [StudioAcuanSuntingController::class, 'simpanLangsung'])
+                ->middleware('throttle:data-acuan-tulis');
+
             Route::middleware('throttle:studio-acuan-tulis')->group(function () {
                 Route::post('/paket/{kode}/draf', [StudioAcuanSuntingController::class, 'buatDraf']);
                 Route::put('/versi/{versi}/sel', [StudioAcuanSuntingController::class, 'sunting']);
@@ -708,6 +718,18 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 ->middleware('throttle:studio-acuan-alur');
             Route::post('/versi/{versi}/aktifkan', [DataAcuanAlurController::class, 'sahkan'])
                 ->middleware('throttle:studio-acuan-alur');
+        });
+
+        // Standar acuan per alat sebagai data (9 Des 2026), N:N standar ↔ profil alat.
+        // Berlaku langsung untuk lembar baru; sesi/sertifikat lama tidak berubah.
+        // Kontrak: docs/perintah-frontend-studio-standar-alat.md.
+        Route::prefix('alat-standar')->group(function () {
+            Route::get('/', [StudioAlatStandarController::class, 'index'])
+                ->middleware('throttle:studio-baca');
+            Route::get('/{kode}', [StudioAlatStandarController::class, 'show'])
+                ->middleware('throttle:studio-baca');
+            Route::put('/{kode}/standar', [StudioAlatStandarController::class, 'tetapkan'])
+                ->middleware('throttle:studio-standar-alat-tulis');
         });
 
         // Saklar fitur lab (7 Des 2026): controller lab dipakai ulang apa adanya
