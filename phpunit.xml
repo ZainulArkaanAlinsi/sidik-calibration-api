@@ -27,6 +27,7 @@
         -->
         <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
+        <env name="SIDIK_UJI_HARI_INI" value="2026-12-11"/>
         <!--
           Penyedia AI dipatok di sini, BUKAN diwarisin dari `.env`.
 
