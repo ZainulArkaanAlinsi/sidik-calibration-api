@@ -3369,7 +3369,8 @@ Penyembunyian tombol di aplikasi cuma kenyamanan — aturan di atas ditegakkan s
       "versi_aktif": { "id": 12, "nomor": 1, "status": "aktif", "berlaku_mulai": "2024-01-01",
                        "berlaku_sampai": null, "sha256": "ba1fa153…f585" },
       "versi_terjadwal": [],
-      "jumlah_draf": 0
+      "jumlah_draf": 0,
+      "jumlah_diajukan": 0
     }
   ]
 }
@@ -3379,7 +3380,9 @@ Penyembunyian tombol di aplikasi cuma kenyamanan — aturan di atas ditegakkan s
   `berlaku` di bawah), atau `null`.
 - Profil yang punya skema tapi lab ini belum mengimpornya ikut tampil dengan
   `diimpor: false`, `versi_aktif: null` — tampilkan abu-abu "belum diimpor".
-- `versi_terjadwal` & `jumlah_draf` (versi `data`) **tidak dikirim ke teknisi**.
+- `versi_terjadwal`, `jumlah_draf`, dan `jumlah_diajukan` (versi `data`) **tidak dikirim ke teknisi**.
+- `jumlah_draf` & `jumlah_diajukan` (9 Des 2026) dihitung SEMUA paket dalam satu query, jadi klien tidak perlu memanggil
+  `/paket/{kode}/alur` per paket cuma untuk badge. Paket yang belum diimpor membawa `0`. Penambahan kunci saja (aditif).
 
 ### `GET /api/data-acuan/paket/{kode}` — detail paket
 

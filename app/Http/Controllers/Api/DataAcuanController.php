@@ -53,13 +53,17 @@ class DataAcuanController extends Controller
     {
         $organisasi = $this->organisasi($request);
 
+        // Hitungan draf/diajukan SEMUA paket dalam satu query (bukan satu per paket),
+        // supaya klien tidak perlu memanggil `/alur` per paket cuma untuk badge.
+        $hitung = $this->bolehLihatSemua($request) ? $this->hitungStatusPerPaket($organisasi) : null;
+
         $data = PaketAcuan::query()
             ->where('organization_id', $organisasi)
             ->orderBy('kode_profil')
             ->get()
             ->map(fn (PaketAcuan $paket): PaketAcuanResource => new PaketAcuanResource(
                 $paket,
-                $this->ringkasan($request, $paket),
+                $this->ringkasan($request, $paket, hitung: $hitung[$paket->id] ?? ['draf' => 0, 'diajukan' => 0]),
             ))
             ->all();
 
@@ -86,7 +90,7 @@ class DataAcuanController extends Controller
                     'skema_versi' => $skema['skema_versi'],
                 ]),
                 $this->bolehLihatSemua($request)
-                    ? ['versi_aktif' => null, 'versi_terjadwal' => [], 'jumlah_draf' => 0]
+                    ? ['versi_aktif' => null, 'versi_terjadwal' => [], 'jumlah_draf' => 0, 'jumlah_diajukan' => 0]
                     : ['versi_aktif' => null],
             );
         }
@@ -340,7 +344,7 @@ class DataAcuanController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function ringkasan(Request $request, PaketAcuan $paket, bool $detail = false): array
+    private function ringkasan(Request $request, PaketAcuan $paket, bool $detail = false, ?array $hitung = null): array
     {
         $aktif = $this->penentu->untukProfil($this->organisasi($request), $paket->kode_profil, now());
 
@@ -360,14 +364,41 @@ class DataAcuanController extends Controller
                 ->orderBy('nomor_versi')
                 ->get()
                 ->all(),
-            'jumlah_draf' => $versiData()->where('status', PaketAcuanVersi::STATUS_DRAF)->count(),
+            'jumlah_draf' => $hitung['draf'] ?? $versiData()->where('status', PaketAcuanVersi::STATUS_DRAF)->count(),
         ];
 
-        if ($detail) {
+        if ($hitung !== null) {
+            $ringkasan['jumlah_diajukan'] = $hitung['diajukan'];
+        } elseif ($detail) {
             $ringkasan['jumlah_diajukan'] = $versiData()->where('status', PaketAcuanVersi::STATUS_DIAJUKAN)->count();
         }
 
         return $ringkasan;
+    }
+
+    /**
+     * Jumlah versi data berstatus draf/diajukan per paket, satu query.
+     *
+     * @return array<int, array{draf: int, diajukan: int}>
+     */
+    private function hitungStatusPerPaket(int $organisasi): array
+    {
+        $hasil = [];
+
+        $baris = PaketAcuanVersi::query()
+            ->where('organization_id', $organisasi)
+            ->where('jenis', PaketAcuanVersi::JENIS_DATA)
+            ->whereIn('status', [PaketAcuanVersi::STATUS_DRAF, PaketAcuanVersi::STATUS_DIAJUKAN])
+            ->selectRaw('paket_acuan_id, status, COUNT(*) as jumlah')
+            ->groupBy('paket_acuan_id', 'status')
+            ->get();
+
+        foreach ($baris as $b) {
+            $hasil[(int) $b->paket_acuan_id] ??= ['draf' => 0, 'diajukan' => 0];
+            $hasil[(int) $b->paket_acuan_id][$b->status === PaketAcuanVersi::STATUS_DRAF ? 'draf' : 'diajukan'] = (int) $b->jumlah;
+        }
+
+        return $hasil;
     }
 
     private function alasanTidakBerlaku(Request $request, PaketAcuan $paket, string $jenis, string $tanggal): string

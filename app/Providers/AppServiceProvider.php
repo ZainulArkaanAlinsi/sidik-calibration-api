@@ -571,6 +571,10 @@ class AppServiceProvider extends ServiceProvider
         $perMenitPengguna('studio-kemampuan-tulis', 20);
         // Studio sunting sel Data Acuan: satu ketukan = satu sel; longgar untuk pengetikan beruntun, tetap berpagar.
         $perMenitPengguna('studio-acuan-tulis', 120);
+        // Studio alur versi Data Acuan (ajukan/tolak/aktifkan; simulasi lebih berat) — ember sendiri
+        // supaya sunting sel beruntun tidak menghabiskan jatah pengesahan, dan sebaliknya.
+        $perMenitPengguna('studio-acuan-alur', 20);
+        $perMenitPengguna('studio-acuan-simulasi', 6);
         // Studio tahap C — hitung ulang workbook (±0,5–3 s CPU & ±250 MB per
         // panggilan). Klien memanggil sesudah edit, bukan per ketukan.
         // Ember & kunci sama dengan `$perMenitPengguna`, tapi 429-nya MEMBAWA

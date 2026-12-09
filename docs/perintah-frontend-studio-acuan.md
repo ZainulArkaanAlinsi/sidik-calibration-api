@@ -1,9 +1,9 @@
 # Perintah frontend: Studio menyunting sel Data Acuan
 
-Berlaku 7 Des 2026. Untuk klien Sidik Studio. Kontrak ini hanya menambah **tulis lapis 1**
-(AGENTS.md §Olah data): membuat draf dan mengubah SATU sel draf. Mengajukan, simulasi, menolak,
-dan mengaktifkan versi TETAP di rute lab (`aplikasi:internal`) dan **menolak token Studio (403)**:
-pengesahan butuh orang kedua (BR-08). Klien Studio tidak boleh memanggilnya.
+Berlaku 7 Des 2026; alur pengesahan ditambah 9 Des 2026. Untuk klien Sidik Studio. Kontrak ini menambah **tulis lapis 1**
+(AGENTS.md §Olah data): membuat draf, mengubah SATU sel draf, lalu mengajukan, simulasi, menolak, dan mengaktifkan
+(`POST /api/studio/data-acuan/versi/{versi}/{ajukan|simulasi|tolak|aktifkan}`, bagian 5). Rute lab (`/api/data-acuan/versi/*/ajukan` dst.)
+TETAP `aplikasi:internal` dan menolak token Studio (403).
 
 ## Gerbang
 
@@ -142,8 +142,26 @@ bisa dibuang di sini). Sesudahnya paket boleh punya draf baru.
 
 200 `{"data":{"versi_id":42,"status":"draf","isi_sha256":"..."}}`.
 
+### 5. Alur pengesahan (9 Des 2026)
+
+Controller dan `AlurVersiAcuan` SAMA dengan rute lab (satu pintu); body, respons, kode galat, dan jejak `paket_acuan_log` identik
+dengan kontrak `docs/kontrak-api.md` bagian Data Acuan. Gerbang: token `studio` + `role:super_admin`; peran lain 403, lab lain 404.
+
+| Rute | Body | Sukses |
+|---|---|---|
+| `POST /versi/{versi}/ajukan` | `{alasan (10-2000), rujukan?[]}` | 200, status `diajukan`, isi dibekukan |
+| `POST /versi/{versi}/simulasi` | kosong | 201, `data.status`, `ringkasan`, `wajib_diakui[]` |
+| `POST /versi/{versi}/tolak` | `{alasan (10-2000)}` | 200 |
+| `POST /versi/{versi}/aktifkan` | `{berlaku_mulai Y-m-d, password, pengakuan?{butir:alasan}, catatan?}` | 200, status `aktif` |
+
+Aturan yang tetap berlaku: simulasi ditinjau dulu (`simulasi_belum_ada` / `simulasi_kedaluwarsa` / `simulasi_gagal`), semua butir
+`wajib_diakui` butuh alasan >= 10 karakter (`pengakuan_wajib`), sandi konfirmasi (`konfirmasi_sandi_salah`), `berlaku_mulai` >= hari ini.
+Jatah: ember `studio-acuan-alur` 20/menit (ajukan, tolak, aktifkan) dan `studio-acuan-simulasi` 6/menit, terpisah dari `studio-acuan-tulis`.
+
+**Pemisahan wewenang (BR-08).** Token Studio itu SATU akun. Akun yang membuat draf, menyunting selnya, mengajukannya, atau mengimpor
+master sumbernya TIDAK bisa mengaktifkannya: `422 pengesah_ikut_menyunting` (`PemisahanWewenang`), kode sama dengan jalur lab. Klien
+harus menampilkan galat ini apa adanya; pengesahan butuh super admin LAIN (login Studio sebagai akun lain atau aplikasi lab).
+
 ## Yang TIDAK ada di sini (sengaja)
 
-Ajukan, simulasi, tolak, aktifkan: lewat rute lab oleh orang lain. Penyunting yang mencoba mengesahkan ditolak
-`422 pengesah_ikut_menyunting` (`PemisahanWewenang`, dihitung dari `user_id` suntingan). Menambah/menghapus baris atau kolom,
-dan suntingan beberapa sel sekaligus (tempel/impor), belum dibuka.
+Menambah/menghapus baris atau kolom, dan suntingan beberapa sel sekaligus (tempel/impor), belum dibuka.
