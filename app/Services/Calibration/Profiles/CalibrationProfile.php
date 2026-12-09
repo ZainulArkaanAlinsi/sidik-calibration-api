@@ -3164,6 +3164,39 @@ abstract class CalibrationProfile
     }
 
     /**
+     * Standar master-selalu-cetak profil ini (semua tipe sensor bila profil memilih
+     * sensor per sesi) yang terdaftar di lab — bahan penyemaian `standar_profil`
+     * supaya sertifikat tidak berubah saat mengikuti daftar tertaut.
+     *
+     * @return list<Standard>
+     */
+    public function standarCetakUntukSemai(int $organisasiId): array
+    {
+        $daftar = StandarCetakMaster::untukProfil($this->kode());
+
+        if ((new \ReflectionMethod($this, 'tipeSensorStandarTercetak'))->getDeclaringClass()->getName() !== self::class) {
+            $daftar = [...$daftar, ...array_values(StandarCetakMaster::SENSOR_PER_TIPE)];
+        }
+
+        if ($daftar === []) {
+            return [];
+        }
+
+        $master = $this->masterStandarTertaut(new Equipment(['organization_id' => $organisasiId]));
+        $hasil = [];
+
+        foreach ($daftar as $kunci) {
+            $s = $this->cocokkanStandar($master, $kunci);
+
+            if ($s !== null) {
+                $hasil[$s->id] = $s;
+            }
+        }
+
+        return array_values($hasil);
+    }
+
+    /**
      * Standar yang master SELALU cetak di tabel Standard Used walau tidak
      * dicentang teknisi (baris "Termometer & Sensor Std."; G1/R2). Datanya
      * tabel per kode profil `App\Support\StandarCetakMaster`, jadi tidak ada

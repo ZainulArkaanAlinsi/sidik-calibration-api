@@ -68,6 +68,7 @@ class StudioAlatStandarController extends Controller
             'standar.*.standard_id' => ['required', 'integer', 'distinct'],
             'standar.*.label_cetak' => ['nullable', 'string', 'max:255'],
             'standar.*.urutan' => ['nullable', 'integer', 'min:0', 'max:65535'],
+            'standar.*.hanya_cetak' => ['sometimes', 'boolean'],
             'alasan' => ['required', 'string', 'min:10', 'max:'.AlasanAksi::MAKS],
         ], ['alasan.min' => 'Alasan minimal 10 karakter.']);
 

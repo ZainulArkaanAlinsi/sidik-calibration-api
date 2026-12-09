@@ -3,6 +3,7 @@
 namespace App\Services\Calibration;
 
 use App\Models\AuditLog;
+use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\Organization;
 use App\Models\Standard;
@@ -112,6 +113,10 @@ class StandarProfilTertaut
                 continue;
             }
 
+            if ($t->hanya_cetak) {
+                continue; // hanya sertifikat; bukan baris lembar kerja
+            }
+
             if (! $master->has($id)) {
                 // Standar tertaut yang kemudian dihapus / jadi thermohygro tidak boleh
                 // lenyap diam-diam: tampil seperti baris tercetak yang tidak terdaftar.
@@ -168,6 +173,85 @@ class StandarProfilTertaut
         return array_map(static fn (array $e): array => $e[1], $entri);
     }
 
+    /**
+     * Sertifikat mengikuti daftar tertaut (keputusan pemilik 9 Des 2026): bila
+     * `standar_profil` punya baris untuk (organisasi, profil), hanya standar
+     * tertaut yang tercetak; urutan cetak TIDAK diubah (urutan di tabel milik
+     * lembar kerja; menyalinnya ke sertifikat menggeser sertifikat yang disemai)
+     * dan `label_cetak` adalah teks kertas lembar, bukan nama standar. Tanpa baris =
+     * daftar apa adanya (sertifikat identik). `$kecualiId` = standar yang dipakai
+     * rumus profil (`standarTambahanSesi`): tidak pernah disembunyikan dari
+     * ketertelusuran. Hanya dipanggil saat membangun snapshot BARU; snapshot
+     * terbit tersimpan beku.
+     *
+     * @param  Collection<int, Standard>  $standar
+     * @param  callable(): list<int>  $kecualiId
+     * @return Collection<int, Standard>
+     */
+    public function saringCetak(Collection $standar, ?int $organisasiId, string $kodeProfil, callable $kecualiId): Collection
+    {
+        if ($organisasiId === null) {
+            return $standar;
+        }
+
+        $tertaut = StandarProfil::query()
+            ->where('organization_id', $organisasiId)
+            ->where('kode_profil', $kodeProfil)
+            ->pluck('standard_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        if ($tertaut === []) {
+            return $standar;
+        }
+
+        $kecuali = $kecualiId();
+
+        return $standar
+            ->filter(static fn (Standard $s): bool => in_array($s->id, $tertaut, true) || in_array($s->id, $kecuali, true))
+            ->values();
+    }
+
+    /**
+     * Id standar (lab ini, belum terhapus) yang dipakai sesi tersimpan alat berprofil ini.
+     *
+     * @return list<int>
+     */
+    private function standarDipakaiSesi(int $organisasiId, CalibrationProfile $profil): array
+    {
+        $registry = app(CalibrationProfileRegistry::class);
+        $alatId = Equipment::query()->where('organization_id', $organisasiId)->get()
+            ->filter(fn (Equipment $e): bool => $registry->untukAlat($e)->kode() === $profil->kode())
+            ->pluck('id');
+
+        if ($alatId->isEmpty()) {
+            return [];
+        }
+
+        $id = [];
+
+        CalibrationSession::query()
+            ->where('organization_id', $organisasiId)
+            ->whereIn('equipment_id', $alatId->all())
+            ->with(['uncertaintyCalculations', 'standarDicek'])
+            ->orderBy('id')
+            ->each(function (CalibrationSession $sesi) use (&$id): void {
+                $id[] = $sesi->standard_id;
+                foreach ($sesi->uncertaintyCalculations as $u) {
+                    $id[] = $u->standard_id;
+                }
+                foreach ($sesi->standarDicek as $d) {
+                    if ($d->pivot->dipakai) {
+                        $id[] = $d->id;
+                    }
+                }
+            });
+
+        $id = array_values(array_unique(array_map('intval', array_filter($id))));
+
+        return $id === [] ? [] : Standard::query()->where('organization_id', $organisasiId)->whereIn('id', $id)->orderBy('id')->pluck('id')->map(fn ($i): int => (int) $i)->all();
+    }
+
     /** @return Collection<int, StandarProfil> */
     public function tautan(int $organisasiId, string $kodeProfil): Collection
     {
@@ -184,7 +268,7 @@ class StandarProfilTertaut
      * dengan jalur lembar, dibaca dari bentuknya (bukan ditulis ulang).
      *
      * @param  array<string, mixed>  $bentuk  bentuk TANPA penerapan tautan
-     * @return list<array{standard_id: int, label: string, label_cetak: ?string, urutan: int}>
+     * @return list<array{standard_id: int, label: string, label_cetak: ?string, urutan: int, hanya_cetak?: bool}>
      */
     public function turunanDariBentuk(array $bentuk): array
     {
@@ -244,6 +328,27 @@ class StandarProfilTertaut
         }
 
         $turunan = $this->turunanDariBentuk($bentuk);
+        $ada = array_column($turunan, 'standard_id');
+        $urutan = $turunan === [] ? 0 : max(array_column($turunan, 'urutan')) + 1;
+
+        // Standar yang master SELALU cetak di sertifikat (StandarCetakMaster) tapi bukan
+        // baris lembar: ikut disemai `hanya_cetak` supaya sertifikat tak berubah saat
+        // sertifikat mulai mengikuti daftar tertaut.
+        foreach ($profil->standarCetakUntukSemai($organisasiId) as $s) {
+            if (! in_array($s->id, $ada, true)) {
+                $ada[] = $s->id;
+                $turunan[] = ['standard_id' => (int) $s->id, 'label' => $s->nama, 'label_cetak' => null, 'urutan' => $urutan++, 'hanya_cetak' => true];
+            }
+        }
+
+        // Standar yang sudah dipakai sesi tersimpan alat-alat profil ini (titik, standar
+        // sesi, centang): sertifikat sesi itu mencetaknya, jadi disemai `hanya_cetak`.
+        foreach ($this->standarDipakaiSesi($organisasiId, $profil) as $id) {
+            if (! in_array($id, $ada, true)) {
+                $ada[] = $id;
+                $turunan[] = ['standard_id' => $id, 'label' => '', 'label_cetak' => null, 'urutan' => $urutan++, 'hanya_cetak' => true];
+            }
+        }
 
         if ($tulis) {
             foreach ($turunan as $t) {
@@ -253,6 +358,7 @@ class StandarProfilTertaut
                     'kode_profil' => $profil->kode(),
                     'label_cetak' => $t['label_cetak'],
                     'urutan' => $t['urutan'],
+                    'hanya_cetak' => $t['hanya_cetak'] ?? false,
                 ]);
             }
         }
@@ -291,6 +397,7 @@ class StandarProfilTertaut
                 'label' => '',
                 'label_cetak' => $t->label_cetak,
                 'urutan' => (int) $t->urutan,
+                'hanya_cetak' => (bool) $t->hanya_cetak,
             ]);
             $sumber = 'tabel';
         }
@@ -319,6 +426,7 @@ class StandarProfilTertaut
                     'label' => $d['label'] !== '' ? $d['label'] : $s?->nama,
                     'label_cetak' => $d['label_cetak'],
                     'urutan' => $d['urutan'],
+                    'hanya_cetak' => $d['hanya_cetak'] ?? false,
                     'dihapus' => $s?->trashed() ?? true,
                     'bukan_acuan' => $s !== null && $s->parameter_kondisi !== null,
                 ];
@@ -333,7 +441,7 @@ class StandarProfilTertaut
      * sebelum & sesudah, pelaku, dan alasan. Berlaku langsung untuk lembar
      * BARU; sesi yang sudah tersimpan tidak disentuh (standar dibekukan di sesi).
      *
-     * @param  list<array{standard_id: int, label_cetak?: ?string, urutan?: ?int}>  $daftar
+     * @param  list<array{standard_id: int, label_cetak?: ?string, urutan?: ?int, hanya_cetak?: bool}>  $daftar
      */
     public function tetapkan(User $oleh, CalibrationProfile $profil, array $daftar, string $alasan): void
     {
@@ -356,7 +464,7 @@ class StandarProfilTertaut
 
                 StandarProfil::query()->updateOrCreate(
                     ['organization_id' => $org, 'standard_id' => (int) $d['standard_id'], 'kode_profil' => $kode],
-                    ['label_cetak' => $d['label_cetak'] ?? null, 'urutan' => $d['urutan'] ?? $n],
+                    ['label_cetak' => $d['label_cetak'] ?? null, 'urutan' => $d['urutan'] ?? $n, 'hanya_cetak' => (bool) ($d['hanya_cetak'] ?? false)],
                 );
             }
 
@@ -389,6 +497,7 @@ class StandarProfilTertaut
             'standard_id' => (int) $t->standard_id,
             'label_cetak' => $t->label_cetak,
             'urutan' => (int) $t->urutan,
+            'hanya_cetak' => (bool) $t->hanya_cetak,
         ])->values()->all();
     }
 }

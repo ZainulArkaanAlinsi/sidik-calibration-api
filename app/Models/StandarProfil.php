@@ -12,10 +12,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Tidak memakai `Diaudit` per baris: satu simpan = satu baris `audit_logs`
  * berisi daftar sebelum & sesudah (`StandarProfilTertaut::tetapkan`).
  */
-#[Fillable(['organization_id', 'standard_id', 'kode_profil', 'label_cetak', 'urutan'])]
+#[Fillable(['organization_id', 'standard_id', 'kode_profil', 'label_cetak', 'urutan', 'hanya_cetak'])]
 class StandarProfil extends Model
 {
     protected $table = 'standar_profil';
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['hanya_cetak' => 'boolean'];
+    }
 
     /** @return BelongsTo<Standard, $this> */
     public function standar(): BelongsTo

@@ -31,6 +31,8 @@ return new class extends Migration
             // Tulisan di kertas lembar kerja bila beda dari nama standar (mis. "Victor 14+").
             $table->string('label_cetak')->nullable();
             $table->unsignedInteger('urutan')->default(0);
+            // true = standar ikut tercetak di sertifikat (mis. termometer master) tapi tidak jadi baris lembar kerja.
+            $table->boolean('hanya_cetak')->default(false);
             $table->timestamps();
 
             $table->unique(['organization_id', 'standard_id', 'kode_profil'], 'sp_org_std_kode_unik');

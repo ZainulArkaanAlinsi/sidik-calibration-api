@@ -15,6 +15,7 @@ use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Services\Calibration\Profiles\Enclosure\EnclosureProfileBase;
 use App\Services\Calibration\Profiles\FlowmeterProfile;
 use App\Services\Calibration\Profiles\TekananProfile;
+use App\Services\Calibration\StandarProfilTertaut;
 use App\Services\Calibration\TitikUkurSesi;
 use App\Support\Angka;
 use App\Support\PresisiPenuh;
@@ -1087,6 +1088,20 @@ class CertificateSnapshotBuilder
                 ->reject(static fn (Standard $s): bool => in_array($s->id, $idSelalu, true))
                 ->concat($selalu)
                 ->values();
+        }
+
+        // Standar tertaut per alat (Studio, 9 Des 2026): bila lab punya daftar untuk
+        // profil ini, hanya yang tertaut yang tercetak. Tanpa daftar = tidak berubah.
+        if ($profil !== null) {
+            $standar = app(StandarProfilTertaut::class)->saringCetak(
+                $standar,
+                $sesi->organization_id === null ? null : (int) $sesi->organization_id,
+                $profil->kode(),
+                static fn (): array => array_map(
+                    static fn (array $t): int => $t['standar']->id,
+                    $profil->standarTambahanSesi($sesi),
+                ),
+            );
         }
 
         return $standar

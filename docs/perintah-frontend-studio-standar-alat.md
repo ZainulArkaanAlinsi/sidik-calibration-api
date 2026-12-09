@@ -54,7 +54,10 @@ Menggantikan SELURUH daftar tertaut. Daftar kosong = kembali ke bawaan profil.
  "alasan":"min. 10 karakter, maks. 500"}
 ```
 - `standar` wajib ada (boleh `[]`), maks. 50, `standard_id` tidak boleh kembar; `label_cetak` opsional
-  (menimpa tulisan di baris lembar); `urutan` opsional (bawaan: urutan dikirim).
+  (menimpa tulisan di baris lembar); `urutan` opsional (bawaan: urutan dikirim); `hanya_cetak` opsional
+  (bool, bawaan false): true = standar ikut tercetak di sertifikat tetapi bukan baris lembar kerja
+  (mis. termometer master, standar yang sudah dipakai sesi lama). Item GET membawa `hanya_cetak` dan
+  `bukan_acuan`; kirim balik apa adanya saat menyimpan.
 - Standar lab lain / tidak ada = 404 (tak ada yang tersimpan). Standar thermohygro (`parameter_kondisi`
   terisi) = 422 `standar_bukan_acuan`.
 - 200 → bentuk yang sama dengan `GET {kode}`. Berlaku langsung untuk lembar kerja BARU
@@ -106,3 +109,14 @@ Laporan rinci (sesi mana, angka mana, angka cetak mana bergeser): `GET /api/data
 - Log `paket_acuan_log`: aksi `ajukan` lalu `sahkan` dengan pelaku, alasan, `simulasi_id`, ringkasan,
   pengakuan, dan `rincian.jalur` = `satu_orang_keputusan_pemilik_2026-12-09`. Pemisahan wewenang BR-08
   dikesampingkan HANYA di rute ini.
+
+## 3. Sertifikat mengikuti daftar tertaut (keputusan pemilik 9 Des 2026)
+
+Bila sebuah alat punya baris `standar_profil` (`sumber:"tabel"`), kolom "Standard Used" pada snapshot
+sertifikat BARU hanya memuat standar yang tertaut (yang dicentang teknisi dan tertaut tetap tercetak;
+yang tak tertaut tidak). Dikecualikan: standar yang dipakai rumus profil (`standarTambahanSesi`).
+Urutan cetak tidak berubah (`urutan` milik lembar kerja) dan `label_cetak` hanya teks kertas lembar,
+bukan nama di sertifikat. Tanpa baris tautan: sertifikat identik. Snapshot yang sudah tersimpan/terbit
+tidak dibangun ulang kecuali lewat `sertifikat:bangun-ulang` (tinjau dry-run dulu). Angka tidak dibaca
+dari tabel ini. `standar-profil:semai` mengisi juga standar master-selalu-cetak dan standar yang sudah
+dipakai sesi tersimpan sebagai `hanya_cetak`, sehingga sertifikat sesi yang ada tidak berubah.
