@@ -118,9 +118,10 @@ class KemampuanKalibrasiRequest extends FormRequest
     }
 
     /** Kategori dari segmen `{kode}` di URL, dibatesin ke organisasi pemanggil. */
-    private function kategori(): ?EquipmentCategory
+    protected function kategori(): ?EquipmentCategory
     {
-        $kode = $this->route('kode');
+        // Rute lab membawa `{kode}`; rute Studio (`POST /studio/kemampuan`) membawanya di body.
+        $kode = $this->route('kode') ?? $this->input('kategori_kode');
 
         if (! is_string($kode)) {
             return null;

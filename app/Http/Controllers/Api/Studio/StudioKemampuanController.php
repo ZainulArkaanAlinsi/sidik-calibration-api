@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Studio;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StudioKemampuanTambahRequest;
 use App\Models\AuditLog;
 use App\Models\CalibrationCapability;
 use App\Models\CalibrationSession;
@@ -48,6 +49,10 @@ use Illuminate\Validation\ValidationException;
  *    memakai nama kemampuan ini sudah punya sesi kalibrasi (riwayat bisa patah).
  *
  * Nama alat, kategori, `sumber`, dan organisasi sengaja TIDAK bisa diubah di sini.
+ *
+ * Tambah (`store`, 9 Des 2026): aturan nama alat/kategori diwarisi dari
+ * `KemampuanKalibrasiRequest` (satu pintu dengan rute lab); `sumber` selalu `admin`
+ * dan organisasi dari akun, bukan dari body. Audit: SATU baris `dibikin` dengan alasan.
  */
 class StudioKemampuanController extends Controller
 {
@@ -105,6 +110,62 @@ class StudioKemampuanController extends Controller
         PenjagaOrganisasi::pastikanSatu($request, $capability);
 
         return response()->json(['data' => $this->bentuk($capability)]);
+    }
+
+    public function store(StudioKemampuanTambahRequest $request): JsonResponse
+    {
+        /** @var User $pelaku */
+        $pelaku = $request->user();
+        $data = $request->validated();
+
+        $kategori = EquipmentCategory::query()
+            ->where('organization_id', $pelaku->organization_id)
+            ->where('kode', $data['kategori_kode'])
+            ->first();
+
+        if ($kategori === null) {
+            throw ValidationException::withMessages(['kategori_kode' => ['Kategori tidak ditemukan.']]);
+        }
+
+        if (! $kategori->aktif()) {
+            return response()->json([
+                'message' => 'Kategori ini sedang nonaktif, jadi kemampuan baru tidak bisa ditambahkan ke sana.',
+                'kode' => 'kategori_nonaktif',
+            ], 422);
+        }
+
+        // `faktor_cakupan` kosong = biarkan bawaan kolom (2), jangan paksa NULL.
+        $isi = array_filter(
+            array_intersect_key($data, array_flip([...self::KOLOM, 'nama_alat', 'parameter'])),
+            fn ($nilai, $kolom): bool => $kolom !== 'faktor_cakupan' || $nilai !== null,
+            ARRAY_FILTER_USE_BOTH,
+        );
+
+        $kemampuan = new CalibrationCapability;
+        $kemampuan->fill($isi);
+        $kemampuan->organization_id = $pelaku->organization_id;
+        $kemampuan->equipment_category_id = $kategori->id;
+        $kemampuan->dibuat_oleh_user_id = $pelaku->id;
+        $kemampuan->sumber = CalibrationCapability::SUMBER_ADMIN;
+
+        $alasan = trim($data['alasan']);
+
+        DB::transaction(function () use ($kemampuan, $pelaku, $alasan): void {
+            CalibrationCapability::tanpaAudit(fn () => $kemampuan->save());
+
+            $this->catat($kemampuan, $pelaku, AuditLog::ACTION_DIBIKIN, null,
+                $kemampuan->only(['nama_alat', 'parameter', 'sumber', ...self::KOLOM]) + [
+                    'kategori_kode' => $kemampuan->category?->kode ?? null,
+                    'peran_pelaku' => $pelaku->role,
+                    'klien' => 'sidik-studio',
+                    'alasan' => $alasan,
+                ], $alasan);
+        });
+
+        return response()->json([
+            'message' => 'Kemampuan ditambahkan.',
+            'data' => $this->bentuk($kemampuan->fresh()),
+        ], 201);
     }
 
     public function update(Request $request, CalibrationCapability $capability): JsonResponse

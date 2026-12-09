@@ -681,6 +681,7 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 ->middleware('throttle:studio-baca');
 
             Route::middleware('throttle:studio-kemampuan-tulis')->group(function () {
+                Route::post('/', [StudioKemampuanController::class, 'store']);
                 Route::put('/{capability}', [StudioKemampuanController::class, 'update']);
                 Route::delete('/{capability}', [StudioKemampuanController::class, 'destroy']);
             });
