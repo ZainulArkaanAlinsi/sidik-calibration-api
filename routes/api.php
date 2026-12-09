@@ -494,6 +494,11 @@ Route::prefix('simulasi')->middleware([PintuSimulasi::class, 'throttle:simulasi'
 */
 Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function () {
     Route::get('/me', [StudioSesiController::class, 'me']);
+    // Ganti sandi akun Studio sendiri (9 Des 2026): `AuthController::gantiSandi` +
+    // `GantiSandiSendiriRequest` yang SAMA dengan `/api/me/ganti-sandi` (aturan sandi,
+    // `sandi_lama_salah`, token lain dicabut, audit lewat `Diaudit`). Ember sendiri.
+    Route::post('/me/ganti-sandi', [AuthController::class, 'gantiSandi'])
+        ->middleware('throttle:studio-ganti-sandi');
     Route::post('/logout', [StudioSesiController::class, 'keluar']);
 
     // Unggah master (Render tanpa shell). Didaftarkan SEBELUM `/{workbook}`
@@ -681,10 +686,15 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
             });
         });
 
-        // Sunting sel Data Acuan (7 Des 2026) — lapis 1 AGENTS.md §Olah data. Hanya
-        // membuat draf dan menyunting selnya; ajukan/simulasi/tolak/aktifkan TETAP di
-        // rute `aplikasi:internal` (token Studio ditolak, BR-08). BACA lewat
-        // `/api/data-acuan/*` yang sudah menerima token Studio.
+        // Sunting sel Data Acuan (7 Des 2026) — lapis 1 AGENTS.md §Olah data. Membuat
+        // draf dan menyunting selnya. Alur ajukan/simulasi/tolak/aktifkan (9 Des 2026)
+        // memakai `DataAcuanAlurController` yang SAMA dengan rute lab (satu pintu):
+        // `AlurVersiAcuan` + `PemisahanWewenang` (BR-08, pengesah != pembuat/penyunting/
+        // pengaju), simulasi-ditinjau, butir pengakuan, sandi konfirmasi, dan jejak
+        // `paket_acuan_log` berlaku persis sama. Token Studio itu SATU akun, jadi akun
+        // yang membuat/mengajukan draf tidak bisa mengesahkannya sendiri (422
+        // `pengesah_ikut_menyunting`); pengesahan butuh super admin lain lewat app lab.
+        // BACA lewat `/api/data-acuan/*` yang sudah menerima token Studio.
         // Kontrak: docs/perintah-frontend-studio-acuan.md.
         Route::prefix('data-acuan')->group(function () {
             Route::get('/versi/{versi}/hash', [StudioAcuanSuntingController::class, 'hash'])
@@ -694,6 +704,28 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 Route::post('/paket/{kode}/draf', [StudioAcuanSuntingController::class, 'buatDraf']);
                 Route::put('/versi/{versi}/sel', [StudioAcuanSuntingController::class, 'sunting']);
                 Route::delete('/versi/{versi}', [StudioAcuanSuntingController::class, 'buang']);
+            });
+
+            Route::post('/versi/{versi}/ajukan', [DataAcuanAlurController::class, 'ajukan'])
+                ->middleware('throttle:studio-acuan-alur');
+            Route::post('/versi/{versi}/simulasi', [DataAcuanAlurController::class, 'simulasikan'])
+                ->middleware('throttle:studio-acuan-simulasi');
+            Route::post('/versi/{versi}/tolak', [DataAcuanAlurController::class, 'tolak'])
+                ->middleware('throttle:studio-acuan-alur');
+            Route::post('/versi/{versi}/aktifkan', [DataAcuanAlurController::class, 'sahkan'])
+                ->middleware('throttle:studio-acuan-alur');
+        });
+
+        // Profil/pengaturan organisasi (9 Des 2026): `OrganizationController` lab dipakai
+        // apa adanya (validasi, patch `settings` per kunci, audit `Diaudit`). Selalu lab
+        // pemilik token. Kontrak: docs/perintah-frontend-studio-organisasi.md.
+        Route::prefix('organisasi')->group(function () {
+            Route::get('/', [OrganizationController::class, 'show'])
+                ->middleware('throttle:studio-baca');
+            Route::middleware('throttle:studio-kelola-tulis')->group(function () {
+                Route::put('/', [OrganizationController::class, 'update']);
+                Route::post('/logo', [OrganizationController::class, 'uploadLogo']);
+                Route::delete('/logo', [OrganizationController::class, 'deleteLogo']);
             });
         });
 
