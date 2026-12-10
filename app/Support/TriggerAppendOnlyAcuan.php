@@ -5,6 +5,7 @@ namespace App\Support;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -51,9 +52,33 @@ final class TriggerAppendOnlyAcuan
         return $daftar;
     }
 
+    /**
+     * True bila server di balik koneksi bawaan adalah TiDB (`SELECT VERSION()`
+     * memuat "TiDB"): MySQL-compatible TANPA trigger. Penjaganya di sana
+     * `PenjagaAppendOnlyApp`; `append_only_db=false` wajar. Galat baca = false.
+     */
+    public static function tidb(): bool
+    {
+        if (! in_array(DB::connection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            return false;
+        }
+
+        try {
+            $baris = DB::selectOne('SELECT VERSION() AS v');
+        } catch (Throwable) {
+            return false;
+        }
+
+        return $baris !== null && stripos((string) ($baris->v ?? ''), 'tidb') !== false;
+    }
+
     /** Nama trigger yang benar-benar ada di database koneksi bawaan. @return list<string> */
     public static function yangAda(): array
     {
+        if (self::tidb()) {
+            return [];
+        }
+
         $driver = DB::connection()->getDriverName();
         $tabel = array_keys(self::TABEL);
 
@@ -123,6 +148,12 @@ final class TriggerAppendOnlyAcuan
      */
     public static function pasang(): array
     {
+        if (self::tidb()) {
+            Log::info('TiDB terdeteksi: trigger append-only dilewati (TiDB tanpa trigger); penjaga aplikasi yang berlaku.');
+
+            return [];
+        }
+
         $driver = DB::connection()->getDriverName();
         $ada = self::yangAda();
         $hasil = [];

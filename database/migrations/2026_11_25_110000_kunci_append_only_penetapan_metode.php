@@ -80,6 +80,12 @@ return new class extends Migration
     {
         $driver = DB::connection()->getDriverName();
 
+        if ($this->tidb($driver)) {
+            Log::info('TiDB terdeteksi: trigger append-only dilewati (TiDB tanpa trigger); penjaga aplikasi (trait AppendOnly) yang berlaku.');
+
+            return;
+        }
+
         foreach ($this->daftar($driver) as $nama => $sql) {
             try {
                 DB::unprepared($sql);
@@ -98,6 +104,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if ($this->tidb(DB::connection()->getDriverName())) {
+            return;
+        }
+
         foreach (self::NAMA as $nama) {
             DB::unprepared("DROP TRIGGER IF EXISTS {$nama}");
         }
@@ -169,5 +179,15 @@ return new class extends Migration
         $syarat[] = "(OLD.status = 'ditarik' AND NEW.status <> 'ditarik')";
 
         return implode("\n    OR ", $syarat);
+    }
+
+    /** TiDB: MySQL-compatible tanpa trigger; `CREATE/DROP TRIGGER` tidak ada di sana. */
+    private function tidb(string $driver): bool
+    {
+        if (! in_array($driver, ['mysql', 'mariadb'], true)) {
+            return false;
+        }
+
+        return stripos((string) (DB::selectOne('SELECT VERSION() AS v')->v ?? ''), 'tidb') !== false;
     }
 };

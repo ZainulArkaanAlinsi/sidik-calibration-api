@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Support\TriggerAppendOnlyAcuan;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Pasang ulang trigger append-only `paket_acuan_log` & `simulasi_acuan` (§54)
@@ -27,6 +28,13 @@ class PasangTriggerAcuan extends Command
 
     public function handle(): int
     {
+        if (TriggerAppendOnlyAcuan::tidb()) {
+            Log::info('TiDB terdeteksi: trigger append-only dilewati (TiDB tanpa trigger); penjaga aplikasi yang berlaku.');
+            $this->info('TiDB: trigger append-only dilewati (tidak didukung); penjaga aplikasi aktif.');
+
+            return self::SUCCESS;
+        }
+
         foreach (TriggerAppendOnlyAcuan::pasang() as $nama => $status) {
             $this->line("{$nama}: {$status}");
         }
