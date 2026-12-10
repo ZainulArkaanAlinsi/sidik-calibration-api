@@ -836,7 +836,9 @@ class PembacaLembarGemini
      */
     private function bacaUlang(array $semantik, string $isiGambar, string $apiKey, int $mulai): array
     {
-        $daftar = BacaUlangNilai::daftar($semantik);
+        // Dengan GEMINI_PINDAI_BACA_ULANG_SEMUA=true: tiap nilai berangka dibaca ulang dari POTONGAN sel (bukan hanya yang ragu): dua bacaan foto penuh
+        // bisa sama-sama salah (mis. nilai dicoret terbaca sebagai nilai akhir) dan tidak ada yang menandainya.
+        $daftar = BacaUlangNilai::daftar($semantik, filter_var(config('services.gemini.pindai_baca_ulang_semua', false), FILTER_VALIDATE_BOOLEAN));
         if ($daftar === []) {
             // Tidak ada nilai yang perlu diverifikasi: TANPA panggilan.
             return ['data' => BacaUlangNilai::gabung($semantik, [], []), 'input_tokens' => null, 'output_tokens' => null];

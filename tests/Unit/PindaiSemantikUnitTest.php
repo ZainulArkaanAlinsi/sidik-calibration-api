@@ -310,6 +310,23 @@ class PindaiSemantikUnitTest extends TestCase
 
     // ---- BacaUlangNilai::gabung
 
+    public function test_nilai_yakin_tanpa_tanda_coretan_tetap_diperiksa_potongan_dan_beda_jadi_ragu(): void
+    {
+        // Kasus viskometer: sel berisi "44,7" DICORET dan "45,0" penggantinya; pembacaan foto penuh membaca
+        // "44,7" yakin tanpa tanda coretan. Bawaan (semua nilai dibaca ulang dari potongan sel) menangkapnya.
+        $jawab = ['f' => [], 'tb' => [['k' => 'hasil', 'j' => '', 'h' => [], 'c' => [
+            $this->sel('suhu', 'T', '7,00', 3, '44,7') + ['cr' => false],
+        ]]]];
+        $semantik = PembacaSemantik::olah($jawab, $this->skema());
+        $this->assertFalse($semantik['tabel'][0]['sel'][0]['ragu']);
+        $this->assertSame([], BacaUlangNilai::daftar($semantik));
+        $daftar = BacaUlangNilai::daftar($semantik, true);
+        $this->assertCount(1, $daftar);
+        $sel = BacaUlangNilai::gabung($semantik, $daftar, [1 => '45,0'])['tabel'][0]['sel'][0];
+        $this->assertTrue($sel['ragu']);
+        $this->assertContains('baca_ulang_beda', $sel['alasan']);
+    }
+
     public function test_baca_ulang_beda_menandai_ragu_dan_mempertahankan_bacaan_pertama(): void
     {
         $jawab = ['f' => [], 'tb' => [['k' => 'hasil', 'j' => '', 'h' => [], 'c' => [

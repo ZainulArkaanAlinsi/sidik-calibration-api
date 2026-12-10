@@ -193,6 +193,7 @@ return [
         'pindai_semantik' => ! in_array(strtolower(trim((string) env('GEMINI_PINDAI_SEMANTIK'))), ['0', 'off', 'no', 'false'], true),
         // Baca ULANG tiap nilai dari potongan fotonya (satu panggilan murah, sesudah semantik). Beda = ragu.
         'pindai_baca_ulang' => ! in_array(strtolower(trim((string) env('GEMINI_PINDAI_BACA_ULANG'))), ['0', 'off', 'no', 'false'], true),
+        'pindai_baca_ulang_semua' => in_array(strtolower(trim((string) env('GEMINI_PINDAI_BACA_ULANG_SEMUA'))), ['1', 'on', 'yes', 'true'], true),
         // Keyakinan model di bawah ambang ini = ragu.
         'pindai_ambang_yakin' => is_numeric(env('GEMINI_PINDAI_AMBANG_YAKIN')) ? (float) env('GEMINI_PINDAI_AMBANG_YAKIN') : 0.6,
         // Berkas sinonim judul kolom (bawaan database/data/pindai-sinonim.json); bisa dialihkan ke data dari Studio.
