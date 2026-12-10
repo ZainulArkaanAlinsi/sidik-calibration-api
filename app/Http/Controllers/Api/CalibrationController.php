@@ -58,6 +58,7 @@ use App\Support\BandingkanLembar;
 use App\Support\DialIndicatorMentah;
 use App\Support\FlowmeterMentah;
 use App\Support\GayaMentah;
+use App\Support\GerbangSelFoto;
 use App\Support\HeightGaugeMentah;
 use App\Support\HydrometerMentah;
 use App\Support\JangkaSorongMentah;
@@ -66,13 +67,14 @@ use App\Support\PistonVolumeMentah;
 use App\Support\PresisiPenuh;
 use App\Support\RiwayatPersetujuanSesi;
 use App\Support\SieveMentah;
+use App\Support\Simulasi;
 use App\Support\StandarDicentang;
 use App\Support\TekananMentah;
 use App\Support\TimbanganMentah;
-use App\Support\VolumetricGlasswareMentah;
 // Relasi tiruan di `preview()` HARUS Eloquent Collection, bukan Support Collection:
 // `loadMissing('uncertaintyCalculations.standard')` di PerhitunganBuilder butuh
 // method `load()` yang cuma ada di Eloquent Collection.
+use App\Support\VolumetricGlasswareMentah;
 use App\Support\WaktuMentah;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -562,6 +564,11 @@ class CalibrationController extends Controller
             return $replay;
         }
 
+        // "Tahan sampai dicek": kirim final dengan sel foto yang belum dicek → 422.
+        if (($tahan = GerbangSelFoto::periksa($request)) !== null) {
+            return response()->json($tahan, 422);
+        }
+
         $this->siapkanTitikSesi($request, null, periksaRevisi: false);
 
         try {
@@ -630,6 +637,11 @@ class CalibrationController extends Controller
 
         if (($replay = $this->replay($request, $clientRequestId)) !== null) {
             return $replay;
+        }
+
+        // "Tahan sampai dicek" (sama dengan `store()`): sel foto belum dicek → 422.
+        if (($tahan = GerbangSelFoto::periksa($request)) !== null) {
+            return response()->json($tahan, 422);
         }
 
         $snapshot = $this->snapshotAutoclave($request);
@@ -703,6 +715,11 @@ class CalibrationController extends Controller
             403,
             'Cuma teknisi yang ngerjain sesi ini yang boleh ngubahnya.',
         );
+
+        // "Tahan sampai dicek" (sama dengan `store()`): sel foto belum dicek → 422.
+        if (($tahan = GerbangSelFoto::periksa($request)) !== null) {
+            return response()->json($tahan, 422);
+        }
 
         $snapshot = $this->snapshotAutoclave($request);
 
@@ -1168,6 +1185,11 @@ class CalibrationController extends Controller
         // lewat jalur terbitkan-ulang, bukan lewat sini.
         if (($penolakan = $this->penolakanStatusUbah($calibration, $request->user())) !== null) {
             return response()->json(['message' => $penolakan], 422);
+        }
+
+        // "Tahan sampai dicek": sama seperti `store()`.
+        if (($tahan = GerbangSelFoto::periksa($request)) !== null) {
+            return response()->json($tahan, 422);
         }
 
         // Koreksi angka yang SUDAH dikirim teknisi wajib menyebut alasannya, dan
@@ -1689,7 +1711,7 @@ class CalibrationController extends Controller
         try {
             // Uji alur penuh (Studio): render PDF SEKALI, di request ini — bukan antre lalu
             // dirender ulang oleh tahap uji. Di luar uji alur: perilaku tidak berubah.
-            if (\App\Support\Simulasi::ujiAlurBerjalan()) {
+            if (Simulasi::ujiAlurBerjalan()) {
                 dispatch_sync($job);
             } else {
                 dispatch($job);

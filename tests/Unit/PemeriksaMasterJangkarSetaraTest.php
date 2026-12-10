@@ -65,9 +65,10 @@ class PemeriksaMasterJangkarSetaraTest extends TestCase
         $pola = $isi['varian']['pola'];
 
         $this->assertSame('fixed', PetaSel::varianDariPola($pola, 'Labu Ukur LU-200-1.xlsm'));
+        $this->assertSame('fixed', PetaSel::varianDariPola($pola, 'Pipet Ukur PV 2-1-26.xlsm'));
         $this->assertSame('fixed', PetaSel::varianDariPola($pola, 'Master Olah Data_Fixed Volumetric Glassware.xlsm'));
         $this->assertSame('graduated', PetaSel::varianDariPola($pola, 'Master Olah Data_Graduated Volumetric Glassware.xlsm'));
-        $this->assertNull(PetaSel::varianDariPola($pola, 'Pipet Ukur PV 2-1-26'));
+        $this->assertNull(PetaSel::varianDariPola($pola, 'Pipet Ukur Baru 2026'));
     }
 
     public function test_berkas_bukan_master_alat_dilewati_dengan_alasan(): void
@@ -77,5 +78,15 @@ class PemeriksaMasterJangkarSetaraTest extends TestCase
         $this->assertStringContainsString('bukan master alat', (string) PetaProfilWorkbook::bukanMasterAlat('Daftar_Perusahaan_Kawasan_Industri_Jababeka'));
         $this->assertNull(PetaProfilWorkbook::bukanMasterAlat('Master Olah Data_Autoclave'));
         $this->assertNull(PetaProfilWorkbook::bukanMasterAlat('Labu Ukur LU-200-1'));
+    }
+
+    public function test_nama_enclosure_yokogawa_dan_constant_tidak_bentrok(): void
+    {
+        $isi = json_decode((string) file_get_contents(dirname(__DIR__, 2).'/database/data/peta-sel/enclosure.json'), true, 512, JSON_THROW_ON_ERROR);
+        $pola = $isi['varian']['pola'];
+
+        $this->assertSame('yokogawa', PetaSel::varianDariPola($pola, 'Master Olah Data_Suhu_Enclosure_Yokogawa.xlsm'));
+        $this->assertSame('constant_yokogawa', PetaSel::varianDariPola($pola, 'Master Olah Data_Suhu_Enclosure_Constant Yokogawa.xlsm'));
+        $this->assertNull(PetaSel::varianDariPola($pola, 'Master Olah Data_Suhu_Enclosure_Recorder.xlsm'));
     }
 }

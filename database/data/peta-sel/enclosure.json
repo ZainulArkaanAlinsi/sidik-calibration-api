@@ -427,7 +427,8 @@
  "varian": {
   "sumber": "nama",
   "pola": {
-   "constant_yokogawa": "enclosure constant yokogawa"
+   "constant_yokogawa": "enclosure constant yokogawa",
+   "yokogawa": "enclosure yokogawa"
   },
   "lainnya": "lewati"
  },

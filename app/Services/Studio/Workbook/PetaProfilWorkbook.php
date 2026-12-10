@@ -131,6 +131,7 @@ final class PetaProfilWorkbook
         'tekanan_druck' => 'tekanan',
         'volumetric_fixed' => 'volumetric',
         'volumetric_graduated' => 'volumetric',
+        'volumetric' => 'volumetric',
         'enclosure' => 'enclosure',
     ];
 
