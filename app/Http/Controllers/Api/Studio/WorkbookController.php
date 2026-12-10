@@ -4,16 +4,23 @@ namespace App\Http\Controllers\Api\Studio;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Studio\WorkbookMasterResource;
+use App\Models\AuditLog;
 use App\Models\WorkbookMaster;
 use App\Models\WorkbookMasterLembar;
 use App\Services\PenjagaOrganisasi;
+use App\Services\Studio\Hitung\GagalHitung;
+use App\Services\Studio\Hitung\SumberModelHitung;
+use App\Services\Studio\Workbook\GagalBacaWorkbook;
 use App\Services\Studio\Workbook\ImporWorkbook;
+use App\Services\Studio\Workbook\PembacaXlsmWorkbook;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
+use SensitiveParameter;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 /**
  * Sidik Studio — "Workbook Alat", mode Asli Excel, BACA-SAJA (S1b,
@@ -228,6 +235,158 @@ class WorkbookController extends Controller
             'Cache-Control' => 'private, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /**
+     * Berkas Excel ASLI master (byte-persis) untuk penambal sel di klien
+     * (`tambalXlsx`: hanya sel yang berubah ditulis ulang, nama terdefinisi,
+     * validasi, format bersyarat, dan makro utuh).
+     *
+     * `.enc` (kunci aplikasi) dibuka seperti `SumberModelHitung`; berkas yang
+     * sumbernya bersandi pemilik (paket OLE) dikirim apa adanya + header
+     * `X-Sidik-Perlu-Sandi: 1` (klien lalu memakai `POST …/berkas`). Master CSV →
+     * 409 `berkas_asli_tidak_ada`. Lab lain/diarsipkan → 404 (sama dengan `show`).
+     * Tiap unduhan diaudit (siapa, workbook mana, sha256 + ukuran; tanpa isi).
+     */
+    public function berkas(Request $request, WorkbookMaster $workbook): Response|JsonResponse
+    {
+        return $this->kirimBerkas($request, $workbook, null);
+    }
+
+    /**
+     * Sama dengan [berkas], tapi berkas bersandi pemilik DIDEKRIPSI di server
+     * (`PembacaXlsmWorkbook::denganZipPolos`, temp privat dihapus) dan paket POLOS
+     * yang dikirim. Sandi lewat badan POST (bukan URL), tidak pernah masuk
+     * galat/log/audit. Sandi salah → 422 `sandi_workbook_salah`; sandi kosong
+     * untuk berkas bersandi → 422 `sandi_diperlukan`.
+     */
+    public function berkasDekripsi(Request $request, WorkbookMaster $workbook, PembacaXlsmWorkbook $pembaca): Response|JsonResponse
+    {
+        // Organisasi dulu (404), baru validasi: lab lain tidak bisa membedakan 404 dan 422.
+        self::pastikanDiStudio($request, $workbook);
+        $data = $request->validate([
+            'sandi' => ['sometimes', 'nullable', 'string', 'max:256'],
+        ]);
+
+        return $this->kirimBerkas($request, $workbook, [$pembaca, (string) ($data['sandi'] ?? '')]);
+    }
+
+    /**
+     * @param  array{0: PembacaXlsmWorkbook, 1: string}|null  $dekripsi
+     */
+    private function kirimBerkas(Request $request, WorkbookMaster $workbook, #[SensitiveParameter] ?array $dekripsi): Response|JsonResponse
+    {
+        self::pastikanDiStudio($request, $workbook);
+
+        if ($workbook->sumber !== WorkbookMaster::SUMBER_XLSM || ! $workbook->berkasAsliTersimpan()) {
+            return $this->berkasTidakAda();
+        }
+
+        $jalur = (string) $workbook->berkas_path;
+        $disk = Storage::disk((string) $workbook->berkas_disk);
+
+        if (! $disk->exists($jalur)) {
+            return $this->berkasTidakAda();
+        }
+
+        $dienkripsiAplikasi = str_ends_with($jalur, ImporWorkbook::AKHIRAN_TERENKRIPSI_APLIKASI);
+        $dasar = $dienkripsiAplikasi ? substr($jalur, 0, -strlen(ImporWorkbook::AKHIRAN_TERENKRIPSI_APLIKASI)) : $jalur;
+        $ekstensi = strtolower(pathinfo($dasar, PATHINFO_EXTENSION)) === 'xlsx' ? 'xlsx' : 'xlsm';
+        $bersandi = false;
+        $didekripsi = false;
+
+        if ($dienkripsiAplikasi) {
+            try {
+                $byte = Crypt::decryptString((string) $disk->get($jalur));
+            } catch (DecryptException) {
+                abort(404);
+            }
+        } else {
+            $bersandi = SumberModelHitung::berkasBersandi($workbook);
+            $byte = (string) $disk->get($jalur);
+
+            if ($bersandi && $dekripsi !== null) {
+                if ($dekripsi[1] === '') {
+                    return response()->json(['kode' => 'sandi_diperlukan', 'message' => 'Workbook ini bersandi. Isi sandi workbook-nya.'], 422);
+                }
+
+                try {
+                    $byte = $this->dekripsiBytes($dekripsi[0], $byte, $dekripsi[1]);
+                } catch (GagalBacaWorkbook $e) {
+                    return response()->json(['kode' => $e->kode, 'message' => $e->getMessage()], 422);
+                }
+
+                $bersandi = false;
+                $didekripsi = true;
+            }
+        }
+
+        $nama = trim((string) $workbook->nama);
+        $nama = $nama === '' ? 'workbook.'.$ekstensi : $nama;
+
+        if (strtolower(pathinfo($nama, PATHINFO_EXTENSION)) !== $ekstensi) {
+            $nama .= '.'.$ekstensi;
+        }
+
+        AuditLog::create([
+            'organization_id' => $workbook->organization_id,
+            'entity_type' => $workbook->getTable(),
+            'entity_id' => $workbook->id,
+            'action' => AuditLog::ACTION_BERKAS_DIUNDUH,
+            'old_data' => null,
+            'new_data' => ['sha256' => $workbook->sha256, 'ukuran' => strlen($byte), 'perlu_sandi' => $bersandi]
+                + ($didekripsi ? ['didekripsi' => true] : []),
+            'changed_by' => $request->user()->id,
+            'note' => AuditLog::catatan('Unduh berkas asli workbook "'.$nama.'" (Studio).'.($didekripsi ? ' Didekripsi di server.' : '')),
+        ]);
+
+        // Pengganti ASCII untuk `filename=` (nama asli tetap lewat `filename*`).
+        $fallback = preg_replace('#[^\x20-\x7e]|[%"\\/]#', '_', $nama);
+        $fallback = is_string($fallback) && $fallback !== '' ? $fallback : 'workbook.'.$ekstensi;
+
+        return response($byte, 200, array_filter([
+            'Content-Type' => $ekstensi === 'xlsx'
+                ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                : 'application/vnd.ms-excel.sheet.macroEnabled.12',
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, str_replace(['/', '\\'], '_', $nama), $fallback),
+            'Cache-Control' => 'no-store',
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Sidik-Perlu-Sandi' => $bersandi ? '1' : null,
+        ]));
+    }
+
+    private function berkasTidakAda(): JsonResponse
+    {
+        $e = GagalHitung::berkasAsliTidakAda();
+
+        return $this->json(['message' => $e->getMessage(), 'kode' => $e->kode], $e->status);
+    }
+
+    /**
+     * Paket OLE bersandi → byte paket ZIP polos. Pola `SumberModelHitung`: salin ke
+     * temp privat, dekripsi lewat `denganZipPolos`, baca, hapus (di `finally` pembaca).
+     *
+     * @throws GagalBacaWorkbook
+     */
+    private function dekripsiBytes(PembacaXlsmWorkbook $pembaca, string $ole, #[SensitiveParameter] string $sandi): string
+    {
+        return $pembaca->denganTempPrivat(function (string $dir) use ($pembaca, $ole, $sandi): string {
+            $lokal = $dir.DIRECTORY_SEPARATOR.'asli.bin';
+
+            if (file_put_contents($lokal, $ole) === false) {
+                throw new GagalBacaWorkbook(GagalBacaWorkbook::GAGAL_MUAT, 'Temp berkas asli tidak bisa ditulis.');
+            }
+
+            return $pembaca->denganZipPolos($lokal, $sandi, static function (string $zip): string {
+                $isi = file_get_contents($zip);
+
+                if ($isi === false) {
+                    throw new GagalBacaWorkbook(GagalBacaWorkbook::GAGAL_MUAT, 'Paket hasil dekripsi tidak bisa dibaca.');
+                }
+
+                return $isi;
+            });
+        });
     }
 
     /**

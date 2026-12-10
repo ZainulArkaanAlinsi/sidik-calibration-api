@@ -207,6 +207,55 @@ class PembacaXlsmWorkbook
     }
 
     /**
+     * Enkripsi paket ZIP polos `$jalur` JADI paket OLE Agile (AES-256/SHA-512,
+     * 100000 putaran = `SPIN_MAKS`) bersandi `$sandi`, menimpa berkas yang sama.
+     * Dipakai impor `enkripsi_ulang` supaya versi baru tersimpan terenkripsi
+     * sama seperti versi sebelumnya. Sandi tidak masuk pesan galat (tanpa rantai).
+     *
+     * @throws GagalBacaWorkbook
+     */
+    public function enkripsiUlang(string $jalur, #[SensitiveParameter] string $sandi): void
+    {
+        if ($sandi === '') {
+            throw new GagalBacaWorkbook(GagalBacaWorkbook::SANDI_SALAH, 'Sandi kosong, berkas tidak bisa dienkripsi.');
+        }
+
+        $paket = null;
+        $baru = $jalur.'.enkripsi';
+
+        try {
+            $hasil = AgileEncryption::encryptFile($jalur, $sandi, 256, 'SHA512', self::SPIN_MAKS);
+            $paket = $hasil['encryptedPackageFilename'];
+            $h = fopen($baru, 'wb');
+
+            if ($h === false) {
+                throw new GagalBacaWorkbook(GagalBacaWorkbook::GAGAL_MUAT, 'Temp berkas terenkripsi tidak bisa ditulis.');
+            }
+
+            try {
+                AgileEncryption::writeContainerFromFile($h, $hasil['encryptionInfo'], $paket);
+            } finally {
+                fclose($h);
+            }
+
+            if (! @rename($baru, $jalur)) {
+                throw new GagalBacaWorkbook(GagalBacaWorkbook::GAGAL_MUAT, 'Berkas terenkripsi tidak bisa menggantikan berkas polos.');
+            }
+        } catch (GagalBacaWorkbook $e) {
+            throw $e;
+        } catch (Throwable) {
+            // SENGAJA tidak dirantai (jejak membawa sandi).
+            throw new GagalBacaWorkbook(GagalBacaWorkbook::GAGAL_MUAT, 'Berkas tidak bisa dienkripsi ulang.');
+        } finally {
+            if ($paket !== null) {
+                @unlink($paket);
+            }
+
+            @unlink($baru);
+        }
+    }
+
+    /**
      * Folder temp privat sekali pakai untuk `$fn(folder)` — dihapus di
      * `finally` (dipakai `SumberModelHitung` untuk berkas `.enc`).
      *

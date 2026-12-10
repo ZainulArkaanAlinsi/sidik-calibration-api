@@ -3913,6 +3913,28 @@ Galat `422` ber-`kode`: `sandi_diperlukan`, `sandi_workbook_salah`, `berkas_buka
 berkas tidak cocok profil/keluarga mana pun -- tidak ditebak). Validasi biasa (alasan kosong, berkas
 > 30 MB) -> `422` tanpa `kode` + `errors`. `429 impor_berjalan` bila ada impor lain berjalan.
 
+`enkripsi_ulang` (opsional, boolean): berkas `.xlsx/.xlsm` POLOS dienkripsi Agile (AES-256/SHA-512,
+100000 putaran) dengan `sandi` SEBELUM disimpan, jadi versi baru tetap terenkripsi di penyimpanan
+seperti versi sebelumnya (`berkas_asli_terenkripsi: true`) dan diparse seperti unggahan bersandi.
+`enkripsi_ulang: true` tanpa `sandi` -> `422 sandi_diperlukan`. Berkas yang sudah bersandi dan CSV tidak
+disentuh.
+
+**Berkas asli master (untuk penambal sel di Studio, 10 Des 2026).** Gerbang & jatah = impor
+(`studio` + `role:super_admin`, throttle `studio-impor` 6/menit). Lab lain / diarsipkan `404`; master
+CSV (tanpa berkas Excel asli) `409 {kode:"berkas_asli_tidak_ada"}`; admin/teknisi `403`; tanpa token `401`.
+- `GET /api/studio/workbook/{workbook}/berkas` -> `200` biner, byte-persis berkas yang diimpor.
+  `Content-Type` `application/vnd.ms-excel.sheet.macroEnabled.12` (.xlsm) atau
+  `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` (.xlsx),
+  `Content-Disposition: attachment; filename="…"; filename*=utf-8''…` (nama asli), `Cache-Control: no-store`.
+  Berkas yang tersimpan terenkripsi kunci aplikasi (`.enc`) dikirim terdekripsi. Bila sumbernya bersandi
+  pemilik (paket OLE) dikirim APA ADANYA + header `X-Sidik-Perlu-Sandi: 1`.
+- `POST /api/studio/workbook/{workbook}/berkas` body `{sandi}` (di badan, bukan URL): sama, tetapi paket
+  OLE didekripsi di server dan paket ZIP POLOS yang dikirim (tanpa `X-Sidik-Perlu-Sandi`). Sandi salah ->
+  `422 sandi_workbook_salah`; kosong untuk berkas bersandi -> `422 sandi_diperlukan`. Sandi tidak
+  disimpan/dilog/diaudit; temp dekripsi dihapus.
+- Audit: satu baris `audit_logs` `berkas_diunduh` per unduhan sukses (`entity_type` `workbook_master`,
+  `changed_by` = pelaku, `new_data` `{sha256, ukuran, perlu_sandi[, didekripsi]}`; tanpa isi berkas).
+
 Impor satu langkah (aditif): klien tidak perlu memilih jenis; alat dideteksi dari nama berkas dan master
 aktif jenis itu diganti. Kunci baru di `data`: `alat {kode_profil, keluarga, kunci_jenis, nama, jenis_baru}`,
 `versi_baru` (null bila `sudah_ada`), `diperbarui {master, master_menjadi_riwayat, acuan_sel,

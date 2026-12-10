@@ -121,6 +121,7 @@ class BatasAntarLabTest extends TestCase
         // pemiliknya pun 404. `PenjagaOrganisasi::pastikanSatu()` di baris
         // pertama; lab lain → 404 diuji dengan gambar nyata di
         // `StudioGambarWorkbookTest::test_izin_gambar_sama_dengan_baca_workbook`.
+        'api/studio/workbook/{workbook}/berkas' => 'master CSV dijawab 409 (bukan 404) buat pemiliknya dan sapuan memakai id yang sama — isolasi diuji StudioBerkasAsliTest::test_lab_lain_404',
         'api/studio/workbook/{workbook}/gambar/{gambar}' => 'butuh gambar nyata (id sha256); isolasi diuji StudioGambarWorkbookTest',
 
         // Studio kelola alat (26 Nov 2026): gerbangnya `role:super_admin`, sedangkan
