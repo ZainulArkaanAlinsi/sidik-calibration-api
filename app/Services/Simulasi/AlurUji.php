@@ -2,7 +2,6 @@
 
 namespace App\Services\Simulasi;
 
-use App\Jobs\GenerateCertificate;
 use App\Models\AuditLog;
 use App\Models\CalibrationSession;
 use App\Models\Certificate;
@@ -16,6 +15,8 @@ use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Support\Simulasi;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -415,12 +416,9 @@ class AlurUji
         }
 
         // 6. pdf ------------------------------------------------------------------------------
-        if ($sertifikat->status !== Certificate::STATUS_TERBIT || ! $this->pdfAda($sertifikat)) {
-            // Jalur job yang sama dengan approve() (handle() dipanggil langsung — idempoten:
-            // sertifikat yang sudah terbit dilewati, nomor & token dipakai ulang).
-            (new GenerateCertificate($sesi->id, $penyetuju?->id ?? $pengisi->id, null, $nomor))->handle();
-            $sertifikat->refresh();
-        }
+        // Job penerbitan dijalankan SEKALI oleh approve() (sinkron selama uji alur berjalan, lihat
+        // CalibrationController::approve); tahap ini tidak merender ulang, hanya memeriksa hasilnya.
+        $sertifikat->refresh();
 
         if ($sertifikat->status !== Certificate::STATUS_TERBIT || ! $this->pdfAda($sertifikat)) {
             $laporan['langkah'] = 'pdf';
@@ -435,6 +433,89 @@ class AlurUji
         $laporan['pesan'] = "Sertifikat {$nomor} terbit".(isset($laporan['peringatan']) ? ' (dengan '.count($laporan['peringatan']).' peringatan validasi yang diabaikan admin).' : '.');
 
         return $laporan;
+    }
+
+    /**
+     * Hapus HANYA data uji alur di organisasi ini: pelanggan "DATA UJI", alat berserial `UJI-*`
+     * miliknya, sesi alat itu, sertifikat bernomor `UJI/…` beserta berkasnya. Alat yang punya
+     * sertifikat bernomor lain dilewati (tidak disentuh). Tidak menyentuh pelanggan/alat/sesi
+     * lain. Tercatat di `audit_logs`.
+     *
+     * @return array{dihapus: array<string,int>, dilewati: list<string>}
+     */
+    public function bersihkan(Organization $org, User $pelaku): array
+    {
+        $pt = Customer::withTrashed()->where('organization_id', $org->id)->where('nama', self::NAMA_PELANGGAN)->first();
+        $hitung = ['sertifikat' => 0, 'berkas_pdf' => 0, 'sesi' => 0, 'alat' => 0, 'pelanggan' => 0];
+        $lewati = [];
+
+        if ($pt === null) {
+            $this->catat($org, $pelaku, 'uji_alur_dibersihkan', ['dihapus' => $hitung, 'dilewati' => []]);
+
+            return ['dihapus' => $hitung, 'dilewati' => []];
+        }
+
+        $alatList = Equipment::withTrashed()->where('organization_id', $org->id)->where('customer_id', $pt->id)->where('serial_number', 'like', 'UJI-%')->get();
+
+        DB::transaction(function () use ($org, $alatList, &$hitung, &$lewati): void {
+            foreach ($alatList as $alat) {
+                $sesiIds = CalibrationSession::withTrashed()->where('organization_id', $org->id)->where('equipment_id', $alat->id)->pluck('id')->all();
+                $sert = $sesiIds === [] ? collect() : Certificate::query()->where('organization_id', $org->id)->whereIn('calibration_session_id', $sesiIds)->get();
+
+                if ($sert->contains(fn (Certificate $c): bool => ! str_starts_with((string) $c->nomor, 'UJI/'))) {
+                    $lewati[] = "alat {$alat->serial_number}: punya sertifikat bernomor bukan UJI/ — dilewati";
+
+                    continue;
+                }
+
+                foreach ($sert as $c) {
+                    foreach (array_filter([$c->pdf_path, $c->xlsx_path]) as $berkas) {
+                        if (Storage::disk('arsip')->delete($berkas)) {
+                            $hitung['berkas_pdf']++;
+                        }
+                    }
+                    $this->hapusAnak('certificate_id', [$c->id]);
+                    DB::table('certificates')->where('id', $c->id)->delete();
+                    $hitung['sertifikat']++;
+                }
+
+                if ($sesiIds !== []) {
+                    $this->hapusAnak('calibration_session_id', $sesiIds);
+                    $hitung['sesi'] += DB::table('calibration_sessions')->whereIn('id', $sesiIds)->delete();
+                }
+
+                DB::table('equipments')->where('id', $alat->id)->delete();
+                $hitung['alat']++;
+            }
+        });
+
+        $sisa = DB::table('equipments')->where('customer_id', $pt->id)->exists()
+            || DB::table('calibration_sessions')->where('customer_id', $pt->id)->exists();
+
+        if (! $sisa) {
+            DB::table('customers')->where('id', $pt->id)->delete();
+            $hitung['pelanggan'] = 1;
+        } else {
+            $lewati[] = 'pelanggan DATA UJI masih punya alat/sesi lain — tidak dihapus';
+        }
+
+        $this->catat($org, $pelaku, 'uji_alur_dibersihkan', ['dihapus' => $hitung, 'dilewati' => $lewati]);
+
+        return ['dihapus' => $hitung, 'dilewati' => $lewati];
+    }
+
+    /** @param list<int> $ids */
+    private function hapusAnak(string $kolom, array $ids): void
+    {
+        foreach (Schema::getTables() as $tabel) {
+            $nama = $tabel['name'];
+
+            if (in_array($nama, ['audit_logs', 'certificates', 'calibration_sessions', 'migrations'], true) || ! Schema::hasColumn($nama, $kolom)) {
+                continue;
+            }
+
+            DB::table($nama)->whereIn($kolom, $ids)->delete();
+        }
     }
 
     private function pdfAda(Certificate $sertifikat): bool

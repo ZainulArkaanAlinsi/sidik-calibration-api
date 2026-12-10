@@ -62,11 +62,16 @@ class SimulasiServiceProvider extends ServiceProvider
         Notification::clearResolvedInstance(ChannelManager::class);
 
         Event::listen(NotificationSending::class, function (NotificationSending $event): ?bool {
+            // Uji alur: tidak ada kabar apa pun ke admin sungguhan, termasuk kanal dalam-aplikasi.
+            if (Simulasi::ujiAlurBerjalan()) {
+                return false;
+            }
+
             if (in_array($event->channel, self::SALURAN_DALAM, true)) {
                 return null;
             }
 
-            return Simulasi::ujiAlurBerjalan() || Simulasi::adalahPenerima($event->notifiable) ? false : null;
+            return Simulasi::adalahPenerima($event->notifiable) ? false : null;
         });
 
         Event::listen(MessageSending::class, function (MessageSending $event): ?bool {

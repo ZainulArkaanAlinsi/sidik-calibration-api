@@ -30,7 +30,8 @@ class SimulasiAlur extends Command
         {--potongan=100 : jumlah profil per putaran}
         {--ulangi : coba lagi profil yang sebelumnya gagal}
         {--awalan=SIM : awalan nomor sertifikat (SIM/<profil>/001)}
-        {--json= : tulis laporan JSON ke berkas ini}';
+        {--json= : tulis laporan JSON ke berkas ini}
+        {--bersihkan : hapus data uji alur (PT DATA UJI, alat UJI-*, sertifikat UJI/*) di organisasi ini, lalu berhenti}';
 
     protected $description = 'Uji alur penuh per profil alat: lembar kerja → hitung → ajukan → setujui → nomor → PDF sertifikat';
 
@@ -53,6 +54,18 @@ class SimulasiAlur extends Command
             $this->components->error('Organisasi tidak punya teknisi aktif.');
 
             return self::FAILURE;
+        }
+
+        if ($this->option('bersihkan')) {
+            $pelaku = $admin ?? $teknisi;
+            $hasil = $alur->bersihkan($org, $pelaku);
+            $this->components->info('Dihapus: '.json_encode($hasil['dihapus']));
+
+            foreach ($hasil['dilewati'] as $baris) {
+                $this->components->warn($baris);
+            }
+
+            return self::SUCCESS;
         }
 
         $this->components->info("Organisasi #{$org->id} {$org->nama}; pengisi {$teknisi->email}; penyetuju ".($admin?->email ?? '(tidak ada)'));

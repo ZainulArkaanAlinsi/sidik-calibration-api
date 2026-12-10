@@ -746,6 +746,8 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 ->middleware('throttle:studio-baca');
             Route::post('/alur', [StudioUjiAlurController::class, 'jalankan'])
                 ->middleware('throttle:studio-uji-alur');
+            Route::delete('/alur', [StudioUjiAlurController::class, 'bersihkan'])
+                ->middleware('throttle:studio-uji-alur');
         });
 
         // Profil/pengaturan organisasi (9 Des 2026): `OrganizationController` lab dipakai

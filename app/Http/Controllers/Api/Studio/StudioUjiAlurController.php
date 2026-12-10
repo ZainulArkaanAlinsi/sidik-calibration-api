@@ -8,6 +8,7 @@ use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Simulasi\AlurUji;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use RuntimeException;
@@ -28,7 +29,7 @@ class StudioUjiAlurController extends Controller
     public function jalankan(Request $request, AlurUji $alur, CalibrationProfileRegistry $registry): JsonResponse
     {
         $data = $request->validate([
-            'potongan' => ['sometimes', 'integer', 'min:1', 'max:5'],
+            'potongan' => ['sometimes', 'integer', 'min:1', 'max:1'],
             'profil' => ['sometimes', 'nullable', 'string', Rule::in(array_map(fn ($p) => $p->kode(), $registry->semua()))],
             'ulangi_gagal' => ['sometimes', 'boolean'],
         ]);
@@ -50,6 +51,15 @@ class StudioUjiAlurController extends Controller
             ->orderBy('id')
             ->first();
 
+        $kunci = Cache::lock('uji-alur:'.$org->id, 600);
+
+        if (! $kunci->get()) {
+            return response()->json([
+                'message' => 'Uji alur untuk lab ini sedang berjalan. Tunggu selesai, lalu ulangi.',
+                'kode' => 'uji_alur_sedang_jalan',
+            ], 409);
+        }
+
         try {
             $hasil = $alur->jalankan($org, $pemanggil, $penyetuju, [
                 'potongan' => (int) ($data['potongan'] ?? config('simulasi.potongan.alur', 1)),
@@ -66,9 +76,37 @@ class StudioUjiAlurController extends Controller
                 'message' => Str::limit($e->getMessage(), 400),
                 'kode' => 'uji_alur_galat',
             ], 500);
+        } finally {
+            $kunci->release();
         }
 
         return response()->json(['data' => $hasil]);
+    }
+
+    /** Hapus data uji alur di lab pemanggil saja (lihat AlurUji::bersihkan). */
+    public function bersihkan(Request $request, AlurUji $alur): JsonResponse
+    {
+        $pemanggil = $request->user();
+        $org = $pemanggil->organization;
+
+        if ($org === null) {
+            return response()->json(['message' => 'Akun ini tidak punya organisasi.'], 409);
+        }
+
+        $kunci = Cache::lock('uji-alur:'.$org->id, 600);
+
+        if (! $kunci->get()) {
+            return response()->json([
+                'message' => 'Uji alur untuk lab ini sedang berjalan. Tunggu selesai, lalu ulangi.',
+                'kode' => 'uji_alur_sedang_jalan',
+            ], 409);
+        }
+
+        try {
+            return response()->json(['data' => $alur->bersihkan($org, $pemanggil)]);
+        } finally {
+            $kunci->release();
+        }
     }
 
     public function laporan(Request $request, AlurUji $alur): JsonResponse

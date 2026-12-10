@@ -14,6 +14,7 @@ use App\Services\Simulasi\PenyiapSimulasi;
 use App\Support\Simulasi;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\MasukSebagaiAkunStudio;
@@ -196,5 +197,95 @@ class UjiAlurPenuhTest extends TestCase
         $this->assertSame($sebelum['lab_lain_pt'], Customer::query()->where('organization_id', $this->labLain->id)->count());
         $this->assertSame(0, CalibrationSession::withTrashed()->where('organization_id', '!=', $sim->id)->where('client_request_id', 'like', '51a1%')->count());
         $this->assertSame(0, Customer::query()->where('organization_id', $this->lab->id)->where('nama', AlurUji::NAMA_PELANGGAN)->count());
+    }
+
+    public function test_potongan_lebih_dari_satu_ditolak(): void
+    {
+        $this->studio($this->superAdmin(), 'POST', '/api/studio/uji/alur', ['potongan' => 2])->assertStatus(422);
+    }
+
+    public function test_kunci_anti_paralel_menjawab_409(): void
+    {
+        $sa = $this->superAdmin();
+        $kunci = Cache::lock('uji-alur:'.$this->lab->id, 60);
+        $this->assertTrue($kunci->get());
+
+        $this->studio($sa, 'POST', '/api/studio/uji/alur', ['profil' => 'ph_meter'])
+            ->assertStatus(409)->assertJsonPath('kode', 'uji_alur_sedang_jalan');
+        $this->studio($sa, 'DELETE', '/api/studio/uji/alur')
+            ->assertStatus(409)->assertJsonPath('kode', 'uji_alur_sedang_jalan');
+
+        $kunci->release();
+    }
+
+    public function test_tidak_ada_notifikasi_dalam_aplikasi_dan_satu_render_pdf(): void
+    {
+        $sa = $this->superAdmin();
+        $admin = $this->akunLab($this->lab, User::ROLE_ADMIN, 'admin-kedua@lab.test');
+        $sebelum = DB::table('notifications')->count();
+
+        $r = $this->studio($sa, 'POST', '/api/studio/uji/alur', ['profil' => 'ph_meter']);
+        $r->assertOk();
+        $this->assertSame('ok', $r->json('data.laporan.0.hasil'), (string) $r->json('data.laporan.0.pesan'));
+
+        $this->assertSame($sebelum, DB::table('notifications')->count());
+        $this->assertSame(0, $admin->notifications()->count());
+        $this->assertSame(1, Certificate::query()->where('nomor', 'UJI/ph_meter/001')->count());
+    }
+
+    public function test_bersihkan_menghapus_hanya_data_uji_dan_sertifikat_asli_selamat(): void
+    {
+        $sa = $this->superAdmin();
+        $this->akunLab($this->lab, User::ROLE_ADMIN, 'admin-kedua@lab.test');
+
+        $asliSesi = CalibrationSession::query()->where('organization_id', $this->lab->id)->first();
+        $asliCert = Certificate::query()->where('organization_id', $this->lab->id)->first();
+        $asliAlat = Equipment::query()->where('organization_id', $this->lab->id)->count();
+        $asliPt = Customer::query()->where('organization_id', $this->lab->id)->count();
+        $lainAlat = Equipment::query()->where('organization_id', $this->labLain->id)->count();
+
+        $this->studio($sa, 'POST', '/api/studio/uji/alur', ['profil' => 'ph_meter'])->assertOk();
+        $uji = Certificate::query()->where('nomor', 'UJI/ph_meter/001')->firstOrFail();
+        $pdf = $uji->pdf_path;
+        $this->assertTrue(Storage::disk('arsip')->exists($pdf));
+
+        $r = $this->studio($sa, 'DELETE', '/api/studio/uji/alur');
+        $r->assertOk();
+        $this->assertSame(1, $r->json('data.dihapus.sertifikat'));
+        $this->assertSame(1, $r->json('data.dihapus.pelanggan'));
+
+        $this->assertFalse(Storage::disk('arsip')->exists($pdf));
+        $this->assertSame(0, Certificate::query()->where('nomor', 'like', 'UJI/%')->count());
+        $this->assertSame(0, Customer::withTrashed()->where('nama', AlurUji::NAMA_PELANGGAN)->count());
+        $this->assertSame(0, Equipment::withTrashed()->where('serial_number', 'like', 'UJI-%')->count());
+        $this->assertSame($asliAlat, Equipment::query()->where('organization_id', $this->lab->id)->count());
+        $this->assertSame($asliPt, Customer::query()->where('organization_id', $this->lab->id)->count());
+        $this->assertSame($lainAlat, Equipment::query()->where('organization_id', $this->labLain->id)->count());
+
+        if ($asliSesi !== null) {
+            $this->assertTrue(CalibrationSession::query()->whereKey($asliSesi->id)->exists());
+        }
+        if ($asliCert !== null) {
+            $this->assertTrue(Certificate::query()->whereKey($asliCert->id)->exists());
+        }
+
+        $this->assertTrue(AuditLog::query()->where('entity_type', 'uji_alur')->where('action', 'uji_alur_dibersihkan')->where('changed_by', $sa->id)->exists());
+    }
+
+    public function test_bersihkan_melewati_alat_uji_yang_punya_sertifikat_nyata(): void
+    {
+        $sa = $this->superAdmin();
+        $this->akunLab($this->lab, User::ROLE_ADMIN, 'admin-kedua@lab.test');
+        $this->studio($sa, 'POST', '/api/studio/uji/alur', ['profil' => 'ph_meter'])->assertOk();
+
+        // Sertifikat bernomor nyata menumpang di alat uji: pembersih tidak boleh menyentuhnya.
+        $uji = Certificate::query()->where('nomor', 'UJI/ph_meter/001')->firstOrFail();
+        $uji->forceFill(['nomor' => 'CAL/2026/12/9999'])->saveQuietly();
+
+        $r = $this->studio($sa, 'DELETE', '/api/studio/uji/alur');
+        $r->assertOk();
+        $this->assertSame(0, $r->json('data.dihapus.sertifikat'));
+        $this->assertTrue(Certificate::query()->whereKey($uji->id)->exists());
+        $this->assertSame(0, $r->json('data.dihapus.pelanggan'));
     }
 }
