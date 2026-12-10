@@ -1,0 +1,74 @@
+{
+    "profil": "gas_detector",
+    "sumber_sesi": "2602.03.A",
+    "alat": {
+        "nama_alat_kemampuan": "Gas Detector",
+        "merk": "Honeywell",
+        "model": "Microclip XL",
+        "range_min": 0.0,
+        "range_max": 1999.0,
+        "satuan": "ppm",
+        "resolusi": 1.0,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "instrumen-analitik",
+        "nama": "Instrumen Analitik"
+    },
+    "sesi": {
+        "standar_nama": "Standar Gas Mixture (CO)",
+        "thermohygro_nama": "Thermobarometer Lutron",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 22.8,
+        "suhu_akhir": 22.9,
+        "kelembaban_awal": 53.0,
+        "kelembaban_akhir": 56.0,
+        "tekanan_awal": 923.5,
+        "tekanan_akhir": 922.8
+    },
+    "measurements": [
+        {
+            "titik_ukur": 101.0,
+            "standar_nama": "Standar Gas Mixture (CO)",
+            "satuan": "ppm",
+            "pembacaan": [
+                100.0,
+                100.0,
+                101.0
+            ]
+        },
+        {
+            "titik_ukur": 25.0,
+            "standar_nama": "Standar Gas Mixture (H₂S)",
+            "satuan": "ppm",
+            "pembacaan": [
+                24.0,
+                24.0,
+                23.0
+            ]
+        },
+        {
+            "titik_ukur": 50.0,
+            "standar_nama": "Standar Gas Mixture (CH4)",
+            "satuan": "%LEL",
+            "pembacaan": [
+                50.0,
+                49.0,
+                50.0
+            ]
+        },
+        {
+            "titik_ukur": 17.9,
+            "standar_nama": "Standar Gas Mixture (O2)",
+            "satuan": "%",
+            "pembacaan": [
+                16.7,
+                16.8,
+                16.7
+            ]
+        }
+    ]
+}

@@ -1,0 +1,143 @@
+{
+    "profil": "sieve",
+    "sumber_sesi": "0736-CAL-526",
+    "alat": {
+        "nama_alat_kemampuan": "Sieve",
+        "merk": "Soiltest, Inch",
+        "model": "ASTM E11",
+        "range_min": 0.0,
+        "range_max": 20.01,
+        "satuan": "mm",
+        "resolusi": 0.01,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "panjang",
+        "nama": "Panjang"
+    },
+    "sesi": {
+        "standar_nama": "Digital Caliper",
+        "thermohygro_nama": "TH-1",
+        "hari_sebelum_terima": 2,
+        "lokasi": "lab",
+        "suhu_awal": 20.1,
+        "suhu_akhir": 20.3,
+        "kelembaban_awal": 54.0,
+        "kelembaban_akhir": 55.0,
+        "alat_merk": "Soiltest, Inch",
+        "alat_model": "ASTM E11",
+        "alat_serial_number": "SK 19",
+        "spesifikasi_alat": {
+            "rentang_ukur": "19",
+            "satuan": "mm",
+            "sieve": {
+                "tipe": "inspection",
+                "nominal": 19,
+                "satuan": "mm",
+                "standar_dipakai": "caliper",
+                "jumlah_opening_total": null,
+                "frame": [
+                    {
+                        "diameter": 200,
+                        "tinggi": 68.52
+                    }
+                ],
+                "opening": [
+                    {
+                        "no": 1,
+                        "warp": 19.06,
+                        "weft": 18.94,
+                        "kawat": 3.34
+                    },
+                    {
+                        "no": 2,
+                        "warp": 19.04,
+                        "weft": 19.28,
+                        "kawat": 3.4
+                    },
+                    {
+                        "no": 3,
+                        "warp": 19.14,
+                        "weft": 19.12,
+                        "kawat": 3.5
+                    },
+                    {
+                        "no": 4,
+                        "warp": 19.16,
+                        "weft": 19.19,
+                        "kawat": 3.42
+                    },
+                    {
+                        "no": 5,
+                        "warp": 19.15,
+                        "weft": 19.22,
+                        "kawat": 3.37
+                    },
+                    {
+                        "no": 6,
+                        "warp": 19.2,
+                        "weft": 19.29,
+                        "kawat": 3.37
+                    },
+                    {
+                        "no": 7,
+                        "warp": 19.17,
+                        "weft": 19.27,
+                        "kawat": 3.34
+                    },
+                    {
+                        "no": 8,
+                        "warp": 19.19,
+                        "weft": 19.12,
+                        "kawat": 3.33
+                    },
+                    {
+                        "no": 9,
+                        "warp": 19.16,
+                        "weft": 19.19,
+                        "kawat": 3.42
+                    },
+                    {
+                        "no": 10,
+                        "warp": 19.15,
+                        "weft": 19.22,
+                        "kawat": 3.37
+                    },
+                    {
+                        "no": 11,
+                        "warp": 19.2,
+                        "weft": 19.29,
+                        "kawat": 3.37
+                    },
+                    {
+                        "no": 12,
+                        "warp": 19.17,
+                        "weft": 19.27,
+                        "kawat": 3.34
+                    },
+                    {
+                        "no": 13,
+                        "warp": 19.19,
+                        "weft": 19.12,
+                        "kawat": 3.33
+                    },
+                    {
+                        "no": 14,
+                        "warp": 19.06,
+                        "weft": 18.94,
+                        "kawat": 3.34
+                    },
+                    {
+                        "no": 15,
+                        "warp": 19.04,
+                        "weft": 19.28,
+                        "kawat": 3.4
+                    }
+                ]
+            }
+        }
+    },
+    "measurements": []
+}

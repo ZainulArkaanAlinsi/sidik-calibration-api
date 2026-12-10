@@ -19,6 +19,16 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        // Livewire menyimpan status "sudah merender komponen" di properti STATIS (SupportAutoInjectedAssets),
+        // yang hidup melewati pergantian aplikasi antar-test. Test yang menyentuh panel Filament (mis.
+        // SuperAdminAksesTest) meninggalkannya true, lalu GET halaman biasa di test berikutnya disuntiki
+        // blok "Livewire Styles/Scripts" di request PERTAMA saja (request kedua kosong karena singleton
+        // FrontendAssets sudah menandainya) — kebocoran urutan, bukan bug halamannya. `flushState()` adalah
+        // kait resmi Livewire (dipakai Livewire::test) untuk mengosongkan semuanya.
+        if ($this->app->bound('livewire')) {
+            $this->app->make('livewire')->flushState();
+        }
+
         // Alat uji waktu: `SIDIK_UJI_HARI_INI=2026-12-11 php artisan test --filter=...` membekukan "sekarang" supaya
         // tes yang bertanggal relatif (now()/today()) terbukti tidak bergantung pada hari jalannya. Dipakai sesudah
         // keputusan pemilik 9 Des 2026 (penetapan ikut master berlaku mulai 2026-12-10). Kosong = jam asli.

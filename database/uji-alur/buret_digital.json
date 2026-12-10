@@ -1,0 +1,113 @@
+{
+    "profil": "buret_digital",
+    "sumber_sesi": "DEMO-BD-GRD-001",
+    "alat": {
+        "nama_alat_kemampuan": "Buret Digital",
+        "merk": "Contoh Pipet",
+        "model": null,
+        "range_min": 0.0,
+        "range_max": 50.0,
+        "satuan": "ml",
+        "resolusi": null,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab. Volumetrik PT. SIDIK"
+    },
+    "kategori": {
+        "kode": "volume",
+        "nama": "Volume"
+    },
+    "sesi": {
+        "standar_nama": "Electronic Balance Fujitsu",
+        "thermohygro_nama": "TH-2",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 20.4,
+        "suhu_akhir": 20.5,
+        "kelembaban_awal": 56.0,
+        "kelembaban_akhir": 55.0,
+        "tekanan_awal": 933.2,
+        "tekanan_akhir": 933.1,
+        "alat_merk": "Contoh Pipet",
+        "alat_serial_number": "DEMO-BD-GRD-001",
+        "spesifikasi_alat": {
+            "piston": {
+                "keluarga": "graduated",
+                "sub_jenis": "hand_driven",
+                "satuan": "ml",
+                "kapasitas": 50,
+                "timbangan": "Electronic Balance Fujitsu",
+                "penguapan": {
+                    "1": 0,
+                    "2": 0,
+                    "3": 0
+                }
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 2.0,
+            "standar_nama": "Electronic Balance Fujitsu",
+            "piston_kumulatif": [
+                0.0,
+                1.9336,
+                3.9038,
+                5.8756,
+                7.833200000000001,
+                9.8064,
+                11.7798,
+                13.7573,
+                15.729600000000001,
+                17.701700000000002,
+                19.672900000000002
+            ],
+            "piston_suhu_air": [
+                25.0,
+                25.1
+            ]
+        },
+        {
+            "titik_ukur": 4.0,
+            "standar_nama": "Electronic Balance Fujitsu",
+            "piston_kumulatif": [
+                0.0,
+                3.9589,
+                7.8955,
+                11.8665,
+                15.8483,
+                19.8294,
+                23.8106,
+                27.791900000000002,
+                31.773300000000003,
+                35.7548,
+                39.7364
+            ],
+            "piston_suhu_air": [
+                25.0,
+                25.1
+            ]
+        },
+        {
+            "titik_ukur": 10.0,
+            "standar_nama": "Electronic Balance Fujitsu",
+            "piston_kumulatif": [
+                0.0,
+                9.9705,
+                19.9041,
+                29.8753,
+                39.8476,
+                49.8185,
+                59.7896,
+                69.7608,
+                79.7321,
+                89.7035,
+                99.67360000000001
+            ],
+            "piston_suhu_air": [
+                25.0,
+                25.1
+            ]
+        }
+    ]
+}

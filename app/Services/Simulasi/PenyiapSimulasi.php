@@ -19,7 +19,8 @@ use RuntimeException;
  * (`potongan`) supaya satu request tetap pendek di server 0,1 CPU.
  *
  * Urutan pemanggilan: `akun` → `alat` (berulang sampai `selesai`) → `sesi`
- * (berulang sampai `selesai`). Tiap tahap idempoten: baris yang sudah ada
+ * (berulang sampai `selesai`) → `alur` (uji alur penuh per profil alat, berulang sampai
+ * `selesai`; sertifikatnya DIRENDER sungguhan, lihat `AlurUji`). Tiap tahap idempoten: baris yang sudah ada
  * (dikenali lewat email / nomor seri / `client_request_id`) dilewati, tidak
  * ditimpa — `CalibrationSession::booted()` dan penomoran tetap utuh.
  *
@@ -36,7 +37,7 @@ use RuntimeException;
  */
 class PenyiapSimulasi
 {
-    public const TAHAP = ['akun', 'alat', 'sesi'];
+    public const TAHAP = ['akun', 'alat', 'sesi', 'alur'];
 
     /** Satu alat generik dari tiap 10 — dipakai sesi contoh dan uji beban. */
     private const NAMA_ALAT_GENERIK = 'SIM-Mistar Baja';
@@ -53,6 +54,7 @@ class PenyiapSimulasi
     public function __construct(
         private readonly PemanggilApiInternal $api,
         private readonly CalibrationProfileRegistry $registry,
+        private readonly AlurUji $alur,
     ) {}
 
     /**
@@ -65,6 +67,7 @@ class PenyiapSimulasi
             'akun' => $this->akun($jumlah, $aturUlangSandi),
             'alat' => $this->alat($jumlah, $potongan),
             'sesi' => $this->sesi($jumlah, $potongan),
+            'alur' => $this->alur($potongan),
             default => throw new RuntimeException("Tahap tidak dikenal: {$tahap}"),
         };
     }
@@ -401,6 +404,37 @@ class PenyiapSimulasi
         $this->catat($org->id, 'siapkan:alat', ['alat_baru' => count($baris), 'total' => $total]);
 
         return ['tahap' => 'alat', 'selesai' => $total >= $target, 'alat_baru' => count($baris), 'alat' => $total, 'target' => $target];
+    }
+
+    /**
+     * Tahap `alur`: satu sesi per profil alat dari lembar kerja sampai PDF sertifikat, di
+     * organisasi SIMULASI. Pengisi = teknisi simulasi, penyetuju = admin simulasi (akun
+     * berbeda — pemisahan wewenang). Standar & thermohygro dicari menurut nama; organisasi
+     * SIMULASI hanya punya satu standar palsu, jadi profil yang butuh standar lain berhenti
+     * di langkah `isi` dengan pesan yang menyebut namanya (itu hasil uji, bukan kegagalan tahap).
+     *
+     * @return array<string, mixed>
+     */
+    private function alur(int $potongan): array
+    {
+        $org = $this->wajibAdaAkun();
+        $aktif = fn (string $role) => User::query()->where('organization_id', $org->id)->where('role', $role)
+            ->where('status', User::STATUS_AKTIF)->orderBy('id')->first();
+        $teknisi = $aktif(User::ROLE_TEKNISI);
+        $admin = $aktif(User::ROLE_ADMIN);
+
+        if ($teknisi === null || $admin === null) {
+            throw new RuntimeException('Akun teknisi/admin simulasi belum ada; jalankan tahap akun dulu.');
+        }
+
+        $hasil = $this->alur->jalankan($org, $teknisi, $admin, [
+            'potongan' => $potongan,
+            'awalan_nomor' => 'SIM',
+        ], $teknisi);
+
+        $this->catat($org->id, 'siapkan:alur', ['diproses' => $hasil['diproses'], 'sisa' => $hasil['sisa']]);
+
+        return $hasil;
     }
 
     /**

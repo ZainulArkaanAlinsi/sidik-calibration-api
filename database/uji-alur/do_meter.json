@@ -1,0 +1,51 @@
+{
+    "profil": "do_meter",
+    "sumber_sesi": "2406.50.S",
+    "alat": {
+        "nama_alat_kemampuan": "DO Meter",
+        "merk": "Mettler Toledo",
+        "model": "Five Go",
+        "range_min": 0.0,
+        "range_max": 20.0,
+        "satuan": "mg/L",
+        "resolusi": 0.01,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "instrumen-analitik",
+        "nama": "Instrumen Analitik"
+    },
+    "sesi": {
+        "standar_nama": "Oxygen Standard Solution 8.77 mg/L",
+        "thermohygro_nama": "TH-2",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 23.6,
+        "suhu_akhir": 23.8,
+        "kelembaban_awal": 52.0,
+        "kelembaban_akhir": 55.0
+    },
+    "measurements": [
+        {
+            "titik_ukur": 8.77,
+            "standar_nama": null,
+            "satuan": "mg/L",
+            "pembacaan": [
+                8.82,
+                8.82,
+                8.82,
+                8.83,
+                8.83
+            ],
+            "suhu": [
+                23.7,
+                23.7,
+                23.7,
+                23.7,
+                23.7
+            ]
+        }
+    ]
+}

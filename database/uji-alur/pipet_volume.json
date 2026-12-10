@@ -1,0 +1,63 @@
+{
+    "profil": "pipet_volume",
+    "sumber_sesi": "DEMO-VOL-001",
+    "alat": {
+        "nama_alat_kemampuan": "Pipet Volume",
+        "merk": "Pyrex",
+        "model": null,
+        "range_min": 0.0,
+        "range_max": 1.0,
+        "satuan": "ml",
+        "resolusi": null,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab. Volumetrik PT. SIDIK"
+    },
+    "kategori": {
+        "kode": "volume",
+        "nama": "Volume"
+    },
+    "sesi": {
+        "standar_nama": "Analytical Balance",
+        "thermohygro_nama": "TH-3",
+        "hari_sebelum_terima": 1,
+        "lokasi": "lab",
+        "suhu_awal": 21.0,
+        "suhu_akhir": 20.5,
+        "kelembaban_awal": 48.0,
+        "kelembaban_akhir": 47.0,
+        "tekanan_awal": 933.2,
+        "tekanan_akhir": 933.1,
+        "alat_merk": "Pyrex",
+        "alat_serial_number": "DEMO-VOL-001",
+        "spesifikasi_alat": {
+            "volumetric": {
+                "kelas": "B",
+                "kapasitas_ml": 1,
+                "neraca": "Analytical Balance",
+                "toleransi_ml": 0.008
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 1.0,
+            "standar_nama": "Analytical Balance",
+            "vol_kosong": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "vol_isi": [
+                0.9998,
+                0.9997,
+                0.9996
+            ],
+            "vol_suhu": [
+                27.0,
+                27.0,
+                27.0
+            ]
+        }
+    ]
+}

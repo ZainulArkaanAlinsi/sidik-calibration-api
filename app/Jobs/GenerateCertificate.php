@@ -93,7 +93,9 @@ class GenerateCertificate implements ShouldQueue
         // Pagar kedua (antrean `sync` mengabaikan nama antrean): sertifikat
         // simulasi tidak pernah dirender; barisnya tetap `menunggu_generate`
         // sampai `bersihkan` menghapusnya.
-        if (Simulasi::sesi($this->calibrationSessionId)) {
+        // Kecuali uji alur penuh (`AlurUji`, tahap `alur`): di sana sertifikat SENGAJA dirender
+        // sungguhan, satu per profil alat, supaya jalur PDF-nya terbukti.
+        if (Simulasi::sesi($this->calibrationSessionId) && ! Simulasi::ujiAlurBerjalan()) {
             Simulasi::parkirSertifikat($this->calibrationSessionId);
 
             return;

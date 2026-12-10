@@ -1,0 +1,69 @@
+{
+    "profil": "piston_pipette",
+    "sumber_sesi": "DEMO-PP-FIX-001",
+    "alat": {
+        "nama_alat_kemampuan": "Piston Pipette",
+        "merk": "Contoh Pipet",
+        "model": null,
+        "range_min": 0.0,
+        "range_max": 10.0,
+        "satuan": "ml",
+        "resolusi": null,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab. Volumetrik PT. SIDIK"
+    },
+    "kategori": {
+        "kode": "volume",
+        "nama": "Volume"
+    },
+    "sesi": {
+        "standar_nama": "Analytical Balance",
+        "thermohygro_nama": "TH-2",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 20.4,
+        "suhu_akhir": 20.5,
+        "kelembaban_awal": 56.0,
+        "kelembaban_akhir": 55.0,
+        "tekanan_awal": 933.2,
+        "tekanan_akhir": 933.1,
+        "alat_merk": "Contoh Pipet",
+        "alat_serial_number": "DEMO-PP-FIX-001",
+        "spesifikasi_alat": {
+            "piston": {
+                "keluarga": "fixed",
+                "sub_jenis": null,
+                "satuan": "ml",
+                "kapasitas": 10,
+                "timbangan": "Analytical Balance",
+                "penguapan": {
+                    "1": 0
+                }
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 10.0,
+            "standar_nama": "Analytical Balance",
+            "piston_kumulatif": [
+                0.0,
+                10.0768,
+                20.1327,
+                30.1368,
+                40.1319,
+                50.1227,
+                60.1135,
+                70.1043,
+                80.0951,
+                90.08590000000001,
+                100.07670000000002
+            ],
+            "piston_suhu_air": [
+                27.1,
+                27.1
+            ]
+        }
+    ]
+}

@@ -1,0 +1,221 @@
+{
+    "profil": "centrifuge",
+    "sumber_sesi": "0133-CAL-324",
+    "alat": {
+        "nama_alat_kemampuan": "Centrifuge",
+        "merk": "ThermoScientific",
+        "model": "SL-8R",
+        "range_min": 0.0,
+        "range_max": 17850.0,
+        "satuan": "rpm",
+        "resolusi": 1.0,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "waktu-dan-frekuensi",
+        "nama": "Waktu dan Frekuensi"
+    },
+    "sesi": {
+        "standar_nama": "Infrared Tachometer NK-300",
+        "thermohygro_nama": "TH-4",
+        "hari_sebelum_terima": 0,
+        "lokasi": "onsite",
+        "suhu_awal": 21.3,
+        "suhu_akhir": 21.5,
+        "kelembaban_awal": 53.0,
+        "kelembaban_akhir": 56.0,
+        "alat_merk": "ThermoScientific",
+        "alat_model": "SL-8R",
+        "alat_serial_number": "41649931/IMTE-FQS-080",
+        "spesifikasi_alat": {
+            "rentang_ukur": "200-9000",
+            "kapasitas": "17850",
+            "resolusi": "1",
+            "satuan": "Rpm"
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 60.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                59.9,
+                60.0,
+                60.0,
+                60.0,
+                60.0
+            ]
+        },
+        {
+            "titik_ukur": 80.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                80.2,
+                80.2,
+                80.2,
+                80.1,
+                80.1
+            ]
+        },
+        {
+            "titik_ukur": 100.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                99.8,
+                99.8,
+                99.8,
+                100.0,
+                99.9
+            ]
+        },
+        {
+            "titik_ukur": 120.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                120.1,
+                119.8,
+                120.2,
+                119.9,
+                120.0
+            ]
+        },
+        {
+            "titik_ukur": 150.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                150.3,
+                150.3,
+                150.3,
+                150.4,
+                150.4
+            ]
+        },
+        {
+            "titik_ukur": 200.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                200.2,
+                200.1,
+                200.3,
+                199.8,
+                200.2
+            ]
+        },
+        {
+            "titik_ukur": 500.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                500.3,
+                500.2,
+                500.2,
+                500.3,
+                500.2
+            ]
+        },
+        {
+            "titik_ukur": 1000.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                999.9,
+                999.8,
+                1000.1,
+                1000.1,
+                1000.1
+            ]
+        },
+        {
+            "titik_ukur": 2000.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                2000.2,
+                2000.1,
+                2000.3,
+                2000.0,
+                2000.0
+            ]
+        },
+        {
+            "titik_ukur": 5000.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                4999.8,
+                4999.8,
+                4999.7,
+                4999.7,
+                4999.8
+            ]
+        },
+        {
+            "titik_ukur": 7000.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                6999.7,
+                6999.8,
+                6999.9,
+                7000.0,
+                7000.1
+            ]
+        },
+        {
+            "titik_ukur": 10000.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                10000.0,
+                10001.0,
+                10000.0,
+                10001.0,
+                10000.0
+            ]
+        },
+        {
+            "titik_ukur": 15000.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                15000.4,
+                15001.0,
+                15001.0,
+                15001.0,
+                15001.0
+            ]
+        },
+        {
+            "titik_ukur": 20000.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                20001.0,
+                20001.0,
+                20001.0,
+                20001.0,
+                20001.0
+            ]
+        },
+        {
+            "titik_ukur": 25000.0,
+            "standar_nama": "Infrared Tachometer NK-300",
+            "satuan": "rpm",
+            "pembacaan": [
+                25002.0,
+                25002.0,
+                25002.0,
+                25002.0,
+                25002.0
+            ]
+        }
+    ]
+}
