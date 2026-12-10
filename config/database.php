@@ -116,6 +116,32 @@ return [
             ]) : [],
         ],
 
+        /*
+         * TiDB Cloud — HANYA tujuan `db:pulihkan --koneksi=tidb` (migrasi dari
+         * Aiven). Tanpa nilai bawaan, sama seperti `produksi`: variabel yang
+         * lupa diisi harus gagal, bukan diam-diam menunjuk MySQL laptop.
+         * TiDB Cloud mewajibkan TLS; DB_TIDB_SSL_CA menunjuk berkas CA
+         * (di Linux biasanya /etc/ssl/certs/ca-certificates.crt).
+         */
+        'tidb' => [
+            'driver' => 'mysql',
+            'host' => env('DB_TIDB_HOST'),
+            'port' => env('DB_TIDB_PORT', '4000'),
+            'database' => env('DB_TIDB_DATABASE'),
+            'username' => env('DB_TIDB_USERNAME'),
+            'password' => env('DB_TIDB_PASSWORD', ''),
+            'unix_socket' => '',
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('DB_TIDB_SSL_CA'),
+            ]) : [],
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

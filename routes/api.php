@@ -66,6 +66,7 @@ use App\Http\Controllers\Api\VersiAplikasiController;
 use App\Http\Controllers\Api\WorksheetExtractionController;
 use App\Http\Controllers\Api\WorksheetScanController;
 use App\Http\Middleware\PintuSimulasi;
+use App\Services\Cadangan\StatusCadangan;
 use App\Services\Direktori\DirektoriLokalDb;
 use App\Services\Direktori\DirektoriPerusahaan;
 use App\Services\Direktori\PilihanDriver;
@@ -227,6 +228,12 @@ Route::get('/health', fn (DirektoriPerusahaan $direktori, KesehatanLayanan $kese
     // kecil — nol query database. Isinya status per paket, bukan data; berkas
     // hilang/rusak → `ada: false`. Lihat App\Support\RingkasanAcuanDryRun.
     'acuan_dry_run' => RingkasanAcuanDryRun::untukHealth(),
+
+    // Cadangan database harian (`db:cadangkan`): status terakhir saja. Tidak
+    // memengaruhi `status` di atas (cadangan telat tidak boleh membuat pemantau
+    // uptime memadamkan layanan); `ok` false = telat > 30 jam atau belum pernah.
+    // Tanpa sha, jalur, atau kunci.
+    'cadangan' => StatusCadangan::untukHealth(),
 
     // Modul pelanggan — saklar yang paling mahal kalau nilainya berubah tanpa
     // ada yang tahu, dan sampai 19 Sep 2026 satu-satunya cara memeriksanya
