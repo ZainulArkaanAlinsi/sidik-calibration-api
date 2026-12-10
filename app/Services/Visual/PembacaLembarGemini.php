@@ -508,12 +508,27 @@ class PembacaLembarGemini
             $tabel[] = ['judul' => $t['judul'], 'kolom' => $t['kolom'], 'baris' => $baris];
         }
 
-        return [
+        $hasil = [
             'nama_alat' => $a['nama_alat'],
             'judul' => $a['judul'],
             'identitas' => $identitas,
             'tabel' => $tabel,
         ];
+        // Kotak centang: dua bacaan harus sepakat per label; beda = tidak jelas (tidak pernah dicentang).
+        if (isset($a['centang'])) {
+            $lain = [];
+            foreach ($b['centang'] ?? [] as $c) {
+                $lain[mb_strtolower($c['label'])] = $c['dicentang'];
+            }
+            $hasil['centang'] = array_map(function (array $c) use ($lain): array {
+                $kunci = mb_strtolower($c['label']);
+                $sepakat = array_key_exists($kunci, $lain) && $lain[$kunci] === $c['dicentang'];
+
+                return $sepakat ? $c : ['label' => $c['label'], 'dicentang' => null, 'ragu' => true];
+            }, $a['centang']);
+        }
+
+        return $hasil;
     }
 
     /** Ambang kemiripan baris (rasio sel berisi yang sama, sejajar dari kanan). */
@@ -728,6 +743,11 @@ class PembacaLembarGemini
         foreach ($data['identitas'] as $n => $baris) {
             if ($baris['nilai'] !== null) {
                 $data['identitas'][$n]['ragu'] = true;
+            }
+        }
+        foreach ($data['centang'] ?? [] as $n => $c) {
+            if ($c['dicentang'] === true) {
+                $data['centang'][$n]['ragu'] = true;
             }
         }
         foreach ($data['tabel'] as $i => $t) {
@@ -1013,6 +1033,11 @@ class PembacaLembarGemini
                     'description' => 'identity fields outside tables: [label, value-code]',
                     'items' => ['type' => 'array', 'items' => $teks],
                 ],
+                'c' => [
+                    'type' => 'array',
+                    'description' => 'every printed check box: [printed label next to it, mark]; mark "v" ticked, "" empty box, "~" unclear',
+                    'items' => ['type' => 'array', 'items' => $teks],
+                ],
                 'tb' => [
                     'type' => 'array',
                     'items' => [
@@ -1030,7 +1055,7 @@ class PembacaLembarGemini
                     ],
                 ],
             ],
-            'required' => ['a', 't', 'i', 'tb'],
+            'required' => ['a', 't', 'i', 'c', 'tb'],
         ];
     }
 
@@ -1075,12 +1100,34 @@ class PembacaLembarGemini
             $tabel[] = ['judul' => self::teks($t['j'] ?? null), 'kolom' => $kolom, 'baris' => $baris];
         }
 
-        return [
+        $hasil = [
             'nama_alat' => self::teks($data['a'] ?? null),
             'judul' => self::teks($data['t'] ?? null),
             'identitas' => $identitas,
             'tabel' => $tabel,
         ];
+
+        // Kotak centang (standar yang dipakai): kunci TAMBAHAN, hanya bila model melaporkan kotak. Tanda
+        // "v" = tercentang, "" = kotak kosong, "~" = tidak jelas (ragu). Tanda lain tidak pernah dianggap centang.
+        $centang = [];
+        foreach (self::daftar($data['c'] ?? null) as $pasangan) {
+            $pasangan = self::daftar($pasangan);
+            $label = self::teks($pasangan[0] ?? null);
+            if ($label === null) {
+                continue;
+            }
+            $tanda = strtolower(trim((string) ($pasangan[1] ?? '')));
+            $centang[] = [
+                'label' => $label,
+                'dicentang' => $tanda === 'v' ? true : ($tanda === '' ? false : null),
+                'ragu' => $tanda !== 'v' && $tanda !== '',
+            ];
+        }
+        if ($centang !== []) {
+            $hasil['centang'] = $centang;
+        }
+
+        return $hasil;
     }
 
     /**
@@ -1226,8 +1273,15 @@ Rules (all mandatory):
 4. Printed text (labels, column headers, titles) is transcribed as printed, without codes.
 5. "tb": one entry per printed table. "k" = column headers left to right. "b" = rows; each row has exactly one
    cell code per column, in order, including blank cells (""). Do not drop or merge rows or columns.
-6. "i": [label, value-code] pairs for fields outside tables (customer, serial number, date, technician...),
-   in reading order. Signatures, stamps and initials are not values: use "".
+6. "i": [label, value-code] pairs for EVERY printed field outside tables (equipment name, range, resolution,
+   type/model, serial number, manufacturer, owner name, owner address, location, dates, temperature, humidity...),
+   in reading order, including fields whose value is empty (""). A section heading such as "OWNER" is not a field.
+   Keep the printed numbering/label exactly ("1. Name" twice is fine: first the equipment, then the owner). When a
+   value has several parts (range "190" and "1100 nm"), keep them together in ONE value as written.
+   Signatures, stamps and initials are not values: use "".
+6b. "c": one [printed label, mark] pair for EVERY printed check box (standards used, thermohygro used, ...):
+   "v" when a tick, cross or fill is drawn in the box, "" when the box is empty, "~" when it cannot be told.
+   Never put check boxes in "i".
 7. "a" = instrument name as written on the sheet, "t" = sheet title or form code; "" when absent.
 8. Output only the compact JSON that matches the schema. No extra text.
 TXT;

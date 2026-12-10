@@ -103,7 +103,9 @@ RULES
 1. The paper layout is NOT fixed. Column order, line positions, row order, extra/missing columns may differ from the schema.
    Map every printed column to a schema column by the MEANING of its printed header (use the "also printed as" lists), never by position.
    If a printed column matches no schema column, set its "c" to "" (do not force it).
-2. Return EVERY grid cell of every table you can see, including empty ones, one entry per cell:
+2. Return one entry per DATA cell that contains handwriting or a strike-out, for every table you can see. Do NOT return
+   empty cells, and do NOT return cells of printed label columns (No., Std. Value, set point, row label): the printed
+   row label belongs in "r" of the data cells on that row. Output size matters; a long answer can time out and lose everything.
    "r" = the row label / set point exactly as printed on that row, "n" = repeat number (1..n) if the column group is a repeat, else 0.
 3. For each value give "raw" = the characters exactly as written (keep comma vs point, zeros, sign), "bb" = tight box [ymin,xmin,ymax,xmax] in 0..1000 of the written value, "cf" = your confidence 0..1.
 4. "st" is exactly one of: terbaca (clearly legible), kosong (nothing written; raw "" and bb []), dicoret_diganti (a value was struck out and replaced: raw = ONLY the replacement),

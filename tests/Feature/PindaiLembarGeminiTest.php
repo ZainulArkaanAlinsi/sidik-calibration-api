@@ -255,6 +255,44 @@ class PindaiLembarGeminiTest extends TestCase
         ], $identitas);
     }
 
+    public function test_kotak_centang_dilaporkan_hanya_bila_ada_dan_tanda_lain_tidak_pernah_centang(): void
+    {
+        // Tanpa kotak: kunci `centang` tidak muncul (kontrak lama utuh).
+        $this->assertArrayNotHasKey('centang', PembacaLembarGemini::rapikan(['i' => [], 'tb' => []]));
+
+        $d = PembacaLembarGemini::rapikan(['c' => [
+            ['1. Filter Std. Holmium', 'v'],
+            ['2. Filter Std. Didynium', ''],
+            ['3. Filter Std. Linearity', '~'],
+            ['TH-2', 'ya'],
+            ['', 'v'],
+        ], 'i' => [], 'tb' => []]);
+
+        $this->assertSame([
+            ['label' => '1. Filter Std. Holmium', 'dicentang' => true, 'ragu' => false],
+            ['label' => '2. Filter Std. Didynium', 'dicentang' => false, 'ragu' => false],
+            ['label' => '3. Filter Std. Linearity', 'dicentang' => null, 'ragu' => true],
+            ['label' => 'TH-2', 'dicentang' => null, 'ragu' => true],
+        ], $d['centang']);
+        $this->assertArrayHasKey('c', PembacaLembarGemini::skema()['properties']);
+        $this->assertContains('c', PembacaLembarGemini::skema()['required']);
+    }
+
+    public function test_dua_bacaan_beda_pendapat_soal_centang_tidak_pernah_mencentang(): void
+    {
+        $a = PembacaLembarGemini::rapikan(['c' => [['Std A', 'v'], ['Std B', 'v'], ['Std C', '']], 'i' => [], 'tb' => []]);
+        $b = PembacaLembarGemini::rapikan(['c' => [['Std A', 'v'], ['Std B', ''], ['Std C', '']], 'i' => [], 'tb' => []]);
+        $g = PembacaLembarGemini::gabung($a, $b);
+
+        $this->assertSame(['label' => 'Std A', 'dicentang' => true, 'ragu' => false], $g['centang'][0]);
+        $this->assertSame(['label' => 'Std B', 'dicentang' => null, 'ragu' => true], $g['centang'][1]);
+        $this->assertSame(['label' => 'Std C', 'dicentang' => false, 'ragu' => false], $g['centang'][2]);
+        // Satu bacaan saja (tanpa pembanding): centang yang ada ditandai ragu.
+        $satu = PembacaLembarGemini::tandaiRaguSemua($a);
+        $this->assertTrue($satu['centang'][0]['ragu']);
+        $this->assertFalse($satu['centang'][2]['ragu']);
+    }
+
     public function test_cache_gagal_menambah_hitungan_dianggap_kuota_habis(): void
     {
         config(['services.gemini.kuota_harian' => 5]);
