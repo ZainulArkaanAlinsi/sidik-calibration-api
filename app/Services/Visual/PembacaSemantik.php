@@ -81,10 +81,10 @@ class PembacaSemantik
                     .($k['sinonim'] !== [] ? ' also printed as: '.implode(' | ', $k['sinonim']) : '');
             }
             if ($t['titik'] !== []) {
-                $tabel[] = '    expected set points (rows): '.implode(', ', array_map(fn (array $b): string => $b['label'], $t['titik']));
+                $tabel[] = '    expected set points (usually rows, may be the columns): '.implode(', ', array_map(fn (array $b): string => $b['label'], $t['titik']));
             }
             if ($t['pengulangan'] !== []) {
-                $tabel[] = '    repeats: '.implode(',', $t['pengulangan']);
+                $tabel[] = '    repeats (usually columns, may be the rows): '.implode(',', $t['pengulangan']);
             }
         }
 
@@ -113,12 +113,22 @@ RULES
    The printed set point may differ slightly from the expected one (e.g. printed 287.4, expected 287.7): match by ORDER on the sheet, not by value.
    The set points may be printed as ROW labels or as COLUMN headers (transposed layout), and repeats may run along rows or columns:
    decide "ri" and "n" by what the cell means, not by where it sits. If the table lists no set points, "ri" = 0.
+   When the expected set points are only generic labels (Titik 1.., Termokopel n, MIN/MID/MAX, a plain count), the printed row
+   labels are NOT those labels: "ri" = the ORDER of the row on the sheet counted from the first data row of that table (1, 2, 3..),
+   one distinct "ri" per row. Printed column headers such as M1..M11, X1..X3, STD1.., 1..5 over a group of columns are REPEAT numbers:
+   put them in "n" (counting 1..n left to right), not in "r".
+   The same holds when such labels are printed as ROW labels (M0, M1..M11 down the rows, repeat numbers) and the set points are the
+   COLUMNS: then "n" = the number in the row label (M3 -> 3; a row M0 or any row with no repeat in the schema -> n = 0) and "ri" = the
+   order of the COLUMN among the table's set-point columns (left to right).
 3. For each value give "raw" = the characters exactly as written (keep comma vs point, zeros, sign), "bb" = tight box [ymin,xmin,ymax,xmax] in 0..1000 of the written value, "cf" = your confidence 0..1.
 4. "st" is exactly one of: terbaca (clearly legible), kosong (nothing written; raw "" and bb []), dicoret_diganti (a value was struck out and replaced: raw = ONLY the replacement),
    tak_terbaca (something is written but cannot be read, or a struck-out value has no replacement; do NOT guess).
 4b. "cr" = true whenever ANY strike-through, overwritten digit, scribble or correction is visible in the cell, even when the final value is clear. Otherwise false.
 5. Never copy a value from a neighbouring cell, row, or earlier cell into an empty cell. A smudge or ruled line is not a digit. Empty stays empty.
 6. Only handwritten/typed values go in; printed labels and units are not values. Signatures and stamps are not values.
+6b. The sheet may print ONE BLOCK PER SET POINT (the same sub-tables repeated: Set Point 60, then Set Point 300) while the schema lists the
+   set points as rows of one table. Then pick the schema table by the printed sub-header (Standard / UUT / UP / DOWN / temperature / humidity),
+   and give "ri" = the ORDER of the block on the sheet (first block = 1). Never leave "k" empty when a sub-header matches a schema table title.
 7. Fields: output only fields from the schema that appear on the sheet. Tables: "k" = schema table key, "" if it matches none.
 8. Output only JSON matching the response schema.
 TXT;
