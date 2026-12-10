@@ -4376,7 +4376,7 @@ per kolom, `kategori_kode` bukan id) tidak berubah bentuk.
   (kategori lama + nama lama) dalam transaksi yang sama; jumlahnya ada di `new_data.alat_ikut_diganti` pada audit.
   Ditolak `422` dengan `kode` bila akan memutus kecocokan: `kemampuan_nama_dipakai_baris_lain` (baris lain masih
   bernama sama dan dipakai alat), `kemampuan_nama_ganti_profil` (nama baru dikenali profil hitung lain),
-  `kemampuan_kategori_dipakai_alat` (pindah kategori saat ada alat merujuk). Semuanya memuat `jumlah_alat`.
+  `kemampuan_kategori_dipakai_alat` (pindah kategori saat ada alat merujuk). Semuanya memuat `jumlah_alat`. Tambahan `kemampuan_nama_kanonik`: baris yang namanya nama kanonik sebuah profil hitung (mis. `Vernier Caliper`, `Autoklaf`) tidak bisa diganti nama/kategorinya sama sekali, ada alat tertaut atau tidak (rumus mencari baris CMC lewat nama itu); parameter dan angka tetap bisa diubah.
 - Baris `akreditasi`: mengubah identitas juga butuh `konfirmasi_lampiran: true` (sama dengan angka lampiran).
 - Sertifikat terbit, `uncertainty_calculations`, dan sesi tersimpan tidak disentuh.
 

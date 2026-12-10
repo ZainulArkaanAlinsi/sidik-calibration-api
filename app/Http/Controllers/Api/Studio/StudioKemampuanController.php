@@ -412,6 +412,20 @@ class StudioKemampuanController extends Controller
             return 0;
         }
 
+        // Rumus alat mencari baris CMC lewat nama KANONIK profil (+ kategori alat), bukan lewat
+        // `nama_alat_kemampuan` alat. Mengganti nama/kategori barisnya mencabut lantai CMC tanpa
+        // error, ada alat tertaut atau tidak.
+        $kanonik = collect(app(CalibrationProfileRegistry::class)->semua())
+            ->map(fn ($p): string => mb_strtolower(trim($p->namaAlatKemampuan())))
+            ->contains(mb_strtolower(trim($namaLama)));
+
+        if ($kanonik) {
+            throw new HttpResponseException(response()->json([
+                'message' => 'Nama ini dipakai rumus alat; tidak bisa diganti.',
+                'kode' => 'kemampuan_nama_kanonik',
+            ], 422));
+        }
+
         $alat = Equipment::withTrashed()
             ->where('organization_id', $k->organization_id)
             ->where('equipment_category_id', $kategoriLamaId)

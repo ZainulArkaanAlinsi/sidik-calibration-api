@@ -11,6 +11,7 @@ use App\Models\Equipment;
 use App\Models\EquipmentCategory;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\Calibration\Profiles\MicrometerProfile;
 use App\Services\Calibration\Profiles\ProfilGenerik;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -437,7 +438,7 @@ class StudioKemampuanApiTest extends TestCase
     public function test_ubah_tiap_kolom_identitas_menulis_audit_lama_baru(): void
     {
         $massa = EquipmentCategory::factory()->create(['organization_id' => $this->lab->id, 'kode' => 'massa', 'nama' => 'Massa']);
-        $k = $this->kemampuanAdmin();
+        $k = $this->kemampuanAdmin(['nama_alat' => 'Alat Uji Lokal']);
 
         $this->studio($this->pemilik, 'PUT', "/api/studio/kemampuan/{$k->id}", [
             'nama_alat' => '  Jangka   Sorong ', 'alasan' => 'Samakan nama dengan lampiran',
@@ -459,7 +460,7 @@ class StudioKemampuanApiTest extends TestCase
         $a = AuditLog::where('entity_type', 'calibration_capabilities')->where('entity_id', $k->id)
             ->where('action', AuditLog::ACTION_DIUBAH)->orderBy('id')->get();
         $this->assertCount(3, $a);
-        $this->assertSame('Vernier Caliper', $a[0]->old_data['nama_alat']);
+        $this->assertSame('Alat Uji Lokal', $a[0]->old_data['nama_alat']);
         $this->assertSame('Jangka Sorong', $a[0]->new_data['nama_alat']);
         $this->assertNull($a[1]->old_data['parameter']);
         $this->assertSame('Luar', $a[1]->new_data['parameter']);
@@ -523,7 +524,7 @@ class StudioKemampuanApiTest extends TestCase
 
     public function test_ganti_nama_mengikutkan_alat_dan_pencocokan_cmc_tetap_jalan(): void
     {
-        $k = $this->kemampuanAdmin(['satuan' => 'mm']);
+        $k = $this->kemampuanAdmin(['nama_alat' => 'Alat Uji Lokal', 'satuan' => 'mm']);
         $sesi = $this->adaRiwayat($k);
         $sesi->forceFill(['status' => CalibrationSession::STATUS_DRAFT])->save();
         $alat = $sesi->equipment->fresh();
@@ -533,11 +534,11 @@ class StudioKemampuanApiTest extends TestCase
         $this->assertSame([['min' => 0.0, 'maks' => 100.0]], $profil->cakupanCmcTitik($alat->fresh()));
 
         $this->studio($this->pemilik, 'PUT', "/api/studio/kemampuan/{$k->id}", [
-            'nama_alat' => 'Jangka Sorong', 'alasan' => 'Ganti nama',
+            'nama_alat' => 'Alat Uji Baru', 'alasan' => 'Ganti nama',
         ])->assertOk()->assertJsonPath('dampak.sesi_belum_disetujui', 1);
 
         $alat->refresh();
-        $this->assertSame('Jangka Sorong', $alat->nama_alat_kemampuan);
+        $this->assertSame('Alat Uji Baru', $alat->nama_alat_kemampuan);
         $this->assertSame([['min' => 0.0, 'maks' => 100.0]], $profil->cakupanCmcTitik($alat));
 
         $audit = AuditLog::where('entity_type', 'calibration_capabilities')->where('entity_id', $k->id)
@@ -547,9 +548,9 @@ class StudioKemampuanApiTest extends TestCase
 
     public function test_ganti_nama_atau_kategori_yang_memutus_pencocokan_ditolak_dan_tidak_menyentuh_apa_pun(): void
     {
-        $k = $this->kemampuanAdmin();
+        $k = $this->kemampuanAdmin(['nama_alat' => 'Alat Uji Lokal']);
         $this->adaRiwayat($k);
-        $saudara = $this->kemampuanAdmin(['parameter' => 'Dalam', 'range_min' => 0, 'range_max' => 50]);
+        $saudara = $this->kemampuanAdmin(['nama_alat' => 'Alat Uji Lokal', 'parameter' => 'Dalam', 'range_min' => 0, 'range_max' => 50]);
         $massa = EquipmentCategory::factory()->create(['organization_id' => $this->lab->id, 'kode' => 'massa']);
 
         // Baris saudara (nama sama) masih dipakai alat.
@@ -566,15 +567,15 @@ class StudioKemampuanApiTest extends TestCase
         $this->studio($this->pemilik, 'PUT', "/api/studio/kemampuan/{$k->id}", ['nama_alat' => 'pH Meter', 'alasan' => 'uji profil'])
             ->assertStatus(422)->assertJsonPath('kode', 'kemampuan_nama_ganti_profil');
 
-        $this->assertSame('Vernier Caliper', $k->fresh()->nama_alat);
+        $this->assertSame('Alat Uji Lokal', $k->fresh()->nama_alat);
         $this->assertSame($this->kategori->id, $k->fresh()->equipment_category_id);
-        $this->assertSame('Vernier Caliper', Equipment::first()->nama_alat_kemampuan);
+        $this->assertSame('Alat Uji Lokal', Equipment::first()->nama_alat_kemampuan);
         $this->assertSame($jejakAwal, $this->jejakTulis());
     }
 
     public function test_sertifikat_terbit_tidak_berubah_saat_identitas_diganti(): void
     {
-        $k = $this->kemampuanAdmin();
+        $k = $this->kemampuanAdmin(['nama_alat' => 'Alat Uji Lokal']);
         $sesi = $this->adaRiwayat($k);
         $sertifikat = Certificate::factory()->create(['organization_id' => $this->lab->id, 'calibration_session_id' => $sesi->id]);
         DB::table('calibration_sessions')->where('id', $sesi->id)->update(['status' => CalibrationSession::STATUS_DISETUJUI]);
@@ -587,11 +588,51 @@ class StudioKemampuanApiTest extends TestCase
         $sesiSebelum = json_encode(DB::table('calibration_sessions')->where('id', $sesi->id)->first());
 
         $this->studio($this->pemilik, 'PUT', "/api/studio/kemampuan/{$k->id}", [
-            'nama_alat' => 'Jangka Sorong', 'parameter' => 'Luar', 'alasan' => 'Ganti identitas',
+            'nama_alat' => 'Alat Uji Baru', 'parameter' => 'Luar', 'alasan' => 'Ganti identitas',
         ])->assertOk();
 
         $this->assertSame($hitungSebelum, $this->snapshotHitung($sesi->id));
         $this->assertSame($sertSebelum, json_encode(DB::table('certificates')->where('id', $sertifikat->id)->first()));
         $this->assertSame($sesiSebelum, json_encode(DB::table('calibration_sessions')->where('id', $sesi->id)->first()));
+    }
+
+    public function test_nama_kanonik_profil_tidak_bisa_diganti_walau_tanpa_alat_atau_ke_alias(): void
+    {
+        $k = $this->kemampuanAdmin(); // 'Vernier Caliper' = nama kanonik JangkaSorongProfile
+        $massa = EquipmentCategory::factory()->create(['organization_id' => $this->lab->id, 'kode' => 'massa']);
+
+        foreach ([['nama_alat' => 'Jangka Sorong'], ['nama_alat' => 'Autoclave'], ['kategori_kode' => 'massa']] as $isi) {
+            $this->studio($this->pemilik, 'PUT', "/api/studio/kemampuan/{$k->id}", $isi + ['alasan' => 'uji kanonik'])
+                ->assertStatus(422)->assertJsonPath('kode', 'kemampuan_nama_kanonik');
+        }
+
+        $this->assertSame('Vernier Caliper', $k->fresh()->nama_alat);
+        $this->assertSame($this->kategori->id, $k->fresh()->equipment_category_id);
+        $this->assertSame(0, $this->jejakTulis());
+
+        // Parameter dan angka tetap boleh diubah.
+        $this->studio($this->pemilik, 'PUT', "/api/studio/kemampuan/{$k->id}", ['parameter' => 'Luar', 'alasan' => 'uji ok'])->assertOk();
+    }
+
+    public function test_ganti_nama_non_kanonik_tanpa_alat_ok_dan_kemampuan_sesi_tetap_menemukan_baris(): void
+    {
+        $k = $this->kemampuanAdmin(['nama_alat' => 'Alat Uji Lokal']);
+
+        $this->studio($this->pemilik, 'PUT', "/api/studio/kemampuan/{$k->id}", ['nama_alat' => 'Alat Uji Baru', 'alasan' => 'tanpa alat'])
+            ->assertOk()->assertJsonPath('data.nama_alat', 'Alat Uji Baru');
+
+        // Baris kanonik (Micrometer) di kategori yang sama tetap ditemukan lookup rumus.
+        $mikro = $this->kemampuanAdmin(['nama_alat' => 'Micrometer']);
+        $alat = Equipment::factory()->create([
+            'organization_id' => $this->lab->id, 'equipment_category_id' => $this->kategori->id, 'nama_alat_kemampuan' => 'Micrometer',
+        ]);
+        $cari = new class extends MicrometerProfile
+        {
+            public function cari(Equipment $e): ?CalibrationCapability
+            {
+                return $this->kemampuanSesi($e);
+            }
+        };
+        $this->assertSame($mikro->id, $cari->cari($alat)?->id);
     }
 }
