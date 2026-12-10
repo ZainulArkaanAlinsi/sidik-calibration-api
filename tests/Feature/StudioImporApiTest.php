@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Models\WorkbookMaster;
 use App\Services\Studio\Hitung\SumberModelHitung;
+use App\Services\Studio\Workbook\KunciJenisWorkbook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -282,6 +283,13 @@ class StudioImporApiTest extends TestCase
         if ($salin) {
             $sumber = $this->folderUji.DIRECTORY_SEPARATOR.'salinan-'.bin2hex(random_bytes(4)).'-'.basename($jalur);
             copy($jalur, $sumber);
+        }
+
+        // Sejak impor satu langkah master yang namanya tidak dikenal peta profil
+        // ditolak tanpa kunci_jenis; test lama tetap meminta jenis dari nama berkas
+        // (kunci yang dulu diturunkan otomatis) secara eksplisit.
+        if ($kunciJenis === null && $gantikanId === null) {
+            $kunciJenis = KunciJenisWorkbook::dari(null, null, basename($jalur));
         }
 
         $isi = ['alasan' => $alasan, 'berkas' => new UploadedFile($sumber, basename($jalur), null, null, true)];
