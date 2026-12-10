@@ -32,6 +32,9 @@ final class ModelHitung
     /**
      * Naikkan bila bentuk larik berubah — cache lama otomatis tidak terpakai.
      * 2 (14 Okt 2026): elemen ke-5 sel = rumus evaluasi (`^` → SIDIK.PANGKAT).
+     * Penulisan ulang rumus (`^`, `-` ber-ABS, `< <= > >=`) dilakukan SAAT evaluasi (`keSpreadsheet`), bukan
+     * dari elemen ke-5 cache, supaya aturan baru berlaku tanpa menaikkan VERSI (cache model workbook bersandi
+     * tidak bisa dibangun ulang tanpa sandi — Render tanpa shell).
      */
     public const VERSI = 2;
 
@@ -141,7 +144,7 @@ final class ModelHitung
                     continue;
                 }
 
-                $cell->setValueExplicit($tipe === DataType::TYPE_FORMULA ? ($s[4] ?? $nilai) : $nilai, $tipe);
+                $cell->setValueExplicit($tipe === DataType::TYPE_FORMULA ? (PenulisUlangPangkat::tulisUlang((string) $nilai) ?? $nilai) : $nilai, $tipe);
 
                 if ($tipe === DataType::TYPE_FORMULA) {
                     $cell->setCalculatedValue($cache, false);
