@@ -255,7 +255,7 @@ final class PemeriksaMaster
         $sel = $this->sel($indeks, $a['lembar'], $a['k1'], $a['b1']);
         $ada = self::normalTeks((string) ($sel['s'] ?? ''));
 
-        if ($ada === self::normalTeks($teks)) {
+        if ($ada === self::normalTeks($teks) || self::jangkarSetara($teks, $sel)) {
             return;
         }
 
@@ -786,6 +786,81 @@ final class PemeriksaMaster
         }
 
         $masalah[] = "{$alamat} = '".($s === '' ? 'kosong' : $s)."', bukan tanggal";
+
+        return null;
+    }
+
+    /**
+     * Jangkar bertipe angka/tanggal setara bila NILAInya sama: '19' = '19.0'
+     * (angka), dan tanggal kalender yang sama dalam bentuk ISO, serial Excel,
+     * atau teks tampil ('13-May-19', '13 May 2019'). Jangkar teks tetap ketat
+     * (hanya trim + spasi, ditangani pemanggil).
+     *
+     * @param  array<string, mixed>|null  $sel
+     */
+    private static function jangkarSetara(string $diharap, ?array $sel): bool
+    {
+        if ($sel === null) {
+            return false;
+        }
+
+        $diharap = trim($diharap);
+        $ada = trim((string) ($sel['s'] ?? ''));
+        $n = $sel['n'] ?? null;
+        $angkaAda = is_int($n) || is_float($n) ? (float) $n : (self::angkaMurni($ada));
+
+        // Angka: nilai sama (tanpa membandingkan teks tampil).
+        $angkaDiharap = self::angkaMurni($diharap);
+
+        if ($angkaDiharap !== null && $angkaAda !== null) {
+            return abs($angkaDiharap - $angkaAda) <= 1e-9 * max(1.0, abs($angkaDiharap));
+        }
+
+        // Tanggal: salah satu sisi berbentuk tanggal, sisi lain tanggal yang sama.
+        $tglDiharap = self::tanggalDari($diharap, $angkaDiharap);
+        $tglAda = self::tanggalDari($ada, $angkaAda);
+
+        if ($tglDiharap === null || $tglAda === null) {
+            return false;
+        }
+
+        // Dua angka polos tidak dianggap tanggal (sudah ditangani di atas);
+        // setidaknya satu sisi harus berupa teks tanggal.
+        if ($angkaDiharap !== null && $angkaAda !== null) {
+            return false;
+        }
+
+        return $tglDiharap === $tglAda;
+    }
+
+    private static function angkaMurni(string $s): ?float
+    {
+        return preg_match('/^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/', $s) === 1 ? (float) $s : null;
+    }
+
+    /** Tanggal kalender (Y-m-d) dari teks tanggal atau serial bulat; null bila bukan. */
+    private static function tanggalDari(string $s, ?float $serial): ?string
+    {
+        if (preg_match('/^(\d{4}-\d{2}-\d{2})(?:[T ]00:00(?::00(?:\.0+)?)?)?$/', $s, $m) === 1) {
+            return $m[1];
+        }
+
+        foreach (['d-M-y', 'd-M-Y', 'j-M-y', 'j-M-Y', 'j F Y', 'j M Y', 'j-F-Y'] as $f) {
+            $d = \DateTimeImmutable::createFromFormat('!'.$f, $s);
+            $err = \DateTimeImmutable::getLastErrors();
+
+            if ($d !== false && ($err === false || ($err['warning_count'] === 0 && $err['error_count'] === 0))) {
+                return $d->format('Y-m-d');
+            }
+        }
+
+        if ($serial !== null && $serial > 0 && floor($serial) === $serial) {
+            try {
+                return Date::excelToDateTimeObject($serial)->format('Y-m-d');
+            } catch (Throwable) {
+                return null;
+            }
+        }
 
         return null;
     }

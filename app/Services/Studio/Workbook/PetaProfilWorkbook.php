@@ -163,7 +163,12 @@ final class PetaProfilWorkbook
 
     public static function normalkan(string $nama): string
     {
-        $nama = (string) preg_replace('/\.(xlsm|xlsx)$/i', '', $nama);
+        // Ekstensi ganda/salinan ('x.xlsm2.xlsm', 'x.xlsm1') dibuang berulang
+        // supaya sisa '.xlsm2' tidak menempel di akhir nama dan menggagalkan pola.
+        do {
+            $nama = (string) preg_replace('/\.(xlsm|xlsx)\d*$/i', '', $nama, -1, $dibuang);
+        } while ($dibuang > 0);
+
         $nama = (string) preg_replace('/[^a-z0-9.]+/', ' ', mb_strtolower($nama, 'UTF-8'));
 
         return trim($nama);
