@@ -4384,6 +4384,24 @@ range_min, range_max, range_note, satuan, ketidakpastian_terbaik, satuan_ketidak
 metode, keterangan, sumber: "admin", tanpa_cmc, dari_akreditasi } }`. Wajib: `kategori_kode`, `nama_alat`,
 `alasan`. `422` validasi / nama kembar / kategori tak dikenal, `403` bukan super_admin atau bukan token Studio.
 
+### 22C.1 `PUT /api/studio/kemampuan/{id}` — identitas ikut bisa diubah (10 Des 2026)
+
+Keputusan pemilik 9 Des (`docs/permintaan-user-7.md` §62/§63): semua di Studio bisa disunting, berlaku langsung,
+sertifikat lama tidak berubah. Body PUT kini menerima juga `kategori_kode`, `nama_alat`, `parameter` (semua opsional,
+aturan sama dengan POST; nama dirapikan spasinya). `alasan` tetap wajib. Respons dan audit (`diubah`, nilai lama/baru
+per kolom, `kategori_kode` bukan id) tidak berubah bentuk.
+
+- Nama kembar dalam kategori + lab (tanpa peduli huruf besar-kecil), atau kombinasi nama+parameter kembar: `422`
+  `errors.nama_alat` / `errors.parameter` ("Nama alat \"X\" sudah ada di kategori ini."). Kategori tak dikenal / milik lab lain: `422`.
+  Baris lab lain: `404`; bukan super_admin: `403`.
+- Alat mencocokkan CMC lewat NAMA (`equipments.nama_alat_kemampuan`). Ganti nama ikut mengganti rujukan alat lab itu
+  (kategori lama + nama lama) dalam transaksi yang sama; jumlahnya ada di `new_data.alat_ikut_diganti` pada audit.
+  Ditolak `422` dengan `kode` bila akan memutus kecocokan: `kemampuan_nama_dipakai_baris_lain` (baris lain masih
+  bernama sama dan dipakai alat), `kemampuan_nama_ganti_profil` (nama baru dikenali profil hitung lain),
+  `kemampuan_kategori_dipakai_alat` (pindah kategori saat ada alat merujuk). Semuanya memuat `jumlah_alat`. Tambahan `kemampuan_nama_kanonik`: baris yang namanya nama kanonik sebuah profil hitung (mis. `Vernier Caliper`, `Autoklaf`) tidak bisa diganti nama/kategorinya sama sekali, ada alat tertaut atau tidak (rumus mencari baris CMC lewat nama itu); parameter dan angka tetap bisa diubah.
+- Baris `akreditasi`: mengubah identitas juga butuh `konfirmasi_lampiran: true` (sama dengan angka lampiran).
+- Sertifikat terbit, `uncertainty_calculations`, dan sesi tersimpan tidak disentuh.
+
 ## 23. Studio: standar acuan per alat & Simpan langsung Data Acuan (9 Des 2026)
 
 Keputusan pemilik 9 Des 2026 (`docs/permintaan-user-7.md` §63). Semua di grup Studio (`studio` +

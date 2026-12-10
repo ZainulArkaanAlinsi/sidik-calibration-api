@@ -3,16 +3,20 @@
 namespace App\Http\Controllers\Api\Studio;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\KemampuanKalibrasiRequest;
 use App\Http\Requests\StudioKemampuanTambahRequest;
 use App\Models\AuditLog;
 use App\Models\CalibrationCapability;
 use App\Models\CalibrationSession;
+use App\Models\Equipment;
 use App\Models\EquipmentCategory;
 use App\Models\User;
+use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Pencarian\PolaLike;
 use App\Services\PenjagaOrganisasi;
 use App\Support\AlasanAksi;
 use App\Support\PerHalaman;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +52,13 @@ use Illuminate\Validation\ValidationException;
  *  - Hapus = hapus-lunak, dan 409 `kemampuan_dipakai_riwayat` bila alat yang
  *    memakai nama kemampuan ini sudah punya sesi kalibrasi (riwayat bisa patah).
  *
- * Nama alat, kategori, `sumber`, dan organisasi sengaja TIDAK bisa diubah di sini.
+ * `sumber` dan organisasi tidak bisa diubah di sini. Identitas (`kategori_kode`,
+ * `nama_alat`, `parameter`) boleh diubah lewat PUT sejak 10 Des 2026 (keputusan
+ * pemilik 9 Des, §62/§63): aturan kembar sama dengan `store`. Alat mencocokkan CMC
+ * lewat NAMA (`equipments.nama_alat_kemampuan`), jadi ganti nama ikut memindahkan
+ * rujukan alat lab ini dalam transaksi yang sama (jumlahnya dicatat di audit); ganti
+ * nama/kategori yang akan memutus kecocokan secara diam-diam ditolak 422. Sertifikat
+ * terbit tidak dibaca ulang dari baris ini, jadi tidak berubah.
  *
  * Tambah (`store`, 9 Des 2026): aturan nama alat/kategori diwarisi dari
  * `KemampuanKalibrasiRequest` (satu pintu dengan rute lab); `sumber` selalu `admin`
@@ -175,6 +185,9 @@ class StudioKemampuanController extends Controller
         $data = $request->validate([
             'alasan' => ['required', 'string', 'min:3', 'max:'.AlasanAksi::MAKS],
             'konfirmasi_lampiran' => ['sometimes', 'boolean'],
+            'kategori_kode' => ['sometimes', 'required', 'string', 'max:100'],
+            'nama_alat' => ['sometimes', 'required', 'string', 'max:255'],
+            'parameter' => ['sometimes', 'nullable', 'string', 'max:255'],
             'ketidakpastian_terbaik' => ['sometimes', 'required', 'numeric', 'max:999999999999'],
             'faktor_cakupan' => ['sometimes', 'required', 'numeric', 'min:1', 'max:10'],
             'satuan_ketidakpastian' => ['sometimes', 'required', 'string', 'max:50'],
@@ -187,10 +200,53 @@ class StudioKemampuanController extends Controller
         ], [
             'alasan.required' => 'Alasan wajib diisi.',
             'alasan.min' => 'Alasan minimal 3 karakter.',
+            'nama_alat.required' => 'Nama alat wajib diisi.',
+            'kategori_kode.required' => 'Kategori wajib diisi.',
         ]);
 
-        $capability->fill(array_intersect_key($data, array_flip(self::KOLOM)));
+        /** @var User $pelaku */
+        $pelaku = $request->user();
+
+        // Rapikan spasi seperti `KemampuanKalibrasiRequest` ("Oven " dan "Oven" itu satu nama).
+        if (isset($data['nama_alat'])) {
+            $data['nama_alat'] = trim((string) preg_replace('/\s+/u', ' ', $data['nama_alat']));
+
+            if ($data['nama_alat'] === '') {
+                throw ValidationException::withMessages(['nama_alat' => ['Nama alat wajib diisi.']]);
+            }
+        }
+
+        if (array_key_exists('parameter', $data) && is_string($data['parameter'])) {
+            $data['parameter'] = trim($data['parameter']) === '' ? null : trim($data['parameter']);
+        }
+
+        $kategoriLamaId = $capability->equipment_category_id;
+        $namaLama = $capability->nama_alat;
+
+        $capability->fill(array_intersect_key($data, array_flip([...self::KOLOM, 'nama_alat', 'parameter'])));
+
+        if (isset($data['kategori_kode'])) {
+            $kategori = EquipmentCategory::query()
+                ->where('organization_id', $pelaku->organization_id)
+                ->where('kode', $data['kategori_kode'])
+                ->first();
+
+            if ($kategori === null) {
+                throw ValidationException::withMessages(['kategori_kode' => ['Kategori tidak ditemukan.']]);
+            }
+
+            if ($kategori->id !== $kategoriLamaId && ! $kategori->aktif()) {
+                return response()->json([
+                    'message' => 'Kategori ini sedang nonaktif, jadi kemampuan tidak bisa dipindahkan ke sana.',
+                    'kode' => 'kategori_nonaktif',
+                ], 422);
+            }
+
+            $capability->equipment_category_id = $kategori->id;
+        }
+
         $berubah = array_keys($capability->getDirty());
+        $namaBerubah = in_array('nama_alat', $berubah, true);
 
         if ($berubah === []) {
             return response()->json([
@@ -200,9 +256,10 @@ class StudioKemampuanController extends Controller
         }
 
         $this->periksaIsi($capability, $berubah);
+        $alatIkut = $this->periksaIdentitas($capability, $berubah, $kategoriLamaId, $namaLama);
 
         if ($capability->dariAkreditasi()
-            && array_intersect($berubah, self::KOLOM_LAMPIRAN) !== []
+            && array_intersect($berubah, [...self::KOLOM_LAMPIRAN, 'equipment_category_id', 'nama_alat', 'parameter']) !== []
             && ! $request->boolean('konfirmasi_lampiran')) {
             return response()->json([
                 'message' => 'Baris ini salinan lampiran akreditasi (LK-285-IDN). Mengubah angkanya hanya sah kalau '
@@ -211,18 +268,34 @@ class StudioKemampuanController extends Controller
             ], 422);
         }
 
-        /** @var User $pelaku */
-        $pelaku = $request->user();
         $lama = [];
         $baru = [];
 
         foreach ($berubah as $kolom) {
+            if ($kolom === 'equipment_category_id') {
+                $lama['kategori_kode'] = EquipmentCategory::query()->whereKey($kategoriLamaId)->value('kode');
+                $baru['kategori_kode'] = $capability->category()->first()?->kode;
+
+                continue;
+            }
+
             $lama[$kolom] = $capability->getOriginal($kolom);
             $baru[$kolom] = $capability->getAttribute($kolom);
         }
 
-        DB::transaction(function () use ($capability, $pelaku, $lama, $baru, $data): void {
+        DB::transaction(function () use ($capability, $pelaku, $lama, &$baru, $data, $alatIkut, $namaLama, $kategoriLamaId, $namaBerubah): void {
             CalibrationCapability::tanpaAudit(fn () => $capability->save());
+
+            // Alat mencocokkan CMC lewat nama: ikutkan rujukannya (query builder = tanpa
+            // event model; jumlahnya dicatat di audit, bukan satu baris audit per alat).
+            if ($namaBerubah && $alatIkut > 0) {
+                Equipment::withTrashed()
+                    ->where('organization_id', $capability->organization_id)
+                    ->where('equipment_category_id', $kategoriLamaId)
+                    ->where('nama_alat_kemampuan', $namaLama)
+                    ->update(['nama_alat_kemampuan' => $capability->nama_alat]);
+                $baru['alat_ikut_diganti'] = $alatIkut;
+            }
 
             $this->catat($capability, $pelaku, AuditLog::ACTION_DIUBAH, $lama, $baru + [
                 'peran_pelaku' => $pelaku->role,
@@ -288,6 +361,112 @@ class StudioKemampuanController extends Controller
         });
 
         return response()->json(['message' => 'Kemampuan dihapus.']);
+    }
+
+    /**
+     * Aturan identitas (kategori + nama + parameter). Mengembalikan jumlah alat yang
+     * merujuk nama lama dan harus ikut diganti.
+     *
+     * @param  list<string>  $berubah
+     */
+    private function periksaIdentitas(CalibrationCapability $k, array $berubah, int $kategoriLamaId, string $namaLama): int
+    {
+        $namaBerubah = in_array('nama_alat', $berubah, true);
+        $kategoriBerubah = in_array('equipment_category_id', $berubah, true);
+
+        if (! $namaBerubah && ! $kategoriBerubah && ! in_array('parameter', $berubah, true)) {
+            return 0;
+        }
+
+        $galat = [];
+
+        // Aturan `store`: nama tak boleh kembar dalam kategori + lab (tanpa peduli huruf besar-kecil).
+        // Hanya dicek saat nama/kategori pindah; baris saudara (nama sama, parameter beda) yang sah
+        // tidak boleh membuat PUT biasa gagal.
+        if ($namaBerubah || $kategoriBerubah) {
+            $kembar = KemampuanKalibrasiRequest::namaKembar(
+                (int) $k->organization_id, (int) $k->equipment_category_id, $k->nama_alat, $k->id,
+            );
+
+            if ($kembar !== null) {
+                $galat['nama_alat'] = ["Nama alat \"{$kembar}\" sudah ada di kategori ini."];
+            }
+        } else {
+            $sama = CalibrationCapability::query()->milikOrganisasi($k->organization_id)
+                ->where('equipment_category_id', $k->equipment_category_id)
+                ->where('id', '!=', $k->id)
+                ->get(['nama_alat', 'parameter'])
+                ->contains(fn ($b): bool => mb_strtolower($b->nama_alat) === mb_strtolower($k->nama_alat)
+                    && mb_strtolower((string) $b->parameter) === mb_strtolower((string) $k->parameter));
+
+            if ($sama) {
+                $galat['parameter'] = ['Kombinasi nama alat dan parameter ini sudah ada di kategori ini.'];
+            }
+        }
+
+        if ($galat !== []) {
+            throw ValidationException::withMessages($galat);
+        }
+
+        if (! $namaBerubah && ! $kategoriBerubah) {
+            return 0;
+        }
+
+        // Rumus alat mencari baris CMC lewat nama KANONIK profil (+ kategori alat), bukan lewat
+        // `nama_alat_kemampuan` alat. Mengganti nama/kategori barisnya mencabut lantai CMC tanpa
+        // error, ada alat tertaut atau tidak.
+        $kanonik = collect(app(CalibrationProfileRegistry::class)->semua())
+            ->map(fn ($p): string => mb_strtolower(trim($p->namaAlatKemampuan())))
+            ->contains(mb_strtolower(trim($namaLama)));
+
+        if ($kanonik) {
+            throw new HttpResponseException(response()->json([
+                'message' => 'Nama ini dipakai rumus alat; tidak bisa diganti.',
+                'kode' => 'kemampuan_nama_kanonik',
+            ], 422));
+        }
+
+        $alat = Equipment::withTrashed()
+            ->where('organization_id', $k->organization_id)
+            ->where('equipment_category_id', $kategoriLamaId)
+            ->where('nama_alat_kemampuan', $namaLama);
+        $jumlah = (clone $alat)->count();
+
+        if ($jumlah === 0) {
+            return 0;
+        }
+
+        $err = static fn (string $pesan, string $kode) => throw new HttpResponseException(
+            response()->json(['message' => $pesan, 'kode' => $kode, 'jumlah_alat' => $jumlah], 422),
+        );
+
+        if ($kategoriBerubah) {
+            $err('Kategori tidak bisa dipindah: ada '.$jumlah.' alat yang memakai kemampuan "'.$namaLama
+                .'" di kategori lama, dan kecocokan CMC-nya memakai kategori alat. Pindahkan alatnya dulu.',
+                'kemampuan_kategori_dipakai_alat');
+        }
+
+        $masihAda = CalibrationCapability::query()->milikOrganisasi($k->organization_id)
+            ->where('equipment_category_id', $kategoriLamaId)->where('id', '!=', $k->id)
+            ->pluck('nama_alat')
+            ->contains(fn ($n): bool => mb_strtolower((string) $n) === mb_strtolower($namaLama));
+
+        if ($masihAda) {
+            $err('Nama tidak bisa diganti: baris kemampuan lain di kategori ini masih memakai nama "'.$namaLama
+                .'" untuk '.$jumlah.' alat, dan alat hanya mencocokkan CMC lewat nama. Ganti semua baris bernama itu '
+                .'sekaligus atau ubah nama di alatnya dulu.', 'kemampuan_nama_dipakai_baris_lain');
+        }
+
+        $registry = app(CalibrationProfileRegistry::class);
+
+        if ($registry->kodeProfilDariNama($namaLama) !== $registry->kodeProfilDariNama($k->nama_alat)) {
+            $err('Nama baru membuat '.$jumlah.' alat berpindah profil perhitungan (dari "'
+                .($registry->kodeProfilDariNama($namaLama) ?? 'generik').'" ke "'
+                .($registry->kodeProfilDariNama($k->nama_alat) ?? 'generik').'"). Pakai nama yang dikenali profil yang sama.',
+                'kemampuan_nama_ganti_profil');
+        }
+
+        return $jumlah;
     }
 
     /**
