@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Services\Studio\PetaSel\PemeriksaMaster;
 use App\Services\Studio\PetaSel\PetaSel;
+use App\Services\Studio\Workbook\PetaProfilWorkbook;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
@@ -56,5 +57,25 @@ class PemeriksaMasterJangkarSetaraTest extends TestCase
         $this->assertSame('gram', PetaSel::varianDariPola($pola, '(New) Master Olda Timbangan gram.xlsm'));
         $this->assertSame('kg', PetaSel::varianDariPola($pola, 'Master Olda Timbangan kg.xlsm1'));
         $this->assertNull(PetaSel::varianDariPola($pola, 'Master Olda Timbangan lain.xlsm2.xlsm'));
+    }
+
+    public function test_nama_labu_ukur_memilih_varian_fixed_volumetric(): void
+    {
+        $isi = json_decode((string) file_get_contents(dirname(__DIR__, 2).'/database/data/peta-sel/volumetric.json'), true, 512, JSON_THROW_ON_ERROR);
+        $pola = $isi['varian']['pola'];
+
+        $this->assertSame('fixed', PetaSel::varianDariPola($pola, 'Labu Ukur LU-200-1.xlsm'));
+        $this->assertSame('fixed', PetaSel::varianDariPola($pola, 'Master Olah Data_Fixed Volumetric Glassware.xlsm'));
+        $this->assertSame('graduated', PetaSel::varianDariPola($pola, 'Master Olah Data_Graduated Volumetric Glassware.xlsm'));
+        $this->assertNull(PetaSel::varianDariPola($pola, 'Pipet Ukur PV 2-1-26'));
+    }
+
+    public function test_berkas_bukan_master_alat_dilewati_dengan_alasan(): void
+    {
+        $this->assertStringContainsString('bukan master alat', (string) PetaProfilWorkbook::bukanMasterAlat('Catatan Harian Pt-Sidik'));
+        $this->assertStringContainsString('bukan master alat', (string) PetaProfilWorkbook::bukanMasterAlat('catatan harian tanggal 17-7-2026'));
+        $this->assertStringContainsString('bukan master alat', (string) PetaProfilWorkbook::bukanMasterAlat('Daftar_Perusahaan_Kawasan_Industri_Jababeka'));
+        $this->assertNull(PetaProfilWorkbook::bukanMasterAlat('Master Olah Data_Autoclave'));
+        $this->assertNull(PetaProfilWorkbook::bukanMasterAlat('Labu Ukur LU-200-1'));
     }
 }

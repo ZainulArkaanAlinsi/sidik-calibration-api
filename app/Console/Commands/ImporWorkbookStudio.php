@@ -10,6 +10,7 @@ use App\Services\Studio\Workbook\ImporWorkbook;
 use App\Services\Studio\Workbook\KunciJenisWorkbook;
 use App\Services\Studio\Workbook\PembacaXlsmWorkbook;
 use App\Services\Studio\Workbook\PenyapuTempWorkbook;
+use App\Services\Studio\Workbook\PetaProfilWorkbook;
 use App\Support\Simulasi;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Auth;
@@ -280,10 +281,21 @@ class ImporWorkbookStudio extends Command
 
         $baris = [];
         $gagal = 0;
+        $dilewati = 0;
 
         try {
             foreach ($berkas as $jalur) {
                 $label = basename($jalur);
+
+                // Bukan master alat (catatan harian, daftar prospek): dilewati, bukan galat.
+                $bukanMaster = PetaProfilWorkbook::bukanMasterAlat((string) preg_replace('/\.(xlsm|xlsx)\d*$/i', '', $label));
+
+                if ($bukanMaster !== null) {
+                    $this->line("[{$label}] dilewati: {$bukanMaster}");
+                    $dilewati++;
+
+                    continue;
+                }
 
                 try {
                     $baris[] = $impor->imporXlsm($jalur, $sandi, $organisasi, $userId, $kering, $ganti, $kunci);
@@ -303,6 +315,10 @@ class ImporWorkbookStudio extends Command
         }
 
         $this->cetak($baris);
+
+        if ($dilewati > 0) {
+            $this->line("Dilewati (bukan master alat): {$dilewati}.");
+        }
 
         return $gagal > 0 ? self::FAILURE : self::SUCCESS;
     }

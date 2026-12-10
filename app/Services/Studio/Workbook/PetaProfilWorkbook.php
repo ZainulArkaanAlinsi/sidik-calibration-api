@@ -96,6 +96,7 @@ final class PetaProfilWorkbook
         ['/viscometer.*\d{6,}|\d{6,}.*viscometer/', 'viscometer', null, self::SALINAN],
         ['/viscometer/', 'viscometer', null, null],
         ['/gas detector/', 'gas_detector', null, self::SALINAN],
+        ['/\bph for trial\b/', 'ph_meter', null, 'Salinan uji coba master pH (lembar sama dengan master pH meter IMTE-WQ-129: INPUT DATA, PERHITUNGAN, PERHITUNGAN U95%, SERTIFIKAT).'],
         ['/\bph meter\b.*\bimte\b/', 'ph_meter', null, self::SALINAN],
         ['/\bph meter\b/', 'ph_meter', null, null],
     ];
@@ -159,6 +160,28 @@ final class PetaProfilWorkbook
         sort($kode);
 
         return $kode;
+    }
+
+    /**
+     * Berkas Excel di folder master yang BUKAN master alat (laporan harian dev,
+     * daftar prospek pelanggan). Dilewati dengan alasan, bukan ditolak/galat.
+     * Dasar: isi berkas diperiksa (judul "Daily Report"/"LAPORAN HARIAN";
+     * kolom No/Nama Perusahaan/Alamat ribuan baris) — tidak ada lembar
+     * INPUT DATA/PERHITUNGAN/SERTIFIKAT seperti master kalibrasi.
+     */
+    public static function bukanMasterAlat(string $nama): ?string
+    {
+        $normal = self::normalkan($nama);
+
+        if (preg_match('/(^| )catatan harian( |$)/', $normal) === 1) {
+            return 'bukan master alat: catatan harian pengembangan';
+        }
+
+        if (preg_match('/(^| )daftar perusahaan( |$)/', $normal) === 1) {
+            return 'bukan master alat: daftar perusahaan (prospek pelanggan)';
+        }
+
+        return null;
     }
 
     public static function normalkan(string $nama): string
