@@ -124,6 +124,18 @@ class CorsStudioTest extends TestCase
         }
     }
 
+    public function test_studio_bisa_membaca_header_unduhan_berkas_asli_lintas_origin(): void
+    {
+        // Studio (origin lain) membaca nama berkas dan penanda sandi dari unduhan master asli.
+        $respons = $this->withHeaders(['Origin' => self::ORIGIN_BAWAAN[0], 'Accept' => 'application/json'])
+            ->getJson(self::URI_STUDIO);
+
+        $terbuka = array_map('trim', explode(',', (string) $respons->headers->get('Access-Control-Expose-Headers')));
+        $this->assertContains('Content-Disposition', $terbuka);
+        $this->assertContains('X-Sidik-Perlu-Sandi', $terbuka);
+        $this->assertContains('Retry-After', $terbuka);
+    }
+
     public function test_origin_asing_tidak_mendapat_izin_di_preflight_maupun_respons_nyata(): void
     {
         foreach ([
