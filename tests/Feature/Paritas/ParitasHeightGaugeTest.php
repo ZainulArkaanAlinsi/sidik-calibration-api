@@ -453,7 +453,7 @@ class ParitasHeightGaugeTest extends TestCase
 
         $koefisien = ((float) $k['drift_a_mm'] + (float) $k['drift_b_mm_per_mm'] * self::nilai($e['dasar']['panjang_sensitivitas_mm_C65'])) / 1000.0;
 
-        $this->assertSame('hari_365', app(ParameterKeputusanMetode::class)->nilai(HeightGaugeCalculator::PARAMETER_PEMBAGI_UMUR), 'bawaan saklar');
+        $this->assertSame('hari_365', app(ParameterKeputusanMetode::class)->nilai(HeightGaugeCalculator::PARAMETER_PEMBAGI_UMUR, '2026-11-30'), 'bawaan saklar (sesi sebelum penetapan)');
         $this->assertSame(12, $e['drift']['pembagi_master'], 'pembagi master pada K10');
         $this->assertSamaHitungUlang($koefisien * $this->umurAplikasi() / 12.0 / sqrt(3.0), $b['u'], 'ui drift aplikasi = (a + b L)/1000 x umur / 12 / sqrt 3');
         // Selisih umur aplikasi (pecahan detik X11 dipotong) vs cache Excel: di bawah 1e-6 relatif.

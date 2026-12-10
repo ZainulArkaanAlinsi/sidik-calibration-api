@@ -214,6 +214,7 @@ class ParameterKeputusanMetodeTest extends TestCase
      */
     public function test_tanpa_tanggal_dan_tanpa_lingkup_memakai_hari_ini_bukan_bawaan_dan_dicatat(): void
     {
+        ParameterKeputusanMetode::tanggalTanpaLingkupUntukUji(null);
         Carbon::setTestNow('2026-12-11 09:00:00');
         Log::spy();
 
@@ -234,6 +235,7 @@ class ParameterKeputusanMetodeTest extends TestCase
 
     public function test_registri_nyata_tanpa_lingkup_mengikuti_penetapan_pemilik_hari_ini(): void
     {
+        ParameterKeputusanMetode::tanggalTanpaLingkupUntukUji(null);
         Carbon::setTestNow('2026-12-11 09:00:00');
         Log::spy();
 
@@ -372,6 +374,7 @@ class ParameterKeputusanMetodeTest extends TestCase
 
     public function test_lingkup_tanggal_menentukan_jawaban_dan_dilepas_walau_galat(): void
     {
+        ParameterKeputusanMetode::tanggalTanpaLingkupUntukUji(null);
         $gerbang = $this->gerbang($this->fiktif([$this->entri(1, '2026-12-01')]));
 
         $this->assertNull($gerbang->tanggalLingkup());

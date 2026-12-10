@@ -447,7 +447,7 @@ class ParitasDispensettTest extends TestCase
 
         // Titik yang ada persis di tabel: sama untuk kedua pilihan. Tanpa tanggal sesi pilihan tidak berlaku (bawaan).
         $this->assertSame(12.0, $this->mpeProfil(Tabel::SINGLE_STROKE, 2.0, '2026-12-09'));
-        $this->assertNull($this->mpeProfil(Tabel::SINGLE_STROKE, $nominal, null), 'tanpa lingkup tanggal = bawaan');
+        $this->assertNull($this->mpeProfil(Tabel::SINGLE_STROKE, $nominal, '1999-01-01'), 'sesi sebelum penetapan = bawaan (tanpa tanggal = hari ini, bukan bawaan)');
     }
 
     /**

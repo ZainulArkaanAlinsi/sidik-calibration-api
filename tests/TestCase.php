@@ -4,6 +4,7 @@ namespace Tests;
 
 use App\Models\CalibrationSession;
 use App\Models\User;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
@@ -18,6 +19,10 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Pembaca parameter keputusan metode tanpa tanggal/lingkup memakai hari ini di produksi; di tes dipatok ke 2026-12-09
+        // (sebelum penetapan ikut master 10 Des) supaya tes yang memanggil kalkulator langsung deterministik.
+        ParameterKeputusanMetode::tanggalTanpaLingkupUntukUji('2026-12-09');
 
         // Livewire menyimpan status "sudah merender komponen" di properti STATIS (SupportAutoInjectedAssets),
         // yang hidup melewati pergantian aplikasi antar-test. Test yang menyentuh panel Filament (mis.

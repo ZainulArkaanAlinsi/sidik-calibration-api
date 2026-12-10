@@ -84,6 +84,9 @@ final class ParameterKeputusanMetode
 
     private static bool $wajibTanggal = false;
 
+    /** HANYA test: tanggal pengganti tetap untuk pembaca tanpa tanggal (null = hari ini, perilaku produksi). */
+    private static ?string $tanggalUji = null;
+
     /** @var array<string, true> */
     private static array $sudahMemperingatkanKunci = [];
 
@@ -197,7 +200,16 @@ final class ParameterKeputusanMetode
             }
         }
 
-        return CarbonImmutable::today()->format('Y-m-d');
+        return self::$tanggalUji ?? CarbonImmutable::today()->format('Y-m-d');
+    }
+
+    /**
+     * HANYA test: patok tanggal pengganti pembaca tanpa tanggal (`Tests\TestCase` memakai 2026-12-09, sebelum penetapan
+     * ikut master, supaya tes yang memanggil kalkulator langsung tidak bergantung pada hari tes jalan). Produksi: tidak pernah dipanggil.
+     */
+    public static function tanggalTanpaLingkupUntukUji(?string $tanggal): void
+    {
+        self::$tanggalUji = $tanggal;
     }
 
     /** Mode ketat opt-in: pembaca tanpa tanggal dan tanpa lingkup = RuntimeException (untuk tes yang menjaga pemanggil baru). */
