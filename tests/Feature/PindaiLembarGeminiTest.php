@@ -810,6 +810,16 @@ class PindaiLembarGeminiTest extends TestCase
             && str_contains($r->url(), 'gemini-3.8-flash:generateContent'));
     }
 
+    public function test_pembaca_tidak_memasang_batas_waktu_di_cli_tanpa_batas(): void
+    {
+        // Regresi CI: set_time_limit(180) di CLI memasang batas ke SELURUH proses PHPUnit.
+        $sebelum = ini_get('max_execution_time');
+        $this->assertSame('0', (string) $sebelum, 'prasyarat: CLI tanpa batas waktu');
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+        $this->kirim()->assertOk();
+        $this->assertSame('0', (string) ini_get('max_execution_time'));
+    }
+
     public function test_kunci_kosong_503_dan_gemini_tidak_dipanggil(): void
     {
         config(['services.gemini.api_key' => '']);

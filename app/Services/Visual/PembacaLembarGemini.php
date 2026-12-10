@@ -318,7 +318,13 @@ class PembacaLembarGemini
 
         // Paralel lewat pool (juga untuk satu panggilan, supaya jalurnya satu): total tetap
         // ~30 + 1 + 30 s seperti satu panggilan, di bawah batas klien mobile 75 s.
-        @set_time_limit(180);
+        // Hanya NAIKKAN batas bila ada batasnya (FPM/web). CLI (queue, PHPUnit) tanpa batas (0): memanggil
+        // set_time_limit(180) di sana memasang batas 180 s untuk SELURUH proses, dan satu shard tes yang
+        // sempat memanggil pembaca mati "Maximum execution time of 180 seconds exceeded".
+        $batasPhp = (int) ini_get('max_execution_time');
+        if ($batasPhp !== 0 && $batasPhp < 180) {
+            @set_time_limit(180);
+        }
         $respons = Http::pool(function (Pool $pool) use ($jumlah, $apiKey, $url, $badan, $badanSemantik): array {
             $permintaan = [];
             $antrean = [];
