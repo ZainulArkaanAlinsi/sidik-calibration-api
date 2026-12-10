@@ -535,7 +535,8 @@ class StudioKemampuanApiTest extends TestCase
 
         $this->studio($this->pemilik, 'PUT', "/api/studio/kemampuan/{$k->id}", [
             'nama_alat' => 'Alat Uji Baru', 'alasan' => 'Ganti nama',
-        ])->assertOk()->assertJsonPath('dampak.sesi_belum_disetujui', 1);
+        ])->assertOk()->assertJsonPath('dampak.sesi_belum_disetujui', 1)
+            ->assertJsonPath('alat_ikut_diganti', 1);
 
         $alat->refresh();
         $this->assertSame('Alat Uji Baru', $alat->nama_alat_kemampuan);

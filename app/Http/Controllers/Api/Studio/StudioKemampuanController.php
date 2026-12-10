@@ -309,6 +309,8 @@ class StudioKemampuanController extends Controller
             'message' => 'Kemampuan diperbarui.',
             'data' => $this->bentuk($capability->fresh()),
             'dampak' => $this->dampak($capability),
+            // Jumlah alat lab yang nama kemampuannya ikut diganti (0 bila nama tidak berubah).
+            'alat_ikut_diganti' => $namaBerubah ? $alatIkut : 0,
         ]);
     }
 

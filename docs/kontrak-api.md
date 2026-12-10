@@ -4395,7 +4395,7 @@ per kolom, `kategori_kode` bukan id) tidak berubah bentuk.
   `errors.nama_alat` / `errors.parameter` ("Nama alat \"X\" sudah ada di kategori ini."). Kategori tak dikenal / milik lab lain: `422`.
   Baris lab lain: `404`; bukan super_admin: `403`.
 - Alat mencocokkan CMC lewat NAMA (`equipments.nama_alat_kemampuan`). Ganti nama ikut mengganti rujukan alat lab itu
-  (kategori lama + nama lama) dalam transaksi yang sama; jumlahnya ada di `new_data.alat_ikut_diganti` pada audit.
+  (kategori lama + nama lama) dalam transaksi yang sama; jumlahnya dikembalikan di `alat_ikut_diganti` (level atas respons, 0 bila nama tidak berubah) dan dicatat di `new_data.alat_ikut_diganti` pada audit.
   Ditolak `422` dengan `kode` bila akan memutus kecocokan: `kemampuan_nama_dipakai_baris_lain` (baris lain masih
   bernama sama dan dipakai alat), `kemampuan_nama_ganti_profil` (nama baru dikenali profil hitung lain),
   `kemampuan_kategori_dipakai_alat` (pindah kategori saat ada alat merujuk). Semuanya memuat `jumlah_alat`. Tambahan `kemampuan_nama_kanonik`: baris yang namanya nama kanonik sebuah profil hitung (mis. `Vernier Caliper`, `Autoklaf`) tidak bisa diganti nama/kategorinya sama sekali, ada alat tertaut atau tidak (rumus mencari baris CMC lewat nama itu); parameter dan angka tetap bisa diubah.
