@@ -38,12 +38,18 @@ class CorsStudioTest extends TestCase
 
     private const ORIGIN_FIREBASEAPP = 'https://sidik-kalibrasi.firebaseapp.com';
 
+    private const ORIGIN_STUDIO_WEB_APP = 'https://sidik-studio.web.app';
+
+    private const ORIGIN_STUDIO_FIREBASEAPP = 'https://sidik-studio.firebaseapp.com';
+
     /** @var list<string> */
     private const ORIGIN_BAWAAN = [
         self::ORIGIN_VITE,
         self::ORIGIN_VITE_IP,
         self::ORIGIN_WEB_APP,
         self::ORIGIN_FIREBASEAPP,
+        self::ORIGIN_STUDIO_WEB_APP,
+        self::ORIGIN_STUDIO_FIREBASEAPP,
     ];
 
     /** @return array<string, string> */
