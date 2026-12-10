@@ -490,7 +490,7 @@ class AlurUji
         });
 
         $sisa = DB::table('equipments')->where('customer_id', $pt->id)->exists()
-            || DB::table('calibration_sessions')->where('customer_id', $pt->id)->exists();
+            || DB::table('calibration_sessions')->whereIn('equipment_id', DB::table('equipments')->where('customer_id', $pt->id)->select('id'))->exists();
 
         if (! $sisa) {
             DB::table('customers')->where('id', $pt->id)->delete();
