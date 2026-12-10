@@ -529,6 +529,13 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
     // Parameter lembar sengaja `{lembarWorkbook}`, bukan `{lembar}`: nama itu
     // sudah dipakai data-acuan untuk KODE skema (string), dan sapuan rute
     // mengisi parameter per nama.
+    // Unduh PDF sertifikat untuk layar "Uji alur" Studio (10 Des 2026). Rute
+    // `/api/certificates/{id}/download` menolak token Studio (`bukan_aplikasi_ini`),
+    // jadi Studio memakai pintu sendiri yang memanggil `CertificateController::download`
+    // yang SAMA (penjaga organisasi + status + bangun-ulang PDF identik). Baca saja.
+    Route::get('/sertifikat/{certificate}/unduh', [CertificateController::class, 'download'])
+        ->middleware(['role:super_admin', 'throttle:studio-baca']);
+
     Route::prefix('workbook')->middleware('throttle:studio-baca')->group(function () {
         Route::get('/', [WorkbookController::class, 'index']);
         Route::get('/{workbook}', [WorkbookController::class, 'show']);

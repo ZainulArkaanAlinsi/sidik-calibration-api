@@ -3944,6 +3944,15 @@ simpan-langsung, pelaku = pengunggah, §63), `perlu_tinjau` (simulasi menuntut p
 aktif, ada `simulasi_id` + `wajib_diakui` untuk diteruskan ke `simpan-langsung`), `ditolak`/`gagal`
 (draf tetap), `tidak_perlu`. Sertifikat/sesi lama tidak berubah (versi lama hanya dipensiunkan).
 
+### `GET /api/studio/sertifikat/{certificate}/unduh` — PDF sertifikat untuk Studio (10 Des 2026)
+
+Layar "Uji alur" Studio mengunduh PDF lewat rute ini, bukan `/api/certificates/{id}/download`
+(rute itu tetap `403 bukan_aplikasi_ini` untuk token Studio). Controller-nya SAMA dengan
+`download`: berkas PDF yang sama (dibangun ulang bila raib dari disk), status terbit/dibatalkan/
+ditarik saja, selain itu `404`. Token Studio + peran `super_admin` (peran lain `403`, tanpa
+token `401`); sertifikat lab lain `404` dan tercatat `akses_lintas_lab`. Baca saja; throttle
+`studio-baca`. Respons: unduhan `application/pdf`, nama berkas `Sertifikat-<nomor>.pdf`.
+
 ### Identitas klien & `426 klien_kedaluwarsa` (semua rute `/api/*`, ST-T-013)
 
 Studio mengirim `X-Klien: sidik-studio` dan `X-Versi-Klien: <versi build>` di setiap request.
