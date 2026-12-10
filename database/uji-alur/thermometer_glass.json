@@ -1,0 +1,143 @@
+{
+    "profil": "thermometer_glass",
+    "sumber_sesi": "0135-CAL-125",
+    "alat": {
+        "nama_alat_kemampuan": "Termometer Gelas",
+        "merk": "Alla France",
+        "model": "Analog",
+        "range_min": 0.0,
+        "range_max": 100.0,
+        "satuan": "°C",
+        "resolusi": 1.0,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "suhu-dan-kelembapan",
+        "nama": "Suhu dan Kelembapan"
+    },
+    "sesi": {
+        "standar_nama": "Termometer & Sensor Std.",
+        "thermohygro_nama": "TH-4",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 24.3,
+        "suhu_akhir": 24.5,
+        "kelembaban_awal": 54.0,
+        "kelembaban_akhir": 55.0,
+        "alat_merk": "Alla France",
+        "alat_model": "Analog",
+        "alat_serial_number": "IND-140",
+        "spesifikasi_alat": {
+            "rentang_ukur": "100",
+            "kapasitas": "100",
+            "resolusi": "1"
+        },
+        "tipe_sensor": "RTD",
+        "alat_bantu": "dua",
+        "tipe_pencelupan": "Total Immersion",
+        "titik_es": [
+            0,
+            0,
+            0
+        ]
+    },
+    "measurements": [
+        {
+            "titik_ukur": 30.0,
+            "standar_nama": "Termometer & Sensor Std.",
+            "standar": [
+                29.9,
+                30.3,
+                30.3,
+                30.3,
+                30.3
+            ],
+            "no_probe": 17,
+            "uut": [
+                30.0,
+                30.0,
+                30.0,
+                30.0,
+                30.0
+            ]
+        },
+        {
+            "titik_ukur": 50.0,
+            "standar_nama": "Termometer & Sensor Std.",
+            "standar": [
+                51.5,
+                51.6,
+                51.5,
+                51.5,
+                51.5
+            ],
+            "no_probe": 17,
+            "uut": [
+                51.0,
+                51.0,
+                51.0,
+                51.0,
+                51.0
+            ]
+        },
+        {
+            "titik_ukur": 60.0,
+            "standar_nama": "Termometer & Sensor Std.",
+            "standar": [
+                61.7,
+                61.8,
+                61.7,
+                61.7,
+                61.7
+            ],
+            "no_probe": 17,
+            "uut": [
+                61.0,
+                61.0,
+                61.0,
+                61.0,
+                61.0
+            ]
+        },
+        {
+            "titik_ukur": 80.0,
+            "standar_nama": "Termometer & Sensor Std.",
+            "standar": [
+                81.9,
+                81.8,
+                81.9,
+                81.9,
+                81.9
+            ],
+            "no_probe": 17,
+            "uut": [
+                82.0,
+                82.0,
+                82.0,
+                82.0,
+                82.0
+            ]
+        },
+        {
+            "titik_ukur": 100.0,
+            "standar_nama": "Termometer & Sensor Std.",
+            "standar": [
+                99.2,
+                99.3,
+                99.3,
+                99.3,
+                99.3
+            ],
+            "no_probe": 17,
+            "uut": [
+                99.0,
+                99.0,
+                99.0,
+                99.0,
+                99.0
+            ]
+        }
+    ]
+}

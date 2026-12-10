@@ -1,0 +1,105 @@
+{
+    "profil": "conductivity_meter",
+    "sumber_sesi": "2405.32.A.NK",
+    "alat": {
+        "nama_alat_kemampuan": "Conductivitymeter",
+        "merk": "Lovibond",
+        "model": "Sensodirect ISO",
+        "range_min": 0.0,
+        "range_max": 100.0,
+        "satuan": "mS/cm",
+        "resolusi": 0.01,
+        "resolusi_rentang": [
+            {
+                "titik": 25,
+                "resolusi": 0.1,
+                "satuan": "µS/cm"
+            },
+            {
+                "titik": 1412,
+                "resolusi": 1,
+                "satuan": "µS/cm"
+            },
+            {
+                "titik": 111,
+                "resolusi": 0.01,
+                "satuan": "mS/cm"
+            }
+        ],
+        "toleransi": null,
+        "lokasi": "Lab. PT. Sidik"
+    },
+    "kategori": {
+        "kode": "instrumen-analitik",
+        "nama": "Instrumen Analitik"
+    },
+    "sesi": {
+        "standar_nama": "Conductivity Std Solution 25 µS/cm",
+        "thermohygro_nama": "TH-6",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 25.4,
+        "suhu_akhir": 25.5,
+        "kelembaban_awal": 54.0,
+        "kelembaban_akhir": 55.0
+    },
+    "measurements": [
+        {
+            "titik_ukur": 25.0,
+            "standar_nama": null,
+            "satuan": "µS/cm",
+            "pembacaan": [
+                25.0,
+                25.0,
+                25.0,
+                25.1,
+                25.1
+            ],
+            "suhu": [
+                25.2,
+                25.2,
+                25.2,
+                25.3,
+                25.2
+            ]
+        },
+        {
+            "titik_ukur": 1412.0,
+            "standar_nama": null,
+            "satuan": "µS/cm",
+            "pembacaan": [
+                1413.0,
+                1413.0,
+                1413.0,
+                1413.0,
+                1413.0
+            ],
+            "suhu": [
+                25.0,
+                24.9,
+                24.9,
+                24.9,
+                24.9
+            ]
+        },
+        {
+            "titik_ukur": 111.0,
+            "standar_nama": null,
+            "satuan": "mS/cm",
+            "pembacaan": [
+                110.69,
+                110.67,
+                110.67,
+                110.67,
+                110.67
+            ],
+            "suhu": [
+                25.2,
+                25.2,
+                25.2,
+                25.2,
+                25.2
+            ]
+        }
+    ]
+}

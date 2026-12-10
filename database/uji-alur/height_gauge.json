@@ -1,0 +1,154 @@
+{
+    "profil": "height_gauge",
+    "sumber_sesi": "001-UBLK-05.26",
+    "alat": {
+        "nama_alat_kemampuan": "Height Gauge",
+        "merk": "Insize",
+        "model": "Digital",
+        "range_min": 0.0,
+        "range_max": 600.0,
+        "satuan": "mm",
+        "resolusi": 0.01,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "panjang",
+        "nama": "Panjang"
+    },
+    "sesi": {
+        "standar_nama": "Caliper Checker",
+        "thermohygro_nama": "TH-1",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 20.2,
+        "suhu_akhir": 20.3,
+        "kelembaban_awal": 44.0,
+        "kelembaban_akhir": 55.0,
+        "alat_merk": "Insize",
+        "alat_model": "Digital",
+        "alat_serial_number": "1610232804",
+        "spesifikasi_alat": {
+            "rentang_ukur": "0-600",
+            "kapasitas": "600",
+            "resolusi": "0.01",
+            "satuan": "mm",
+            "height_gauge": {
+                "satuan": "mm",
+                "kapasitas_mm": 600,
+                "resolusi_mm": 0.01,
+                "paralelisme": [
+                    0,
+                    0.001,
+                    0.002
+                ],
+                "pra_evaluasi": [
+                    599.97,
+                    599.92,
+                    599.98,
+                    599.95,
+                    599.95,
+                    599.97,
+                    599.94,
+                    599.98,
+                    599.97,
+                    599.95
+                ],
+                "kerataan_muka_ukur": "baik"
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 25.0,
+            "standar_nama": "Caliper Checker",
+            "pembacaan": [
+                24.99,
+                24.99,
+                24.98
+            ]
+        },
+        {
+            "titik_ukur": 50.0,
+            "standar_nama": "Caliper Checker",
+            "pembacaan": [
+                49.99,
+                49.99,
+                49.98
+            ]
+        },
+        {
+            "titik_ukur": 100.0,
+            "standar_nama": "Caliper Checker",
+            "pembacaan": [
+                99.98,
+                99.98,
+                99.98
+            ]
+        },
+        {
+            "titik_ukur": 150.0,
+            "standar_nama": "Caliper Checker",
+            "pembacaan": [
+                149.97,
+                149.98,
+                149.98
+            ]
+        },
+        {
+            "titik_ukur": 200.0,
+            "standar_nama": "Caliper Checker",
+            "pembacaan": [
+                199.98,
+                199.98,
+                199.99
+            ]
+        },
+        {
+            "titik_ukur": 300.0,
+            "standar_nama": "Caliper Checker",
+            "pembacaan": [
+                299.97,
+                299.98,
+                299.98
+            ]
+        },
+        {
+            "titik_ukur": 400.0,
+            "standar_nama": "Caliper Checker",
+            "pembacaan": [
+                399.98,
+                399.97,
+                399.97
+            ]
+        },
+        {
+            "titik_ukur": 500.0,
+            "standar_nama": "Caliper Checker",
+            "pembacaan": [
+                499.97,
+                499.97,
+                499.97
+            ]
+        },
+        {
+            "titik_ukur": 550.0,
+            "standar_nama": "Caliper Checker",
+            "pembacaan": [
+                549.97,
+                549.97,
+                549.96
+            ]
+        },
+        {
+            "titik_ukur": 600.0,
+            "standar_nama": "Caliper Checker",
+            "pembacaan": [
+                599.97,
+                599.96,
+                599.96
+            ]
+        }
+    ]
+}

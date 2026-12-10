@@ -1,0 +1,110 @@
+{
+    "profil": "flowmeter_totalizer",
+    "sumber_sesi": "DEMO-FM-TOT-001",
+    "alat": {
+        "nama_alat_kemampuan": "Flow Meter Cairan (Totalizer)",
+        "merk": "Contoh",
+        "model": "UFM-DEMO",
+        "range_min": 0.0,
+        "range_max": 9999.0,
+        "satuan": "L",
+        "resolusi": 0.01,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "aliran",
+        "nama": "Aliran"
+    },
+    "sesi": {
+        "standar_nama": "Ultrasonic Flowmeter",
+        "thermohygro_nama": "TH-4",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 23.5,
+        "suhu_akhir": 23.6,
+        "kelembaban_awal": 54.0,
+        "kelembaban_akhir": 55.0,
+        "alat_merk": "Contoh",
+        "alat_model": "UFM-DEMO",
+        "alat_serial_number": "FM-TOT-DEMO-01",
+        "spesifikasi_alat": {
+            "rentang_ukur": "140-2500",
+            "kapasitas": "9999",
+            "resolusi": "0.01",
+            "satuan": "L",
+            "flowmeter": {
+                "mode": "totalizer",
+                "satuan": "L",
+                "kapasitas": 9999,
+                "resolusi": 0.01,
+                "diameter_pipa_mm": [
+                    50.81,
+                    50.82,
+                    50.81
+                ],
+                "ketebalan_pipa_mm": [
+                    2.32,
+                    2.31,
+                    2.32
+                ],
+                "material_pipa": "Carbon Steel",
+                "jenis_fluida": "Air",
+                "path_configuration": "Z",
+                "liner_material": null,
+                "liner_ketebalan_mm": null
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 0.0,
+            "standar_nama": "Ultrasonic Flowmeter",
+            "flow_uut_pembacaan": [
+                1002.65,
+                1004.56,
+                1006.52
+            ],
+            "flow_std_pembacaan": [
+                1010.885,
+                1011.52,
+                1012.215
+            ],
+            "flow_suhu_awal": [
+                25.5,
+                25.5,
+                25.5
+            ],
+            "flow_suhu_akhir": [
+                25.4,
+                25.4,
+                25.4
+            ]
+        },
+        {
+            "titik_ukur": 0.0,
+            "standar_nama": "Ultrasonic Flowmeter",
+            "flow_uut_pembacaan": [
+                1901.37,
+                1902.66,
+                1904.27
+            ],
+            "flow_std_pembacaan": [
+                1901.654,
+                1903.158,
+                1904.998
+            ],
+            "flow_suhu_awal": [
+                25.4,
+                25.4,
+                25.4
+            ],
+            "flow_suhu_akhir": [
+                25.4,
+                25.4,
+                25.4
+            ]
+        }
+    ]
+}

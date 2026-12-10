@@ -1,0 +1,206 @@
+{
+    "profil": "utm",
+    "sumber_sesi": "DEMO-UTM-001",
+    "alat": {
+        "nama_alat_kemampuan": "Mesin UTM",
+        "merk": "Hung Ta",
+        "model": null,
+        "range_min": 0.0,
+        "range_max": 500.0,
+        "satuan": "kgf",
+        "resolusi": 0.1,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab. Gaya PT. SIDIK"
+    },
+    "kategori": {
+        "kode": "gaya",
+        "nama": "Gaya"
+    },
+    "sesi": {
+        "standar_nama": "Load Cell 5 kN",
+        "thermohygro_nama": "TH-3",
+        "hari_sebelum_terima": 1,
+        "lokasi": "lab",
+        "suhu_awal": 24.5,
+        "suhu_akhir": 24.3,
+        "kelembaban_awal": 55.0,
+        "kelembaban_akhir": 54.0,
+        "alat_merk": "Hung Ta",
+        "alat_serial_number": "DEMO-UTM-001",
+        "spesifikasi_alat": {
+            "gaya": {
+                "satuan": "kgf",
+                "tipe_beban": "Pull",
+                "standar": "5kN",
+                "suhu_sertifikat_standar": 23.15,
+                "kapasitas": 500,
+                "resolusi_uut": 0.1,
+                "resolusi_standar": 9.81e-5,
+                "kapasitas_standar": 5,
+                "preload_zero": [
+                    0,
+                    0,
+                    0
+                ],
+                "preload_max": [
+                    999.1,
+                    998.9,
+                    999.1
+                ],
+                "misalignment": [
+                    8.237,
+                    8.234,
+                    8.237,
+                    8.238
+                ]
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 0.0,
+            "standar_nama": "Load Cell 5 kN",
+            "gaya_pos_0": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "gaya_pos_90": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "gaya_pos_180": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "gaya_pos_270": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "titik_ukur": 100.0,
+            "standar_nama": "Load Cell 5 kN",
+            "gaya_pos_0": [
+                100.16,
+                100.16,
+                100.16
+            ],
+            "gaya_pos_90": [
+                100.16,
+                100.16,
+                100.16
+            ],
+            "gaya_pos_180": [
+                100.16,
+                100.16,
+                100.16
+            ],
+            "gaya_pos_270": [
+                100.16,
+                100.16,
+                100.16
+            ]
+        },
+        {
+            "titik_ukur": 200.0,
+            "standar_nama": "Load Cell 5 kN",
+            "gaya_pos_0": [
+                200.538,
+                200.6,
+                200.538
+            ],
+            "gaya_pos_90": [
+                200.538,
+                200.538,
+                200.538
+            ],
+            "gaya_pos_180": [
+                200.538,
+                200.538,
+                200.538
+            ],
+            "gaya_pos_270": [
+                200.538,
+                200.538,
+                200.538
+            ]
+        },
+        {
+            "titik_ukur": 300.0,
+            "standar_nama": "Load Cell 5 kN",
+            "gaya_pos_0": [
+                300.3006,
+                300.3006,
+                300.3006
+            ],
+            "gaya_pos_90": [
+                300.2,
+                300.3006,
+                300.3006
+            ],
+            "gaya_pos_180": [
+                300.3006,
+                300.3006,
+                300.2
+            ],
+            "gaya_pos_270": [
+                300.3006,
+                300.3006,
+                300.3006
+            ]
+        },
+        {
+            "titik_ukur": 400.0,
+            "standar_nama": "Load Cell 5 kN",
+            "gaya_pos_0": [
+                399.939,
+                399.9,
+                399.939
+            ],
+            "gaya_pos_90": [
+                399.939,
+                399.939,
+                399.939
+            ],
+            "gaya_pos_180": [
+                399.939,
+                399.939,
+                399.939
+            ],
+            "gaya_pos_270": [
+                399.939,
+                399.939,
+                399.939
+            ]
+        },
+        {
+            "titik_ukur": 500.0,
+            "standar_nama": "Load Cell 5 kN",
+            "gaya_pos_0": [
+                500.16,
+                500.16,
+                500.16
+            ],
+            "gaya_pos_90": [
+                500.16,
+                500.16,
+                500.16
+            ],
+            "gaya_pos_180": [
+                500.16,
+                500.16,
+                500.16
+            ],
+            "gaya_pos_270": [
+                500.16,
+                500.16,
+                500.16
+            ]
+        }
+    ]
+}

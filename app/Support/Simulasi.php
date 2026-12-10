@@ -184,9 +184,44 @@ final class Simulasi
         return $id !== null && $org !== null && (int) $org === $id;
     }
 
+    /**
+     * Uji alur penuh sedang berjalan (`App\Services\Simulasi\AlurUji`): semua yang
+     * keluar server (push, surel, HTTP luar) ditahan, TERMASUK untuk akun lab
+     * sungguhan yang menjadi pengisi/penyetuju data uji. Bersifat per proses dan
+     * hanya menyala selama blok [dalamUjiAlur].
+     */
+    private static bool $ujiAlurBerjalan = false;
+
+    /**
+     * @template T
+     *
+     * @param  callable(): T  $kerja
+     * @return T
+     */
+    public static function dalamUjiAlur(callable $kerja): mixed
+    {
+        $sebelum = self::$ujiAlurBerjalan;
+        self::$ujiAlurBerjalan = true;
+
+        try {
+            return $kerja();
+        } finally {
+            self::$ujiAlurBerjalan = $sebelum;
+        }
+    }
+
+    public static function ujiAlurBerjalan(): bool
+    {
+        return self::$ujiAlurBerjalan;
+    }
+
     /** Permintaan HTTP yang sedang berjalan dikirim akun simulasi? */
     public static function permintaanDariSimulasi(): bool
     {
+        if (self::$ujiAlurBerjalan) {
+            return true;
+        }
+
         if (! app()->bound('request')) {
             return false;
         }
