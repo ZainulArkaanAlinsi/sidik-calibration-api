@@ -184,6 +184,24 @@ class PindaiSemantikUnitTest extends TestCase
         $this->assertSame([['header' => 'Temp. 1', 'key' => 'suhu'], ['header' => 'Hasil Ukur 1', 'key' => 'pembacaan']], $hasil['tabel'][0]['kolom_terpetakan']);
     }
 
+    public function test_coretan_terlihat_selalu_ragu_dan_titik_tanpa_angka_dipetakan_lewat_urutan(): void
+    {
+        $b = BuktiNilai::periksa($this->butir('25,1') + ['cr' => true], 'angka');
+        $this->assertTrue($b['ragu']);
+        $this->assertContains('coretan', $b['alasan']);
+        $this->assertFalse(BuktiNilai::periksa($this->butir('25,1') + ['cr' => false], 'angka')['ragu']);
+
+        $skema = $this->skema();
+        $skema['tabel'][0]['titik'] = [['titik_ukur' => null, 'label' => 'MIN'], ['titik_ukur' => null, 'label' => 'MAX']];
+        $jawab = ['f' => [], 'tb' => [['k' => 'hasil', 'j' => 'Hasil', 'h' => [], 'c' => [
+            ['ri' => 2] + $this->sel('pembacaan', 'x', 'MAX', 1, '4,5'),
+        ]]]];
+        $sel = PembacaSemantik::olah($jawab, $skema)['tabel'][0]['sel'][0];
+        $this->assertSame(2, $sel['baris_ke']);
+        $this->assertNull($sel['titik_ukur']);
+        $this->assertNotContains('titik_tak_dikenal', $sel['alasan']);
+    }
+
     public function test_urutan_titik_dari_model_menang_atas_cetakan_yang_beda_sedikit_dan_cetakan_jauh_ditandai(): void
     {
         $jawab = ['f' => [], 'tb' => [[

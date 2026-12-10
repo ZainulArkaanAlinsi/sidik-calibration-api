@@ -85,6 +85,11 @@ class BuktiNilai
             $alasan[] = 'dicoret_diganti';
         }
 
+        // Coretan / tulis ulang / koreksi terlihat di sel (kunci `cr` dari model): SELALU ragu, apa pun statusnya.
+        if (($mentah['cr'] ?? false) === true && ! in_array('dicoret_diganti', $alasan, true)) {
+            $alasan[] = 'coretan';
+        }
+
         return ['raw_text' => $raw, 'nilai' => $nilai, 'status' => $status, 'confidence' => $cf, 'bbox' => $bbox, 'ragu' => $alasan !== [], 'alasan' => $alasan];
     }
 

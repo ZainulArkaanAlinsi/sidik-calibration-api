@@ -28,6 +28,7 @@ class PembacaSemantik
             'raw' => $teks + ['description' => 'text exactly as written, "" if the cell is empty'],
             'st' => ['type' => 'string', 'enum' => BuktiNilai::STATUS],
             'cf' => $angka + ['description' => 'confidence 0..1'],
+            'cr' => ['type' => 'boolean', 'description' => 'true if ANY strike-through, overwriting, over-writing of a digit, scribble or correction is visible in this cell, even if you can read a final value'],
             'bb' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => '[ymin,xmin,ymax,xmax] 0..1000 of the written value; [] when empty'],
         ];
 
@@ -37,7 +38,7 @@ class PembacaSemantik
                 'f' => ['type' => 'array', 'items' => [
                     'type' => 'object',
                     'properties' => ['k' => $teks] + $butir,
-                    'required' => ['k', 'raw', 'st', 'cf', 'bb'],
+                    'required' => ['k', 'raw', 'st', 'cf', 'cr', 'bb'],
                 ]],
                 'tb' => ['type' => 'array', 'items' => [
                     'type' => 'object',
@@ -54,7 +55,7 @@ class PembacaSemantik
                                 'n' => ['type' => 'integer', 'description' => 'repeat number 1..n, 0 if not applicable'],
                                 'ri' => ['type' => 'integer', 'description' => '1-based position of this cell\'s set point in the schema list of expected set points of its table; 0 if the table lists none or it cannot be decided'],
                             ] + $butir,
-                            'required' => ['c', 'h', 'r', 'n', 'ri', 'raw', 'st', 'cf', 'bb'],
+                            'required' => ['c', 'h', 'r', 'n', 'ri', 'raw', 'st', 'cf', 'cr', 'bb'],
                         ]],
                     ],
                     'required' => ['k', 'j', 'h', 'c'],
@@ -115,6 +116,7 @@ RULES
 3. For each value give "raw" = the characters exactly as written (keep comma vs point, zeros, sign), "bb" = tight box [ymin,xmin,ymax,xmax] in 0..1000 of the written value, "cf" = your confidence 0..1.
 4. "st" is exactly one of: terbaca (clearly legible), kosong (nothing written; raw "" and bb []), dicoret_diganti (a value was struck out and replaced: raw = ONLY the replacement),
    tak_terbaca (something is written but cannot be read, or a struck-out value has no replacement; do NOT guess).
+4b. "cr" = true whenever ANY strike-through, overwritten digit, scribble or correction is visible in the cell, even when the final value is clear. Otherwise false.
 5. Never copy a value from a neighbouring cell, row, or earlier cell into an empty cell. A smudge or ruled line is not a digit. Empty stays empty.
 6. Only handwritten/typed values go in; printed labels and units are not values. Signatures and stamps are not values.
 7. Fields: output only fields from the schema that appear on the sheet. Tables: "k" = schema table key, "" if it matches none.
@@ -388,6 +390,11 @@ TXT;
                 }
                 $titik = $dariSkema;
             }
+            // Titik skema tanpa angka (Titik 1/MIN/MID/MAX, Termokopel n): baris dipilih lewat URUTAN (`baris_ke`).
+            $barisKe = ($ri >= 1 && $ri <= count($skemaTabel['titik']) && ($skemaTabel['titik'][$ri - 1]['titik_ukur'] ?? null) === null) ? $ri : null;
+            if ($barisKe !== null) {
+                $alasan = array_values(array_filter($alasan, fn (string $a): bool => $a !== 'titik_tak_dikenal'));
+            }
             $ulang = is_int($c['n'] ?? null) && $c['n'] > 0 ? $c['n'] : 0;
 
             $bukti = BuktiNilai::periksa($c, $petaKolom[$kunci]['tipe']);
@@ -395,10 +402,11 @@ TXT;
             $bukti['ragu'] = $bukti['ragu'] || $alasan !== [];
 
             $sel[] = ['kolom' => $kunci, 'titik_ukur' => $titik, 'titik_teks' => $titikTeks === '' ? null : $titikTeks, 'pengulangan' => $ulang]
+                + ($barisKe !== null ? ['baris_ke' => $barisKe] : [])
                 + $bukti + ['peringatan' => []];
 
             // Dua jawaban untuk satu posisi (kolom, titik, pengulangan): keduanya ragu.
-            $pos = $kunci.'|'.($titik ?? 'T:'.$titikTeks).'|'.$ulang;
+            $pos = $kunci.'|'.($titik ?? ($barisKe !== null ? 'B:'.$barisKe : 'T:'.$titikTeks)).'|'.$ulang;
             if (isset($terlihat[$pos])) {
                 foreach ([$terlihat[$pos], array_key_last($sel)] as $i) {
                     $sel[$i]['ragu'] = true;
