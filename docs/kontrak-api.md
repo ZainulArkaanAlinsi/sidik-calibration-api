@@ -641,6 +641,7 @@ Mobile butuh ini buat isi dropdown kategori + nyiapin worksheet dinamis (kolom t
 > ### Tambahan di luar kontrak
 > - **`status: "draft"` boleh dikirim di `POST`** — buat "simpan dulu, lanjut nanti". Kalau nggak dikirim, sesi langsung masuk antrean approval (`menunggu_approval`), sesuai contoh kamu.
 > - **`PUT /api/calibrations/{id}`** — teknisi ngerjain ulang sesi yang ditolak admin (`perlu_revisi`) atau nerusin draft. Body-nya sama kayak `POST`. Tanpa ini, tombol "reject" jadi jalan buntu: teknisi dikasih catatan revisi tapi nggak bisa ngapa-ngapain. `catatan_revisi` & `revisi_field` cuma dikosongkan kalau kiriman berakhir `menunggu_approval`; `status: "draft"` mempertahankan keduanya (15 Okt 2026 — sebelumnya dikosongkan di tiap simpan, termasuk draft). Sesi yang udah `disetujui` **nggak bisa** diubah (`422`) — angka di sertifikat yang udah dipegang pelanggan nggak boleh berubah diam-diam.
+> - **Gerbang "Tahan sampai dicek" — `422` `kode: sel_foto_belum_dicek` (baru 11 Des 2026).** Berlaku di `POST /calibrations` dan `PUT /calibrations/{id}` untuk kiriman final (`status` selain `draft`; `draft` selalu lolos). HP mengirim `cek_bacaan: {perlu_cek: [kunci…], sudah_dicek: [kunci…]}` (sudah dikirim sejak PR mobile #279); selama `perlu_cek` berisi satu kunci saja, server menolak dan **tidak menyimpan apa pun**. Balasan: `{message, kode: "sel_foto_belum_dicek", jumlah, sel: [{kunci, jenis: tabel|matriks|isian|grid|lain, tanpa_titik}]}`. `tanpa_titik: true` = sel yatim: kunci `tabel|<titik>|…` yang titiknya tidak ada di `measurements`; tetap menahan, HP menunjuknya sebagai sel tanpa tempat (harus dibaca ulang/dibuang). Kompatibel mundur: tanpa `cek_bacaan`, `perlu_cek` kosong, atau bentuk tak dikenal (bukan array, entri bukan string/angka) → lolos seperti isian tangan; server tidak menebak asal-usul sel dari `ocr` per baris. Berlaku juga di `POST /calibrations/autoclave` dan `PUT /calibrations/autoclave/{id}` (kunci `matriks|…`).
 > - **Tabel kosong untuk sesi yang sudah punya pembacaan → `422` (baru 25 Sep 2026).** `measurements: []`, atau tabel yang tidak menghasilkan satu baris pun (mis. semua sel kosong), ditolak dengan `errors.measurements` — **tidak ada yang dihapus**. Dulu kiriman begitu menghapus seluruh pembacaan secara permanen dengan jawaban `200`. Untuk simpan bagian atas lembar saja, jangan kirim kunci `measurements` sama sekali. Sieve dan alat berblok lain yang datanya di `spesifikasi_alat` tidak terpengaruh: yang diukur hasil susunannya, bukan isi array.
 > - **Kiriman ganda berbarengan dengan `client_request_id` sama → `200` replay (baru 25 Sep 2026).** Dulu yang kalah balapan dijawab `500` padahal datanya sudah tersimpan satu.
 > - **Field bonus di response** (superset, aman diabaikan): `nomor_sesi` (`KAL/2026/07/0001`), `standar_acuan`, `suhu_ruang`, `kelembaban`, `lokasi`, `sertifikat`, dan **`titik`** — rincian tiap titik ukur. Mobile udah nampilin ini di layar Detail Hasil Kalibrasi (`lib/screens/history/calibration_detail_screen.dart`), sinkron sama `CalibrationResource::toArray()`.
@@ -3943,6 +3944,15 @@ tidak ditimpa), dan `acuan.aktivasi.status`: `aktif` (draf acuan dari master lan
 simpan-langsung, pelaku = pengunggah, §63), `perlu_tinjau` (simulasi menuntut pengakuan; draf TIDAK
 aktif, ada `simulasi_id` + `wajib_diakui` untuk diteruskan ke `simpan-langsung`), `ditolak`/`gagal`
 (draf tetap), `tidak_perlu`. Sertifikat/sesi lama tidak berubah (versi lama hanya dipensiunkan).
+
+### `GET /api/studio/sertifikat/{certificate}/unduh` — PDF sertifikat untuk Studio (10 Des 2026)
+
+Layar "Uji alur" Studio mengunduh PDF lewat rute ini, bukan `/api/certificates/{id}/download`
+(rute itu tetap `403 bukan_aplikasi_ini` untuk token Studio). Controller-nya SAMA dengan
+`download`: berkas PDF yang sama (dibangun ulang bila raib dari disk), status terbit/dibatalkan/
+ditarik saja, selain itu `404`. Token Studio + peran `super_admin` (peran lain `403`, tanpa
+token `401`); sertifikat lab lain `404` dan tercatat `akses_lintas_lab`. Baca saja; throttle
+`studio-baca`. Respons: unduhan `application/pdf`, nama berkas `Sertifikat-<nomor>.pdf`.
 
 ### Identitas klien & `426 klien_kedaluwarsa` (semua rute `/api/*`, ST-T-013)
 

@@ -216,7 +216,7 @@
  "varian": {
   "sumber": "nama",
   "pola": {
-   "fixed": "(^| )(fixed volumetric|labu ukur)( |$)",
+   "fixed": "(^| )(fixed volumetric|labu ukur|pipet ukur pv)( |$)",
    "graduated": "(^| )graduated volumetric( |$)"
   }
  },
