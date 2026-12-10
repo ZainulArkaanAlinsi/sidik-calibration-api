@@ -4,13 +4,16 @@ namespace App\Http\Controllers\Api\Studio;
 
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
+use App\Models\User;
 use App\Models\WorkbookMaster;
 use App\Services\Studio\Hitung\PagarMemori;
+use App\Services\Studio\Workbook\AktifkanAcuanImpor;
 use App\Services\Studio\Workbook\GagalBacaWorkbook;
 use App\Services\Studio\Workbook\ImporWorkbook;
 use App\Services\Studio\Workbook\KunciJenisWorkbook;
 use App\Services\Studio\Workbook\PembacaXlsmWorkbook;
 use App\Services\Studio\Workbook\PenyapuTempWorkbook;
+use App\Services\Studio\Workbook\PetaProfilWorkbook;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -91,6 +94,16 @@ class ImporWorkbookController extends Controller
             return $kunci;
         }
 
+        // Satu langkah: klien tidak memilih jenis. Master yang namanya tidak
+        // dikenali peta profil DITOLAK, tidak ditebak jadi jenis baru.
+        if ($kunci === null) {
+            $tolak = $this->jenisTakTerdeteksi((string) $berkas->getClientOriginalName());
+
+            if ($tolak !== null) {
+                return $tolak;
+            }
+        }
+
         $batas = (int) config('studio.impor.batas_detik', 120);
         $kunciCache = Cache::lock('studio-impor', $batas + 60);
 
@@ -107,7 +120,7 @@ class ImporWorkbookController extends Controller
             $this->pagarProses((string) config('studio.impor.memori', '448M'), $batas);
             $penyapu->sapu();
 
-            return $this->jalankan($impor, $pembaca, $organisasi, $berkas, (string) ($data['sandi'] ?? ''), (int) $request->user()->id, $kunci, (string) $data['alasan'], $enkripsiUlang);
+            return $this->jalankan($impor, $pembaca, $organisasi, $berkas, (string) ($data['sandi'] ?? ''), $request->user(), $kunci, (string) $data['alasan'], $enkripsiUlang);
         } catch (GagalBacaWorkbook $e) {
             return response()->json([
                 'kode' => $e->kode,
@@ -122,7 +135,7 @@ class ImporWorkbookController extends Controller
         }
     }
 
-    private function jalankan(ImporWorkbook $impor, PembacaXlsmWorkbook $pembaca, Organization $organisasi, UploadedFile $berkas, #[SensitiveParameter] string $sandi, int $userId, ?string $kunci, string $alasan, bool $enkripsiUlang = false): JsonResponse
+    private function jalankan(ImporWorkbook $impor, PembacaXlsmWorkbook $pembaca, Organization $organisasi, UploadedFile $berkas, #[SensitiveParameter] string $sandi, User $pelaku, ?string $kunci, string $alasan, bool $enkripsiUlang = false): JsonResponse
     {
         $asli = (string) $berkas->getClientOriginalName();
         $ekstensi = strtolower(pathinfo($asli, PATHINFO_EXTENSION));
@@ -138,14 +151,14 @@ class ImporWorkbookController extends Controller
         // Temp privat (di luar web root, dihapus di `finally`): berkas unggahan
         // diberi NAMA ASLI-nya karena nama workbook diturunkan dari nama berkas,
         // persis seperti impor lewat perintah.
-        return $pembaca->denganTempPrivat(function (string $dir) use ($impor, $pembaca, $organisasi, $berkas, $sandi, $userId, $kunci, $alasan, $stem, $ekstensi, $enkripsiUlang): JsonResponse {
+        return $pembaca->denganTempPrivat(function (string $dir) use ($impor, $pembaca, $organisasi, $berkas, $sandi, $pelaku, $kunci, $alasan, $stem, $ekstensi, $enkripsiUlang): JsonResponse {
             if ($ekstensi === 'csv') {
                 $folder = $dir.DIRECTORY_SEPARATOR.'csv';
                 mkdir($folder, 0700);
                 $berkas->move($folder, $stem.'.csv');
 
                 try {
-                    $ringkasan = $impor->imporCsv($folder, $stem, $stem.'.csv', $organisasi, $userId, false, false, $kunci, $alasan);
+                    $ringkasan = $impor->imporCsv($folder, $stem, $stem.'.csv', $organisasi, (int) $pelaku->id, false, false, $kunci, $alasan);
                 } catch (RuntimeException $e) {
                     if ($e instanceof GagalBacaWorkbook) {
                         throw $e;
@@ -157,7 +170,7 @@ class ImporWorkbookController extends Controller
                     ], 422);
                 }
 
-                return $this->jawab($ringkasan);
+                return $this->jawab($ringkasan, $pelaku, $alasan);
             }
 
             $nama = $stem.'.'.$ekstensi;
@@ -178,19 +191,65 @@ class ImporWorkbookController extends Controller
                 $pembaca->enkripsiUlang($jalur, $sandi);
             }
 
-            return $this->jawab($impor->imporXlsm($jalur, $sandi, $organisasi, $userId, false, false, $kunci, $alasan));
+            return $this->jawab($impor->imporXlsm($jalur, $sandi, $organisasi, (int) $pelaku->id, false, false, $kunci, $alasan), $pelaku, $alasan);
         });
     }
 
-    /** @param  array<string, mixed>  $ringkasan */
-    private function jawab(array $ringkasan): JsonResponse
+    /**
+     * Ringkasan satu langkah: `alat`, `versi_baru`, `diperbarui` (hitungan).
+     * Draf data acuan yang lahir dari impor langsung diaktifkan (simpan langsung,
+     * `AktifkanAcuanImpor`); `standar_profil` (tautan standar fisik ke alat)
+     * bukan turunan sel master, jadi tidak disentuh (`standar` = 0).
+     *
+     * @param  array<string, mixed>  $ringkasan
+     */
+    private function jawab(array $ringkasan, User $pelaku, string $alasan): JsonResponse
     {
+        if ($ringkasan['status'] !== 'sudah_ada' && is_array($ringkasan['acuan'] ?? null)) {
+            $ringkasan['acuan'] = app(AktifkanAcuanImpor::class)->jalankan($ringkasan['acuan'], $pelaku, $alasan);
+        }
+
+        $acuan = is_array($ringkasan['acuan'] ?? null) ? $ringkasan['acuan'] : null;
+        $ringkasan['alat'] = [
+            'kode_profil' => $ringkasan['kode_profil'],
+            'keluarga' => $ringkasan['keluarga'],
+            'kunci_jenis' => $ringkasan['kunci_jenis'],
+            'nama' => $ringkasan['nama'],
+            'jenis_baru' => $ringkasan['status'] === 'baru' && ($ringkasan['menggantikan'] ?? null) === null,
+        ];
+        $ringkasan['versi_baru'] = $ringkasan['status'] === 'sudah_ada' ? null : $ringkasan['versi'];
+        $ringkasan['diperbarui'] = [
+            'master' => $ringkasan['status'] === 'sudah_ada' ? 0 : 1,
+            'master_menjadi_riwayat' => $ringkasan['menggantikan'] !== null ? 1 : 0,
+            'acuan_sel' => (int) ($acuan['sel_berubah'] ?? 0),
+            'acuan_versi_aktif' => ($acuan['aktivasi']['status'] ?? null) === 'aktif' ? 1 : 0,
+            'standar' => 0,
+        ];
+
         return response()->json(
             ['data' => $ringkasan],
             $ringkasan['status'] === 'sudah_ada' ? 200 : 201,
             [],
             JSON_PRESERVE_ZERO_FRACTION,
         );
+    }
+
+    /** 422 `jenis_tidak_dikenal` bila nama berkas tidak cocok profil/keluarga mana pun. */
+    private function jenisTakTerdeteksi(string $namaAsli): ?JsonResponse
+    {
+        // Ekstensi tak didukung dijawab `format_tidak_didukung` oleh jalur impor.
+        if (! in_array(strtolower(pathinfo($namaAsli, PATHINFO_EXTENSION)), self::EKSTENSI, true)) {
+            return null;
+        }
+
+        $stem = $this->namaAman(pathinfo($namaAsli, PATHINFO_FILENAME));
+        $cocok = app(PetaProfilWorkbook::class)->cocokkan($stem);
+
+        if ($cocok['kode_profil'] !== null || $cocok['keluarga'] !== null) {
+            return null;
+        }
+
+        return $this->jenisTidakSah("Alat tidak dikenali dari master \"{$stem}\" (nama tidak cocok profil mana pun). Tidak ditebak; kirim kunci_jenis (jenis baru) atau gantikan (id workbook yang diganti).");
     }
 
     /**

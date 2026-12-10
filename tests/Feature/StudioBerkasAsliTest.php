@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\WorkbookMaster;
 use App\Services\Studio\Hitung\SumberModelHitung;
 use App\Services\Studio\Workbook\ImporWorkbook;
+use App\Services\Studio\Workbook\KunciJenisWorkbook;
 use App\Services\Studio\Workbook\PembacaXlsmWorkbook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -139,6 +140,7 @@ class StudioBerkasAsliTest extends TestCase
         copy($polos, $salinan);
         $r = $this->sebagaiStudio($user)->withHeader('Accept', 'application/json')->post('/api/studio/workbook/impor', [
             'alasan' => 'Master bersandi uji', 'sandi' => self::SANDI_UJI, 'enkripsi_ulang' => '1',
+            'kunci_jenis' => KunciJenisWorkbook::dari(null, null, basename($polos)),
             'berkas' => new UploadedFile($salinan, basename($polos), null, null, true),
         ])->assertCreated();
         $this->app['auth']->forgetGuards();
