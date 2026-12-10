@@ -72,6 +72,7 @@ use App\Services\Direktori\PilihanDriver;
 use App\Services\Pelanggan\PengingatJatuhTempoPelanggan;
 use App\Support\JejakPindaiLembar;
 use App\Support\KesehatanLayanan;
+use App\Support\PenjagaAppendOnlyApp;
 use App\Support\RingkasanAcuanDryRun;
 use App\Support\StatusSurel;
 use App\Support\TriggerAppendOnlyAcuan;
@@ -416,6 +417,13 @@ Route::get('/health', fn (DirektoriPerusahaan $direktori, KesehatanLayanan $kese
             return false;
         }
     })(),
+
+    // Lapis APLIKASI append-only (trait `AppendOnly` + `AppendOnlyBuilder` pada
+    // keempat model acuan/penetapan): true hanya bila semua model terjaga.
+    // Ini yang menjaga di TiDB, yang tidak punya trigger — di sana
+    // `append_only_db=false` WAJAR dan tidak memengaruhi `status`/`kesehatan`
+    // (keduanya dihitung dari `KesehatanLayanan`, tanpa membaca trigger).
+    'append_only_app' => PenjagaAppendOnlyApp::aktif(),
 
     // Versi PHP yang benar-benar jalan — supaya status tambalan keamanan PHP
     // (mis. CVE-2026-109618/109619, butuh >= 8.4.27) bisa dicek tanpa Shell.

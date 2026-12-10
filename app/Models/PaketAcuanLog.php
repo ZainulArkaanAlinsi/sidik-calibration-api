@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AppendOnly;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +23,8 @@ use LogicException;
 ])]
 class PaketAcuanLog extends Model
 {
+    use AppendOnly;
+
     protected $table = 'paket_acuan_log';
 
     public const UPDATED_AT = null;

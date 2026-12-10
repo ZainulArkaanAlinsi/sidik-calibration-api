@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\ParameterMetodePenetapan;
-use App\Models\ParameterMetodePenetapanJejak;
 use App\Models\User;
 use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Acuan\PenetapanParameterMetode;
@@ -187,10 +186,10 @@ class PenetapanMetodeAppendOnlyDbTest extends TestCase
             'status sah dicampur nilai',
         );
         $this->assertDitolak(
-            fn () => ParameterMetodePenetapan::query()->update(['nilai' => 'tanpa_titik_pertama']),
+            fn () => DB::table('parameter_metode_penetapan')->update(['nilai' => 'tanpa_titik_pertama']),
             'parameter_metode_penetapan',
             $id,
-            'update massal lewat Model::query()',
+            'update massal tanpa where (nilai)',
         );
         $this->assertDitolak(
             fn () => DB::table('parameter_metode_penetapan')->update(['berlaku_mulai' => '2030-12-31']),
@@ -281,7 +280,7 @@ class PenetapanMetodeAppendOnlyDbTest extends TestCase
         foreach ([
             'DB::table()->where()->delete()' => fn () => DB::table($tabel)->where('id', $id)->delete(),
             'DB::table()->delete() tanpa where' => fn () => DB::table($tabel)->delete(),
-            'Model::query()->delete() massal' => fn () => ParameterMetodePenetapan::query()->delete(),
+            'DB::table()->where()->delete() kedua' => fn () => DB::table($tabel)->whereNotNull('id')->delete(),
         ] as $label => $aksi) {
             $this->assertDitolak($aksi, $tabel, $id, $label);
         }
@@ -323,9 +322,9 @@ class PenetapanMetodeAppendOnlyDbTest extends TestCase
             $this->assertDitolak(fn () => DB::table($tabel)->where('id', $idJejak)->update($ubah), $tabel, $idJejak, "jejak: {$label}");
         }
 
-        $this->assertDitolak(fn () => ParameterMetodePenetapanJejak::query()->update(['catatan' => 'massal']), $tabel, $idJejak, 'jejak: update massal');
+        $this->assertDitolak(fn () => DB::table($tabel)->update(['catatan' => 'massal']), $tabel, $idJejak, 'jejak: update massal');
         $this->assertDitolak(fn () => DB::table($tabel)->where('id', $idJejak)->delete(), $tabel, $idJejak, 'jejak: delete');
-        $this->assertDitolak(fn () => ParameterMetodePenetapanJejak::query()->delete(), $tabel, $idJejak, 'jejak: delete massal');
+        $this->assertDitolak(fn () => DB::table($tabel)->delete(), $tabel, $idJejak, 'jejak: delete massal');
 
         // Menambah baris jejak tetap bebas: append-only, bukan baca-saja.
         DB::table($tabel)->insert([

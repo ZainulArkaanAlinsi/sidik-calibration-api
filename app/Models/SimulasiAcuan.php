@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AppendOnly;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,8 @@ use LogicException;
 ])]
 class SimulasiAcuan extends Model
 {
+    use AppendOnly;
+
     protected $table = 'simulasi_acuan';
 
     public const STATUS_SELESAI = 'selesai';

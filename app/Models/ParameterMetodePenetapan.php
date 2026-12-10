@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AppendOnly;
 use App\Services\Acuan\ParameterKeputusanMetode;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -41,6 +43,8 @@ use LogicException;
 ])]
 class ParameterMetodePenetapan extends Model
 {
+    use AppendOnly;
+
     public const STATUS_MENUNGGU_TM = 'menunggu_tm';
 
     public const STATUS_DISETUJUI = 'disetujui';
@@ -79,6 +83,40 @@ class ParameterMetodePenetapan extends Model
         // Cache pembaca perhitungan dibuang tiap penetapan berubah (dibuat atau
         // transisi status), supaya request/proses yang sama langsung melihatnya.
         static::saved(fn () => ParameterKeputusanMetode::penetapanBerubah());
+    }
+
+    /**
+     * Padanan trigger `pmp_tolak_ubah_isi` untuk update MASSAL: hanya kolom
+     * `BOLEH_BERUBAH`; keputusan yang sudah dicatat dibekukan begitu status
+     * keluar dari `menunggu_tm`; `ditarik` status akhir. Dicek terhadap baris
+     * yang terkena `where` (satu query `exists`), karena builder tidak melihat
+     * nilai lama. Jalur `save()` instance juga lewat sini (Builder::update).
+     * Lebih ketat dari trigger di satu hal: menulis ulang nilai keputusan yang
+     * sama pada baris beku juga ditolak.
+     *
+     * @param  array<string, mixed>  $nilai  kolom => nilai baru (null bila nilainya tidak diketahui builder)
+     */
+    public function tolakUbahMassal(array $nilai, Builder $builder): void
+    {
+        $kolom = array_keys($nilai);
+        $terlarang = array_values(array_diff($kolom, self::BOLEH_BERUBAH));
+
+        if ($terlarang !== []) {
+            throw new LogicException(
+                'Penetapan keputusan metode append-only: kolom ['.implode(', ', $terlarang).'] tidak boleh diubah; hanya status, keputusan_oleh, dan tanggal_keputusan.'
+            );
+        }
+
+        $sentuhKeputusan = array_intersect($kolom, ['keputusan_oleh', 'tanggal_keputusan']) !== [];
+
+        if ($sentuhKeputusan && $builder->toBase()->clone()->where('status', '<>', self::STATUS_MENUNGGU_TM)->exists()) {
+            throw new LogicException('Penetapan keputusan metode append-only: keputusan yang sudah dicatat dibekukan.');
+        }
+
+        if (array_key_exists('status', $nilai) && $nilai['status'] !== self::STATUS_DITARIK
+            && $builder->toBase()->clone()->where('status', self::STATUS_DITARIK)->exists()) {
+            throw new LogicException('Penetapan keputusan metode append-only: status ditarik adalah status akhir.');
+        }
     }
 
     /** @return HasMany<ParameterMetodePenetapanJejak, $this> */

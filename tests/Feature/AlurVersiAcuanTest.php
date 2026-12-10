@@ -435,6 +435,10 @@ class AlurVersiAcuanTest extends TestCase
      *   merusak transaksi `RefreshDatabase`.
      *
      * Penjaga model (`updating`/`deleting` melempar) berlaku di semua cabang.
+     *
+     * Cabang trigger memakai `DB::table()` (jalur yang TIDAK terjaga aplikasi);
+     * update/delete massal lewat `Model::query()` kini ditolak builder
+     * `AppendOnly` lebih dulu (`AppendOnlyAcuanTest`).
      */
     public function test_log_dan_simulasi_tidak_bisa_diubah_atau_dihapus_massal(): void
     {
@@ -470,10 +474,10 @@ class AlurVersiAcuanTest extends TestCase
         $this->assertTrue(TriggerAppendOnlyAcuan::terpasang());
 
         foreach ([
-            fn () => PaketAcuanLog::query()->update(['alasan' => 'diubah']),
-            fn () => PaketAcuanLog::query()->delete(),
-            fn () => SimulasiAcuan::query()->update(['status' => 'gagal']),
-            fn () => SimulasiAcuan::query()->delete(),
+            fn () => DB::table('paket_acuan_log')->update(['alasan' => 'diubah']),
+            fn () => DB::table('paket_acuan_log')->delete(),
+            fn () => DB::table('simulasi_acuan')->update(['status' => 'gagal']),
+            fn () => DB::table('simulasi_acuan')->delete(),
             fn () => DB::table('paket_acuan_log')->delete(),
         ] as $i => $aksi) {
             try {
