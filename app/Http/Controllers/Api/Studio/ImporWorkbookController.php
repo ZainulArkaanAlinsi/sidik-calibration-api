@@ -37,6 +37,9 @@ use SensitiveParameter;
  * muncul di pesan galat (`#[SensitiveParameter]` + `GagalBacaWorkbook` tanpa
  * sandi). Berkas tanpa sandi tidak memintanya.
  *
+ * `enkripsi_ulang` (opsional, boolean): berkas polos dienkripsi Agile dengan `sandi` sebelum
+ * disimpan; tanpa `sandi` → 422 `sandi_diperlukan`. Berkas yang sudah bersandi tidak disentuh.
+ *
  * Pagar: ukuran <= `studio.impor.maks_kb`; memori & waktu request web dipatok
  * (`studio.impor`); SATU impor sekali jalan (kunci cache) di atas throttle
  * `studio-impor`; temp privat dihapus di `finally`.
@@ -55,6 +58,7 @@ class ImporWorkbookController extends Controller
         $data = $request->validate([
             'berkas' => ['required', 'file', "max:{$maks}"],
             'sandi' => ['sometimes', 'nullable', 'string', 'max:256'],
+            'enkripsi_ulang' => ['sometimes', 'nullable', 'boolean'],
             'gantikan' => ['sometimes', 'nullable', 'integer', 'min:1'],
             // Alias lama; `gantikan` yang dipakai klien Studio.
             'gantikan_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
@@ -67,6 +71,16 @@ class ImporWorkbookController extends Controller
             'alasan.required' => 'Alasan impor wajib diisi (tercatat di jejak audit).',
             'alasan.min' => 'Alasan impor minimal 5 huruf.',
         ]);
+
+        $enkripsiUlang = filter_var($data['enkripsi_ulang'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        if ($enkripsiUlang && (string) ($data['sandi'] ?? '') === '') {
+            return response()->json([
+                'kode' => 'sandi_diperlukan',
+                'message' => 'enkripsi_ulang butuh sandi workbook untuk mengenkripsi berkas.',
+                'errors' => ['sandi' => ['Sandi wajib diisi bila enkripsi_ulang = true.']],
+            ], 422);
+        }
 
         /** @var UploadedFile $berkas */
         $berkas = $request->file('berkas');
@@ -93,7 +107,7 @@ class ImporWorkbookController extends Controller
             $this->pagarProses((string) config('studio.impor.memori', '448M'), $batas);
             $penyapu->sapu();
 
-            return $this->jalankan($impor, $pembaca, $organisasi, $berkas, (string) ($data['sandi'] ?? ''), (int) $request->user()->id, $kunci, (string) $data['alasan']);
+            return $this->jalankan($impor, $pembaca, $organisasi, $berkas, (string) ($data['sandi'] ?? ''), (int) $request->user()->id, $kunci, (string) $data['alasan'], $enkripsiUlang);
         } catch (GagalBacaWorkbook $e) {
             return response()->json([
                 'kode' => $e->kode,
@@ -108,7 +122,7 @@ class ImporWorkbookController extends Controller
         }
     }
 
-    private function jalankan(ImporWorkbook $impor, PembacaXlsmWorkbook $pembaca, Organization $organisasi, UploadedFile $berkas, #[SensitiveParameter] string $sandi, int $userId, ?string $kunci, string $alasan): JsonResponse
+    private function jalankan(ImporWorkbook $impor, PembacaXlsmWorkbook $pembaca, Organization $organisasi, UploadedFile $berkas, #[SensitiveParameter] string $sandi, int $userId, ?string $kunci, string $alasan, bool $enkripsiUlang = false): JsonResponse
     {
         $asli = (string) $berkas->getClientOriginalName();
         $ekstensi = strtolower(pathinfo($asli, PATHINFO_EXTENSION));
@@ -124,7 +138,7 @@ class ImporWorkbookController extends Controller
         // Temp privat (di luar web root, dihapus di `finally`): berkas unggahan
         // diberi NAMA ASLI-nya karena nama workbook diturunkan dari nama berkas,
         // persis seperti impor lewat perintah.
-        return $pembaca->denganTempPrivat(function (string $dir) use ($impor, $organisasi, $berkas, $sandi, $userId, $kunci, $alasan, $stem, $ekstensi): JsonResponse {
+        return $pembaca->denganTempPrivat(function (string $dir) use ($impor, $pembaca, $organisasi, $berkas, $sandi, $userId, $kunci, $alasan, $stem, $ekstensi, $enkripsiUlang): JsonResponse {
             if ($ekstensi === 'csv') {
                 $folder = $dir.DIRECTORY_SEPARATOR.'csv';
                 mkdir($folder, 0700);
@@ -155,6 +169,13 @@ class ImporWorkbookController extends Controller
                     'kode' => 'sandi_diperlukan',
                     'message' => 'Workbook ini bersandi. Isi sandi workbook-nya.',
                 ], 422);
+            }
+
+            // Paket polos + `enkripsi_ulang`: dienkripsi dengan sandi yang sama SEBELUM
+            // disimpan, jadi versi baru tetap terenkripsi di penyimpanan seperti versi
+            // lama dan jalur baca sama dengan unggahan bersandi.
+            if ($enkripsiUlang && ! PembacaXlsmWorkbook::bersandi($jalur)) {
+                $pembaca->enkripsiUlang($jalur, $sandi);
             }
 
             return $this->jawab($impor->imporXlsm($jalur, $sandi, $organisasi, $userId, false, false, $kunci, $alasan));

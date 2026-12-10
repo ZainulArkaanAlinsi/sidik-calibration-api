@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Models\WorkbookMaster;
 use App\Services\Studio\Hitung\SumberModelHitung;
+use App\Services\Studio\Workbook\PembacaXlsmWorkbook;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -129,6 +130,54 @@ class StudioImporApiTest extends TestCase
         $this->sebagaiStudio($this->studio)
             ->postJson("/api/studio/workbook/{$id}/hitung", ['edit' => [['lembar_id' => $lembar->id, 'a' => 'B3', 'isi' => '19']]])
             ->assertOk();
+    }
+
+    public function test_enkripsi_ulang_berkas_polos_tersimpan_terenkripsi_dan_sel_sama_dengan_impor_polos(): void
+    {
+        $polos = $this->buatXlsxHitung('Enkripsi Ulang Uji.xlsx');
+        $bytePolos = (string) file_get_contents($polos);
+
+        // Pembanding: impor polos biasa di lab lain.
+        $lab2 = Organization::factory()->create();
+        $studio2 = User::factory()->create(['organization_id' => $lab2->id, 'role' => User::ROLE_SUPER_ADMIN, 'status' => User::STATUS_AKTIF]);
+        $salinan = $this->folderUji.DIRECTORY_SEPARATOR.'pembanding-'.basename($polos);
+        copy($polos, $salinan);
+        $pembanding = $this->sebagaiStudio($studio2)->withHeader('Accept', 'application/json')
+            ->post(self::URI, ['alasan' => 'Pembanding polos', 'berkas' => new UploadedFile($salinan, basename($polos), null, null, true)])->assertCreated();
+        $this->app['auth']->forgetGuards();
+
+        $r = $this->unggah($polos, sandi: self::SANDI_UJI, alasan: 'Enkripsi ulang uji', salin: true, enkripsiUlang: true)->assertCreated();
+        $this->assertStringNotContainsString(self::SANDI_UJI, (string) $r->getContent());
+
+        $wb = WorkbookMaster::query()->findOrFail((int) $r->json('data.id'));
+        $this->assertTrue((bool) $wb->berkas_terenkripsi, 'tersimpan seperti unggahan bersandi');
+        $tersimpan = Storage::disk('arsip')->path((string) $wb->berkas_path);
+        $this->assertTrue(PembacaXlsmWorkbook::bersandi($tersimpan), 'berkas di penyimpanan adalah paket OLE terenkripsi');
+        $this->assertStringNotContainsString('INPUT DATA', (string) file_get_contents($tersimpan));
+
+        $dekripsi = app(PembacaXlsmWorkbook::class)->denganZipPolos($tersimpan, self::SANDI_UJI, static fn (string $zip): string => (string) file_get_contents($zip));
+        $this->assertSame(hash('sha256', $bytePolos), hash('sha256', $dekripsi), 'dekripsi dengan sandi itu = byte yang diunggah');
+
+        $sel = static fn (WorkbookMaster $w): array => $w->lembar()->orderBy('urutan')->get()->mapWithKeys(static fn ($l): array => [$l->nama => $l->daftarSel()])->all();
+        $wbPembanding = WorkbookMaster::query()->findOrFail((int) $pembanding->json('data.id'));
+        $this->assertSame($sel($wbPembanding), $sel($wb), 'sel hasil parse sama dengan impor polos');
+        $this->assertNotEmpty($sel($wb)['INPUT DATA']);
+
+        $jejak = json_encode([$wb->getAttributes(), AuditLog::query()->get()->map->getAttributes()->all()]);
+        $this->assertStringNotContainsString(self::SANDI_UJI, (string) $jejak);
+    }
+
+    public function test_enkripsi_ulang_tanpa_sandi_422_dan_tidak_menyimpan_apa_pun(): void
+    {
+        $polos = $this->buatXlsxHitung('Enkripsi Ulang Tanpa Sandi.xlsx');
+
+        $this->unggah($polos, alasan: 'Tanpa sandi', salin: true, enkripsiUlang: true)->assertStatus(422)->assertJsonPath('kode', 'sandi_diperlukan');
+        $this->unggah($polos, sandi: '', alasan: 'Sandi kosong', salin: true, enkripsiUlang: true)->assertStatus(422);
+        $this->assertSame(0, WorkbookMaster::query()->count());
+
+        // enkripsi_ulang = false tidak mengenkripsi.
+        $r = $this->unggah($polos, sandi: self::SANDI_UJI, alasan: 'Tanpa enkripsi', salin: true, enkripsiUlang: false)->assertCreated();
+        $this->assertFalse((bool) WorkbookMaster::query()->findOrFail((int) $r->json('data.id'))->berkas_terenkripsi);
     }
 
     public function test_csv_tunggal_diimpor_sebagai_workbook_satu_lembar(): void
@@ -275,7 +324,7 @@ class StudioImporApiTest extends TestCase
     /**
      * @param  bool  $salin  true = unggah SALINAN (UploadedFile::move memindahkan berkasnya)
      */
-    private function unggah(string $jalur, ?string $sandi = null, string $alasan = 'Uji unggah master', ?int $gantikanId = null, ?string $kunciJenis = null, bool $salin = false): TestResponse
+    private function unggah(string $jalur, ?string $sandi = null, string $alasan = 'Uji unggah master', ?int $gantikanId = null, ?string $kunciJenis = null, bool $salin = false, ?bool $enkripsiUlang = null): TestResponse
     {
         $sumber = $jalur;
 
@@ -286,7 +335,7 @@ class StudioImporApiTest extends TestCase
 
         $isi = ['alasan' => $alasan, 'berkas' => new UploadedFile($sumber, basename($jalur), null, null, true)];
 
-        foreach (['sandi' => $sandi, 'gantikan' => $gantikanId, 'kunci_jenis' => $kunciJenis] as $k => $v) {
+        foreach (['sandi' => $sandi, 'gantikan' => $gantikanId, 'kunci_jenis' => $kunciJenis, 'enkripsi_ulang' => $enkripsiUlang === null ? null : ($enkripsiUlang ? '1' : '0')] as $k => $v) {
             if ($v !== null) {
                 $isi[$k] = $v;
             }

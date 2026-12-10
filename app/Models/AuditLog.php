@@ -92,6 +92,12 @@ class AuditLog extends Model
     public const ACTION_DIUNDUH_PELANGGAN = 'diunduh_pelanggan';
 
     /**
+     * Berkas Excel asli master diunduh dari Studio (`GET /studio/workbook/{id}/berkas`).
+     * `new_data`: sha256, ukuran, perlu_sandi — tanpa isi berkas. 14 karakter.
+     */
+    public const ACTION_BERKAS_DIUNDUH = 'berkas_diunduh';
+
+    /**
      * Kode undangan DITUKAR di akun pelanggan yang SUDAH ada (12 Nov 2026).
      *
      * Entitasnya `users` (akun yang kena), `changed_by` = akun itu sendiri

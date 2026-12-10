@@ -523,6 +523,16 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
         Route::get('/{workbook}/gambar/{gambar}', [WorkbookController::class, 'gambar']);
     });
 
+    // Berkas Excel ASLI master (byte-persis) untuk penambal sel di Studio. Berkasnya
+    // berat → ember `studio-impor`, bukan `studio-baca`. Didaftarkan di luar grup
+    // `workbook` di atas supaya tidak ikut jatah baca.
+    Route::get('/workbook/{workbook}/berkas', [WorkbookController::class, 'berkas'])
+        ->middleware('throttle:studio-impor');
+    // Sama, tapi berkas bersandi pemilik didekripsi di server: sandi lewat badan POST
+    // (bukan URL, supaya tidak masuk log akses). Jatah `studio-impor` yang sama.
+    Route::post('/workbook/{workbook}/berkas', [WorkbookController::class, 'berkasDekripsi'])
+        ->middleware('throttle:studio-impor');
+
     // Tahap C: hitung ulang "bagaimana jika" (stateless; tidak menulis data lab).
     Route::post('/workbook/{workbook}/hitung', HitungWorkbookController::class)
         ->middleware('throttle:studio-hitung');
