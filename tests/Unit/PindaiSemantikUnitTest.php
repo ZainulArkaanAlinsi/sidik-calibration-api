@@ -184,6 +184,73 @@ class PindaiSemantikUnitTest extends TestCase
         $this->assertSame([['header' => 'Temp. 1', 'key' => 'suhu'], ['header' => 'Hasil Ukur 1', 'key' => 'pembacaan']], $hasil['tabel'][0]['kolom_terpetakan']);
     }
 
+    public function test_coretan_terlihat_selalu_ragu_dan_titik_tanpa_angka_dipetakan_lewat_urutan(): void
+    {
+        $b = BuktiNilai::periksa($this->butir('25,1') + ['cr' => true], 'angka');
+        $this->assertTrue($b['ragu']);
+        $this->assertContains('coretan', $b['alasan']);
+        $this->assertFalse(BuktiNilai::periksa($this->butir('25,1') + ['cr' => false], 'angka')['ragu']);
+
+        $skema = $this->skema();
+        $skema['tabel'][0]['titik'] = [['titik_ukur' => null, 'label' => 'MIN'], ['titik_ukur' => null, 'label' => 'MAX']];
+        $jawab = ['f' => [], 'tb' => [['k' => 'hasil', 'j' => 'Hasil', 'h' => [], 'c' => [
+            ['ri' => 2] + $this->sel('pembacaan', 'x', 'MAX', 1, '4,5'),
+        ]]]];
+        $sel = PembacaSemantik::olah($jawab, $skema)['tabel'][0]['sel'][0];
+        $this->assertSame(2, $sel['baris_ke']);
+        $this->assertNull($sel['titik_ukur']);
+        $this->assertNotContains('titik_tak_dikenal', $sel['alasan']);
+    }
+
+    public function test_baris_urutan_ragu_bila_label_cetak_beda_atau_tak_ada(): void
+    {
+        $skema = $this->skema();
+        $skema['tabel'][0]['titik'] = [['titik_ukur' => null, 'label' => 'Titik 1 / MIN'], ['titik_ukur' => null, 'label' => 'MID'], ['titik_ukur' => null, 'label' => 'MAX']];
+        $olah = function (string $cetak, int $ri) use ($skema): array {
+            $jawab = ['f' => [], 'tb' => [['k' => 'hasil', 'j' => '', 'h' => [], 'c' => [
+                ['ri' => $ri] + $this->sel('pembacaan', 'x', $cetak, 1, '4,5'),
+            ]]]];
+
+            return PembacaSemantik::olah($jawab, $skema)['tabel'][0]['sel'][0];
+        };
+
+        // Cetak cocok skema (juga bila skema memuat cetakan): tidak ragu karena urutan.
+        $this->assertNotContains('urutan_baris', $olah('MIN', 1)['alasan']);
+        $this->assertNotContains('urutan_baris', $olah('mid', 2)['alasan']);
+        // Geser satu baris yang konsisten (ri salah): label cetak MID tapi ri menunjuk MAX.
+        $geser = $olah('MID', 3);
+        $this->assertContains('urutan_baris', $geser['alasan']);
+        $this->assertTrue($geser['ragu']);
+        // Tanpa label cetak: ragu.
+        $tanpa = $olah('', 2);
+        $this->assertContains('urutan_baris', $tanpa['alasan']);
+        $this->assertTrue($tanpa['ragu']);
+    }
+
+    public function test_urutan_titik_dari_model_menang_atas_cetakan_yang_beda_sedikit_dan_cetakan_jauh_ditandai(): void
+    {
+        $jawab = ['f' => [], 'tb' => [[
+            'k' => 'hasil', 'j' => 'Hasil', 'h' => [],
+            'c' => [
+                // Dicetak 4,05 (titik skema 4,00, beda 1,25 %): dipetakan ke 4,00 tanpa tanda.
+                ['ri' => 1] + $this->sel('pembacaan', 'x', '4,05', 1, '4,01'),
+                // Dicetak 9 (titik skema 7,00): urutan dipercaya tetapi DITANDAI ragu.
+                ['ri' => 2] + $this->sel('pembacaan', 'x', '9', 1, '7,02'),
+                // Tanpa ri: perilaku lama (titik tak dikenal).
+                $this->sel('pembacaan', 'x', '55', 1, '1,0'),
+            ],
+        ]]];
+        $sel = PembacaSemantik::olah($jawab, $this->skema())['tabel'][0]['sel'];
+
+        $this->assertSame(4.0, $sel[0]['titik_ukur']);
+        $this->assertNotContains('titik_tak_dikenal', $sel[0]['alasan']);
+        $this->assertNotContains('titik_beda_cetak', $sel[0]['alasan']);
+        $this->assertSame(7.0, $sel[1]['titik_ukur']);
+        $this->assertContains('titik_beda_cetak', $sel[1]['alasan']);
+        $this->assertTrue($sel[1]['ragu']);
+        $this->assertContains('titik_tak_dikenal', $sel[2]['alasan']);
+    }
+
     public function test_kunci_kolom_salah_dari_model_dipulihkan_lewat_judul_dan_judul_asing_tak_terpetakan(): void
     {
         $jawab = ['f' => [], 'tb' => [[
@@ -267,6 +334,23 @@ class PindaiSemantikUnitTest extends TestCase
     }
 
     // ---- BacaUlangNilai::gabung
+
+    public function test_nilai_yakin_tanpa_tanda_coretan_tetap_diperiksa_potongan_dan_beda_jadi_ragu(): void
+    {
+        // Kasus viskometer: sel berisi "44,7" DICORET dan "45,0" penggantinya; pembacaan foto penuh membaca
+        // "44,7" yakin tanpa tanda coretan. Bawaan (semua nilai dibaca ulang dari potongan sel) menangkapnya.
+        $jawab = ['f' => [], 'tb' => [['k' => 'hasil', 'j' => '', 'h' => [], 'c' => [
+            $this->sel('suhu', 'T', '7,00', 3, '44,7') + ['cr' => false],
+        ]]]];
+        $semantik = PembacaSemantik::olah($jawab, $this->skema());
+        $this->assertFalse($semantik['tabel'][0]['sel'][0]['ragu']);
+        $this->assertSame([], BacaUlangNilai::daftar($semantik));
+        $daftar = BacaUlangNilai::daftar($semantik, true);
+        $this->assertCount(1, $daftar);
+        $sel = BacaUlangNilai::gabung($semantik, $daftar, [1 => '45,0'])['tabel'][0]['sel'][0];
+        $this->assertTrue($sel['ragu']);
+        $this->assertContains('baca_ulang_beda', $sel['alasan']);
+    }
 
     public function test_baca_ulang_beda_menandai_ragu_dan_mempertahankan_bacaan_pertama(): void
     {

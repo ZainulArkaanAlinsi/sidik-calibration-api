@@ -182,6 +182,7 @@ return [
         // Batas waktu per panggilan pindai: env `GEMINI_TIMEOUT` yang SAMA, tetapi bawaan 30 s (bukan 60 s
         // jalur lain, yang tidak diubah). Dijepit 5..30 s di `PembacaLembarGemini` supaya dua percobaan +
         // jeda tetap ~65 s, di bawah batas klien mobile 75 s.
+        'pindai_timeout_semantik' => is_numeric(env('GEMINI_TIMEOUT_SEMANTIK')) ? (int) env('GEMINI_TIMEOUT_SEMANTIK') : 85,
         'pindai_timeout' => is_numeric(env('GEMINI_TIMEOUT')) ? (int) env('GEMINI_TIMEOUT') : 30,
         // BACA GANDA (pemilik 4 Des 2026): dua panggilan paralel per foto, digabung per posisi;
         // beda = ragu. Biaya sekitar 2x. Hanya `false`/`0`/`off`/`no` yang mematikan.
@@ -192,6 +193,7 @@ return [
         'pindai_semantik' => ! in_array(strtolower(trim((string) env('GEMINI_PINDAI_SEMANTIK'))), ['0', 'off', 'no', 'false'], true),
         // Baca ULANG tiap nilai dari potongan fotonya (satu panggilan murah, sesudah semantik). Beda = ragu.
         'pindai_baca_ulang' => ! in_array(strtolower(trim((string) env('GEMINI_PINDAI_BACA_ULANG'))), ['0', 'off', 'no', 'false'], true),
+        'pindai_baca_ulang_semua' => in_array(strtolower(trim((string) env('GEMINI_PINDAI_BACA_ULANG_SEMUA'))), ['1', 'on', 'yes', 'true'], true),
         // Keyakinan model di bawah ambang ini = ragu.
         'pindai_ambang_yakin' => is_numeric(env('GEMINI_PINDAI_AMBANG_YAKIN')) ? (float) env('GEMINI_PINDAI_AMBANG_YAKIN') : 0.6,
         // Berkas sinonim judul kolom (bawaan database/data/pindai-sinonim.json); bisa dialihkan ke data dari Studio.

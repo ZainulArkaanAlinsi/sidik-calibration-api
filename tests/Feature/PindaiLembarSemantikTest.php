@@ -59,6 +59,70 @@ class PindaiLembarSemantikTest extends TestCase
 
     // ---- skema dari profil
 
+    public function test_semantik_gagal_tidak_disimpan_foto_sama_mencoba_lagi(): void
+    {
+        $foto = fn () => ['foto' => UploadedFile::fake()->image('sama.jpg', 777, 1099), 'kode_profil' => 'ph_meter'];
+        $semantikSehat = false;
+        Http::fake(function (PermintaanHttp $r) use (&$semantikSehat) {
+            $sistem = (string) ($r->data()['system_instruction']['parts'][0]['text'] ?? '');
+            if (str_contains($sistem, 'TARGET SCHEMA')) {
+                return $semantikSehat ? Http::response($this->balasan($this->jawabanSemantik())) : Http::response('', 400);
+            }
+            if (str_contains($sistem, 'small crop')) {
+                return Http::response($this->balasan(['r' => []]));
+            }
+
+            return Http::response($this->balasan($this->jawabanLama()));
+        });
+        $kirimSama = fn () => $this->actingAs($this->teknisi->fresh())->post(self::URL, $foto(), ['Accept' => 'application/json'])->assertOk();
+
+        $this->assertNull($kirimSama()->json('data.semantik'));
+        $this->assertSame(1, $this->panggilan()['semantik']);
+
+        // Foto SAMA diambil ulang: langkah semantik wajib dicoba lagi (hasil kosong tidak masuk cache).
+        $semantikSehat = true;
+        $this->assertNotNull($kirimSama()->json('data.semantik'));
+        $this->assertSame(2, $this->panggilan()['semantik']);
+
+        // Hasil LENGKAP tetap di-cache: kali ketiga tidak memanggil Gemini lagi.
+        $this->assertNotNull($kirimSama()->json('data.semantik'));
+        $this->assertSame(2, $this->panggilan()['semantik']);
+    }
+
+    public function test_panggilan_semantik_tidak_diulang_saat_5xx(): void
+    {
+        Http::fake(function (PermintaanHttp $r) {
+            $sistem = (string) ($r->data()['system_instruction']['parts'][0]['text'] ?? '');
+
+            return str_contains($sistem, 'TARGET SCHEMA') ? Http::response('', 503) : Http::response($this->balasan($this->jawabanLama()));
+        });
+        $res = $this->kirim(['kode_profil' => 'ph_meter'])->assertOk();
+        $this->assertNull($res->json('data.semantik'));
+        // 503 pada semantik: tepat SATU panggilan (tanpa coba ulang): batas terburuk satu batas waktu, tanpa tagihan ganda.
+        $this->assertSame(1, $this->panggilan()['semantik']);
+    }
+
+    public function test_tabel_kembar_dibedakan_dan_lembar_grid_punya_tabel_sasaran(): void
+    {
+        $registry = app(CalibrationProfileRegistry::class);
+        $pembangun = app(SkemaLembarPindai::class);
+
+        // Thermohygro: empat tabel satu tahap -> kunci unik (grup), judul kembar dibedakan satuan.
+        $th = $pembangun->dariProfil($registry->untukKode('thermohygro'));
+        $kunci = array_column($th['tabel'], 'key');
+        $this->assertCount(4, array_unique($kunci));
+        $this->assertContains('kelembaban_standar', $kunci);
+        $this->assertCount(4, array_unique(array_column($th['tabel'], 'judul')));
+
+        // Bath: tanpa `tabel`, sasaran dibangun dari grid sensor profil (tanpa titik karangan).
+        $bath = $pembangun->dariProfil($registry->untukKode('bath'));
+        $grid = array_column($bath['tabel'], null, 'key')['grid'];
+        $this->assertSame('Termokopel 1', $grid['titik'][0]['label']);
+        $this->assertSame('Suhu Ruang', end($grid['titik'])['label']);
+        $this->assertNull($grid['titik'][0]['titik_ukur']);
+        $this->assertSame([1, 2, 3, 4, 5], $grid['pengulangan']);
+    }
+
     public function test_skema_dibangun_dari_definisi_lembar_profil(): void
     {
         $skema = $this->skemaPh();

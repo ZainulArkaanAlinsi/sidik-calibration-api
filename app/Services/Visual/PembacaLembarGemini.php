@@ -76,7 +76,7 @@ class PembacaLembarGemini
     private const BATAS_BACA_ULANG = 15;
 
     /** Baca ulang dilewati bila pembacaan utama sudah memakan lebih dari ini (ms): sisa waktu klien (75 s) dijaga. */
-    private const MS_MAKS_SEBELUM_BACA_ULANG = 35_000;
+    private const MS_MAKS_SEBELUM_BACA_ULANG = 60_000;
 
     public function aktif(): bool
     {
@@ -205,7 +205,7 @@ class PembacaLembarGemini
     /** Detik. >= batas waktu + 5 sesuai syarat; dihitung untuk kasus terburuk dengan satu coba ulang. */
     public function ttlSlot(): int
     {
-        return 2 * $this->batasWaktu() + 1 + 2 * 10 + 5 + ($this->bacaUlangAktif() ? self::BATAS_BACA_ULANG : 0);
+        return $this->batasWaktuSemantik() + $this->batasWaktu() + 1 + 2 * 10 + 5 + ($this->bacaUlangAktif() ? self::BATAS_BACA_ULANG : 0);
     }
 
     /**
@@ -255,6 +255,12 @@ class PembacaLembarGemini
         } catch (Throwable $e) {
             report($e);
         }
+    }
+
+    /** Detik. Panggilan semantik menjawab lebih panjang: batas sendiri (bawaan 85, tertutup maks 100 di kode). */
+    private function batasWaktuSemantik(): int
+    {
+        return min(100, max($this->batasWaktu(), (int) config('services.gemini.pindai_timeout_semantik', 85)));
     }
 
     private function batasWaktu(): int
@@ -312,6 +318,13 @@ class PembacaLembarGemini
 
         // Paralel lewat pool (juga untuk satu panggilan, supaya jalurnya satu): total tetap
         // ~30 + 1 + 30 s seperti satu panggilan, di bawah batas klien mobile 75 s.
+        // Hanya NAIKKAN batas bila ada batasnya (FPM/web). CLI (queue, PHPUnit) tanpa batas (0): memanggil
+        // set_time_limit(180) di sana memasang batas 180 s untuk SELURUH proses, dan satu shard tes yang
+        // sempat memanggil pembaca mati "Maximum execution time of 180 seconds exceeded".
+        $batasPhp = (int) ini_get('max_execution_time');
+        if ($batasPhp !== 0 && $batasPhp < 180) {
+            @set_time_limit(180);
+        }
         $respons = Http::pool(function (Pool $pool) use ($jumlah, $apiKey, $url, $badan, $badanSemantik): array {
             $permintaan = [];
             $antrean = [];
@@ -327,14 +340,16 @@ class PembacaLembarGemini
                     ->withHeaders(['x-goog-api-key' => $apiKey])
                     ->acceptJson()
                     ->asJson()
-                    ->timeout($this->batasWaktu())
+                    ->timeout($nama === 'sem' ? $this->batasWaktuSemantik() : $this->batasWaktu())
                     ->connectTimeout(10)
                     // Satu kali coba ulang, HANYA untuk 429/5xx (beban/kuota sesaat di sisi Google). Waktu
                     // habis (`ConnectionException`) TIDAK diulang: HP punya jalur cadangan.
                     // Jeda 1,5 s: run yang kena 429 dicoba ulang sendiri sebelum dianggap gagal (yang membuat
                     // SEMUA sel ragu di baca ganda). Terburuk 30 + 1,5 + 30 s, masih di bawah 75 s klien.
-                    ->retry(2, 1500, fn (Throwable $e): bool => $e instanceof RequestException
-                        && in_array($e->response->status(), self::STATUS_COBA_ULANG, true), throw: false)
+                    ->when($nama !== 'sem', fn ($p) => $p->retry(2, 1500, fn (Throwable $e): bool => $e instanceof RequestException
+                        && in_array($e->response->status(), self::STATUS_COBA_ULANG, true), throw: false))
+                    // Semantik TANPA coba ulang: terburuk tetap satu batas waktu (85 s), di bawah 130 s klien,
+                    // dan tidak ditagih dua kali.
                     ->post($url, $isiBadan);
             }
 
@@ -508,12 +523,27 @@ class PembacaLembarGemini
             $tabel[] = ['judul' => $t['judul'], 'kolom' => $t['kolom'], 'baris' => $baris];
         }
 
-        return [
+        $hasil = [
             'nama_alat' => $a['nama_alat'],
             'judul' => $a['judul'],
             'identitas' => $identitas,
             'tabel' => $tabel,
         ];
+        // Kotak centang: dua bacaan harus sepakat per label; beda = tidak jelas (tidak pernah dicentang).
+        if (isset($a['centang'])) {
+            $lain = [];
+            foreach ($b['centang'] ?? [] as $c) {
+                $lain[mb_strtolower($c['label'])] = $c['dicentang'];
+            }
+            $hasil['centang'] = array_map(function (array $c) use ($lain): array {
+                $kunci = mb_strtolower($c['label']);
+                $sepakat = array_key_exists($kunci, $lain) && $lain[$kunci] === $c['dicentang'];
+
+                return $sepakat ? $c : ['label' => $c['label'], 'dicentang' => null, 'ragu' => true];
+            }, $a['centang']);
+        }
+
+        return $hasil;
     }
 
     /** Ambang kemiripan baris (rasio sel berisi yang sama, sejajar dari kanan). */
@@ -730,6 +760,11 @@ class PembacaLembarGemini
                 $data['identitas'][$n]['ragu'] = true;
             }
         }
+        foreach ($data['centang'] ?? [] as $n => $c) {
+            if ($c['dicentang'] === true) {
+                $data['centang'][$n]['ragu'] = true;
+            }
+        }
         foreach ($data['tabel'] as $i => $t) {
             foreach ($t['baris'] as $j => $sel) {
                 foreach ($sel as $k => $s) {
@@ -807,7 +842,9 @@ class PembacaLembarGemini
      */
     private function bacaUlang(array $semantik, string $isiGambar, string $apiKey, int $mulai): array
     {
-        $daftar = BacaUlangNilai::daftar($semantik);
+        // Dengan GEMINI_PINDAI_BACA_ULANG_SEMUA=true: tiap nilai berangka dibaca ulang dari POTONGAN sel (bukan hanya yang ragu): dua bacaan foto penuh
+        // bisa sama-sama salah (mis. nilai dicoret terbaca sebagai nilai akhir) dan tidak ada yang menandainya.
+        $daftar = BacaUlangNilai::daftar($semantik, filter_var(config('services.gemini.pindai_baca_ulang_semua', false), FILTER_VALIDATE_BOOLEAN));
         if ($daftar === []) {
             // Tidak ada nilai yang perlu diverifikasi: TANPA panggilan.
             return ['data' => BacaUlangNilai::gabung($semantik, [], []), 'input_tokens' => null, 'output_tokens' => null];
@@ -1013,6 +1050,11 @@ class PembacaLembarGemini
                     'description' => 'identity fields outside tables: [label, value-code]',
                     'items' => ['type' => 'array', 'items' => $teks],
                 ],
+                'c' => [
+                    'type' => 'array',
+                    'description' => 'every printed check box: [printed label next to it, mark]; mark "v" ticked, "" empty box, "~" unclear',
+                    'items' => ['type' => 'array', 'items' => $teks],
+                ],
                 'tb' => [
                     'type' => 'array',
                     'items' => [
@@ -1030,7 +1072,7 @@ class PembacaLembarGemini
                     ],
                 ],
             ],
-            'required' => ['a', 't', 'i', 'tb'],
+            'required' => ['a', 't', 'i', 'c', 'tb'],
         ];
     }
 
@@ -1075,12 +1117,34 @@ class PembacaLembarGemini
             $tabel[] = ['judul' => self::teks($t['j'] ?? null), 'kolom' => $kolom, 'baris' => $baris];
         }
 
-        return [
+        $hasil = [
             'nama_alat' => self::teks($data['a'] ?? null),
             'judul' => self::teks($data['t'] ?? null),
             'identitas' => $identitas,
             'tabel' => $tabel,
         ];
+
+        // Kotak centang (standar yang dipakai): kunci TAMBAHAN, hanya bila model melaporkan kotak. Tanda
+        // "v" = tercentang, "" = kotak kosong, "~" = tidak jelas (ragu). Tanda lain tidak pernah dianggap centang.
+        $centang = [];
+        foreach (self::daftar($data['c'] ?? null) as $pasangan) {
+            $pasangan = self::daftar($pasangan);
+            $label = self::teks($pasangan[0] ?? null);
+            if ($label === null) {
+                continue;
+            }
+            $tanda = strtolower(trim((string) ($pasangan[1] ?? '')));
+            $centang[] = [
+                'label' => $label,
+                'dicentang' => $tanda === 'v' ? true : ($tanda === '' ? false : null),
+                'ragu' => $tanda !== 'v' && $tanda !== '',
+            ];
+        }
+        if ($centang !== []) {
+            $hasil['centang'] = $centang;
+        }
+
+        return $hasil;
     }
 
     /**
@@ -1226,8 +1290,15 @@ Rules (all mandatory):
 4. Printed text (labels, column headers, titles) is transcribed as printed, without codes.
 5. "tb": one entry per printed table. "k" = column headers left to right. "b" = rows; each row has exactly one
    cell code per column, in order, including blank cells (""). Do not drop or merge rows or columns.
-6. "i": [label, value-code] pairs for fields outside tables (customer, serial number, date, technician...),
-   in reading order. Signatures, stamps and initials are not values: use "".
+6. "i": [label, value-code] pairs for EVERY printed field outside tables (equipment name, range, resolution,
+   type/model, serial number, manufacturer, owner name, owner address, location, dates, temperature, humidity...),
+   in reading order, including fields whose value is empty (""). A section heading such as "OWNER" is not a field.
+   Keep the printed numbering/label exactly ("1. Name" twice is fine: first the equipment, then the owner). When a
+   value has several parts (range "190" and "1100 nm"), keep them together in ONE value as written.
+   Signatures, stamps and initials are not values: use "".
+6b. "c": one [printed label, mark] pair for EVERY printed check box (standards used, thermohygro used, ...):
+   "v" when a tick, cross or fill is drawn in the box, "" when the box is empty, "~" when it cannot be told.
+   Never put check boxes in "i".
 7. "a" = instrument name as written on the sheet, "t" = sheet title or form code; "" when absent.
 8. Output only the compact JSON that matches the schema. No extra text.
 TXT;

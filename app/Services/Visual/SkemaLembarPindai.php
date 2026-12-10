@@ -58,11 +58,77 @@ class SkemaLembarPindai
             }
         }
 
+        // Lembar ber-GRID (Bath/Furnace): tak punya `tabel`, hanya `grid_sensor`. Sasarannya satu tabel
+        // "grid": baris = sensor (Termokopel 1..n, Indikator, Suhu Ruang) menurut profil, kolom = pembacaan,
+        // pengulangan = jumlah pembacaan. Tidak ada titik yang dikarang: semuanya dari profil.
+        if ($tabel === [] && is_array($bentuk['grid_sensor'] ?? null)) {
+            $grid = $this->grid($bentuk);
+            if ($grid !== null) {
+                $tabel[] = $grid;
+            }
+        }
+        $tabel = $this->bedakanTabelKembar($tabel);
+
         if ($field === [] && $tabel === []) {
             return null;
         }
 
         return ['profil' => $profil->kode(), 'field' => array_values($field), 'tabel' => $tabel];
+    }
+
+    /**
+     * Tabel dengan `tahap` sama (UP/DOWN, Standard/UUT, suhu/kelembaban) memakai `grup` sebagai kunci supaya
+     * jawaban model tidak jatuh ke tabel pertama; judul kembar dibedakan dengan satuannya.
+     *
+     * @param  list<array<string, mixed>>  $tabel
+     * @return list<array<string, mixed>>
+     */
+    private function bedakanTabelKembar(array $tabel): array
+    {
+        $tahap = array_count_values(array_column($tabel, 'key'));
+        $judul = array_count_values(array_column($tabel, 'judul'));
+        foreach ($tabel as $i => $t) {
+            if (($tahap[$t['key']] ?? 0) > 1 && ($t['grup'] ?? '') !== '') {
+                $tabel[$i]['key'] = $t['grup'];
+            }
+            if (($judul[$t['judul']] ?? 0) > 1 && ($t['satuan'] ?? '') !== '') {
+                $tabel[$i]['judul'] = $t['judul'].' ['.$t['satuan'].']';
+            }
+        }
+
+        return $tabel;
+    }
+
+    /**
+     * @param  array<string, mixed>  $bentuk
+     * @return array<string, mixed>|null
+     */
+    private function grid(array $bentuk): ?array
+    {
+        $g = (array) $bentuk['grid_sensor'];
+        $n = (int) ($g['jumlah_sensor_saran'] ?? 0);
+        $ulang = array_values(array_filter((array) ($g['pengulangan'] ?? []), 'is_int'));
+        if ($n < 1 || $ulang === []) {
+            return null;
+        }
+        $titik = [];
+        for ($i = 1; $i <= $n; $i++) {
+            $titik[] = ['titik_ukur' => null, 'label' => 'Termokopel '.$i];
+        }
+        if ($g['baris_indikator'] ?? false) {
+            $titik[] = ['titik_ukur' => null, 'label' => 'Indikator'];
+        }
+        if ($g['baris_suhu_ruang'] ?? false) {
+            $titik[] = ['titik_ukur' => null, 'label' => 'Suhu Ruang'];
+        }
+
+        return [
+            'key' => 'grid',
+            'judul' => 'Data Kalibrasi',
+            'kolom' => [$this->butir(['kode' => 'pembacaan', 'label' => 'Pembacaan', 'tipe' => 'angka', 'satuan' => $bentuk['satuan_suhu'] ?? ($bentuk['satuan'] ?? null)], 'kolom')],
+            'titik' => $titik,
+            'pengulangan' => $ulang,
+        ];
     }
 
     /**
@@ -97,6 +163,8 @@ class SkemaLembarPindai
             'kolom' => $kolom,
             'titik' => $titik,
             'pengulangan' => $ulang,
+            'grup' => (string) ($t['grup'] ?? ''),
+            'satuan' => is_string($t['satuan'] ?? null) ? $t['satuan'] : '',
         ];
     }
 

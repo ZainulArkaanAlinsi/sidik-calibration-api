@@ -28,6 +28,7 @@ class PembacaSemantik
             'raw' => $teks + ['description' => 'text exactly as written, "" if the cell is empty'],
             'st' => ['type' => 'string', 'enum' => BuktiNilai::STATUS],
             'cf' => $angka + ['description' => 'confidence 0..1'],
+            'cr' => ['type' => 'boolean', 'description' => 'true if ANY strike-through, overwriting, over-writing of a digit, scribble or correction is visible in this cell, even if you can read a final value'],
             'bb' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => '[ymin,xmin,ymax,xmax] 0..1000 of the written value; [] when empty'],
         ];
 
@@ -37,7 +38,7 @@ class PembacaSemantik
                 'f' => ['type' => 'array', 'items' => [
                     'type' => 'object',
                     'properties' => ['k' => $teks] + $butir,
-                    'required' => ['k', 'raw', 'st', 'cf', 'bb'],
+                    'required' => ['k', 'raw', 'st', 'cf', 'cr', 'bb'],
                 ]],
                 'tb' => ['type' => 'array', 'items' => [
                     'type' => 'object',
@@ -52,8 +53,9 @@ class PembacaSemantik
                                 'h' => $teks + ['description' => 'printed header of this cell column'],
                                 'r' => $teks + ['description' => 'printed row label / set point of this cell row'],
                                 'n' => ['type' => 'integer', 'description' => 'repeat number 1..n, 0 if not applicable'],
+                                'ri' => ['type' => 'integer', 'description' => '1-based position of this cell\'s set point in the schema list of expected set points of its table; 0 if the table lists none or it cannot be decided'],
                             ] + $butir,
-                            'required' => ['c', 'h', 'r', 'n', 'raw', 'st', 'cf', 'bb'],
+                            'required' => ['c', 'h', 'r', 'n', 'ri', 'raw', 'st', 'cf', 'cr', 'bb'],
                         ]],
                     ],
                     'required' => ['k', 'j', 'h', 'c'],
@@ -61,6 +63,19 @@ class PembacaSemantik
             ],
             'required' => ['f', 'tb'],
         ];
+    }
+
+    /** Label cetak baris cocok dengan label skema (sama, atau salah satunya memuat yang lain, tanpa spasi/tanda/huruf besar). */
+    private static function labelBarisCocok(string $cetak, string $skema): bool
+    {
+        $n = fn (string $t): string => preg_replace('/[^a-z0-9]+/', '', strtolower($t)) ?? '';
+        $a = $n($cetak);
+        $b = $n($skema);
+        if ($a === '' || $b === '') {
+            return false;
+        }
+
+        return $a === $b || str_contains($b, $a) || str_contains($a, $b);
     }
 
     /** @param  array<string, mixed>  $skema */
@@ -79,10 +94,10 @@ class PembacaSemantik
                     .($k['sinonim'] !== [] ? ' also printed as: '.implode(' | ', $k['sinonim']) : '');
             }
             if ($t['titik'] !== []) {
-                $tabel[] = '    expected set points (rows): '.implode(', ', array_map(fn (array $b): string => $b['label'], $t['titik']));
+                $tabel[] = '    expected set points (usually rows, may be the columns): '.implode(', ', array_map(fn (array $b): string => $b['label'], $t['titik']));
             }
             if ($t['pengulangan'] !== []) {
-                $tabel[] = '    repeats: '.implode(',', $t['pengulangan']);
+                $tabel[] = '    repeats (usually columns, may be the rows): '.implode(',', $t['pengulangan']);
             }
         }
 
@@ -103,13 +118,30 @@ RULES
 1. The paper layout is NOT fixed. Column order, line positions, row order, extra/missing columns may differ from the schema.
    Map every printed column to a schema column by the MEANING of its printed header (use the "also printed as" lists), never by position.
    If a printed column matches no schema column, set its "c" to "" (do not force it).
-2. Return EVERY grid cell of every table you can see, including empty ones, one entry per cell:
-   "r" = the row label / set point exactly as printed on that row, "n" = repeat number (1..n) if the column group is a repeat, else 0.
+2. Return one entry per DATA cell that contains handwriting or a strike-out, for every table you can see. Do NOT return
+   empty cells, and do NOT return cells of printed label columns (No., Std. Value, set point, row label): the printed
+   row label belongs in "r" of the data cells on that row. Output size matters; a long answer can time out and lose everything.
+   "r" = the row label / set point exactly as printed next to that cell, "n" = repeat number (1..n) if the column group is a repeat, else 0.
+   "ri" = the 1-based position of that cell's set point in the table's list of "expected set points" in the schema, counting in the listed order.
+   The printed set point may differ slightly from the expected one (e.g. printed 287.4, expected 287.7): match by ORDER on the sheet, not by value.
+   The set points may be printed as ROW labels or as COLUMN headers (transposed layout), and repeats may run along rows or columns:
+   decide "ri" and "n" by what the cell means, not by where it sits. If the table lists no set points, "ri" = 0.
+   When the expected set points are only generic labels (Titik 1.., Termokopel n, MIN/MID/MAX, a plain count), the printed row
+   labels are NOT those labels: "ri" = the ORDER of the row on the sheet counted from the first data row of that table (1, 2, 3..),
+   one distinct "ri" per row. Printed column headers such as M1..M11, X1..X3, STD1.., 1..5 over a group of columns are REPEAT numbers:
+   put them in "n" (counting 1..n left to right), not in "r".
+   The same holds when such labels are printed as ROW labels (M0, M1..M11 down the rows, repeat numbers) and the set points are the
+   COLUMNS: then "n" = the number in the row label (M3 -> 3; a row M0 or any row with no repeat in the schema -> n = 0) and "ri" = the
+   order of the COLUMN among the table's set-point columns (left to right).
 3. For each value give "raw" = the characters exactly as written (keep comma vs point, zeros, sign), "bb" = tight box [ymin,xmin,ymax,xmax] in 0..1000 of the written value, "cf" = your confidence 0..1.
 4. "st" is exactly one of: terbaca (clearly legible), kosong (nothing written; raw "" and bb []), dicoret_diganti (a value was struck out and replaced: raw = ONLY the replacement),
    tak_terbaca (something is written but cannot be read, or a struck-out value has no replacement; do NOT guess).
+4b. "cr" = true whenever ANY strike-through, overwritten digit, scribble or correction is visible in the cell, even when the final value is clear. Otherwise false.
 5. Never copy a value from a neighbouring cell, row, or earlier cell into an empty cell. A smudge or ruled line is not a digit. Empty stays empty.
 6. Only handwritten/typed values go in; printed labels and units are not values. Signatures and stamps are not values.
+6b. The sheet may print ONE BLOCK PER SET POINT (the same sub-tables repeated: Set Point 60, then Set Point 300) while the schema lists the
+   set points as rows of one table. Then pick the schema table by the printed sub-header (Standard / UUT / UP / DOWN / temperature / humidity),
+   and give "ri" = the ORDER of the block on the sheet (first block = 1). Never leave "k" empty when a sub-header matches a schema table title.
 7. Fields: output only fields from the schema that appear on the sheet. Tables: "k" = schema table key, "" if it matches none.
 8. Output only JSON matching the response schema.
 TXT;
@@ -359,6 +391,38 @@ TXT;
 
             $titikTeks = is_string($c['r'] ?? null) ? trim($c['r']) : '';
             $titik = self::cocokkanTitik($titikTeks, $skemaTabel['titik'], $alasan);
+            // Urutan titik dari model (`ri`) menang atas nilai cetak yang beda sedikit dari titik skema.
+            // Cetakan yang JAUH dari titik skema (>5 %) tetap ditandai: urutan bisa salah baris.
+            $ri = is_int($c['ri'] ?? null) ? $c['ri'] : 0;
+            if ($ri >= 1 && $ri <= count($skemaTabel['titik']) && ($skemaTabel['titik'][$ri - 1]['titik_ukur'] ?? null) !== null) {
+                $dariSkema = (float) $skemaTabel['titik'][$ri - 1]['titik_ukur'];
+                $cetak = BuktiNilai::uraiAngka($titikTeks);
+                $alasan = array_values(array_filter($alasan, fn (string $a): bool => $a !== 'titik_tak_dikenal'));
+                // Ambang = seperempat jarak ke titik skema terdekat: cetakan yang lebih dekat ke TETANGGA
+                // titik skema daripada ke titik ini berarti urutan baris kemungkinan geser (ditandai ragu).
+                $jarak = null;
+                foreach ($skemaTabel['titik'] as $j => $b) {
+                    if ($j !== $ri - 1 && ($b['titik_ukur'] ?? null) !== null) {
+                        $d = abs((float) $b['titik_ukur'] - $dariSkema);
+                        $jarak = $jarak === null ? $d : min($jarak, $d);
+                    }
+                }
+                $ambang = $jarak === null ? 0.05 * abs($dariSkema) : 0.25 * $jarak;
+                if ($cetak !== null && abs($cetak - $dariSkema) > max($ambang, 1e-9)) {
+                    $alasan[] = 'titik_beda_cetak';
+                }
+                $titik = $dariSkema;
+            }
+            // Titik skema tanpa angka (Titik 1/MIN/MID/MAX, Termokopel n): baris dipilih lewat URUTAN (`baris_ke`).
+            $barisKe = ($ri >= 1 && $ri <= count($skemaTabel['titik']) && ($skemaTabel['titik'][$ri - 1]['titik_ukur'] ?? null) === null) ? $ri : null;
+            if ($barisKe !== null) {
+                $alasan = array_values(array_filter($alasan, fn (string $a): bool => $a !== 'titik_tak_dikenal'));
+                // `ri` datang dari model tanpa jangkar cetak: geser satu baris (mis. header terhitung) tak terlihat.
+                // Label cetak baris HARUS cocok dengan label skema; tanpa label cetak, semua sel urutan ragu.
+                if (! self::labelBarisCocok($titikTeks, (string) ($skemaTabel['titik'][$ri - 1]['label'] ?? ''))) {
+                    $alasan[] = 'urutan_baris';
+                }
+            }
             $ulang = is_int($c['n'] ?? null) && $c['n'] > 0 ? $c['n'] : 0;
 
             $bukti = BuktiNilai::periksa($c, $petaKolom[$kunci]['tipe']);
@@ -366,10 +430,11 @@ TXT;
             $bukti['ragu'] = $bukti['ragu'] || $alasan !== [];
 
             $sel[] = ['kolom' => $kunci, 'titik_ukur' => $titik, 'titik_teks' => $titikTeks === '' ? null : $titikTeks, 'pengulangan' => $ulang]
+                + ($barisKe !== null ? ['baris_ke' => $barisKe] : [])
                 + $bukti + ['peringatan' => []];
 
             // Dua jawaban untuk satu posisi (kolom, titik, pengulangan): keduanya ragu.
-            $pos = $kunci.'|'.($titik ?? 'T:'.$titikTeks).'|'.$ulang;
+            $pos = $kunci.'|'.($titik ?? ($barisKe !== null ? 'B:'.$barisKe : 'T:'.$titikTeks)).'|'.$ulang;
             if (isset($terlihat[$pos])) {
                 foreach ([$terlihat[$pos], array_key_last($sel)] as $i) {
                     $sel[$i]['ragu'] = true;
