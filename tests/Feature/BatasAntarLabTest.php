@@ -110,6 +110,7 @@ class BatasAntarLabTest extends TestCase
         //  - Kalau suatu hari factory sertifikat sanggup membangkitkan PDF &
         //    Excel beneran, dua baris ini dipindah balik ke `endpointShow()`.
         'api/certificates/{certificate}/download' => 'butuh PDF nyata; penjaga dibaca manual — pastikanBolehLihat() di baris pertama',
+        'api/studio/sertifikat/{certificate}/unduh' => 'butuh PDF nyata; controller sama dengan certificates/download — pastikanBolehLihat() di baris pertama; lab lain 404 diuji StudioUnduhSertifikatTest',
         'api/certificates/{certificate}/excel' => 'butuh Excel nyata; penjaga dibaca manual — pastikanBolehLihat() di baris pertama',
 
         // Butuh satu baris `worksheet_scan_cells` + citra crop-nya. Tanpa itu
