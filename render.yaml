@@ -426,6 +426,14 @@ services:
       - key: AKUN_ADMIN_DEPARTEMEN
         sync: false
 
+      # Pemulihan sandi tanpa shell (Render Free): isi LOGIN (email atau ID
+      # pegawai) dan BARU, simpan, tunggu redeploy, masuk, lalu HAPUS keduanya.
+      # Idempoten; sandi tidak pernah dicetak. `sync: false` karena rahasia.
+      - key: PULIHKAN_SANDI_LOGIN
+        sync: false
+      - key: PULIHKAN_SANDI_BARU
+        sync: false
+
       # Sandi awal buat akun yang dibentuk seeder di atas. Dikosongin juga
       # aman — seeder bikin sandi acak dan nyetak sekali ke log deploy buat
       # disalin. Yang nggak boleh cuma satu: kepakainya `rahasia123`, karena

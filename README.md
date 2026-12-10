@@ -150,6 +150,11 @@ composer dev              # server, queue, log, dan vite sekaligus
 
 API di `http://localhost:8000/api`, health check di `/up`, panel admin di `/admin`. Modul pelanggan (`/api/pelanggan/v1`) mati bawaan; nyalakan dengan `FITUR_PELANGGAN=true` di `.env`. Untuk menguji aplikasi mobile dari HP fisik, jalankan `php artisan serve --host=0.0.0.0` dan arahkan `API_BASE_URL` aplikasi ke alamat LAN komputer ini.
 
+Lupa sandi dan email produksi belum aktif (`MAIL_MAILER=log`, jadi `/forgot-password` tidak mengirim apa pun)? Di shell server jalankan `php artisan akun:reset-sandi <email atau ID pegawai>` (tambah `--force` untuk shell non-interaktif).
+Perintah itu mencetak sandi acak baru sekali saja, mencabut semua token akun (aplikasi dan Studio), dan menulis satu baris `audit_logs` tanpa sandi; role dan status tidak diubah.
+Tanpa shell (Render Free): di Render isi `PULIHKAN_SANDI_LOGIN` (email atau ID pegawai) dan `PULIHKAN_SANDI_BARU` (min. 10 karakter) lewat Environment, Save (redeploy), lalu masuk; sesudah itu HAPUS keduanya. Boot menjalankan `akun:pulihkan-sandi-env`: idempoten, token dicabut sekali, audit tanpa sandi.
+`akun:super-admin` menolak email yang sudah ada, jadi bukan jalur pemulihan; gunakan perintah di atas.
+
 Perintah artisan milik proyek ada di `app/Console/Commands/`, misalnya `kalibrasi:hitung-ulang`, `kalibrasi:uji-profil`, dan `kemampuan:pastikan`. Berkas yang dibangkitkan dari workbook master (tabel standar dan fixture) dibuat oleh skrip di `docs/skrip/`; jangan disunting dengan tangan.
 
 ## Pengujian

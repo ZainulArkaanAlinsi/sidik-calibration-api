@@ -62,4 +62,18 @@ return [
         'departemen' => env('AKUN_ADMIN_DEPARTEMEN'),
     ],
 
+    /*
+     * Pemulihan sandi lewat environment — buat hosting tanpa shell (Render Free).
+     *
+     * Dibaca `akun:pulihkan-sandi-env` tiap boot. Kosong = diam total. Diisi =
+     * sandi akun itu disetel ke nilai ini SEKALI (idempoten: kalau sudah cocok,
+     * tidak ada yang berubah dan token tidak dicabut lagi). Hapus keduanya dari
+     * environment setelah berhasil masuk. Lewat config supaya selamat dari
+     * `config:cache`.
+     */
+    'pulihkan_sandi' => [
+        'login' => env('PULIHKAN_SANDI_LOGIN'),
+        'sandi' => env('PULIHKAN_SANDI_BARU'),
+    ],
+
 ];
