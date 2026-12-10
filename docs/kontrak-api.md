@@ -3909,8 +3909,18 @@ kode_profil,kunci_jenis,versi,status_jenis,menggantikan,lembar,sel,rumus,...}}`.
 disimpan di disk awet. Pelaku audit = pemilik token; `alasan` masuk `catatan` (audit `dibikin`).
 Galat `422` ber-`kode`: `sandi_diperlukan`, `sandi_workbook_salah`, `berkas_bukan_ooxml`,
 `berkas_rusak`, `profil_enkripsi_ditolak`, `gagal_muat`, `format_tidak_didukung` (ekstensi lain),
-`jenis_tidak_dikenal` (`gantikan`/`kunci_jenis` tidak sah). Validasi biasa (alasan kosong, berkas
+`jenis_tidak_dikenal` (`gantikan`/`kunci_jenis` tidak sah, ATAU tanpa `kunci_jenis`/`gantikan` dan nama
+berkas tidak cocok profil/keluarga mana pun -- tidak ditebak). Validasi biasa (alasan kosong, berkas
 > 30 MB) -> `422` tanpa `kode` + `errors`. `429 impor_berjalan` bila ada impor lain berjalan.
+
+Impor satu langkah (aditif): klien tidak perlu memilih jenis; alat dideteksi dari nama berkas dan master
+aktif jenis itu diganti. Kunci baru di `data`: `alat {kode_profil, keluarga, kunci_jenis, nama, jenis_baru}`,
+`versi_baru` (null bila `sudah_ada`), `diperbarui {master, master_menjadi_riwayat, acuan_sel,
+acuan_versi_aktif, standar}` (hitungan; `standar` selalu 0: `standar_profil` bukan turunan master dan
+tidak ditimpa), dan `acuan.aktivasi.status`: `aktif` (draf acuan dari master langsung berlaku lewat
+simpan-langsung, pelaku = pengunggah, §63), `perlu_tinjau` (simulasi menuntut pengakuan; draf TIDAK
+aktif, ada `simulasi_id` + `wajib_diakui` untuk diteruskan ke `simpan-langsung`), `ditolak`/`gagal`
+(draf tetap), `tidak_perlu`. Sertifikat/sesi lama tidak berubah (versi lama hanya dipensiunkan).
 
 ### Identitas klien & `426 klien_kedaluwarsa` (semua rute `/api/*`, ST-T-013)
 
