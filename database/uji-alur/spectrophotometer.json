@@ -1,0 +1,408 @@
+{
+    "profil": "spectrophotometer",
+    "sumber_sesi": "DEMO-SPECTRO-NIAGA",
+    "alat": {
+        "nama_alat_kemampuan": "Spectrophotometer",
+        "merk": "Perkin Elmer",
+        "model": "Lambda 25",
+        "range_min": 200.0,
+        "range_max": 700.0,
+        "satuan": "nm",
+        "resolusi": 0.01,
+        "resolusi_rentang": [
+            {
+                "titik": 279.6,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 287.7,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 334,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 360.9,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 418.6,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 445.8,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 453.6,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 460,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 536.3,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 637.9,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 475.2,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 513.7,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 529.7,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 572.7,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 585.7,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 684.9,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 738.5,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 748,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 806.1,
+                "resolusi": 0.01,
+                "satuan": "nm"
+            },
+            {
+                "titik": 0,
+                "resolusi": 0.001,
+                "satuan": "%T"
+            },
+            {
+                "titik": 9.9,
+                "resolusi": 0.001,
+                "satuan": "%T"
+            },
+            {
+                "titik": 20,
+                "resolusi": 0.001,
+                "satuan": "%T"
+            },
+            {
+                "titik": 30.1,
+                "resolusi": 0.001,
+                "satuan": "%T"
+            },
+            {
+                "titik": 100,
+                "resolusi": 0.001,
+                "satuan": "%T"
+            }
+        ],
+        "toleransi": null,
+        "lokasi": "Insitu (PT. Niaga Contoh)"
+    },
+    "kategori": {
+        "kode": "instrumen-analitik",
+        "nama": "Instrumen Analitik"
+    },
+    "sesi": {
+        "standar_nama": "Filter Standard 1",
+        "thermohygro_nama": "TH-2",
+        "hari_sebelum_terima": 0,
+        "lokasi": "onsite",
+        "suhu_awal": 22.0,
+        "suhu_akhir": 22.0,
+        "kelembaban_awal": 57.0,
+        "kelembaban_akhir": 58.0
+    },
+    "measurements": [
+        {
+            "titik_ukur": 279.6,
+            "standar_nama": "Filter Standard 1",
+            "satuan": "nm",
+            "pembacaan": [
+                280.0,
+                280.0,
+                280.0
+            ]
+        },
+        {
+            "titik_ukur": 287.7,
+            "standar_nama": "Filter Standard 1",
+            "satuan": "nm",
+            "pembacaan": [
+                288.0,
+                288.0,
+                288.0
+            ]
+        },
+        {
+            "titik_ukur": 334.0,
+            "standar_nama": "Filter Standard 1",
+            "satuan": "nm",
+            "pembacaan": [
+                333.74,
+                333.74,
+                333.74
+            ]
+        },
+        {
+            "titik_ukur": 360.9,
+            "standar_nama": "Filter Standard 1",
+            "satuan": "nm",
+            "pembacaan": [
+                360.35,
+                360.59,
+                360.6
+            ]
+        },
+        {
+            "titik_ukur": 418.6,
+            "standar_nama": "Filter Standard 1",
+            "satuan": "nm",
+            "pembacaan": [
+                418.6,
+                418.34,
+                418.34
+            ]
+        },
+        {
+            "titik_ukur": 445.8,
+            "standar_nama": "Filter Standard 1",
+            "satuan": "nm",
+            "pembacaan": [
+                445.44,
+                445.69,
+                445.69
+            ]
+        },
+        {
+            "titik_ukur": 453.6,
+            "standar_nama": "Filter Standard 1",
+            "satuan": "nm",
+            "pembacaan": [
+                453.55,
+                453.29,
+                453.29
+            ]
+        },
+        {
+            "titik_ukur": 460.0,
+            "standar_nama": "Filter Standard 1",
+            "satuan": "nm",
+            "pembacaan": [
+                459.13,
+                459.37,
+                459.37
+            ]
+        },
+        {
+            "titik_ukur": 536.3,
+            "standar_nama": "Filter Standard 1",
+            "satuan": "nm",
+            "pembacaan": [
+                536.63,
+                536.37,
+                536.37
+            ]
+        },
+        {
+            "titik_ukur": 637.9,
+            "standar_nama": "Filter Standard 1",
+            "satuan": "nm",
+            "pembacaan": [
+                637.45,
+                637.18,
+                637.18
+            ]
+        },
+        {
+            "titik_ukur": 475.2,
+            "standar_nama": "Filter Standard 2",
+            "satuan": "nm",
+            "pembacaan": [
+                477.86,
+                477.93,
+                477.93
+            ]
+        },
+        {
+            "titik_ukur": 513.7,
+            "standar_nama": "Filter Standard 2",
+            "satuan": "nm",
+            "pembacaan": [
+                513.32,
+                513.58,
+                513.58
+            ]
+        },
+        {
+            "titik_ukur": 529.7,
+            "standar_nama": "Filter Standard 2",
+            "satuan": "nm",
+            "pembacaan": [
+                529.53,
+                529.28,
+                529.28
+            ]
+        },
+        {
+            "titik_ukur": 572.7,
+            "standar_nama": "Filter Standard 2",
+            "satuan": "nm",
+            "pembacaan": [
+                572.6,
+                572.34,
+                572.34
+            ]
+        },
+        {
+            "titik_ukur": 585.7,
+            "standar_nama": "Filter Standard 2",
+            "satuan": "nm",
+            "pembacaan": [
+                585.28,
+                585.51,
+                585.51
+            ]
+        },
+        {
+            "titik_ukur": 684.9,
+            "standar_nama": "Filter Standard 2",
+            "satuan": "nm",
+            "pembacaan": [
+                684.55,
+                684.3,
+                684.3
+            ]
+        },
+        {
+            "titik_ukur": 738.5,
+            "standar_nama": "Filter Standard 2",
+            "satuan": "nm",
+            "pembacaan": [
+                738.63,
+                738.52,
+                738.52
+            ]
+        },
+        {
+            "titik_ukur": 748.0,
+            "standar_nama": "Filter Standard 2",
+            "satuan": "nm",
+            "pembacaan": [
+                747.87,
+                747.79,
+                747.78
+            ]
+        },
+        {
+            "titik_ukur": 806.1,
+            "standar_nama": "Filter Standard 2",
+            "satuan": "nm",
+            "pembacaan": [
+                806.49,
+                806.35,
+                806.35
+            ]
+        },
+        {
+            "titik_ukur": 0.0,
+            "standar_nama": "Filter Standard 3",
+            "satuan": "%T",
+            "pembacaan": [
+                0.001,
+                0.001,
+                0.0,
+                0.001,
+                0.001,
+                0.0
+            ]
+        },
+        {
+            "titik_ukur": 9.9,
+            "standar_nama": "Filter Standard 3",
+            "satuan": "%T",
+            "pembacaan": [
+                9.668,
+                9.661,
+                9.666,
+                9.668,
+                9.661,
+                9.666
+            ]
+        },
+        {
+            "titik_ukur": 20.0,
+            "standar_nama": "Filter Standard 3",
+            "satuan": "%T",
+            "pembacaan": [
+                19.531,
+                19.525,
+                19.534,
+                19.531,
+                19.525,
+                19.534
+            ]
+        },
+        {
+            "titik_ukur": 30.1,
+            "standar_nama": "Filter Standard 3",
+            "satuan": "%T",
+            "pembacaan": [
+                29.25,
+                29.249,
+                29.249,
+                29.25,
+                29.249,
+                29.249
+            ]
+        },
+        {
+            "titik_ukur": 100.0,
+            "standar_nama": "Filter Standard 3",
+            "satuan": "%T",
+            "pembacaan": [
+                100.004,
+                100.003,
+                100.001,
+                100.004,
+                100.003,
+                100.001
+            ]
+        }
+    ]
+}

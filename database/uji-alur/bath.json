@@ -1,0 +1,493 @@
+{
+    "profil": "bath",
+    "sumber_sesi": "2405.03.AV",
+    "alat": {
+        "nama_alat_kemampuan": "Bath",
+        "merk": "INCUCELL",
+        "model": "LSIS-B2Y/IC 55",
+        "range_min": 15.0,
+        "range_max": 100.0,
+        "satuan": "°C",
+        "resolusi": 0.1,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "suhu-dan-kelembapan",
+        "nama": "Suhu dan Kelembapan"
+    },
+    "sesi": {
+        "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+        "thermohygro_nama": null,
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 23.7,
+        "suhu_akhir": 23.7,
+        "kelembaban_awal": 47.0,
+        "kelembaban_akhir": 46.0,
+        "alat_merk": "INCUCELL",
+        "alat_model": "LSIS-B2Y/IC 55",
+        "alat_serial_number": "D132469",
+        "spesifikasi_alat": {
+            "rentang_ukur": "100",
+            "kapasitas": "100",
+            "resolusi": "0.1"
+        },
+        "tipe_sensor": "Type N"
+    },
+    "measurements": [
+        {
+            "titik_ukur": 15.0,
+            "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+            "sensor_grid": [
+                {
+                    "no": 3,
+                    "channel": null,
+                    "pembacaan": [
+                        15.0,
+                        15.1,
+                        15.1,
+                        15.1,
+                        15.1
+                    ]
+                },
+                {
+                    "no": 4,
+                    "channel": null,
+                    "pembacaan": [
+                        15.2,
+                        15.3,
+                        15.2,
+                        15.3,
+                        15.2
+                    ]
+                },
+                {
+                    "no": 5,
+                    "channel": null,
+                    "pembacaan": [
+                        15.1,
+                        15.1,
+                        15.1,
+                        15.2,
+                        15.2
+                    ]
+                },
+                {
+                    "no": 6,
+                    "channel": null,
+                    "pembacaan": [
+                        15.1,
+                        15.1,
+                        15.2,
+                        15.2,
+                        15.3
+                    ]
+                },
+                {
+                    "no": 7,
+                    "channel": null,
+                    "pembacaan": [
+                        15.0,
+                        14.9,
+                        14.9,
+                        14.9,
+                        14.9
+                    ]
+                },
+                {
+                    "no": 8,
+                    "channel": null,
+                    "pembacaan": [
+                        15.2,
+                        15.2,
+                        15.3,
+                        15.3,
+                        15.4
+                    ]
+                },
+                {
+                    "no": 9,
+                    "channel": null,
+                    "pembacaan": [
+                        15.0,
+                        15.1,
+                        15.1,
+                        15.2,
+                        15.2
+                    ]
+                },
+                {
+                    "no": 10,
+                    "channel": null,
+                    "pembacaan": [
+                        15.1,
+                        15.2,
+                        15.2,
+                        15.2,
+                        15.3
+                    ]
+                },
+                {
+                    "no": 11,
+                    "channel": null,
+                    "pembacaan": [
+                        14.9,
+                        14.9,
+                        14.9,
+                        15.0,
+                        15.0
+                    ]
+                }
+            ],
+            "indikator": [
+                15.0,
+                15.0,
+                15.0,
+                15.0,
+                15.0
+            ],
+            "suhu_ruang": []
+        },
+        {
+            "titik_ukur": 35.0,
+            "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+            "sensor_grid": [
+                {
+                    "no": 3,
+                    "channel": null,
+                    "pembacaan": [
+                        34.9,
+                        34.9,
+                        34.9,
+                        34.9,
+                        34.9
+                    ]
+                },
+                {
+                    "no": 4,
+                    "channel": null,
+                    "pembacaan": [
+                        34.9,
+                        34.9,
+                        34.9,
+                        34.9,
+                        34.9
+                    ]
+                },
+                {
+                    "no": 5,
+                    "channel": null,
+                    "pembacaan": [
+                        35.1,
+                        35.0,
+                        35.0,
+                        35.0,
+                        35.0
+                    ]
+                },
+                {
+                    "no": 6,
+                    "channel": null,
+                    "pembacaan": [
+                        34.8,
+                        34.7,
+                        34.8,
+                        34.7,
+                        34.8
+                    ]
+                },
+                {
+                    "no": 7,
+                    "channel": null,
+                    "pembacaan": [
+                        34.5,
+                        34.5,
+                        34.6,
+                        34.6,
+                        34.6
+                    ]
+                },
+                {
+                    "no": 8,
+                    "channel": null,
+                    "pembacaan": [
+                        34.9,
+                        34.9,
+                        35.0,
+                        35.0,
+                        35.1
+                    ]
+                },
+                {
+                    "no": 9,
+                    "channel": null,
+                    "pembacaan": [
+                        34.7,
+                        34.7,
+                        34.8,
+                        34.8,
+                        34.9
+                    ]
+                },
+                {
+                    "no": 10,
+                    "channel": null,
+                    "pembacaan": [
+                        35.0,
+                        35.0,
+                        35.0,
+                        34.9,
+                        34.9
+                    ]
+                },
+                {
+                    "no": 11,
+                    "channel": null,
+                    "pembacaan": [
+                        35.1,
+                        35.1,
+                        35.2,
+                        35.2,
+                        35.1
+                    ]
+                }
+            ],
+            "indikator": [
+                35.0,
+                35.0,
+                35.0,
+                35.0,
+                35.0
+            ],
+            "suhu_ruang": []
+        },
+        {
+            "titik_ukur": 75.0,
+            "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+            "sensor_grid": [
+                {
+                    "no": 3,
+                    "channel": null,
+                    "pembacaan": [
+                        74.6,
+                        74.7,
+                        74.8,
+                        74.8,
+                        74.8
+                    ]
+                },
+                {
+                    "no": 4,
+                    "channel": null,
+                    "pembacaan": [
+                        74.5,
+                        74.7,
+                        74.9,
+                        74.9,
+                        74.9
+                    ]
+                },
+                {
+                    "no": 5,
+                    "channel": null,
+                    "pembacaan": [
+                        75.0,
+                        75.0,
+                        75.1,
+                        75.0,
+                        75.1
+                    ]
+                },
+                {
+                    "no": 6,
+                    "channel": null,
+                    "pembacaan": [
+                        74.8,
+                        74.8,
+                        74.9,
+                        74.9,
+                        74.9
+                    ]
+                },
+                {
+                    "no": 7,
+                    "channel": null,
+                    "pembacaan": [
+                        74.7,
+                        74.7,
+                        74.8,
+                        74.8,
+                        74.8
+                    ]
+                },
+                {
+                    "no": 8,
+                    "channel": null,
+                    "pembacaan": [
+                        75.1,
+                        75.1,
+                        75.1,
+                        75.1,
+                        75.2
+                    ]
+                },
+                {
+                    "no": 9,
+                    "channel": null,
+                    "pembacaan": [
+                        74.6,
+                        74.6,
+                        74.6,
+                        74.7,
+                        74.7
+                    ]
+                },
+                {
+                    "no": 10,
+                    "channel": null,
+                    "pembacaan": [
+                        75.0,
+                        75.0,
+                        75.0,
+                        75.0,
+                        75.0
+                    ]
+                },
+                {
+                    "no": 11,
+                    "channel": null,
+                    "pembacaan": [
+                        74.9,
+                        75.0,
+                        75.0,
+                        75.1,
+                        75.1
+                    ]
+                }
+            ],
+            "indikator": [
+                75.0,
+                75.0,
+                75.0,
+                75.0,
+                75.0
+            ],
+            "suhu_ruang": []
+        },
+        {
+            "titik_ukur": 100.0,
+            "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+            "sensor_grid": [
+                {
+                    "no": 3,
+                    "channel": null,
+                    "pembacaan": [
+                        99.7,
+                        99.6,
+                        99.8,
+                        99.8,
+                        99.8
+                    ]
+                },
+                {
+                    "no": 4,
+                    "channel": null,
+                    "pembacaan": [
+                        99.8,
+                        99.6,
+                        99.7,
+                        99.7,
+                        99.8
+                    ]
+                },
+                {
+                    "no": 5,
+                    "channel": null,
+                    "pembacaan": [
+                        100.24,
+                        100.1,
+                        100.1,
+                        100.24,
+                        100.22
+                    ]
+                },
+                {
+                    "no": 6,
+                    "channel": null,
+                    "pembacaan": [
+                        100.05,
+                        100.08,
+                        100.11,
+                        100.12,
+                        100.13
+                    ]
+                },
+                {
+                    "no": 7,
+                    "channel": null,
+                    "pembacaan": [
+                        99.8,
+                        99.9,
+                        99.8,
+                        99.9,
+                        99.9
+                    ]
+                },
+                {
+                    "no": 8,
+                    "channel": null,
+                    "pembacaan": [
+                        99.5,
+                        99.5,
+                        99.6,
+                        99.7,
+                        99.7
+                    ]
+                },
+                {
+                    "no": 9,
+                    "channel": null,
+                    "pembacaan": [
+                        99.7,
+                        99.7,
+                        99.7,
+                        99.8,
+                        99.9
+                    ]
+                },
+                {
+                    "no": 10,
+                    "channel": null,
+                    "pembacaan": [
+                        100.0,
+                        100.02,
+                        100.02,
+                        100.03,
+                        100.03
+                    ]
+                },
+                {
+                    "no": 11,
+                    "channel": null,
+                    "pembacaan": [
+                        100.03,
+                        100.03,
+                        100.03,
+                        100.05,
+                        100.05
+                    ]
+                }
+            ],
+            "indikator": [
+                100.0,
+                100.0,
+                100.0,
+                100.0,
+                100.0
+            ],
+            "suhu_ruang": []
+        }
+    ]
+}

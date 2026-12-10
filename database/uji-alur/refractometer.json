@@ -1,0 +1,98 @@
+{
+    "profil": "refractometer",
+    "sumber_sesi": "2211.11.R",
+    "alat": {
+        "nama_alat_kemampuan": "Refractometer",
+        "merk": "Hanna Instrument",
+        "model": "HI 96811",
+        "range_min": 0.0,
+        "range_max": 1.7,
+        "satuan": "n20D",
+        "resolusi": 0.0001,
+        "resolusi_rentang": null,
+        "toleransi": 0.005,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "instrumen-analitik",
+        "nama": "Instrumen Analitik"
+    },
+    "sesi": {
+        "standar_nama": "Refractometer Std Solution 1.33659 n20D",
+        "thermohygro_nama": "TH-5",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 20.9,
+        "suhu_akhir": 21.2,
+        "kelembaban_awal": 62.0,
+        "kelembaban_akhir": 60.0
+    },
+    "measurements": [
+        {
+            "titik_ukur": 1.33659,
+            "standar_nama": null,
+            "satuan": "n20D",
+            "pembacaan": [
+                1.3362,
+                1.3362,
+                1.3362,
+                1.3362,
+                1.3362
+            ],
+            "suhu": [
+                25.0,
+                25.0,
+                25.0,
+                25.0,
+                35.0
+            ],
+            "pembacaan_sebelum": [
+                1.3362,
+                1.3362,
+                1.3362,
+                1.3362,
+                1.3362
+            ],
+            "suhu_sebelum": [
+                25.0,
+                25.0,
+                25.0,
+                25.0,
+                25.0
+            ]
+        },
+        {
+            "titik_ukur": 1.39986,
+            "standar_nama": null,
+            "satuan": "n20D",
+            "pembacaan": [
+                1.3986,
+                1.3986,
+                1.3986,
+                1.3986,
+                1.3986
+            ],
+            "suhu": [
+                25.0,
+                25.0,
+                25.0,
+                25.0,
+                25.0
+            ],
+            "pembacaan_sebelum": [
+                1.3986,
+                1.3986,
+                1.3986,
+                1.3986,
+                1.3986
+            ],
+            "suhu_sebelum": [
+                25.0,
+                25.0,
+                25.0,
+                25.0,
+                25.0
+            ]
+        }
+    ]
+}

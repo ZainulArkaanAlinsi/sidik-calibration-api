@@ -1,0 +1,302 @@
+{
+    "profil": "load_cell",
+    "sumber_sesi": "DEMO-LC-001",
+    "alat": {
+        "nama_alat_kemampuan": "Load Cell",
+        "merk": "Contoh Instrument",
+        "model": null,
+        "range_min": 0.0,
+        "range_max": 100.0,
+        "satuan": "kN",
+        "resolusi": 0.01,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab. Gaya PT. SIDIK"
+    },
+    "kategori": {
+        "kode": "gaya",
+        "nama": "Gaya"
+    },
+    "sesi": {
+        "standar_nama": "Load Cell 100 kN",
+        "thermohygro_nama": "TH-2",
+        "hari_sebelum_terima": 1,
+        "lokasi": "lab",
+        "suhu_awal": 27.7,
+        "suhu_akhir": 27.7,
+        "kelembaban_awal": 70.0,
+        "kelembaban_akhir": 70.0,
+        "alat_merk": "Contoh Instrument",
+        "alat_serial_number": "DEMO-LC-001",
+        "spesifikasi_alat": {
+            "gaya": {
+                "satuan": "kN",
+                "tipe_beban": "Pull",
+                "standar": "100kN",
+                "suhu_sertifikat_standar": 23.45,
+                "kapasitas": 100,
+                "resolusi_uut": 0.01,
+                "resolusi_standar": 0.001,
+                "kapasitas_standar": 100,
+                "preload_zero": [
+                    0,
+                    0,
+                    0
+                ],
+                "preload_max": [
+                    68.86,
+                    70.89,
+                    71.86
+                ],
+                "misalignment": [
+                    8.237,
+                    8.234,
+                    8.237,
+                    8.238
+                ]
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 0.0,
+            "standar_nama": "Load Cell 100 kN",
+            "gaya_pos_0": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "gaya_pos_90": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "gaya_pos_180": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "gaya_pos_270": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "titik_ukur": 100.0,
+            "standar_nama": "Load Cell 100 kN",
+            "gaya_pos_0": [
+                100.0,
+                100.0,
+                100.0
+            ],
+            "gaya_pos_90": [
+                100.0,
+                100.0,
+                100.0
+            ],
+            "gaya_pos_180": [
+                100.0,
+                100.0,
+                100.0
+            ],
+            "gaya_pos_270": [
+                100.0,
+                100.0,
+                100.0
+            ]
+        },
+        {
+            "titik_ukur": 2.0,
+            "standar_nama": "Load Cell 100 kN",
+            "gaya_pos_0": [
+                2.16,
+                2.16,
+                2.16
+            ],
+            "gaya_pos_90": [
+                2.16,
+                2.16,
+                2.16
+            ],
+            "gaya_pos_180": [
+                2.16,
+                2.16,
+                2.16
+            ],
+            "gaya_pos_270": [
+                2.14,
+                2.14,
+                2.14
+            ]
+        },
+        {
+            "titik_ukur": 3.0,
+            "standar_nama": "Load Cell 100 kN",
+            "gaya_pos_0": [
+                3.48,
+                3.48,
+                3.48
+            ],
+            "gaya_pos_90": [
+                3.48,
+                3.48,
+                3.48
+            ],
+            "gaya_pos_180": [
+                3.48,
+                3.48,
+                3.48
+            ],
+            "gaya_pos_270": [
+                3.45,
+                3.45,
+                3.45
+            ]
+        },
+        {
+            "titik_ukur": 4.0,
+            "standar_nama": "Load Cell 100 kN",
+            "gaya_pos_0": [
+                4.06,
+                4.06,
+                4.06
+            ],
+            "gaya_pos_90": [
+                4.06,
+                4.06,
+                4.06
+            ],
+            "gaya_pos_180": [
+                4.06,
+                4.06,
+                4.06
+            ],
+            "gaya_pos_270": [
+                4.06,
+                4.06,
+                4.06
+            ]
+        },
+        {
+            "titik_ukur": 5.0,
+            "standar_nama": "Load Cell 100 kN",
+            "gaya_pos_0": [
+                5.02,
+                5.02,
+                5.02
+            ],
+            "gaya_pos_90": [
+                5.02,
+                5.02,
+                5.02
+            ],
+            "gaya_pos_180": [
+                5.02,
+                5.02,
+                5.02
+            ],
+            "gaya_pos_270": [
+                5.03,
+                5.03,
+                5.03
+            ]
+        },
+        {
+            "titik_ukur": 6.0,
+            "standar_nama": "Load Cell 100 kN",
+            "gaya_pos_0": [
+                5.95,
+                5.95,
+                5.95
+            ],
+            "gaya_pos_90": [
+                5.95,
+                5.95,
+                5.95
+            ],
+            "gaya_pos_180": [
+                5.95,
+                5.95,
+                5.95
+            ],
+            "gaya_pos_270": [
+                5.96,
+                5.96,
+                5.96
+            ]
+        },
+        {
+            "titik_ukur": 7.0,
+            "standar_nama": "Load Cell 100 kN",
+            "gaya_pos_0": [
+                6.86,
+                6.86,
+                6.86
+            ],
+            "gaya_pos_90": [
+                6.86,
+                6.86,
+                6.86
+            ],
+            "gaya_pos_180": [
+                6.86,
+                6.86,
+                6.86
+            ],
+            "gaya_pos_270": [
+                6.88,
+                6.88,
+                6.88
+            ]
+        },
+        {
+            "titik_ukur": 8.0,
+            "standar_nama": "Load Cell 100 kN",
+            "gaya_pos_0": [
+                7.88,
+                7.88,
+                7.88
+            ],
+            "gaya_pos_90": [
+                7.88,
+                7.88,
+                7.88
+            ],
+            "gaya_pos_180": [
+                7.88,
+                7.88,
+                7.88
+            ],
+            "gaya_pos_270": [
+                7.85,
+                7.85,
+                7.85
+            ]
+        },
+        {
+            "titik_ukur": 9.0,
+            "standar_nama": "Load Cell 100 kN",
+            "gaya_pos_0": [
+                8.91,
+                8.91,
+                8.91
+            ],
+            "gaya_pos_90": [
+                8.91,
+                8.91,
+                8.91
+            ],
+            "gaya_pos_180": [
+                8.91,
+                8.91,
+                8.91
+            ],
+            "gaya_pos_270": [
+                8.92,
+                8.92,
+                8.92
+            ]
+        }
+    ]
+}

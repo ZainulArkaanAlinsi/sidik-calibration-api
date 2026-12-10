@@ -1,0 +1,114 @@
+{
+    "profil": "vacuum_gauge",
+    "sumber_sesi": "DEMO-VG-07G-001",
+    "alat": {
+        "nama_alat_kemampuan": "Vacuum Gauge",
+        "merk": "Contoh Vakum",
+        "model": null,
+        "range_min": -80.0,
+        "range_max": 80.0,
+        "satuan": "kPa",
+        "resolusi": 1.0,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab. Tekanan PT. SIDIK"
+    },
+    "kategori": {
+        "kode": "tekanan",
+        "nama": "Tekanan"
+    },
+    "sesi": {
+        "standar_nama": "Druck DPI611-07G",
+        "thermohygro_nama": "TH-2",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 24.5,
+        "suhu_akhir": 24.7,
+        "kelembaban_awal": 51.0,
+        "kelembaban_akhir": 52.0,
+        "alat_merk": "Contoh Vakum",
+        "alat_serial_number": "DEMO-VG-07G-001",
+        "spesifikasi_alat": {
+            "tekanan": {
+                "varian": "druck07g",
+                "satuan": "kPa",
+                "tampilan": "analog",
+                "rasio_jarum": "1/5",
+                "resolusi": 1,
+                "kapasitas": 80
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 0.0,
+            "standar_nama": "Druck DPI611-07G",
+            "tekanan_up": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "tekanan_down": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "titik_ukur": -20.0,
+            "standar_nama": "Druck DPI611-07G",
+            "tekanan_up": [
+                -20.3,
+                -20.2,
+                -20.3
+            ],
+            "tekanan_down": [
+                -20.1,
+                -20.2,
+                -20.1
+            ]
+        },
+        {
+            "titik_ukur": -40.0,
+            "standar_nama": "Druck DPI611-07G",
+            "tekanan_up": [
+                -40.4,
+                -40.3,
+                -40.4
+            ],
+            "tekanan_down": [
+                -40.2,
+                -40.2,
+                -40.3
+            ]
+        },
+        {
+            "titik_ukur": -60.0,
+            "standar_nama": "Druck DPI611-07G",
+            "tekanan_up": [
+                -60.5,
+                -60.4,
+                -60.5
+            ],
+            "tekanan_down": [
+                -60.3,
+                -60.3,
+                -60.4
+            ]
+        },
+        {
+            "titik_ukur": -80.0,
+            "standar_nama": "Druck DPI611-07G",
+            "tekanan_up": [
+                -79.6,
+                -79.7,
+                -79.6
+            ],
+            "tekanan_down": [
+                -79.8,
+                -79.7,
+                -79.8
+            ]
+        }
+    ]
+}

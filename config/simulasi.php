@@ -32,6 +32,8 @@ return [
     'potongan' => [
         'alat' => 300,
         'sesi' => 25,
+        // Tahap `alur`: tiap profil menempuh hitung + setujui + render PDF (puluhan detik di 0,1 CPU).
+        'alur' => 1,
     ],
 
     // Anggaran waktu tahap `sesi` per panggilan (detik). Sesi dibuat lewat

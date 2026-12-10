@@ -35,6 +35,33 @@ class PemanggilApiInternal
             throw new RuntimeException('PemanggilApiInternal hanya boleh dipakai akun simulasi.');
         }
 
+        return $this->jalankan($user, $metode, $uri, $data);
+    }
+
+    /**
+     * Sama dengan [kirim], untuk akun lab SUNGGUHAN yang menjalankan uji alur penuh
+     * (`POST /api/studio/uji/alur`, data uji di PT "DATA UJI" milik lab pemanggil).
+     * Pagarnya diganti: akunnya harus aktif dan milik organisasi yang diuji — tidak
+     * pernah akun organisasi lain.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    public function kirimDiOrganisasi(User $user, int $organisasiId, string $metode, string $uri, array $data = []): array
+    {
+        if ((int) $user->organization_id !== $organisasiId || $user->status !== User::STATUS_AKTIF) {
+            throw new RuntimeException('Akun uji alur harus aktif dan milik organisasi yang diuji.');
+        }
+
+        return $this->jalankan($user, $metode, $uri, $data);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{0: int, 1: array<string, mixed>}
+     */
+    private function jalankan(User $user, string $metode, string $uri, array $data): array
+    {
         $app = app();
         $asal = $app->make('request');
 

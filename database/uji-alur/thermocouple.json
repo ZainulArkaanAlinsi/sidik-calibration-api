@@ -1,0 +1,99 @@
+{
+    "profil": "thermocouple",
+    "sumber_sesi": "0513-CAL-1124",
+    "alat": {
+        "nama_alat_kemampuan": "Thermocouple",
+        "merk": "Hanna Instrument",
+        "model": "HI93530",
+        "range_min": 50.0,
+        "range_max": 150.0,
+        "satuan": "°C",
+        "resolusi": 0.1,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "suhu-dan-kelembapan",
+        "nama": "Suhu dan Kelembapan"
+    },
+    "sesi": {
+        "standar_nama": "Termometer & Sensor Std.",
+        "thermohygro_nama": "TH-4",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 24.5,
+        "suhu_akhir": 24.6,
+        "kelembaban_awal": 61.0,
+        "kelembaban_akhir": 62.0,
+        "alat_merk": "Hanna Instrument",
+        "alat_model": "HI93530",
+        "alat_serial_number": "J0037794",
+        "spesifikasi_alat": {
+            "rentang_ukur": "150",
+            "kapasitas": "200",
+            "resolusi": "0.1"
+        },
+        "tipe_sensor": "Type K",
+        "alat_bantu": "A"
+    },
+    "measurements": [
+        {
+            "titik_ukur": 50.0,
+            "standar_nama": "Termometer & Sensor Std.",
+            "standar": [
+                49.5,
+                49.5,
+                49.5,
+                49.5,
+                49.5
+            ],
+            "no_probe": 1,
+            "uut": [
+                49.9,
+                49.9,
+                49.9,
+                49.9,
+                49.9
+            ]
+        },
+        {
+            "titik_ukur": 100.0,
+            "standar_nama": "Termometer & Sensor Std.",
+            "standar": [
+                99.0,
+                99.0,
+                99.0,
+                99.0,
+                99.0
+            ],
+            "no_probe": 2,
+            "uut": [
+                99.9,
+                99.9,
+                99.9,
+                99.9,
+                99.9
+            ]
+        },
+        {
+            "titik_ukur": 150.0,
+            "standar_nama": "Termometer & Sensor Std.",
+            "standar": [
+                148.6,
+                148.6,
+                148.6,
+                148.6,
+                148.6
+            ],
+            "no_probe": 3,
+            "uut": [
+                150.1,
+                150.1,
+                150.1,
+                150.1,
+                150.1
+            ]
+        }
+    ]
+}

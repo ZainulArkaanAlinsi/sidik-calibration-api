@@ -66,10 +66,14 @@ class SimulasiServiceProvider extends ServiceProvider
                 return null;
             }
 
-            return Simulasi::adalahPenerima($event->notifiable) ? false : null;
+            return Simulasi::ujiAlurBerjalan() || Simulasi::adalahPenerima($event->notifiable) ? false : null;
         });
 
         Event::listen(MessageSending::class, function (MessageSending $event): ?bool {
+            if (Simulasi::ujiAlurBerjalan()) {
+                return false;
+            }
+
             $penerima = [
                 ...$event->message->getTo(),
                 ...$event->message->getCc(),

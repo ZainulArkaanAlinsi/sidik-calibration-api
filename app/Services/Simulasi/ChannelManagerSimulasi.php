@@ -20,6 +20,14 @@ class ChannelManagerSimulasi extends ChannelManager
 {
     public function send($notifiables, $notification)
     {
+        // Uji alur penuh: kirim di tempat, supaya pagar saluran luar (push, surel) menyala
+        // SELAGI uji berjalan — notifikasi yang diantrekan baru dikirim worker sesudahnya.
+        if (Simulasi::ujiAlurBerjalan()) {
+            parent::sendNow($notifiables, $notification);
+
+            return;
+        }
+
         if (! $notification instanceof ShouldQueue || Simulasi::organisasiId() === null) {
             parent::send($notifiables, $notification);
 

@@ -1,0 +1,212 @@
+{
+    "profil": "dial_indicator",
+    "sumber_sesi": "0392-CAL-324",
+    "alat": {
+        "nama_alat_kemampuan": "Dial Indicator",
+        "merk": "Soiltest",
+        "model": "LC-13",
+        "range_min": 0.0,
+        "range_max": 25.0,
+        "satuan": "mm",
+        "resolusi": 0.01,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "panjang",
+        "nama": "Panjang"
+    },
+    "sesi": {
+        "standar_nama": "Gauge Block Standard",
+        "thermohygro_nama": "TH-1",
+        "hari_sebelum_terima": 3,
+        "lokasi": "lab",
+        "suhu_awal": 20.8,
+        "suhu_akhir": 20.7,
+        "kelembaban_awal": 56.0,
+        "kelembaban_akhir": 59.0,
+        "alat_merk": "Soiltest",
+        "alat_model": "LC-13",
+        "alat_serial_number": "DC-36",
+        "spesifikasi_alat": {
+            "rentang_ukur": "25",
+            "kapasitas": "25",
+            "resolusi": "0.01",
+            "satuan": "mm",
+            "dial_indicator": {
+                "satuan": "mm",
+                "kapasitas_mm": 25,
+                "resolusi_mm": 0.01,
+                "pra_evaluasi": [
+                    25.01,
+                    25.01,
+                    25.01,
+                    25.01,
+                    25.01,
+                    25.01,
+                    25.01,
+                    25.01,
+                    25.01,
+                    25.01
+                ],
+                "balok_pra_evaluasi": [
+                    14,
+                    11
+                ]
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 1.1,
+            "standar_nama": "Gauge Block Standard",
+            "nominal": [
+                1.1
+            ],
+            "pembacaan": [
+                1.1,
+                1.1,
+                1.1,
+                1.1,
+                1.1
+            ]
+        },
+        {
+            "titik_ukur": 2.5,
+            "standar_nama": "Gauge Block Standard",
+            "nominal": [
+                2.5
+            ],
+            "pembacaan": [
+                2.5,
+                2.5,
+                2.5,
+                2.5,
+                2.5
+            ]
+        },
+        {
+            "titik_ukur": 5.0,
+            "standar_nama": "Gauge Block Standard",
+            "nominal": [
+                2.5,
+                1.3,
+                1.2
+            ],
+            "pembacaan": [
+                5.0,
+                5.0,
+                5.0,
+                5.0,
+                5.0
+            ]
+        },
+        {
+            "titik_ukur": 7.5,
+            "standar_nama": "Gauge Block Standard",
+            "nominal": [
+                7.5
+            ],
+            "pembacaan": [
+                7.5,
+                7.5,
+                7.5,
+                7.5,
+                7.5
+            ]
+        },
+        {
+            "titik_ukur": 9.5,
+            "standar_nama": "Gauge Block Standard",
+            "nominal": [
+                6.0,
+                1.7,
+                1.8
+            ],
+            "pembacaan": [
+                9.5,
+                9.5,
+                9.5,
+                9.5,
+                9.5
+            ]
+        },
+        {
+            "titik_ukur": 12.0,
+            "standar_nama": "Gauge Block Standard",
+            "nominal": [
+                9.0,
+                1.7,
+                1.3
+            ],
+            "pembacaan": [
+                12.01,
+                12.01,
+                12.01,
+                12.01,
+                12.01
+            ]
+        },
+        {
+            "titik_ukur": 14.5,
+            "standar_nama": "Gauge Block Standard",
+            "nominal": [
+                13.0,
+                1.5
+            ],
+            "pembacaan": [
+                14.5,
+                14.5,
+                14.5,
+                14.5,
+                14.5
+            ]
+        },
+        {
+            "titik_ukur": 17.0,
+            "standar_nama": "Gauge Block Standard",
+            "nominal": [
+                17.0
+            ],
+            "pembacaan": [
+                17.01,
+                17.01,
+                17.01,
+                17.01,
+                17.01
+            ]
+        },
+        {
+            "titik_ukur": 19.5,
+            "standar_nama": "Gauge Block Standard",
+            "nominal": [
+                17.0,
+                2.5
+            ],
+            "pembacaan": [
+                19.51,
+                19.51,
+                19.51,
+                19.51,
+                19.51
+            ]
+        },
+        {
+            "titik_ukur": 24.5,
+            "standar_nama": "Gauge Block Standard",
+            "nominal": [
+                21.0,
+                1.8,
+                1.7
+            ],
+            "pembacaan": [
+                24.51,
+                24.51,
+                24.51,
+                24.51,
+                24.51
+            ]
+        }
+    ]
+}

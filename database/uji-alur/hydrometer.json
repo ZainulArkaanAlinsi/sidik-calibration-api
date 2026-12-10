@@ -1,0 +1,98 @@
+{
+    "profil": "hydrometer",
+    "sumber_sesi": "DEMO-HYD-001",
+    "alat": {
+        "nama_alat_kemampuan": "Hydrometer",
+        "merk": "Alla France",
+        "model": "L50- ISO 650",
+        "range_min": 0.6,
+        "range_max": 0.65,
+        "satuan": "g/ml",
+        "resolusi": 0.0005,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab. Volumetrik PT. SIDIK"
+    },
+    "kategori": {
+        "kode": "densitas",
+        "nama": "Densitas"
+    },
+    "sesi": {
+        "standar_nama": "Analytical Balance Fujitsu FS-AR210",
+        "thermohygro_nama": "Thermobarometer Lutron",
+        "hari_sebelum_terima": 3,
+        "lokasi": "lab",
+        "suhu_awal": 20.4,
+        "suhu_akhir": 20.5,
+        "kelembaban_awal": 56.0,
+        "kelembaban_akhir": 55.0,
+        "tekanan_awal": 933.2,
+        "tekanan_akhir": 933.1,
+        "alat_merk": "Alla France",
+        "alat_model": "L50- ISO 650",
+        "alat_serial_number": "350015",
+        "spesifikasi_alat": {
+            "rentang_ukur": "0.600-0.650",
+            "hydrometer": {
+                "pakai_beban_tambahan": "ya",
+                "beban_tambahan": 54.0052,
+                "massa_udara": 39.9327,
+                "tegangan_permukaan": 17.5,
+                "satuan_tegangan": "mN/m",
+                "suhu_acuan_alat": 15,
+                "suhu_acuan_faktor": 20,
+                "diameter_stem": [
+                    0.708,
+                    0.71,
+                    0.709
+                ],
+                "resolusi": 0.0005,
+                "satuan_densitas": "g/ml"
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 0.61,
+            "standar_nama": "Analytical Balance Fujitsu FS-AR210",
+            "hydro_massa": [
+                21.2727,
+                21.2726,
+                21.2856
+            ],
+            "hydro_suhu": [
+                20.6,
+                20.6,
+                20.6
+            ]
+        },
+        {
+            "titik_ukur": 0.625,
+            "standar_nama": "Analytical Balance Fujitsu FS-AR210",
+            "hydro_massa": [
+                22.7483,
+                22.7446,
+                22.7491
+            ],
+            "hydro_suhu": [
+                20.6,
+                20.6,
+                20.6
+            ]
+        },
+        {
+            "titik_ukur": 0.65,
+            "standar_nama": "Analytical Balance Fujitsu FS-AR210",
+            "hydro_massa": [
+                25.4602,
+                25.4608,
+                25.4621
+            ],
+            "hydro_suhu": [
+                20.7,
+                20.7,
+                20.7
+            ]
+        }
+    ]
+}

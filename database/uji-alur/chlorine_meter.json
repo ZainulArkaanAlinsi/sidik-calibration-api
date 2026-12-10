@@ -1,0 +1,70 @@
+{
+    "profil": "chlorine_meter",
+    "sumber_sesi": "2406.32.C",
+    "alat": {
+        "nama_alat_kemampuan": "Chlorin Meter",
+        "merk": "Hanna Instrument",
+        "model": "HI97711",
+        "range_min": 0.0,
+        "range_max": 4.0,
+        "satuan": "mg/L",
+        "resolusi": 0.01,
+        "resolusi_rentang": null,
+        "toleransi": 0.15,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "instrumen-analitik",
+        "nama": "Instrumen Analitik"
+    },
+    "sesi": {
+        "standar_nama": "Chlorine Standard Solution 1.74 mg/L",
+        "thermohygro_nama": "TH-4",
+        "hari_sebelum_terima": 1,
+        "lokasi": "lab",
+        "suhu_awal": 24.1,
+        "suhu_akhir": 23.5,
+        "kelembaban_awal": 56.0,
+        "kelembaban_akhir": 55.0
+    },
+    "measurements": [
+        {
+            "titik_ukur": 1.74,
+            "standar_nama": null,
+            "satuan": "mg/L",
+            "pembacaan": [
+                1.76,
+                1.76,
+                1.76,
+                1.76,
+                1.75
+            ],
+            "suhu": [
+                25.8,
+                25.8,
+                25.8,
+                25.8,
+                25.8
+            ]
+        },
+        {
+            "titik_ukur": 1.83,
+            "standar_nama": null,
+            "satuan": "mg/L",
+            "pembacaan": [
+                1.86,
+                1.86,
+                1.86,
+                1.86,
+                1.86
+            ],
+            "suhu": [
+                25.8,
+                25.8,
+                25.8,
+                25.8,
+                25.8
+            ]
+        }
+    ]
+}

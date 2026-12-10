@@ -1,0 +1,96 @@
+{
+    "profil": "viscometer",
+    "sumber_sesi": "2607.59.W",
+    "alat": {
+        "nama_alat_kemampuan": "Viscometer",
+        "merk": "Brookfield",
+        "model": "DV Plus",
+        "range_min": 100.0,
+        "range_max": 3000.0,
+        "satuan": "cP",
+        "resolusi": 0.1,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Insitu"
+    },
+    "kategori": {
+        "kode": "instrumen-analitik",
+        "nama": "Instrumen Analitik"
+    },
+    "sesi": {
+        "standar_nama": "Viscosity Standard Solution 100 cP",
+        "thermohygro_nama": "TH-2",
+        "hari_sebelum_terima": 0,
+        "lokasi": "onsite",
+        "suhu_awal": 25.2,
+        "suhu_akhir": 25.3,
+        "kelembaban_awal": 57.0,
+        "kelembaban_akhir": 58.0,
+        "spesifikasi_alat": {
+            "model_visco": "DV2TRV"
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 99.65,
+            "standar_nama": "Viscosity Standard Solution 100 cP",
+            "satuan": "cP",
+            "pembacaan": [
+                79.7,
+                79.6,
+                79.7,
+                79.6,
+                79.6
+            ],
+            "suhu": [
+                30.2,
+                30.2,
+                30.2,
+                30.2,
+                30.2
+            ],
+            "spindle": "RV1",
+            "rpm": 60.0
+        },
+        {
+            "titik_ukur": 1018.0,
+            "standar_nama": "Viscosity Standard Solution 1000 cP",
+            "satuan": "cP",
+            "pembacaan": [
+                779.5,
+                779.5,
+                779.5,
+                779.5,
+                779.5
+            ],
+            "suhu": [
+                30.6,
+                30.6,
+                30.6,
+                30.6,
+                30.6
+            ],
+            "spindle": "RV3",
+            "rpm": 61.0
+        },
+        {
+            "titik_ukur": 3987.0,
+            "standar_nama": "Viscosity Standard Solution 3000 cP",
+            "satuan": "cP",
+            "pembacaan": [
+                2709.0,
+                2710.0,
+                2710.0,
+                2710.0,
+                2710.0
+            ],
+            "suhu": [
+                30.9,
+                30.9,
+                30.9,
+                30.9,
+                30.9
+            ]
+        }
+    ]
+}

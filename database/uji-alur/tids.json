@@ -1,0 +1,126 @@
+{
+    "profil": "tids",
+    "sumber_sesi": "DEMO-TIDS-001",
+    "alat": {
+        "nama_alat_kemampuan": "Temperatur Indikator dengan Sensor",
+        "merk": "Graphtec",
+        "model": "GL240",
+        "range_min": -20.0,
+        "range_max": 600.0,
+        "satuan": "°C",
+        "resolusi": 0.01,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "suhu-dan-kelembapan",
+        "nama": "Suhu dan Kelembapan"
+    },
+    "sesi": {
+        "standar_nama": "Temperature Recorder Graptech GL840",
+        "thermohygro_nama": "TH-2",
+        "hari_sebelum_terima": 1,
+        "lokasi": "lab",
+        "suhu_awal": 23.4,
+        "suhu_akhir": 23.6,
+        "kelembaban_awal": 54.0,
+        "kelembaban_akhir": 55.0,
+        "alat_merk": "Graphtec",
+        "alat_model": "GL240",
+        "alat_serial_number": "DEMO-TIDS-GL840",
+        "spesifikasi_alat": {
+            "rentang_ukur": "-20 s.d. 600 °C",
+            "resolusi": "0.01",
+            "satuan": "°C",
+            "sensor_standar": "Type K",
+            "dryblock": "A",
+            "titik_es_awal": 0.2,
+            "titik_es_akhir": 0.4
+        },
+        "tipe_sensor": "Type K",
+        "alat_bantu": "A",
+        "titik_es": [
+            0.2,
+            0.4
+        ]
+    },
+    "measurements": [
+        {
+            "titik_ukur": 0.0,
+            "standar_nama": "Temperature Recorder Graptech GL840",
+            "standar": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "no_probe": 1,
+            "uut": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "titik_ukur": 60.0,
+            "standar_nama": "Temperature Recorder Graptech GL840",
+            "standar": [
+                60.1,
+                60.1,
+                60.1,
+                60.2,
+                60.2
+            ],
+            "no_probe": 2,
+            "uut": [
+                60.3,
+                60.34,
+                60.45,
+                60.47,
+                60.41
+            ]
+        },
+        {
+            "titik_ukur": 100.0,
+            "standar_nama": "Temperature Recorder Graptech GL840",
+            "standar": [
+                92.8,
+                93.4,
+                94.5,
+                94.6,
+                94.6
+            ],
+            "no_probe": 3,
+            "uut": [
+                92.29,
+                92.85,
+                94.05,
+                94.09,
+                94.12
+            ]
+        },
+        {
+            "titik_ukur": 200.0,
+            "standar_nama": "Temperature Recorder Graptech GL840",
+            "standar": [
+                193.0,
+                193.0,
+                193.1,
+                193.1,
+                193.1
+            ],
+            "no_probe": 4,
+            "uut": [
+                192.17,
+                192.19,
+                192.21,
+                192.24,
+                192.25
+            ]
+        }
+    ]
+}
