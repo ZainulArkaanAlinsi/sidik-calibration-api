@@ -71,7 +71,7 @@ return [
     'allowed_headers' => ['*'],
 
     // Klien Studio membaca jatah dan jeda dari header ini untuk pesan 429.
-    'exposed_headers' => ['Retry-After', 'X-RateLimit-Limit', 'X-RateLimit-Remaining'],
+    'exposed_headers' => ['Retry-After', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', 'Content-Disposition', 'X-Sidik-Perlu-Sandi'],
 
     'max_age' => 600,
 
