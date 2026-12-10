@@ -102,19 +102,30 @@ class KemampuanKalibrasiRequest extends FormRequest
                 return;
             }
 
-            $dicari = mb_strtolower($nilai);
-
-            $kembar = CalibrationCapability::query()
-                ->where('equipment_category_id', $kategori->id)
-                ->milikOrganisasi($this->user()?->organization_id)
-                ->distinct()
-                ->pluck('nama_alat')
-                ->first(fn (?string $nama): bool => $nama !== null && mb_strtolower($nama) === $dicari);
+            $kembar = self::namaKembar((int) $this->user()?->organization_id, $kategori->id, $nilai);
 
             if ($kembar !== null) {
                 $gagal("Nama alat \"{$kembar}\" udah ada di kategori ini. Pakai yang itu aja.");
             }
         };
+    }
+
+    /**
+     * Nama yang sudah dipakai baris lain di kategori + organisasi yang sama (tanpa peduli
+     * huruf besar-kecil), atau null. Satu aturan untuk `store` lab, `store` Studio, dan
+     * `PUT /studio/kemampuan/{id}` (`$abaikanId` = baris yang sedang diubah).
+     */
+    public static function namaKembar(int $organisasiId, int $kategoriId, string $nama, ?int $abaikanId = null): ?string
+    {
+        $dicari = mb_strtolower($nama);
+
+        return CalibrationCapability::query()
+            ->where('equipment_category_id', $kategoriId)
+            ->milikOrganisasi($organisasiId)
+            ->when($abaikanId !== null, fn ($q) => $q->where('id', '!=', $abaikanId))
+            ->distinct()
+            ->pluck('nama_alat')
+            ->first(fn (?string $n): bool => $n !== null && mb_strtolower($n) === $dicari);
     }
 
     /** Kategori dari segmen `{kode}` di URL, dibatesin ke organisasi pemanggil. */
