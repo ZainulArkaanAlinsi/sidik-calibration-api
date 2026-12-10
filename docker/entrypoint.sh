@@ -195,6 +195,12 @@ fi
 tahap "akun admin dari environment"
 php artisan akun:admin
 
+# Pemulihan sandi dari environment (hosting tanpa shell). Diam bila
+# PULIHKAN_SANDI_LOGIN / PULIHKAN_SANDI_BARU kosong; idempoten; sandi tidak
+# pernah dicetak. Hapus kedua variabel sesudah berhasil masuk.
+tahap "pulihkan sandi dari environment"
+php artisan akun:pulihkan-sandi-env
+
 # Bangun ulang snapshot & PDF sertifikat yang SUDAH terbit.
 #
 # Sejak 22 Okt 2026 jalur boot ini cuma LAPORAN (dry-run): menulis ulang
