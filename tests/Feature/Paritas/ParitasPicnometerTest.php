@@ -116,7 +116,7 @@ class ParitasPicnometerTest extends TestCase
         $m = self::wb()['masukan'];
         $b = self::blok($kapasitas);
 
-        return $profil->hitungPerGrup([[
+        return app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): ?array => $profil->hitungPerGrup([[
             'titik_ke' => 1, 'titik_ukur' => self::nilai(self::wb()['alat']['kapasitas_E15']), 'pembacaan' => [], 'standard' => null,
             'konteks' => [
                 'spesifikasi_alat' => ['volumetric' => [
@@ -127,7 +127,7 @@ class ParitasPicnometerTest extends TestCase
                 'tekanan_awal' => $b['tekanan_awal'], 'tekanan_akhir' => $b['tekanan_akhir'],
                 'vol_kosong' => $m['kosong_g']['nilai'], 'vol_isi' => $m['isi_g']['nilai'], 'vol_suhu' => $m['suhu_air_c']['nilai'],
             ],
-        ]], $alat);
+        ]], $alat));
     }
 
     public function test_tutupan_jenis_hanya_label_dan_cmc(): void

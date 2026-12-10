@@ -7,6 +7,9 @@
     "spectrophotometer.max_stdev_holmium": {
       "1": "7167b8279a1d7a3dba952954508e29c9f13358136ad7673cd87848c4346bcbc8"
     },
+    "conductivity.nilai_acuan_larutan_1412": {
+      "1": "83195b47b96f8a25b1e5668681fe3a05d739c4fc8b68e51cbd5d494c916cb567"
+    },
     "sertifikat.tambah_hari.ph_meter": {
       "1": "f0aee4bd9cbadebc481840e243f4ed147936d281a718a376c7afb49ca83b3c77"
     },
@@ -145,8 +148,14 @@
     "flowmeter_totalizer.ut_water": {
       "1": "93ae69ef40463548267660165b216b21e37aa04358aca726aca584c9b32554a9"
     },
+    "flowmeter_totalizer.lantai_cmc": {
+      "1": "e8ecf80d4b1d5fc6ae0f74e26a585bbdc502942a6ebbcaa9f3f19818fde99b17"
+    },
     "flowmeter_flowrate.ut_water": {
       "1": "2a797f34c4356e39310293f849a5ffd22fd7077c233f19e3a581f0522b37f67f"
+    },
+    "flowmeter_flowrate.lantai_cmc": {
+      "1": "45e28cb92b0fde257f507c9887461c46cfd42524d30ed38143aea5b3902122ab"
     },
     "gas_detector.titik_koreksi_thermohygro": {
       "1": "d6a1cfcd59045f16debed7c8cd0b2e37d5c1761dc33ec08ded95fbd14b8ba556"
@@ -192,6 +201,9 @@
     },
     "viscometer.k_pendekatan_t": {
       "1": "706531c7fccfb83b9bd242c06aee7f2cec247bafd4354b8c5af139cde728c7f9"
+    },
+    "jangka_sorong.lantai_cmc": {
+      "1": "8edc679445fa94a41b674cac36bd0c0534bfc77f522cd65032a8b262dc531cac"
     }
   }
 }

@@ -59,6 +59,13 @@ class VolumetricGlasswareCalculator
     /** Saklar Studio K4: `jumlah` (bawaan, Welch-Satterthwaite penuh) atau `baris_akhir_master` (= Excel `K45`). */
     public const PARAMETER_VEFF_PENYEBUT = 'volumetrik.veff_penyebut';
 
+    /** Saklar Studio: `master_h60` (bawaan, = `PERHITUNGAN!H60`) atau `iso_4787` (suku muai kaca pengali terpisah). */
+    public const PARAMETER_RUMUS_V20 = 'volumetrik.rumus_v20';
+
+    public const RUMUS_V20_MASTER = 'master_h60';
+
+    public const RUMUS_V20_ISO = 'iso_4787';
+
     /**
      * Densitas konvensional anak timbangan standar, g/mL.
      *
@@ -274,7 +281,9 @@ class VolumetricGlasswareCalculator
     /**
      * Volume terkoreksi ke 20 °C, mL.
      *
-     * `PERHITUNGAN!H60`:
+     * Dua rumus, dipilih saklar Studio `volumetrik.rumus_v20` ([PARAMETER_RUMUS_V20]):
+     *
+     * `master_h60` (bawaan, `PERHITUNGAN!H60`):
      *
      * ```
      * V20 = massa · ( 1/(ρ_air − ρ_udara) · (1 − (ρ_udara/ρ_AT) · (1 − γ·(t−20))) )
@@ -283,9 +292,20 @@ class VolumetricGlasswareCalculator
      * **Struktur operatornya disalin persis, jangan diturunkan ulang dari
      * ingatan rumus ISO 4787.** Suku muai termal `γ·(t−20)` BERSARANG di dalam
      * suku daya apung — dikalikan `ρ_udara/ρ_AT` — bukan faktor pengali
-     * terpisah di luar. Menulisnya sebagai faktor terpisah menggeser hasil
-     * ~0,0001 mL; pada CMC pipet volume yang sekecil 0,002 mL itu signifikan,
-     * dan tidak memunculkan error apa pun.
+     * terpisah di luar. Akibatnya suku muai kaca nyaris hilang dari hasil.
+     *
+     * `iso_4787`:
+     *
+     * ```
+     * V20 = massa / (ρ_air − ρ_udara) · (1 − ρ_udara/ρ_AT) · (1 − γ·(t−20))
+     * ```
+     *
+     * Beda keduanya ≈ `γ·(t−20)` relatif. Audit paritas 10 Des 2026 menghitung
+     * 0,0111 mL pada Labu 200 mL (m = 199,028 g, t = 25,56 °C, γ = 1·10⁻⁵):
+     * 199,85125 mL (master) lawan 199,84014 mL (ISO), sekitar 25 % dari U cetak
+     * 0,044 mL. Catatan lama "~0,0001 mL" di sini keliru.
+     *
+     * @param  string  $rumus  `master_h60` | `iso_4787` (nilai lain = galat, bukan diam-diam master)
      */
     public static function v20(
         float $massa,
@@ -294,12 +314,20 @@ class VolumetricGlasswareCalculator
         float $gamma,
         float $suhuAir,
         float $densitasAnakTimbangan = self::DENSITAS_ANAK_TIMBANGAN,
+        string $rumus = self::RUMUS_V20_MASTER,
     ): float {
-        return $massa * (
-            1 / ($densitasAir - $densitasUdara)
-            * (1 - ($densitasUdara / $densitasAnakTimbangan)
-                * (1 - ($gamma * ($suhuAir - self::SUHU_ACUAN))))
-        );
+        $muai = 1 - ($gamma * ($suhuAir - self::SUHU_ACUAN));
+
+        return match ($rumus) {
+            self::RUMUS_V20_MASTER => $massa * (
+                1 / ($densitasAir - $densitasUdara)
+                * (1 - ($densitasUdara / $densitasAnakTimbangan) * $muai)
+            ),
+            self::RUMUS_V20_ISO => $massa / ($densitasAir - $densitasUdara)
+                * (1 - ($densitasUdara / $densitasAnakTimbangan))
+                * $muai,
+            default => throw new InvalidArgumentException("Rumus V20 `{$rumus}` tidak dikenal."),
+        };
     }
 
     /**
@@ -556,6 +584,7 @@ class VolumetricGlasswareCalculator
         }
 
         $gamma = self::gammaDariKelas($blok['kelas'] ?? null, $p['gamma_kelas']);
+        $rumusV20 = app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_RUMUS_V20);
         $rhoAt = (float) $p['rho_anak_timbangan'];
         if ($gamma === null) {
             return $tolakSemua(sprintf(
@@ -745,7 +774,7 @@ class VolumetricGlasswareCalculator
 
             $v20 = [];
             foreach ($massa as $i => $m) {
-                $v20[] = self::v20($m, $rhoAir[$i], $rhoUdara, $gamma, $suhu[$i], $rhoAt);
+                $v20[] = self::v20($m, $rhoAir[$i], $rhoUdara, $gamma, $suhu[$i], $rhoAt, $rumusV20);
             }
 
             $massaRata = self::rata($massa);
@@ -760,12 +789,12 @@ class VolumetricGlasswareCalculator
             // ulangan (`H53`). Bedanya di digit ke-16 untuk contoh master,
             // tapi itu dua rumus yang berbeda dan masing-masing ditiru.
             $v20Terbit = $keluarga === self::KELUARGA_FIXED
-                ? self::v20($massaRata, $rhoAirRata, $rhoUdara, $gamma, $suhuRata, $rhoAt)
+                ? self::v20($massaRata, $rhoAirRata, $rhoUdara, $gamma, $suhuRata, $rhoAt, $rumusV20)
                 : self::rata($v20);
 
             if ($pembandingSuhu !== null) {
                 $pembandingSuhu['v20_lain'] = self::v20(
-                    $massaRata, $pembandingSuhu['rho_air_rata_rata_lain'], $rhoUdara, $gamma, $suhuRata, $rhoAt,
+                    $massaRata, $pembandingSuhu['rho_air_rata_rata_lain'], $rhoUdara, $gamma, $suhuRata, $rhoAt, $rumusV20,
                 );
             }
 

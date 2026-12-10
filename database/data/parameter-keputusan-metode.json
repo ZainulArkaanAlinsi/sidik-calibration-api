@@ -130,7 +130,18 @@
       "bawaan": "konstanta_1412",
       "bukti_bawaan": "ConductivityProfile.php:186-228 @79280fc2 (E-5, sengaja: arahan lisan lab 11 Agt 2026, belum tertulis)",
       "dampak": "Nilai acuan titik tengah bergeser sampai sekitar 1 uS/cm pada 25 C dan lebih jauh di suhu lain; mengubah Correction dan U95 yang tercetak. Excel memakai konstanta pada varian uS/cm (H26) dan polinomial pada varian mS/cm (J26): pilihan polinomial_suhu diterapkan ke KEDUA varian karena pertanyaan TM menyangkut nilai tersertifikasi larutan, bukan varian.",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-10",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "polinomial_suhu",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "keputusan pemilik 9 Des: ikut master",
+          "rujukan": "Master Olah Data_Conductivity.xlsm PERHITUNGAN!J26 =((0.0000000000002*K33^2)+(27*K33)+738)/1000 dengan K33 =AVERAGE(K28:K32) (suhu larutan), polinomial = 1413,0 uS/cm pada 25 C; INPUT DATA!H39 berlabel 1413; docs/paritas-jangka-sorong-conductivity.md P-15"
+        }
+      ]
     },
     {
       "kunci": "sertifikat.tambah_hari.ph_meter",
@@ -2521,7 +2532,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); FlowmeterCalculator::hitungTitik @79280fc2; arah aman (U95 tidak lebih kecil dari CMC akreditasi)",
       "dampak": "Hanya titik yang U hitungnya di bawah lantai CMC (Flowrate sampel titik 2: 1.0 master lawan 1.2 bawaan). Pilihan master MENURUNKAN U95 cetak di bawah CMC terakreditasi; jawab TM sebelum dipilih.",
       "lingkup": "hitung",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-10",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "keputusan pemilik 9 Des: ikut master",
+          "rujukan": "Master Olah Data Flowmeter Totalizer .xlsx blok CMC PERHITUNGAN U95% (sel CMC kosong atau teks, menunjuk DATABASE!S42); tests/Fixtures/paritas/flowmeter-totalizer.json sel_cmc_kosong; docs/paritas-batch9b.md B9B-3"
+        }
+      ]
     },
     {
       "kunci": "flowmeter_flowrate.ut_water",
@@ -2596,7 +2618,18 @@
       "bukti_bawaan": "Perilaku produksi sebelum saklar (sapu paritas 8 Des 2026); FlowmeterCalculator::hitungTitik @79280fc2; arah aman (U95 tidak lebih kecil dari CMC akreditasi)",
       "dampak": "Hanya titik yang U hitungnya di bawah lantai CMC (Flowrate sampel titik 2: 1.0 master lawan 1.2 bawaan). Pilihan master MENURUNKAN U95 cetak di bawah CMC terakreditasi; jawab TM sebelum dipilih.",
       "lingkup": "hitung",
-      "penetapan": []
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-10",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "keputusan pemilik 9 Des: ikut master",
+          "rujukan": "Master Olah Data Flowmeter Flowrate .xlsx blok CMC PERHITUNGAN U95% (sel CMC kosong atau teks, menunjuk DATABASE!S42); tests/Fixtures/paritas/flowmeter-flowrate.json sel_cmc_kosong; docs/paritas-batch9b.md B9B-3"
+        }
+      ]
     },
     {
       "kunci": "gas_detector.titik_koreksi_thermohygro",
@@ -3253,6 +3286,82 @@
           "rujukan": "Workbook master (.xlsm) Viscometer: PERHITUNGAN U95%!AC61 (dan baris k blok 60000 dan 100000 cP) (tests/Fixtures/paritas/viscometer.json)"
         }
       ]
+    },
+    {
+      "kunci": "jangka_sorong.lantai_cmc",
+      "profil": "jangka_sorong",
+      "lingkup": "hitung",
+      "judul": "Lantai CMC U95 Jangka Sorong (P-13)",
+      "pertanyaan": "U95 = max(U, CMC 0,015 mm dari pita DATABASE!T5) untuk kapasitas sampai 300 mm (aplikasi, batas lampiran akreditasi), atau U95 = U tanpa lantai karena sel lantai master (U!AA20, AA39, AA59) kosong?",
+      "butir_tm": [
+        "jangka_sorong#P-13"
+      ],
+      "pilihan": [
+        {
+          "kode": "pita_akreditasi",
+          "label": "Lantai CMC dipasang (perilaku produksi sebelum saklar)",
+          "perilaku": "U95 = max(U, 0,015 mm) untuk kapasitas <= 300 mm; kapasitas lebih besar tanpa lantai.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/JangkaSorongCalculator.php u95 = max(U, pita u95_mm) @79280fc2; docs/paritas-jangka-sorong-conductivity.md P-13, J-38",
+          "bukti_singkat": "kode: JangkaSorongCalculator u95 = max(U, pita CMC)"
+        },
+        {
+          "kode": "master",
+          "label": "Tanpa lantai, seperti workbook master",
+          "perilaku": "U95 = U hasil budget pada semua kapasitas. Caliper digital resolusi 0,01 mm dapat terbit sekitar 0,0077 mm, di bawah CMC terakreditasi 0,015 mm.",
+          "setara_master": "ya",
+          "bukti": "Master Olah Data Caliper 2026 (std caliper checker+gb).xlsm U!AA20, AA39, AA59 kosong dan AA21 = MAX(AA19:AA20)/T23; DATABASE!T5 = 15 um tidak tersambung; tests/Fixtures/paritas/jangka-sorong.json lantai_cmc_di_sheet",
+          "bukti_singkat": "workbook: U!AA20/AA39/AA59 kosong, U95 = U"
+        }
+      ],
+      "bawaan": "pita_akreditasi",
+      "bukti_bawaan": "Perilaku produksi sebelum saklar (penyimpangan no. 1 JangkaSorongCalculator; docs/paritas-jangka-sorong-conductivity.md P-13) @79280fc2; arah aman (U95 tidak lebih kecil dari CMC akreditasi)",
+      "dampak": "Hanya titik yang U hitungnya di bawah 0,015 mm pada kapasitas <= 300 mm (sampel master: U 0,029 sampai 0,033 mm, tidak mengikat). Pilihan master MENURUNKAN U95 cetak di bawah CMC terakreditasi 0,015 mm dan dapat bertentangan dengan lingkup akreditasi; Manajer Teknis dapat mengembalikannya lewat Studio.",
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-10",
+          "dicatat_pada": "2026-12-10",
+          "tanggal_keputusan": "2026-12-09",
+          "nilai": "master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "keputusan pemilik 9 Des: ikut master",
+          "rujukan": "Master Olah Data Caliper 2026 (std caliper checker+gb).xlsm U!AA20, AA39, AA59 kosong, AA21 = MAX(AA19:AA20)/T23; tests/Fixtures/paritas/jangka-sorong.json lantai_cmc_di_sheet; docs/paritas-jangka-sorong-conductivity.md P-13"
+        }
+      ]
+    },
+    {
+      "kunci": "volumetrik.rumus_v20",
+      "profil": "labu_ukur",
+      "lingkup": "hitung",
+      "judul": "Rumus V20 glassware volumetrik: letak suku muai kaca (PERHITUNGAN!H60)",
+      "pertanyaan": "V20 memakai struktur sel master PERHITUNGAN!H60, yakni suku muai kaca gamma(t-20) bersarang di dalam suku daya apung (1 - (rho_udara/rho_AT)(1 - gamma dt)), atau ISO 4787 dengan suku muai kaca sebagai pengali terpisah (1 - rho_udara/rho_AT)[1 - gamma dt]?",
+      "butir_tm": [
+        "volumetrik#V20",
+        "docs/paritas-48 (paritas-48.md bagian C)"
+      ],
+      "pilihan": [
+        {
+          "kode": "master_h60",
+          "label": "Struktur sel master H60 (BAWAAN, perilaku produksi)",
+          "perilaku": "V20 = m/(rho_air - rho_udara) x (1 - (rho_udara/rho_AT)(1 - gamma(t-20))), disalin dari PERHITUNGAN!H60.",
+          "setara_master": "ya",
+          "bukti": "Master Olah Data_Fixed Volumetric Glassware_2026.xlsm dan Graduated 2026 PERHITUNGAN!H60; app/Services/Calibration/VolumetricGlasswareCalculator.php v20 @79280fc2; tests/Fixtures/paritas/volumetrik-fixed.json",
+          "bukti_singkat": "workbook: PERHITUNGAN!H60 suku muai bersarang"
+        },
+        {
+          "kode": "iso_4787",
+          "label": "ISO 4787, suku muai kaca sebagai pengali terpisah",
+          "perilaku": "V20 = m/(rho_air - rho_udara) x (1 - rho_udara/rho_AT) x [1 - gamma(t-20)]. Labu 200 mL pada 25,56 C: V20 lebih kecil 0,0111 mL dari master (199,84014 lawan 199,85125 mL).",
+          "setara_master": "tidak",
+          "bukti": "ISO 4787 (rumus V20 dengan faktor muai pengali) lawan Master Olah Data_Fixed Volumetric Glassware_2026.xlsm PERHITUNGAN!H60 (suku muai bersarang); audit paritas 10 Des 2026 bagian C, hitung ulang mandiri dari LU-200-1 (m=199,028 g, t=25,56 C, gamma=1e-5)",
+          "bukti_singkat": "ISO 4787: (1 - rho_a/rho_b)[1 - gamma dt]"
+        }
+      ],
+      "bawaan": "master_h60",
+      "bukti_bawaan": "Keputusan pemilik 9 Des 2026 (ikut master) dan perilaku produksi; VolumetricGlasswareCalculator::v20 menyalin PERHITUNGAN!H60 @79280fc2. Master tampak menyimpang dari ISO 4787 pada letak suku muai kaca (audit 10 Des, bagian C): pilihan ISO tersedia di Studio bila TM memutuskan.",
+      "dampak": "Berlaku bagi Labu Ukur, Pipet Volume, Picnometer (Fixed) dan Gelas Ukur, Buret, Pipet Ukur (Graduated). Pilihan iso_4787 menggeser V20 sekitar -5,6e-5 relatif pada 25,56 C (Labu 200 mL: 0,0111 mL, 25 persen dari U cetak 0,044 mL; Labu 500 mL: 0,028 mL); koreksi dan U95 tercetak ikut bergeser.",
+      "penetapan": []
     }
   ]
 }
