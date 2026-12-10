@@ -9,9 +9,11 @@ use App\Services\Studio\Hitung\PenulisUlangPangkat;
 use App\Services\Studio\Hitung\TabelFungsiPhpSpreadsheet;
 use App\Services\Studio\Hitung\TabelTinvExcel;
 use PhpOffice\PhpSpreadsheet\Calculation\Calculation;
+use PhpOffice\PhpSpreadsheet\Calculation\Information\ExcelError;
 use PhpOffice\PhpSpreadsheet\Calculation\Statistical\StandardDeviations;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -236,6 +238,137 @@ class StudioFungsiExcelTest extends TestCase
             $hasil = IsiSel::dariKetikan((string) $isi);
             $this->assertSame([$tipe, $nilai], [$hasil->tipe, $hasil->nilai], (string) $isi);
         }
+    }
+
+    /**
+     * Paritas master (10 Des 2026): idiom nilai-terdekat `INDEX(r,MATCH(MIN(ABS(r-x)),ABS(r-x),0))`
+     * dengan x = teks kosong ("") jatuh ke cabang galat di Excel (#VALUE!), bukan memilih unsur pertama.
+     */
+    public function test_nilai_terdekat_dengan_teks_kosong_jatuh_ke_cabang_galat_seperti_excel(): void
+    {
+        $rumus = '=IF(ISERROR(INDEX(B1:B3,MATCH(MIN(ABS(B1:B3-%1$s)),ABS(B1:B3-%1$s),0))),"x",INDEX(B1:B3,MATCH(MIN(ABS(B1:B3-%1$s)),ABS(B1:B3-%1$s),0)))';
+        $hasil = $this->hitungDenganFungsiSidik(static function ($ws) use ($rumus): void {
+            $ws->setCellValue('A1', '=""');
+
+            foreach ([5, 6, 7] as $i => $v) {
+                $ws->setCellValue('B'.($i + 1), $v);
+            }
+
+            $ws->setCellValue('D1', sprintf($rumus, 'A1'));
+            $ws->setCellValue('D2', sprintf($rumus, '6.2'));
+        }, ['D1', 'D2']);
+
+        $this->assertSame('x', $hasil['D1']);
+        $this->assertEquals(6, $hasil['D2']);
+    }
+
+    public function test_kurang_aturan_operan_excel(): void
+    {
+        $this->assertSame(ExcelError::VALUE(), FungsiExcel::kurang(5, ''));
+        $this->assertSame(ExcelError::VALUE(), FungsiExcel::kurang('abc', 1));
+        $this->assertSame(ExcelError::NA(), FungsiExcel::kurang(ExcelError::NA(), 1));
+        $this->assertEquals(5, FungsiExcel::kurang(5, null));
+        $this->assertEquals(2, FungsiExcel::kurang('5', 3));
+        $this->assertSame([[ExcelError::VALUE(), ExcelError::VALUE()]], FungsiExcel::kurang([[1, 2]], ''));
+        $this->assertEquals([[-1, 0]], FungsiExcel::kurang([[1, 2]], 2));
+        // Sel kosong di rentang (null) = 0, bukan #N/A.
+        $this->assertEquals([[-1, -2]], FungsiExcel::kurang([[1, null]], 2));
+        $this->assertEquals([[-2, -2]], FungsiExcel::kurang([[null, 0]], 2));
+    }
+
+    public function test_match_dan_vlookup_teks_kosong_tidak_cocok_dengan_sel_benar_benar_kosong(): void
+    {
+        $hasil = $this->hitungDenganFungsiSidik(static function ($ws): void {
+            $ws->setCellValue('A1', '=""');
+            $ws->setCellValue('B1', 5);
+            $ws->setCellValue('C1', 50);
+            // B2 benar-benar kosong; B3 teks kosong
+            $ws->setCellValue('B3', '=""');
+            $ws->setCellValue('C3', 30);
+            $ws->setCellValue('B4', 7);
+            $ws->setCellValue('C4', 70);
+            $ws->setCellValue('E1', '=MATCH(A1,B1:B2,0)');
+            $ws->setCellValue('E2', '=MATCH(A1,B1:B4,0)');
+            $ws->setCellValue('E3', '=VLOOKUP(A1,B1:C2,2,0)');
+            $ws->setCellValue('E4', '=VLOOKUP(A1,B1:C4,2,0)');
+            $ws->setCellValue('E5', '=MATCH(7,B1:B4,0)');
+            $ws->setCellValue('E6', '=MATCH(NA(),B1:B4,0)');
+            $ws->setCellValue('E7', '=VLOOKUP(7,B1:C4,2,FALSE)');
+        }, ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7']);
+
+        $this->assertSame(ExcelError::NA(), $hasil['E1']);
+        $this->assertEquals(3, $hasil['E2']);
+        $this->assertSame(ExcelError::NA(), $hasil['E3']);
+        $this->assertEquals(30, $hasil['E4']);
+        $this->assertEquals(4, $hasil['E5']);
+        $this->assertSame(ExcelError::NA(), $hasil['E6']);
+        $this->assertEquals(70, $hasil['E7']);
+    }
+
+    public function test_penulis_ulang_mengubah_minus_hanya_di_rumus_ber_abs(): void
+    {
+        $this->assertSame('=ABS(SIDIK.KURANG(A1,B1))', PenulisUlangPangkat::tulisUlang('=ABS(A1-B1)'));
+        $this->assertNull(PenulisUlangPangkat::tulisUlang('=A1-B1'));
+        $this->assertSame('=SIDIK.PANGKAT((A1-B1),2)', PenulisUlangPangkat::tulisUlang('=(A1-B1)^2'));
+    }
+
+    /**
+     * @param  callable(Worksheet): void  $isi
+     * @param  list<string>  $sel
+     * @return array<string, mixed>
+     */
+    private function hitungDenganFungsiSidik(callable $isi, array $sel): array
+    {
+        FungsiExcel::pasang(46000.0);
+
+        try {
+            $ss = new Spreadsheet;
+            $ws = $ss->getActiveSheet();
+            $isi($ws);
+
+            foreach ($sel as $a) {
+                $f = (string) $ws->getCell($a)->getValue();
+                $ws->getCell($a)->setValueExplicit(PenulisUlangPangkat::tulisUlang($f) ?? $f, DataType::TYPE_FORMULA);
+            }
+
+            $hasil = [];
+
+            foreach ($sel as $a) {
+                $hasil[$a] = $ws->getCell($a)->getCalculatedValue();
+            }
+
+            return $hasil;
+        } finally {
+            FungsiExcel::lepas();
+        }
+    }
+
+    public function test_urutan_excel_angka_lebih_kecil_dari_teks_dan_teks_kosong_bukan_nol(): void
+    {
+        $hasil = $this->hitungDenganFungsiSidik(static function ($ws): void {
+            $ws->setCellValue('A1', '=""');
+            $ws->setCellValue('A2', 'abc');
+            $ws->setCellValue('A3', 5);
+            $ws->setCellValue('D1', '=IF(A1<=10,"kecil","besar")');
+            $ws->setCellValue('D2', '=A1>A3');
+            $ws->setCellValue('D3', '=A1<A3');
+            $ws->setCellValue('D4', '=A2>=A3');
+            $ws->setCellValue('D5', '=A4<=10');
+            $ws->setCellValue('D6', '=A3<=10');
+            $ws->setCellValue('D7', '=A3<>5');
+            $ws->setCellValue('D8', '=NA()<5');
+        }, ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8']);
+
+        $this->assertSame('besar', $hasil['D1']);
+        $this->assertTrue($hasil['D2']);
+        $this->assertFalse($hasil['D3']);
+        $this->assertTrue($hasil['D4']);
+        $this->assertTrue($hasil['D5']);
+        $this->assertTrue($hasil['D6']);
+        $this->assertFalse($hasil['D7']);
+        $this->assertSame(ExcelError::NA(), $hasil['D8']);
+        $this->assertSame('=IF(SIDIK.BANDING(A1,10,"<="),"kecil","besar")', PenulisUlangPangkat::tulisUlang('=IF(A1<=10,"kecil","besar")'));
+        $this->assertNull(PenulisUlangPangkat::tulisUlang('=A3<>5'));
     }
 
     public function test_daftar_putih_fungsi(): void

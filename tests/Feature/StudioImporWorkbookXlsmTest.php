@@ -261,6 +261,26 @@ class StudioImporWorkbookXlsmTest extends TestCase
         $this->assertSame([], $this->isiTemp());
     }
 
+    public function test_sandi_dari_env_tanpa_prompt_dan_tidak_dicetak(): void
+    {
+        $lab = Organization::factory()->create();
+        $berkas = $this->buatXlsm();
+        putenv('SIDIK_MASTER_SANDI='.self::SANDI_UJI);
+
+        try {
+            // Tanpa expectsQuestion: bila prompt muncul, test gagal.
+            $this->artisan('studio:impor-workbook', ['--xlsm' => [$berkas], '--oleh' => $this->olehLab($lab)])
+                ->doesntExpectOutputToContain(self::SANDI_UJI)
+                ->expectsOutputToContain('baru 1')
+                ->assertSuccessful();
+        } finally {
+            putenv('SIDIK_MASTER_SANDI');
+        }
+
+        $this->assertSame(1, WorkbookMaster::query()->count());
+        $this->assertSame([], $this->isiTemp());
+    }
+
     public function test_perintah_xlsm_sandi_salah_dilaporkan_lalu_lanjut_berkas_lain(): void
     {
         Organization::factory()->create();

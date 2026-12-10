@@ -6,6 +6,7 @@ use App\Models\WorkbookMaster;
 use App\Services\Studio\Hitung\GagalHitung;
 use App\Services\Studio\Hitung\SumberModelHitung;
 use App\Services\Studio\Workbook\GagalBacaWorkbook;
+use App\Support\SandiMasterEnv;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 
@@ -49,7 +50,7 @@ class SiapkanHitungStudio extends Command
             && ! str_ends_with((string) $w->berkas_path, '.enc')
             && Storage::disk((string) $w->berkas_disk)->exists((string) $w->berkas_path)
             && SumberModelHitung::berkasBersandi($w));
-        $sandi = $perluSandi ? (string) $this->secret('Sandi workbook (tidak ditampilkan, tidak disimpan)') : null;
+        $sandi = $perluSandi ? (SandiMasterEnv::baca() ?? (string) $this->secret('Sandi workbook (tidak ditampilkan, tidak disimpan)')) : null;
         $gagal = 0;
 
         try {

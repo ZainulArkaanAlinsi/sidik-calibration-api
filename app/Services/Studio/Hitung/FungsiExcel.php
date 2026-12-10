@@ -49,6 +49,8 @@ final class FungsiExcel
         'NOW' => 'now',
         'TODAY' => 'today',
         'POWER' => 'pangkat',
+        'MATCH' => 'cocok',
+        'VLOOKUP' => 'vlookup',
     ];
 
     private function __construct() {}
@@ -78,6 +80,12 @@ final class FungsiExcel
         Calculation::addFunction(PenulisUlangPangkat::FUNGSI, [
             'category' => 'Sidik', 'functionCall' => [self::class, 'pangkat'], 'argumentCount' => '2',
         ]);
+        Calculation::addFunction(PenulisUlangPangkat::FUNGSI_BANDING, [
+            'category' => 'Sidik', 'functionCall' => [self::class, 'banding'], 'argumentCount' => '3',
+        ]);
+        Calculation::addFunction(PenulisUlangPangkat::FUNGSI_KURANG, [
+            'category' => 'Sidik', 'functionCall' => [self::class, 'kurang'], 'argumentCount' => '2',
+        ]);
 
         self::$waktuAcuan = $waktuAcuanSerial;
     }
@@ -95,6 +103,8 @@ final class FungsiExcel
         }
 
         Calculation::removeFunction(PenulisUlangPangkat::FUNGSI);
+        Calculation::removeFunction(PenulisUlangPangkat::FUNGSI_KURANG);
+        Calculation::removeFunction(PenulisUlangPangkat::FUNGSI_BANDING);
         self::$asli = null;
         self::$waktuAcuan = null;
         BatasFungsiExcel::setelTenggat(INF);
@@ -240,6 +250,179 @@ final class FungsiExcel
         }
 
         return self::pangkatAngka($x, $y);
+    }
+
+    /**
+     * MATCH dengan dua aturan Excel yang tidak ada di PhpSpreadsheet 5.10:
+     * nilai-cari yang galat → galat itu (bukan dicocokkan ke unsur galat), dan
+     * nilai-cari teks kosong ("") pada pencocokan persis hanya cocok dengan
+     * teks kosong, TIDAK dengan sel yang benar-benar kosong.
+     */
+    public static function cocok(mixed $nilai, mixed $larik, mixed $jenis = 1): mixed
+    {
+        $kunci = Functions::flattenSingleValue($nilai);
+
+        if (is_string($kunci) && in_array($kunci, ExcelError::ERROR_CODES, true)) {
+            return $kunci;
+        }
+
+        if ($kunci === '' && self::persis($jenis)) {
+            foreach (array_values(Functions::flattenArray($larik)) as $i => $v) {
+                if ($v === '') {
+                    return $i + 1;
+                }
+            }
+
+            return ExcelError::NA();
+        }
+
+        return (self::asli('MATCH'))($nilai, $larik, $jenis);
+    }
+
+    /** VLOOKUP dengan dua aturan yang sama seperti `cocok()`. */
+    public static function vlookup(mixed $nilai, mixed $tabel, mixed $indeks, mixed $rentang = true): mixed
+    {
+        $kunci = Functions::flattenSingleValue($nilai);
+
+        if (is_string($kunci) && in_array($kunci, ExcelError::ERROR_CODES, true)) {
+            return $kunci;
+        }
+
+        if ($kunci === '' && self::persis($rentang, true) && is_array($tabel)) {
+            $kolom = Functions::flattenSingleValue($indeks);
+
+            if (! is_numeric($kolom) || (int) $kolom < 1) {
+                return ExcelError::VALUE();
+            }
+
+            foreach ($tabel as $baris) {
+                $sel = array_values((array) $baris);
+
+                if (($sel[0] ?? null) === '') {
+                    return count($sel) >= (int) $kolom ? ($sel[(int) $kolom - 1] ?? 0) : ExcelError::REF();
+                }
+            }
+
+            return ExcelError::NA();
+        }
+
+        return (self::asli('VLOOKUP'))($nilai, $tabel, $indeks, $rentang);
+    }
+
+    /** Argumen jenis-pencocokan = pencocokan persis (MATCH 0 / VLOOKUP FALSE)? */
+    private static function persis(mixed $jenis, bool $vlookup = false): bool
+    {
+        $j = Functions::flattenSingleValue($jenis);
+
+        return $vlookup
+            ? ($j === false || $j === 0 || $j === 0.0 || $j === '0' || $j === 'FALSE')
+            : (is_numeric($j) && (float) $j === 0.0);
+    }
+
+    /**
+     * Operator urutan Excel (`<`, `<=`, `>`, `>=`): angka < teks < boolean; kosong
+     * jadi 0 / "" / FALSE mengikuti lawannya; teks dibanding tanpa beda huruf besar;
+     * galat → galat itu; larik per unsur. Dipanggil lewat `SIDIK.BANDING`.
+     */
+    public static function banding(mixed $x, mixed $y, mixed $op): mixed
+    {
+        $x = self::satuAtauLarik($x);
+        $y = self::satuAtauLarik($y);
+        $op = (string) Functions::flattenSingleValue($op);
+
+        if (is_array($x) || is_array($y)) {
+            $bentuk = is_array($x) ? $x : $y;
+            $hasil = [];
+
+            foreach ($bentuk as $b => $baris) {
+                foreach ((array) $baris as $k => $_) {
+                    $hasil[$b][$k] = self::banding(
+                        is_array($x) ? (array_key_exists($k, (array) ($x[$b] ?? [])) ? $x[$b][$k] : ExcelError::NA()) : $x,
+                        is_array($y) ? (array_key_exists($k, (array) ($y[$b] ?? [])) ? $y[$b][$k] : ExcelError::NA()) : $y,
+                        $op,
+                    );
+                }
+            }
+
+            return $hasil;
+        }
+
+        foreach ([$x, $y] as $v) {
+            if (is_string($v) && in_array($v, ExcelError::ERROR_CODES, true)) {
+                return $v;
+            }
+        }
+
+        // Sel kosong mengikuti jenis lawannya.
+        if ($x === null) {
+            $x = is_string($y) ? '' : (is_bool($y) ? false : 0);
+        }
+
+        if ($y === null) {
+            $y = is_string($x) ? '' : (is_bool($x) ? false : 0);
+        }
+
+        $peringkat = static fn (mixed $v): int => is_bool($v) ? 2 : (is_string($v) ? 1 : 0);
+        $rx = $peringkat($x);
+        $ry = $peringkat($y);
+
+        if ($rx !== $ry) {
+            $banding = $rx <=> $ry;
+        } elseif ($rx === 1) {
+            $banding = strcmp(mb_strtolower((string) $x), mb_strtolower((string) $y)) <=> 0;
+        } else {
+            $banding = (float) $x <=> (float) $y;
+        }
+
+        return match ($op) {
+            '<' => $banding < 0,
+            '<=' => $banding <= 0,
+            '>' => $banding > 0,
+            '>=' => $banding >= 0,
+            default => ExcelError::VALUE(),
+        };
+    }
+
+    /**
+     * Operator `-` Excel dengan aturan operan Excel, juga per unsur larik:
+     * kosong → 0, boolean → 0/1, teks angka → angka, teks lain DAN teks kosong
+     * ("") → #VALUE!, galat → galat itu. Dipanggil lewat `SIDIK.KURANG` (hasil
+     * tulis ulang `PenulisUlangPangkat`).
+     */
+    public static function kurang(mixed $x, mixed $y): mixed
+    {
+        $x = self::satuAtauLarik($x);
+        $y = self::satuAtauLarik($y);
+
+        if (is_array($x) || is_array($y)) {
+            $bentuk = is_array($x) ? $x : $y;
+            $hasil = [];
+
+            foreach ($bentuk as $b => $baris) {
+                foreach ((array) $baris as $k => $_) {
+                    // Sel kosong di rentang = null (0 di aritmetika); di luar bentuk larik lain = #N/A.
+                    $hasil[$b][$k] = self::kurang(
+                        is_array($x) ? (array_key_exists($k, (array) ($x[$b] ?? [])) ? $x[$b][$k] : ExcelError::NA()) : $x,
+                        is_array($y) ? (array_key_exists($k, (array) ($y[$b] ?? [])) ? $y[$b][$k] : ExcelError::NA()) : $y,
+                    );
+                }
+            }
+
+            return $hasil;
+        }
+
+        $a = self::angkaPangkat($x);
+        $c = self::angkaPangkat($y);
+
+        if (is_string($a)) {
+            return $a;
+        }
+
+        if (is_string($c)) {
+            return $c;
+        }
+
+        return $a - $c;
     }
 
     public static function pangkatAngka(float $x, float $y): float|string
