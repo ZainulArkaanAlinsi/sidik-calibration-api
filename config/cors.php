@@ -57,6 +57,9 @@ return [
         // Bundel web Flutter di Firebase Hosting (`/app`), dua domain situs yang sama.
         'https://sidik-kalibrasi.web.app',
         'https://sidik-kalibrasi.firebaseapp.com',
+        // Studio Web di Firebase Hosting (situs `sidik-studio`, proyek sidik-kalibrasi).
+        'https://sidik-studio.web.app',
+        'https://sidik-studio.firebaseapp.com',
         ...array_values(array_filter(
             array_map(
                 static fn (string $o): string => rtrim(trim($o), '/'),
