@@ -39,6 +39,8 @@ class WorkbookPetaDanPengecualianTest extends TestCase
             'do meter' => ['Master_Olah_Data_DO_Meter', 'do_meter', null],
             'spectro' => ['Master_Olah_Data_Spectrofotometer', 'spectrophotometer', null],
             'ph salinan' => ['pH_meter_IMTE-WQ-129', 'ph_meter', null],
+            'ph for trial' => ['Master Olah Data_pH for trial', 'ph_meter', null],
+            'labu ukur' => ['Labu Ukur LU-200-1', 'labu_ukur', null],
             'timer' => ['Master_Olda_Timer_dan_Stopwatch', 'timer_stopwatch', null],
             'totalizer' => ['1_3_Master_Olah_Data_Flowmeter_Ultrasonic_Totalizer__1000-1900L__2026', 'flowmeter_totalizer', null],
             'flowrate' => ['Master_olda_Ultrasonic_Flowrate__100-300_lpm__2026', 'flowmeter_flowrate', null],
