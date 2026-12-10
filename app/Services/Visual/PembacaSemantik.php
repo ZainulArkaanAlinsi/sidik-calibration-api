@@ -65,6 +65,19 @@ class PembacaSemantik
         ];
     }
 
+    /** Label cetak baris cocok dengan label skema (sama, atau salah satunya memuat yang lain, tanpa spasi/tanda/huruf besar). */
+    private static function labelBarisCocok(string $cetak, string $skema): bool
+    {
+        $n = fn (string $t): string => preg_replace('/[^a-z0-9]+/', '', strtolower($t)) ?? '';
+        $a = $n($cetak);
+        $b = $n($skema);
+        if ($a === '' || $b === '') {
+            return false;
+        }
+
+        return $a === $b || str_contains($b, $a) || str_contains($a, $b);
+    }
+
     /** @param  array<string, mixed>  $skema */
     public static function instruksiSistem(array $skema): string
     {
@@ -404,6 +417,11 @@ TXT;
             $barisKe = ($ri >= 1 && $ri <= count($skemaTabel['titik']) && ($skemaTabel['titik'][$ri - 1]['titik_ukur'] ?? null) === null) ? $ri : null;
             if ($barisKe !== null) {
                 $alasan = array_values(array_filter($alasan, fn (string $a): bool => $a !== 'titik_tak_dikenal'));
+                // `ri` datang dari model tanpa jangkar cetak: geser satu baris (mis. header terhitung) tak terlihat.
+                // Label cetak baris HARUS cocok dengan label skema; tanpa label cetak, semua sel urutan ragu.
+                if (! self::labelBarisCocok($titikTeks, (string) ($skemaTabel['titik'][$ri - 1]['label'] ?? ''))) {
+                    $alasan[] = 'urutan_baris';
+                }
             }
             $ulang = is_int($c['n'] ?? null) && $c['n'] > 0 ? $c['n'] : 0;
 

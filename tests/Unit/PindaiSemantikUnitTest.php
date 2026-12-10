@@ -202,6 +202,31 @@ class PindaiSemantikUnitTest extends TestCase
         $this->assertNotContains('titik_tak_dikenal', $sel['alasan']);
     }
 
+    public function test_baris_urutan_ragu_bila_label_cetak_beda_atau_tak_ada(): void
+    {
+        $skema = $this->skema();
+        $skema['tabel'][0]['titik'] = [['titik_ukur' => null, 'label' => 'Titik 1 / MIN'], ['titik_ukur' => null, 'label' => 'MID'], ['titik_ukur' => null, 'label' => 'MAX']];
+        $olah = function (string $cetak, int $ri) use ($skema): array {
+            $jawab = ['f' => [], 'tb' => [['k' => 'hasil', 'j' => '', 'h' => [], 'c' => [
+                ['ri' => $ri] + $this->sel('pembacaan', 'x', $cetak, 1, '4,5'),
+            ]]]];
+
+            return PembacaSemantik::olah($jawab, $skema)['tabel'][0]['sel'][0];
+        };
+
+        // Cetak cocok skema (juga bila skema memuat cetakan): tidak ragu karena urutan.
+        $this->assertNotContains('urutan_baris', $olah('MIN', 1)['alasan']);
+        $this->assertNotContains('urutan_baris', $olah('mid', 2)['alasan']);
+        // Geser satu baris yang konsisten (ri salah): label cetak MID tapi ri menunjuk MAX.
+        $geser = $olah('MID', 3);
+        $this->assertContains('urutan_baris', $geser['alasan']);
+        $this->assertTrue($geser['ragu']);
+        // Tanpa label cetak: ragu.
+        $tanpa = $olah('', 2);
+        $this->assertContains('urutan_baris', $tanpa['alasan']);
+        $this->assertTrue($tanpa['ragu']);
+    }
+
     public function test_urutan_titik_dari_model_menang_atas_cetakan_yang_beda_sedikit_dan_cetakan_jauh_ditandai(): void
     {
         $jawab = ['f' => [], 'tb' => [[
