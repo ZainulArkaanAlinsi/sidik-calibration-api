@@ -257,7 +257,7 @@ class PembacaLembarGemini
         }
     }
 
-    /** Detik. Panggilan semantik menjawab lebih panjang: batas sendiri (bawaan 85, maks 100). */
+    /** Detik. Panggilan semantik menjawab lebih panjang: batas sendiri (bawaan 85, tertutup maks 100 di kode). */
     private function batasWaktuSemantik(): int
     {
         return min(100, max($this->batasWaktu(), (int) config('services.gemini.pindai_timeout_semantik', 85)));
@@ -340,8 +340,10 @@ class PembacaLembarGemini
                     // habis (`ConnectionException`) TIDAK diulang: HP punya jalur cadangan.
                     // Jeda 1,5 s: run yang kena 429 dicoba ulang sendiri sebelum dianggap gagal (yang membuat
                     // SEMUA sel ragu di baca ganda). Terburuk 30 + 1,5 + 30 s, masih di bawah 75 s klien.
-                    ->retry(2, 1500, fn (Throwable $e): bool => $e instanceof RequestException
-                        && in_array($e->response->status(), self::STATUS_COBA_ULANG, true), throw: false)
+                    ->when($nama !== 'sem', fn ($p) => $p->retry(2, 1500, fn (Throwable $e): bool => $e instanceof RequestException
+                        && in_array($e->response->status(), self::STATUS_COBA_ULANG, true), throw: false))
+                    // Semantik TANPA coba ulang: terburuk tetap satu batas waktu (85 s), di bawah 130 s klien,
+                    // dan tidak ditagih dua kali.
                     ->post($url, $isiBadan);
             }
 

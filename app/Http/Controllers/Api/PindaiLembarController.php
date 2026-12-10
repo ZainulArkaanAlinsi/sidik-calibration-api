@@ -139,7 +139,12 @@ class PindaiLembarController extends Controller
             $slot->release();
         }
 
-        $pembaca->simpanHasil($kunciHasil, $hasil['data'], $hasil['model']);
+        // Semantik diminta tapi kosong (waktu habis / gagal): JANGAN simpan. Kalau disimpan 30 menit,
+        // foto ulang yang SAMA tidak pernah mencoba langkah semantik lagi.
+        $semantikGagal = $skema !== null && ! is_array($hasil['data']['semantik'] ?? null);
+        if (! $semantikGagal) {
+            $pembaca->simpanHasil($kunciHasil, $hasil['data'], $hasil['model']);
+        }
         $this->catat($user->id, $hasil['model'], 'sukses', $hasil['sebab'] ?? null, $ukuran, $hasil['durasi_ms'], $hasil, $hasil['data']);
 
         return $this->jawab($hasil['data'], $hasil['model'], $hasil['durasi_ms'], $hasil['input_tokens'], $hasil['output_tokens']);
