@@ -151,4 +151,53 @@ class GerbangSelFotoTest extends TestCase
             ]))
             ->assertOk();
     }
+
+    public function test_jalur_autoklaf_juga_ditahan_dan_lolos_bila_semua_dicek(): void
+    {
+        $alat = Equipment::factory()->create([
+            'customer_id' => Customer::factory()->create()->id,
+            'equipment_category_id' => EquipmentCategory::factory()->create()->id,
+            'nama_alat' => 'Autoclave',
+            'nama_alat_kemampuan' => 'Autoklaf',
+        ]);
+
+        $badan = [
+            'equipment_id' => $alat->id,
+            'tanggal_kalibrasi' => now()->subDay()->toDateString(),
+            'suhu_awal' => 24.4,
+            'suhu_akhir' => 24.5,
+            'kelembaban_awal' => 55,
+            'kelembaban_akhir' => 56,
+            'set_point' => 121.0,
+            'suhu' => [
+                'disk' => [
+                    [121.27, 121.26, 121.26, 121.26, 121.28],
+                    [121.30, 121.26, 121.26, 121.25, 121.25],
+                    [121.26, 121.26, 121.28, 121.35, 121.28],
+                ],
+                'indikator' => [121, 121, 121, 121, 121],
+                'suhu_ruang' => [25, 25, 25, 25, 25],
+            ],
+            'tekanan' => [
+                'uut_setting' => 0.112,
+                'satuan' => 'MPa',
+                'display' => 'Digital',
+                'pembacaan_standar' => [1.233, 1.231, 1.225, 1.224, 1.242],
+            ],
+        ];
+
+        $this->actingAs($this->teknisi)
+            ->postJson('/api/calibrations/autoclave', $badan + [
+                'cek_bacaan' => ['perlu_cek' => ['matriks|suhu.disk.0'], 'sudah_dicek' => []],
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('kode', 'sel_foto_belum_dicek')
+            ->assertJsonPath('sel.0.jenis', 'matriks');
+
+        $this->actingAs($this->teknisi)
+            ->postJson('/api/calibrations/autoclave', $badan + [
+                'cek_bacaan' => ['perlu_cek' => [], 'sudah_dicek' => ['matriks|suhu.disk.0']],
+            ])
+            ->assertCreated();
+    }
 }

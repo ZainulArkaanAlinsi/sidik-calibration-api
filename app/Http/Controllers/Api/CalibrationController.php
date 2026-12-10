@@ -639,6 +639,11 @@ class CalibrationController extends Controller
             return $replay;
         }
 
+        // "Tahan sampai dicek" (sama dengan `store()`): sel foto belum dicek → 422.
+        if (($tahan = GerbangSelFoto::periksa($request)) !== null) {
+            return response()->json($tahan, 422);
+        }
+
         $snapshot = $this->snapshotAutoclave($request);
 
         $sesi = DB::transaction(function () use ($request, $clientRequestId, $snapshot): CalibrationSession {
@@ -710,6 +715,11 @@ class CalibrationController extends Controller
             403,
             'Cuma teknisi yang ngerjain sesi ini yang boleh ngubahnya.',
         );
+
+        // "Tahan sampai dicek" (sama dengan `store()`): sel foto belum dicek → 422.
+        if (($tahan = GerbangSelFoto::periksa($request)) !== null) {
+            return response()->json($tahan, 422);
+        }
 
         $snapshot = $this->snapshotAutoclave($request);
 
