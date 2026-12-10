@@ -182,6 +182,7 @@ return [
         // Batas waktu per panggilan pindai: env `GEMINI_TIMEOUT` yang SAMA, tetapi bawaan 30 s (bukan 60 s
         // jalur lain, yang tidak diubah). Dijepit 5..30 s di `PembacaLembarGemini` supaya dua percobaan +
         // jeda tetap ~65 s, di bawah batas klien mobile 75 s.
+        'pindai_timeout_semantik' => is_numeric(env('GEMINI_TIMEOUT_SEMANTIK')) ? (int) env('GEMINI_TIMEOUT_SEMANTIK') : 85,
         'pindai_timeout' => is_numeric(env('GEMINI_TIMEOUT')) ? (int) env('GEMINI_TIMEOUT') : 30,
         // BACA GANDA (pemilik 4 Des 2026): dua panggilan paralel per foto, digabung per posisi;
         // beda = ragu. Biaya sekitar 2x. Hanya `false`/`0`/`off`/`no` yang mematikan.

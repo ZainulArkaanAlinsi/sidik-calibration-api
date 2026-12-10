@@ -184,6 +184,30 @@ class PindaiSemantikUnitTest extends TestCase
         $this->assertSame([['header' => 'Temp. 1', 'key' => 'suhu'], ['header' => 'Hasil Ukur 1', 'key' => 'pembacaan']], $hasil['tabel'][0]['kolom_terpetakan']);
     }
 
+    public function test_urutan_titik_dari_model_menang_atas_cetakan_yang_beda_sedikit_dan_cetakan_jauh_ditandai(): void
+    {
+        $jawab = ['f' => [], 'tb' => [[
+            'k' => 'hasil', 'j' => 'Hasil', 'h' => [],
+            'c' => [
+                // Dicetak 4,05 (titik skema 4,00, beda 1,25 %): dipetakan ke 4,00 tanpa tanda.
+                ['ri' => 1] + $this->sel('pembacaan', 'x', '4,05', 1, '4,01'),
+                // Dicetak 9 (titik skema 7,00): urutan dipercaya tetapi DITANDAI ragu.
+                ['ri' => 2] + $this->sel('pembacaan', 'x', '9', 1, '7,02'),
+                // Tanpa ri: perilaku lama (titik tak dikenal).
+                $this->sel('pembacaan', 'x', '55', 1, '1,0'),
+            ],
+        ]]];
+        $sel = PembacaSemantik::olah($jawab, $this->skema())['tabel'][0]['sel'];
+
+        $this->assertSame(4.0, $sel[0]['titik_ukur']);
+        $this->assertNotContains('titik_tak_dikenal', $sel[0]['alasan']);
+        $this->assertNotContains('titik_beda_cetak', $sel[0]['alasan']);
+        $this->assertSame(7.0, $sel[1]['titik_ukur']);
+        $this->assertContains('titik_beda_cetak', $sel[1]['alasan']);
+        $this->assertTrue($sel[1]['ragu']);
+        $this->assertContains('titik_tak_dikenal', $sel[2]['alasan']);
+    }
+
     public function test_kunci_kolom_salah_dari_model_dipulihkan_lewat_judul_dan_judul_asing_tak_terpetakan(): void
     {
         $jawab = ['f' => [], 'tb' => [[

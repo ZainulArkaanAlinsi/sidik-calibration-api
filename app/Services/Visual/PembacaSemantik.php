@@ -52,8 +52,9 @@ class PembacaSemantik
                                 'h' => $teks + ['description' => 'printed header of this cell column'],
                                 'r' => $teks + ['description' => 'printed row label / set point of this cell row'],
                                 'n' => ['type' => 'integer', 'description' => 'repeat number 1..n, 0 if not applicable'],
+                                'ri' => ['type' => 'integer', 'description' => '1-based position of this cell\'s set point in the schema list of expected set points of its table; 0 if the table lists none or it cannot be decided'],
                             ] + $butir,
-                            'required' => ['c', 'h', 'r', 'n', 'raw', 'st', 'cf', 'bb'],
+                            'required' => ['c', 'h', 'r', 'n', 'ri', 'raw', 'st', 'cf', 'bb'],
                         ]],
                     ],
                     'required' => ['k', 'j', 'h', 'c'],
@@ -106,7 +107,11 @@ RULES
 2. Return one entry per DATA cell that contains handwriting or a strike-out, for every table you can see. Do NOT return
    empty cells, and do NOT return cells of printed label columns (No., Std. Value, set point, row label): the printed
    row label belongs in "r" of the data cells on that row. Output size matters; a long answer can time out and lose everything.
-   "r" = the row label / set point exactly as printed on that row, "n" = repeat number (1..n) if the column group is a repeat, else 0.
+   "r" = the row label / set point exactly as printed next to that cell, "n" = repeat number (1..n) if the column group is a repeat, else 0.
+   "ri" = the 1-based position of that cell's set point in the table's list of "expected set points" in the schema, counting in the listed order.
+   The printed set point may differ slightly from the expected one (e.g. printed 287.4, expected 287.7): match by ORDER on the sheet, not by value.
+   The set points may be printed as ROW labels or as COLUMN headers (transposed layout), and repeats may run along rows or columns:
+   decide "ri" and "n" by what the cell means, not by where it sits. If the table lists no set points, "ri" = 0.
 3. For each value give "raw" = the characters exactly as written (keep comma vs point, zeros, sign), "bb" = tight box [ymin,xmin,ymax,xmax] in 0..1000 of the written value, "cf" = your confidence 0..1.
 4. "st" is exactly one of: terbaca (clearly legible), kosong (nothing written; raw "" and bb []), dicoret_diganti (a value was struck out and replaced: raw = ONLY the replacement),
    tak_terbaca (something is written but cannot be read, or a struck-out value has no replacement; do NOT guess).
@@ -361,6 +366,28 @@ TXT;
 
             $titikTeks = is_string($c['r'] ?? null) ? trim($c['r']) : '';
             $titik = self::cocokkanTitik($titikTeks, $skemaTabel['titik'], $alasan);
+            // Urutan titik dari model (`ri`) menang atas nilai cetak yang beda sedikit dari titik skema.
+            // Cetakan yang JAUH dari titik skema (>5 %) tetap ditandai: urutan bisa salah baris.
+            $ri = is_int($c['ri'] ?? null) ? $c['ri'] : 0;
+            if ($ri >= 1 && $ri <= count($skemaTabel['titik']) && ($skemaTabel['titik'][$ri - 1]['titik_ukur'] ?? null) !== null) {
+                $dariSkema = (float) $skemaTabel['titik'][$ri - 1]['titik_ukur'];
+                $cetak = BuktiNilai::uraiAngka($titikTeks);
+                $alasan = array_values(array_filter($alasan, fn (string $a): bool => $a !== 'titik_tak_dikenal'));
+                // Ambang = seperempat jarak ke titik skema terdekat: cetakan yang lebih dekat ke TETANGGA
+                // titik skema daripada ke titik ini berarti urutan baris kemungkinan geser (ditandai ragu).
+                $jarak = null;
+                foreach ($skemaTabel['titik'] as $j => $b) {
+                    if ($j !== $ri - 1 && ($b['titik_ukur'] ?? null) !== null) {
+                        $d = abs((float) $b['titik_ukur'] - $dariSkema);
+                        $jarak = $jarak === null ? $d : min($jarak, $d);
+                    }
+                }
+                $ambang = $jarak === null ? 0.05 * abs($dariSkema) : 0.25 * $jarak;
+                if ($cetak !== null && abs($cetak - $dariSkema) > max($ambang, 1e-9)) {
+                    $alasan[] = 'titik_beda_cetak';
+                }
+                $titik = $dariSkema;
+            }
             $ulang = is_int($c['n'] ?? null) && $c['n'] > 0 ? $c['n'] : 0;
 
             $bukti = BuktiNilai::periksa($c, $petaKolom[$kunci]['tipe']);

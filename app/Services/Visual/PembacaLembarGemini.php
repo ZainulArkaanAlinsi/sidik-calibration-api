@@ -76,7 +76,7 @@ class PembacaLembarGemini
     private const BATAS_BACA_ULANG = 15;
 
     /** Baca ulang dilewati bila pembacaan utama sudah memakan lebih dari ini (ms): sisa waktu klien (75 s) dijaga. */
-    private const MS_MAKS_SEBELUM_BACA_ULANG = 35_000;
+    private const MS_MAKS_SEBELUM_BACA_ULANG = 60_000;
 
     public function aktif(): bool
     {
@@ -205,7 +205,7 @@ class PembacaLembarGemini
     /** Detik. >= batas waktu + 5 sesuai syarat; dihitung untuk kasus terburuk dengan satu coba ulang. */
     public function ttlSlot(): int
     {
-        return 2 * $this->batasWaktu() + 1 + 2 * 10 + 5 + ($this->bacaUlangAktif() ? self::BATAS_BACA_ULANG : 0);
+        return $this->batasWaktuSemantik() + $this->batasWaktu() + 1 + 2 * 10 + 5 + ($this->bacaUlangAktif() ? self::BATAS_BACA_ULANG : 0);
     }
 
     /**
@@ -255,6 +255,12 @@ class PembacaLembarGemini
         } catch (Throwable $e) {
             report($e);
         }
+    }
+
+    /** Detik. Panggilan semantik menjawab lebih panjang: batas sendiri (bawaan 85, maks 100). */
+    private function batasWaktuSemantik(): int
+    {
+        return min(100, max($this->batasWaktu(), (int) config('services.gemini.pindai_timeout_semantik', 85)));
     }
 
     private function batasWaktu(): int
@@ -312,6 +318,7 @@ class PembacaLembarGemini
 
         // Paralel lewat pool (juga untuk satu panggilan, supaya jalurnya satu): total tetap
         // ~30 + 1 + 30 s seperti satu panggilan, di bawah batas klien mobile 75 s.
+        @set_time_limit(180);
         $respons = Http::pool(function (Pool $pool) use ($jumlah, $apiKey, $url, $badan, $badanSemantik): array {
             $permintaan = [];
             $antrean = [];
@@ -327,7 +334,7 @@ class PembacaLembarGemini
                     ->withHeaders(['x-goog-api-key' => $apiKey])
                     ->acceptJson()
                     ->asJson()
-                    ->timeout($this->batasWaktu())
+                    ->timeout($nama === 'sem' ? $this->batasWaktuSemantik() : $this->batasWaktu())
                     ->connectTimeout(10)
                     // Satu kali coba ulang, HANYA untuk 429/5xx (beban/kuota sesaat di sisi Google). Waktu
                     // habis (`ConnectionException`) TIDAK diulang: HP punya jalur cadangan.
