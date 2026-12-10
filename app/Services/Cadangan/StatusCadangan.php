@@ -16,6 +16,12 @@ final class StatusCadangan
 
     public const KUNCI_GAGAL = 'cadangan.db.gagal';
 
+    /** Sama dengan `deploy.arsip.awet` di /api/health: driver bukan `local`. */
+    public static function diskAwet(): bool
+    {
+        return config('filesystems.disks.'.config('cadangan.disk').'.driver') !== 'local';
+    }
+
     /** @param array{ukuran:int,sha256:string,tabel:int,baris:int,terenkripsi:bool} $rincian */
     public static function catatSukses(array $rincian): void
     {
@@ -71,10 +77,11 @@ final class StatusCadangan
     /**
      * Blok `cadangan` di /api/health. Hanya status: tanpa sha, jalur, atau kunci.
      *
-     * @return array{terakhir: ?string, ukuran: ?int, umur_jam: ?float, ok: bool}
+     * @return array{terakhir: ?string, ukuran: ?int, umur_jam: ?float, awet: bool, ok: bool}
      */
     public static function untukHealth(): array
     {
+        $awet = self::diskAwet();
         $s = self::sukses();
         $umur = self::umurJam();
 
@@ -82,7 +89,8 @@ final class StatusCadangan
             'terakhir' => $s['waktu'] ?? null,
             'ukuran' => isset($s['ukuran']) ? (int) $s['ukuran'] : null,
             'umur_jam' => $umur,
-            'ok' => $umur !== null && $umur <= (float) config('cadangan.ok_maks_jam'),
+            'awet' => $awet,
+            'ok' => $awet && $umur !== null && $umur <= (float) config('cadangan.ok_maks_jam'),
         ];
     }
 }

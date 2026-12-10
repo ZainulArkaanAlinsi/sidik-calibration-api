@@ -189,6 +189,44 @@ final class PembuangSql
         $awalInsert = 'INSERT INTO '.$g->wrap($tabel)." ({$daftar}) VALUES\n";
         $urut = $pk !== [] ? ' ORDER BY '.implode(',', array_map(fn ($c) => $g->wrap($c), $pk)) : '';
 
+        // Tanpa PK: OFFSET tanpa urutan stabil bisa menggandakan/menghilangkan
+        // baris, jadi satu query tanpa penomoran halaman, dibaca baris per baris
+        // (MySQL: tanpa buffer, supaya hasilnya tidak masuk memori).
+        if ($pk === []) {
+            $mysql = $db->getDriverName() !== 'sqlite';
+            if ($mysql) {
+                $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+            }
+            $jumlah = 0;
+            $buf = [];
+            $bufByte = 0;
+            try {
+                $st = $pdo->prepare("SELECT {$daftar} FROM ".$g->wrap($tabel));
+                $st->execute();
+                while (($row = $st->fetch(PDO::FETCH_NUM)) !== false) {
+                    $tuple = '('.implode(',', array_map(fn ($v) => $this->nilai($pdo, $v), $row)).')';
+                    $buf[] = $tuple;
+                    $bufByte += strlen($tuple);
+                    $jumlah++;
+                    if ($bufByte >= self::BYTE_INSERT_MAKS) {
+                        $tulis($awalInsert.implode(",\n", $buf).";\n");
+                        $buf = [];
+                        $bufByte = 0;
+                    }
+                }
+                $st->closeCursor();
+                if ($buf !== []) {
+                    $tulis($awalInsert.implode(",\n", $buf).";\n");
+                }
+            } finally {
+                if ($mysql) {
+                    $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
+                }
+            }
+
+            return $jumlah;
+        }
+
         $batas = self::BARIS_AWAL;
         $terakhir = null;
         $offset = 0;

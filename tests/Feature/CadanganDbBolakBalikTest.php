@@ -20,7 +20,7 @@ use Tests\TestCase;
  */
 class CadanganDbBolakBalikTest extends TestCase
 {
-    private const TABEL = ['zz_cad_a', 'zz_cad_b', 'zz_cad_c', 'zz_cad_kosong'];
+    private const TABEL = ['zz_cad_a', 'zz_cad_b', 'zz_cad_c', 'zz_cad_kosong', 'zz_cad_d'];
 
     private string $gz;
 
@@ -68,6 +68,18 @@ class CadanganDbBolakBalikTest extends TestCase
             $t->string('kode', 40)->primary();
             $t->string('nama')->nullable();
         });
+        // Tanpa PK, termasuk baris kembar persis: harus ikut semua, tak ada yang ganda/hilang.
+        Schema::create('zz_cad_d', function (Blueprint $t) {
+            $t->string('nama');
+            $t->integer('nilai')->nullable();
+        });
+        $d = [['nama' => 'kembar', 'nilai' => 1], ['nama' => 'kembar', 'nilai' => 1], ['nama' => "o'k\\", 'nilai' => null]];
+        for ($i = 0; $i < 1100; $i++) {
+            $d[] = ['nama' => "d{$i}", 'nilai' => $i];
+        }
+        foreach (array_chunk($d, 200) as $c) {
+            DB::table('zz_cad_d')->insert($c);
+        }
         Schema::create('zz_cad_kosong', function (Blueprint $t) {
             $t->id();
         });
@@ -131,10 +143,12 @@ class CadanganDbBolakBalikTest extends TestCase
             'zz_cad_b' => $this->ambil($asal, 'zz_cad_b', ['x', 'y']),
             'zz_cad_c' => $this->ambil($asal, 'zz_cad_c', ['kode']),
             'zz_cad_kosong' => [],
+            'zz_cad_d' => $this->ambil($asal, 'zz_cad_d', ['nama', 'nilai']),
         ];
 
         $hasil = (new PembuangSql)->buang($this->gz, [], self::TABEL);
-        $this->assertSame(4, $hasil['tabel']);
+        $this->assertSame(5, $hasil['tabel']);
+        $this->assertSame(1103, $hasil['per_tabel']['zz_cad_d']);
         $this->assertSame(1302, $hasil['per_tabel']['zz_cad_a']);
         $this->assertSame(700, $hasil['per_tabel']['zz_cad_b']);
         $this->assertSame(0, $hasil['per_tabel']['zz_cad_kosong']);
@@ -157,6 +171,8 @@ class CadanganDbBolakBalikTest extends TestCase
         $this->assertSame($sebelum['zz_cad_a'], $this->ambil($tujuan, 'zz_cad_a', ['id']));
         $this->assertSame($sebelum['zz_cad_b'], $this->ambil($tujuan, 'zz_cad_b', ['x', 'y']));
         $this->assertSame($sebelum['zz_cad_c'], $this->ambil($tujuan, 'zz_cad_c', ['kode']));
+        $this->assertEquals($sebelum['zz_cad_d'], $this->ambil($tujuan, 'zz_cad_d', ['nama', 'nilai']));
+        $this->assertSame(1103, DB::connection($tujuan)->table('zz_cad_d')->count());
 
         // Nilai-nilai yang rawan, diperiksa langsung.
         $satu = DB::connection($tujuan)->table('zz_cad_a')->where('id', $sebelum['zz_cad_a'][0]['id'])->first();

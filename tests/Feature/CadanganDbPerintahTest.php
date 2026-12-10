@@ -27,7 +27,7 @@ class CadanganDbPerintahTest extends TestCase
     {
         parent::setUp();
         Storage::fake('arsip');
-        config(['app.key' => 'base64:'.base64_encode(random_bytes(32)), 'cadangan.kunci' => null]);
+        config(['app.key' => 'base64:'.base64_encode(random_bytes(32)), 'cadangan.kunci' => null, 'cadangan.izinkan_lokal' => true]);
         Cache::flush();
     }
 
@@ -193,10 +193,12 @@ class CadanganDbPerintahTest extends TestCase
     public function test_health_menampilkan_status_cadangan_tanpa_rahasia(): void
     {
         $kosong = $this->getJson('/api/health')->assertOk()
-            ->assertJsonPath('cadangan', ['terakhir' => null, 'ukuran' => null, 'umur_jam' => null, 'ok' => false]);
+            ->assertJsonPath('cadangan', ['terakhir' => null, 'ukuran' => null, 'umur_jam' => null, 'awet' => false, 'ok' => false]);
 
         Carbon::setTestNow(Carbon::parse('2026-12-10 02:00:00', 'UTC'));
         $this->artisan('db:cadangkan')->assertExitCode(0);
+        // Disk dianggap awet (R2) mulai di sini; instans fake tetap dipakai.
+        config(['filesystems.disks.arsip.driver' => 's3']);
         Carbon::setTestNow(Carbon::parse('2026-12-10 05:30:00', 'UTC'));
 
         $res = $this->getJson('/api/health')->assertOk();
@@ -204,7 +206,7 @@ class CadanganDbPerintahTest extends TestCase
             ->assertJsonPath('cadangan.umur_jam', 3.5)
             ->assertJsonPath('cadangan.terakhir', '2026-12-10T02:00:00Z');
         $blok = $res->json('cadangan');
-        $this->assertSame(['terakhir', 'ukuran', 'umur_jam', 'ok'], array_keys($blok));
+        $this->assertSame(['terakhir', 'ukuran', 'umur_jam', 'awet', 'ok'], array_keys($blok));
         $this->assertGreaterThan(0, $blok['ukuran']);
         $this->assertStringNotContainsString(StatusCadangan::sukses()['sha256'], $res->getContent());
         $this->assertStringNotContainsString('cadangan/db', $res->getContent());
@@ -212,6 +214,29 @@ class CadanganDbPerintahTest extends TestCase
 
         Carbon::setTestNow(Carbon::parse('2026-12-11 12:00:00', 'UTC')); // 34 jam
         $this->getJson('/api/health')->assertJsonPath('cadangan.ok', false);
+    }
+
+    public function test_cadangan_ditolak_bila_disk_tidak_awet_tanpa_izin(): void
+    {
+        config(['cadangan.izinkan_lokal' => false]); // Storage::fake = driver local
+        $this->artisan('db:cadangkan')->expectsOutputToContain('tidak awet')->assertExitCode(1);
+        $this->assertSame([], $this->berkasDump());
+        $this->assertNull(StatusCadangan::sukses());
+
+        // --izinkan-lokal membukanya (uji/lokal).
+        $this->artisan('db:cadangkan --izinkan-lokal')->assertExitCode(0);
+        $this->assertCount(1, $this->berkasDump());
+    }
+
+    public function test_health_tidak_ok_bila_disk_tidak_awet_walau_cadangan_segar(): void
+    {
+        $this->artisan('db:cadangkan')->assertExitCode(0); // izinkan_lokal di setUp
+        $this->getJson('/api/health')->assertOk()
+            ->assertJsonPath('cadangan.awet', false)
+            ->assertJsonPath('cadangan.ok', false);
+
+        config(['filesystems.disks.arsip.driver' => 's3']);
+        $this->getJson('/api/health')->assertJsonPath('cadangan.awet', true)->assertJsonPath('cadangan.ok', true);
     }
 
     public function test_pulihkan_menolak_koneksi_default_tanpa_paksa(): void

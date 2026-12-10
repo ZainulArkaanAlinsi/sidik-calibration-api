@@ -19,6 +19,9 @@ final class LayananCadangan
      */
     public function buatDanUnggah(?string $koneksi = null): array
     {
+        if (! StatusCadangan::diskAwet() && ! config('cadangan.izinkan_lokal')) {
+            throw new RuntimeException('Disk cadangan tidak awet (ARSIP_DRIVER=local): berkas hilang tiap deploy. Setel ARSIP_DRIVER=s3 (R2), atau pakai --izinkan-lokal hanya untuk uji/lokal.');
+        }
         $disk = Storage::disk((string) config('cadangan.disk'));
         $tmp = $this->tmp();
         $tmpEnc = $tmp.'.enc';

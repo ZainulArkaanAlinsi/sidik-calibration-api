@@ -22,7 +22,8 @@ class CadangkanDb extends Command
         {--jika-basi : Lewati bila cadangan sukses terakhir masih segar}
         {--koneksi= : Koneksi sumber (bawaan: koneksi default)}
         {--berkas= : Tulis ke berkas lokal ini saja (tanpa unggah, retensi, atau catatan status)}
-        {--tanpa-enkripsi : Hanya bersama --berkas: gzip polos}';
+        {--tanpa-enkripsi : Hanya bersama --berkas: gzip polos}
+        {--izinkan-lokal : Izinkan unggah ke disk tidak awet (hanya uji/lokal)}';
 
     protected $description = 'Cadangan logis database (skema+data) ke disk arsip, terenkripsi, dengan retensi 30 harian + 12 bulanan';
 
@@ -48,6 +49,10 @@ class CadangkanDb extends Command
 
                 return self::SUCCESS;
             }
+        }
+
+        if ($this->option('izinkan-lokal')) {
+            config(['cadangan.izinkan_lokal' => true]);
         }
 
         $kunci = Cache::lock('cadangan-db', 7200);

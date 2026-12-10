@@ -28,6 +28,9 @@ return [
     // lebih tua dari ini (container gratis tidur, jadwal 02:00 bisa terlewat).
     'basi_jam' => 26,
 
+    // Hanya uji/lokal: izinkan cadangan ke disk yang tidak awet (ARSIP_DRIVER=local).
+    'izinkan_lokal' => false,
+
     // `ok` di /api/health.
     'ok_maks_jam' => 30,
 

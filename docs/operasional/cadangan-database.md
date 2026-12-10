@@ -7,6 +7,7 @@ satu-satunya salinan di luar Aiven, sekaligus bahan migrasi ke TiDB Cloud.
 
 - Terjadwal 02:00 WIB (`routes/console.php`). Container gratis tidur, jadi tiap 30 menit ada
   tangkapan basi: bila cadangan sukses terakhir > 26 jam, dijalankan. Gagal → menunggu 3 jam.
+- Tabel tanpa PK dibaca satu query tanpa halaman (tanpa buffer di MySQL) agar tak ada baris ganda/hilang.
 - Dump logis murni PHP (image tidak punya `mysqldump`): `DROP/CREATE TABLE` dari `SHOW CREATE TABLE`
   + `INSERT` per potongan, semua tabel termasuk `migrations`, nilai biner sebagai heks, satu
   transaksi konsisten. Streaming ke gzip di tmp, memori rendah.
@@ -21,7 +22,7 @@ satu-satunya salinan di luar Aiven, sekaligus bahan migrasi ke TiDB Cloud.
 - Isi tabel `cache` dan `cache_locks` tidak dibawa (strukturnya ya). Trigger dan view tidak dibawa;
   setelah memulihkan ke MySQL jalankan `php artisan acuan:pasang-trigger` (TiDB tidak mendukung trigger,
   penjaga model tetap jalan).
-- `/api/health` memuat `cadangan: {terakhir, ukuran, umur_jam, ok}`. `ok` = sukses terakhir <= 30 jam.
+- `db:cadangkan` GAGAL bila disk bukan awet (`ARSIP_DRIVER=local`); `--izinkan-lokal` hanya untuk uji/lokal. `/api/health` memuat `cadangan: {terakhir, ukuran, umur_jam, awet, ok}`. `ok` = awet dan sukses terakhir <= 30 jam.
   Tidak memengaruhi `status`. Pasang alarm luar pada `"ok":false` di blok itu.
 
 ## Menjalankan manual
