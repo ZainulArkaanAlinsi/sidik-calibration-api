@@ -1,0 +1,179 @@
+{
+    "profil": "micrometer",
+    "sumber_sesi": "0106-CAL-1023",
+    "alat": {
+        "nama_alat_kemampuan": "Micrometer",
+        "merk": "Mitutoyo",
+        "model": "IP65",
+        "range_min": 25.0,
+        "range_max": 50.0,
+        "satuan": "mm",
+        "resolusi": 0.001,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "panjang",
+        "nama": "Panjang"
+    },
+    "sesi": {
+        "standar_nama": "Gauge Block Standard",
+        "thermohygro_nama": "TH-3",
+        "hari_sebelum_terima": 1,
+        "lokasi": "lab",
+        "suhu_awal": 20.5,
+        "suhu_akhir": 20.6,
+        "kelembaban_awal": 41.0,
+        "kelembaban_akhir": 40.0,
+        "alat_merk": "Mitutoyo",
+        "alat_model": "IP65",
+        "alat_serial_number": "ZQ-100",
+        "spesifikasi_alat": {
+            "rentang_ukur": "25-50",
+            "kapasitas": "50",
+            "resolusi": "0.001",
+            "satuan": "mm",
+            "micrometer": {
+                "satuan": "mm",
+                "kapasitas_mm": 50,
+                "resolusi_mm": 0.001,
+                "pra_evaluasi": [
+                    50,
+                    50,
+                    50,
+                    49.999,
+                    50,
+                    50,
+                    50,
+                    50,
+                    50,
+                    50
+                ]
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 25.0,
+            "standar_nama": "Gauge Block Standard",
+            "pembacaan": [
+                25.0,
+                25.0,
+                25.0,
+                25.0,
+                25.0
+            ]
+        },
+        {
+            "titik_ukur": 27.5,
+            "standar_nama": "Gauge Block Standard",
+            "pembacaan": [
+                27.501,
+                27.5,
+                27.5,
+                27.5,
+                27.5
+            ]
+        },
+        {
+            "titik_ukur": 31.0,
+            "standar_nama": "Gauge Block Standard",
+            "pembacaan": [
+                31.0,
+                31.0,
+                31.0,
+                31.0,
+                31.0
+            ]
+        },
+        {
+            "titik_ukur": 32.7,
+            "standar_nama": "Gauge Block Standard",
+            "pembacaan": [
+                32.7,
+                32.7,
+                32.7,
+                32.7,
+                32.7
+            ]
+        },
+        {
+            "titik_ukur": 35.3,
+            "standar_nama": "Gauge Block Standard",
+            "pembacaan": [
+                35.3,
+                35.3,
+                35.3,
+                35.3,
+                35.3
+            ]
+        },
+        {
+            "titik_ukur": 37.9,
+            "standar_nama": "Gauge Block Standard",
+            "pembacaan": [
+                37.9,
+                37.9,
+                37.9,
+                37.9,
+                37.9
+            ]
+        },
+        {
+            "titik_ukur": 40.0,
+            "standar_nama": "Gauge Block Standard",
+            "pembacaan": [
+                40.0,
+                40.0,
+                40.0,
+                40.0,
+                40.0
+            ]
+        },
+        {
+            "titik_ukur": 42.6,
+            "standar_nama": "Gauge Block Standard",
+            "pembacaan": [
+                42.6,
+                42.6,
+                42.6,
+                42.6,
+                42.6
+            ]
+        },
+        {
+            "titik_ukur": 45.2,
+            "standar_nama": "Gauge Block Standard",
+            "pembacaan": [
+                45.2,
+                45.2,
+                45.2,
+                45.2,
+                45.2
+            ]
+        },
+        {
+            "titik_ukur": 47.8,
+            "standar_nama": "Gauge Block Standard",
+            "pembacaan": [
+                47.8,
+                47.8,
+                47.8,
+                47.8,
+                47.8
+            ]
+        },
+        {
+            "titik_ukur": 50.0,
+            "standar_nama": "Gauge Block Standard",
+            "pembacaan": [
+                50.0,
+                50.0,
+                50.0,
+                49.998,
+                50.0
+            ]
+        }
+    ]
+}

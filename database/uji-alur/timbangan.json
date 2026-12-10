@@ -1,0 +1,264 @@
+{
+    "profil": "timbangan",
+    "sumber_sesi": "011-CAL-525",
+    "alat": {
+        "nama_alat_kemampuan": "Timbangan (Elektronik, mekanik)",
+        "merk": "Bestar",
+        "model": "-",
+        "range_min": 0.0,
+        "range_max": 100.0,
+        "satuan": "kg",
+        "resolusi": 0.02,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "massa",
+        "nama": "Massa"
+    },
+    "sesi": {
+        "standar_nama": "Anak Timbangan M2",
+        "thermohygro_nama": "TH-2",
+        "hari_sebelum_terima": 0,
+        "lokasi": "onsite",
+        "suhu_awal": 26.1,
+        "suhu_akhir": 26.0,
+        "kelembaban_awal": 53.0,
+        "kelembaban_akhir": 52.0,
+        "alat_merk": "Bestar",
+        "alat_model": "-",
+        "alat_serial_number": "TB-100",
+        "spesifikasi_alat": {
+            "rentang_ukur": "100",
+            "kapasitas": "100",
+            "resolusi": "0.02",
+            "varian_master": "kg",
+            "tipe_display": "Digital",
+            "tipe_timbangan": "Non Analytical",
+            "satuan": "kg",
+            "keterulangan": {
+                "mid": {
+                    "nominal": 50,
+                    "zi": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "mi": [
+                        50.02,
+                        50.02,
+                        50.02,
+                        50.04,
+                        50.02,
+                        50.02,
+                        50.02,
+                        50.02,
+                        50.02,
+                        50.02
+                    ]
+                },
+                "maks": {
+                    "nominal": 100,
+                    "zi": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "mi": [
+                        100.02,
+                        100.02,
+                        100.02,
+                        100.02,
+                        100.02,
+                        100.02,
+                        100.02,
+                        100.04,
+                        100.02,
+                        100.02
+                    ]
+                }
+            },
+            "eksentrisitas": {
+                "beban": null,
+                "baca": {
+                    "center": 20,
+                    "front": 20,
+                    "back": 20.02,
+                    "left": 20,
+                    "right": 20
+                }
+            },
+            "histeresis": {
+                "m": 20,
+                "m_aksen": 20,
+                "baca1": [
+                    20,
+                    40,
+                    20,
+                    0,
+                    40,
+                    20,
+                    0.02,
+                    20
+                ],
+                "baca2": [
+                    20,
+                    40,
+                    20,
+                    0.02,
+                    40,
+                    20,
+                    0,
+                    20
+                ]
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 10.0,
+            "standar_nama": "Anak Timbangan M2",
+            "nominal": [
+                10.0
+            ],
+            "z1": 0.0,
+            "m": 10.0,
+            "m_aksen": 10.0,
+            "z2": 0.0
+        },
+        {
+            "titik_ukur": 20.0,
+            "standar_nama": "Anak Timbangan M2",
+            "nominal": [
+                20.0
+            ],
+            "z1": 0.0,
+            "m": 20.0,
+            "m_aksen": 20.0,
+            "z2": 0.0
+        },
+        {
+            "titik_ukur": 30.0,
+            "standar_nama": "Anak Timbangan M2",
+            "nominal": [
+                20.0,
+                10.0
+            ],
+            "z1": 0.0,
+            "m": 30.0,
+            "m_aksen": 30.0,
+            "z2": 0.0
+        },
+        {
+            "titik_ukur": 40.0,
+            "standar_nama": "Anak Timbangan M2",
+            "nominal": [
+                20.0,
+                20.0
+            ],
+            "z1": 0.0,
+            "m": 40.02,
+            "m_aksen": 40.02,
+            "z2": 0.0
+        },
+        {
+            "titik_ukur": 50.0,
+            "standar_nama": "Anak Timbangan M2",
+            "nominal": [
+                20.0,
+                20.0,
+                10.0
+            ],
+            "z1": 0.0,
+            "m": 50.02,
+            "m_aksen": 50.02,
+            "z2": 0.0
+        },
+        {
+            "titik_ukur": 60.0,
+            "standar_nama": "Anak Timbangan M2",
+            "nominal": [
+                20.0,
+                20.0,
+                20.0
+            ],
+            "z1": 0.0,
+            "m": 60.02,
+            "m_aksen": 60.02,
+            "z2": 0.0
+        },
+        {
+            "titik_ukur": 70.0,
+            "standar_nama": "Anak Timbangan M2",
+            "nominal": [
+                20.0,
+                20.0,
+                20.0,
+                10.0
+            ],
+            "z1": 0.0,
+            "m": 70.02,
+            "m_aksen": 70.02,
+            "z2": 0.0
+        },
+        {
+            "titik_ukur": 80.0,
+            "standar_nama": "Anak Timbangan M2",
+            "nominal": [
+                20.0,
+                20.0,
+                20.0,
+                20.0
+            ],
+            "z1": 0.0,
+            "m": 80.04,
+            "m_aksen": 80.04,
+            "z2": 0.0
+        },
+        {
+            "titik_ukur": 90.0,
+            "standar_nama": "Anak Timbangan M2",
+            "nominal": [
+                10.0,
+                20.0,
+                20.0,
+                20.0,
+                20.0
+            ],
+            "z1": 0.0,
+            "m": 90.04,
+            "m_aksen": 90.04,
+            "z2": 0.0
+        },
+        {
+            "titik_ukur": 100.0,
+            "standar_nama": "Anak Timbangan M2",
+            "nominal": [
+                20.0,
+                20.0,
+                20.0,
+                20.0,
+                20.0
+            ],
+            "z1": 0.0,
+            "m": 100.02,
+            "m_aksen": 100.02,
+            "z2": 0.0
+        }
+    ]
+}

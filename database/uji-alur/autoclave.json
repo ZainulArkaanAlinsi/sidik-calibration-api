@@ -1,0 +1,110 @@
+{
+    "profil": "autoclave",
+    "sumber_sesi": "2406.51.S + AutoclaveSeeder::dataUkur()",
+    "alat": {
+        "nama_alat_kemampuan": "Autoklaf",
+        "merk": "Hirayama",
+        "model": "HVE-50",
+        "range_min": 105.0,
+        "range_max": 135.0,
+        "satuan": "°C",
+        "resolusi": 0.1,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Insitu"
+    },
+    "kategori": {
+        "kode": "instrumen-analitik",
+        "nama": "Instrumen Analitik"
+    },
+    "sesi": {
+        "standar_nama": null,
+        "thermohygro_nama": "TH-2",
+        "hari_sebelum_terima": 0,
+        "lokasi": "onsite",
+        "suhu_awal": 25.0,
+        "suhu_akhir": 25.4,
+        "kelembaban_awal": 55.0,
+        "kelembaban_akhir": 56.0,
+        "alat_merk": "Hirayama",
+        "alat_model": "HVE-50",
+        "alat_serial_number": "AC-2119-0847"
+    },
+    "autoclave": {
+        "set_point": 121.0,
+        "waktu": [
+            "09:00",
+            "09:05",
+            "09:10",
+            "09:15",
+            "09:20"
+        ],
+        "suhu": {
+            "disk": [
+                [
+                    121.27,
+                    121.26,
+                    121.26,
+                    121.26,
+                    121.28
+                ],
+                [
+                    121.3,
+                    121.26,
+                    121.26,
+                    121.25,
+                    121.25
+                ],
+                [
+                    121.26,
+                    121.26,
+                    121.28,
+                    121.35,
+                    121.28
+                ]
+            ],
+            "indikator": [
+                121,
+                121,
+                121,
+                121,
+                121
+            ],
+            "suhu_ruang": [
+                25,
+                25,
+                25,
+                25,
+                25
+            ],
+            "resolusi_alat": 0.01
+        },
+        "tekanan": {
+            "uut_setting": 0.112,
+            "satuan": "MPa",
+            "display": "Digital",
+            "resolusi_alat": 0.001,
+            "indikator_pressure": [
+                0.112,
+                0.112,
+                0.112,
+                0.112,
+                0.112
+            ],
+            "tekanan_atm_awal": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            "pembacaan_standar": [
+                1.233,
+                1.231,
+                1.225,
+                1.224,
+                1.242
+            ]
+        }
+    }
+}

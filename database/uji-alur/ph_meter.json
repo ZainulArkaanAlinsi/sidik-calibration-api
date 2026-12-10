@@ -1,0 +1,68 @@
+{
+    "profil": "ph_meter",
+    "sumber_sesi": "2405.13.A",
+    "alat": {
+        "nama_alat_kemampuan": "pH Meter",
+        "merk": "Mettler Toledo",
+        "model": "Five Easy",
+        "range_min": 0.0,
+        "range_max": 14.0,
+        "satuan": "pH",
+        "resolusi": 0.01,
+        "resolusi_rentang": null,
+        "toleransi": 0.2,
+        "lokasi": "Lab. Uji A"
+    },
+    "kategori": {
+        "kode": "instrumen-analitik",
+        "nama": "Instrumen Analitik"
+    },
+    "sesi": {
+        "standar_nama": "pH Buffer Solution 7",
+        "thermohygro_nama": "TH-3",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 21.3,
+        "suhu_akhir": 21.5,
+        "kelembaban_awal": 53.0,
+        "kelembaban_akhir": 56.0
+    },
+    "measurements": [
+        {
+            "titik_ukur": 4.009244572,
+            "standar_nama": null,
+            "satuan": "pH",
+            "pembacaan": [
+                4.0,
+                4.0,
+                4.0,
+                4.0,
+                4.0
+            ]
+        },
+        {
+            "titik_ukur": 6.9889072,
+            "standar_nama": null,
+            "satuan": "pH",
+            "pembacaan": [
+                7.01,
+                7.01,
+                7.0,
+                7.0,
+                7.0
+            ]
+        },
+        {
+            "titik_ukur": 9.978876900000001,
+            "standar_nama": null,
+            "satuan": "pH",
+            "pembacaan": [
+                10.11,
+                10.11,
+                10.11,
+                10.11,
+                10.11
+            ]
+        }
+    ]
+}

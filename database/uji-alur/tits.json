@@ -1,0 +1,159 @@
+{
+    "profil": "tits",
+    "sumber_sesi": "22506.01.A",
+    "alat": {
+        "nama_alat_kemampuan": "Temperature Indicator tanpa Sensor",
+        "merk": "Graphtech",
+        "model": "GL840",
+        "range_min": 0.0,
+        "range_max": 1000.0,
+        "satuan": "°C",
+        "resolusi": 0.1,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "suhu-dan-kelembapan",
+        "nama": "Suhu dan Kelembapan"
+    },
+    "sesi": {
+        "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+        "thermohygro_nama": "TH-4",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 24.1,
+        "suhu_akhir": 24.3,
+        "kelembaban_awal": 61.0,
+        "kelembaban_akhir": 62.0,
+        "alat_merk": "Graphtech",
+        "alat_model": "GL840",
+        "alat_serial_number": "C305B1470",
+        "spesifikasi_alat": {
+            "rentang_ukur": "1000",
+            "kapasitas": "2000",
+            "resolusi": "0.1"
+        },
+        "mode_kalibrasi": "measure",
+        "tipe_sensor": "Type N"
+    },
+    "measurements": [
+        {
+            "titik_ukur": -20.0,
+            "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+            "satuan": "°C",
+            "pembacaan": [
+                -20.05,
+                -20.11,
+                -20.09,
+                -20.49,
+                -20.6,
+                -20.42
+            ]
+        },
+        {
+            "titik_ukur": 10.0,
+            "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+            "satuan": "°C",
+            "pembacaan": [
+                9.85,
+                9.97,
+                9.89,
+                9.38,
+                9.45,
+                9.61
+            ]
+        },
+        {
+            "titik_ukur": 50.0,
+            "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+            "satuan": "°C",
+            "pembacaan": [
+                50.16,
+                50.0,
+                50.02,
+                49.55,
+                49.56,
+                49.52
+            ]
+        },
+        {
+            "titik_ukur": 100.0,
+            "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+            "satuan": "°C",
+            "pembacaan": [
+                100.3,
+                100.15,
+                100.2,
+                99.9,
+                99.75,
+                99.65
+            ]
+        },
+        {
+            "titik_ukur": 200.0,
+            "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+            "satuan": "°C",
+            "pembacaan": [
+                199.7,
+                199.65,
+                199.75,
+                199.35,
+                199.4,
+                199.25
+            ]
+        },
+        {
+            "titik_ukur": 400.0,
+            "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+            "satuan": "°C",
+            "pembacaan": [
+                399.85,
+                399.85,
+                399.8,
+                400.8,
+                399.8,
+                399.8
+            ]
+        },
+        {
+            "titik_ukur": 600.0,
+            "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+            "satuan": "°C",
+            "pembacaan": [
+                600.7,
+                600.8,
+                600.6,
+                599.9,
+                600.1,
+                599.9
+            ]
+        },
+        {
+            "titik_ukur": 800.0,
+            "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+            "satuan": "°C",
+            "pembacaan": [
+                800.8,
+                800.8,
+                800.9,
+                800.0,
+                800.0,
+                800.0
+            ]
+        },
+        {
+            "titik_ukur": 1000.0,
+            "standar_nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+            "satuan": "°C",
+            "pembacaan": [
+                1000.1,
+                1000.0,
+                1000.1,
+                1000.1,
+                1000.1,
+                1000.1
+            ]
+        }
+    ]
+}

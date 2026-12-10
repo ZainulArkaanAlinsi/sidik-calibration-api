@@ -1,0 +1,128 @@
+{
+    "profil": "differential_pressure",
+    "sumber_sesi": "DEMO-DP-ADT-001",
+    "alat": {
+        "nama_alat_kemampuan": "Differential Pressure",
+        "merk": "Contoh Controls",
+        "model": null,
+        "range_min": 0.0,
+        "range_max": 10.0,
+        "satuan": "mBar",
+        "resolusi": 0.01,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab. Tekanan PT. SIDIK"
+    },
+    "kategori": {
+        "kode": "tekanan",
+        "nama": "Tekanan"
+    },
+    "sesi": {
+        "standar_nama": "Additel ADT681-05-DP5-MBAR",
+        "thermohygro_nama": "TH-2",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 24.2,
+        "suhu_akhir": 24.6,
+        "kelembaban_awal": 55.0,
+        "kelembaban_akhir": 57.0,
+        "alat_merk": "Contoh Controls",
+        "alat_serial_number": "DEMO-DP-ADT-001",
+        "spesifikasi_alat": {
+            "tekanan": {
+                "varian": "differential",
+                "satuan": "mBar",
+                "tampilan": "digital",
+                "rasio_jarum": null,
+                "resolusi": 0.01,
+                "kapasitas": 10
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 0.0,
+            "standar_nama": "Additel ADT681-05-DP5-MBAR",
+            "tekanan_up": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "tekanan_down": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "titik_ukur": 2.0,
+            "standar_nama": "Additel ADT681-05-DP5-MBAR",
+            "tekanan_up": [
+                2.03,
+                2.02,
+                2.03
+            ],
+            "tekanan_down": [
+                2.01,
+                2.02,
+                2.01
+            ]
+        },
+        {
+            "titik_ukur": 4.0,
+            "standar_nama": "Additel ADT681-05-DP5-MBAR",
+            "tekanan_up": [
+                4.05,
+                4.04,
+                4.05
+            ],
+            "tekanan_down": [
+                4.03,
+                4.03,
+                4.04
+            ]
+        },
+        {
+            "titik_ukur": 6.0,
+            "standar_nama": "Additel ADT681-05-DP5-MBAR",
+            "tekanan_up": [
+                6.06,
+                6.05,
+                6.06
+            ],
+            "tekanan_down": [
+                6.04,
+                6.05,
+                6.04
+            ]
+        },
+        {
+            "titik_ukur": 8.0,
+            "standar_nama": "Additel ADT681-05-DP5-MBAR",
+            "tekanan_up": [
+                8.07,
+                8.06,
+                8.07
+            ],
+            "tekanan_down": [
+                8.05,
+                8.06,
+                8.05
+            ]
+        },
+        {
+            "titik_ukur": 10.0,
+            "standar_nama": "Additel ADT681-05-DP5-MBAR",
+            "tekanan_up": [
+                10.08,
+                10.07,
+                10.08
+            ],
+            "tekanan_down": [
+                10.06,
+                10.07,
+                10.06
+            ]
+        }
+    ]
+}

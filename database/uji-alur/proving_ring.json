@@ -1,0 +1,203 @@
+{
+    "profil": "proving_ring",
+    "sumber_sesi": "DEMO-PR-001",
+    "alat": {
+        "nama_alat_kemampuan": "Proving Ring",
+        "merk": "Contoh Instrument",
+        "model": null,
+        "range_min": 0.0,
+        "range_max": 500.0,
+        "satuan": "kgf",
+        "resolusi": 0.04,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab. Gaya PT. SIDIK"
+    },
+    "kategori": {
+        "kode": "gaya",
+        "nama": "Gaya"
+    },
+    "sesi": {
+        "standar_nama": "Load Cell 3000 kN",
+        "thermohygro_nama": "TH-2",
+        "hari_sebelum_terima": 1,
+        "lokasi": "lab",
+        "suhu_awal": 23.1,
+        "suhu_akhir": 23.1,
+        "kelembaban_awal": 57.0,
+        "kelembaban_akhir": 57.0,
+        "alat_merk": "Contoh Instrument",
+        "alat_serial_number": "DEMO-PR-001",
+        "spesifikasi_alat": {
+            "gaya": {
+                "satuan": "kgf",
+                "tipe_beban": "Push",
+                "standar": "3000kN",
+                "suhu_sertifikat_standar": 28.6,
+                "kapasitas": 500,
+                "kapasitas_dial_mm": 25,
+                "resolusi_dial_mm": 0.002,
+                "resolusi_standar": 0.1,
+                "kapasitas_standar": 3000,
+                "preload_zero": [
+                    0,
+                    0,
+                    0
+                ],
+                "preload_max": [
+                    219,
+                    219,
+                    219
+                ],
+                "misalignment": [
+                    8.237,
+                    8.234,
+                    8.237,
+                    8.238
+                ]
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 0.0,
+            "standar_nama": "Load Cell 3000 kN",
+            "gaya_up": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "gaya_down": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "titik_ukur": 30.0,
+            "standar_nama": "Load Cell 3000 kN",
+            "gaya_up": [
+                237.0,
+                237.0,
+                238.0
+            ],
+            "gaya_down": [
+                238.0,
+                237.0,
+                238.0
+            ]
+        },
+        {
+            "titik_ukur": 90.0,
+            "standar_nama": "Load Cell 3000 kN",
+            "gaya_up": [
+                726.0,
+                726.0,
+                725.0
+            ],
+            "gaya_down": [
+                725.0,
+                725.0,
+                724.0
+            ]
+        },
+        {
+            "titik_ukur": 120.0,
+            "standar_nama": "Load Cell 3000 kN",
+            "gaya_up": [
+                934.0,
+                935.0,
+                935.0
+            ],
+            "gaya_down": [
+                936.0,
+                936.0,
+                937.0
+            ]
+        },
+        {
+            "titik_ukur": 150.0,
+            "standar_nama": "Load Cell 3000 kN",
+            "gaya_up": [
+                1205.0,
+                1205.0,
+                1206.0
+            ],
+            "gaya_down": [
+                1205.0,
+                1206.0,
+                1208.0
+            ]
+        },
+        {
+            "titik_ukur": 210.0,
+            "standar_nama": "Load Cell 3000 kN",
+            "gaya_up": [
+                1698.0,
+                1697.0,
+                1697.0
+            ],
+            "gaya_down": [
+                1696.0,
+                1697.0,
+                1696.0
+            ]
+        },
+        {
+            "titik_ukur": 240.0,
+            "standar_nama": "Load Cell 3000 kN",
+            "gaya_up": [
+                1941.0,
+                1942.0,
+                1943.0
+            ],
+            "gaya_down": [
+                1942.0,
+                1943.0,
+                1944.0
+            ]
+        },
+        {
+            "titik_ukur": 350.0,
+            "standar_nama": "Load Cell 3000 kN",
+            "gaya_up": [
+                2832.0,
+                2833.0,
+                2832.0
+            ],
+            "gaya_down": [
+                2833.0,
+                2833.0,
+                2834.0
+            ]
+        },
+        {
+            "titik_ukur": 450.0,
+            "standar_nama": "Load Cell 3000 kN",
+            "gaya_up": [
+                3642.0,
+                3641.0,
+                3644.0
+            ],
+            "gaya_down": [
+                3643.0,
+                3644.0,
+                3644.0
+            ]
+        },
+        {
+            "titik_ukur": 500.0,
+            "standar_nama": "Load Cell 3000 kN",
+            "gaya_up": [
+                4047.0,
+                4045.0,
+                4045.0
+            ],
+            "gaya_down": [
+                4046.0,
+                4048.0,
+                4045.0
+            ]
+        }
+    ]
+}

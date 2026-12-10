@@ -1,0 +1,111 @@
+{
+    "profil": "timer_stopwatch",
+    "sumber_sesi": "015-CAL-424",
+    "alat": {
+        "nama_alat_kemampuan": "Timer/Stopwatch",
+        "merk": "Casio",
+        "model": "-",
+        "range_min": 0.0,
+        "range_max": 3600.0,
+        "satuan": "s",
+        "resolusi": 0.001,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "waktu-dan-frekuensi",
+        "nama": "Waktu dan Frekuensi"
+    },
+    "sesi": {
+        "standar_nama": "Stopwatch SW-1",
+        "thermohygro_nama": "TH-4",
+        "hari_sebelum_terima": 0,
+        "lokasi": "onsite",
+        "suhu_awal": 21.3,
+        "suhu_akhir": 21.5,
+        "kelembaban_awal": 53.0,
+        "kelembaban_akhir": 56.0,
+        "alat_merk": "Casio",
+        "alat_model": "-",
+        "alat_serial_number": "711Q14R",
+        "spesifikasi_alat": {
+            "rentang_ukur": "60",
+            "kapasitas": "60",
+            "resolusi": "0.001",
+            "satuan": "min"
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 60.0,
+            "standar_nama": "Stopwatch SW-1",
+            "standar": [
+                60123.0,
+                60211.0,
+                60045.0
+            ],
+            "uut": [
+                60131.0,
+                60219.0,
+                60061.0
+            ]
+        },
+        {
+            "titik_ukur": 300.0,
+            "standar_nama": "Stopwatch SW-1",
+            "standar": [
+                300169.0,
+                300145.0,
+                300043.0
+            ],
+            "uut": [
+                300198.0,
+                300151.0,
+                300054.0
+            ]
+        },
+        {
+            "titik_ukur": 600.0,
+            "standar_nama": "Stopwatch SW-1",
+            "standar": [
+                600095.0,
+                600073.0,
+                600032.0
+            ],
+            "uut": [
+                600063.0,
+                600066.0,
+                600021.0
+            ]
+        },
+        {
+            "titik_ukur": 900.0,
+            "standar_nama": "Stopwatch SW-1",
+            "standar": [
+                900093.0,
+                900077.0,
+                900031.0
+            ],
+            "uut": [
+                900067.0,
+                900064.0,
+                900025.0
+            ]
+        },
+        {
+            "titik_ukur": 1800.0,
+            "standar_nama": "Stopwatch SW-1",
+            "standar": [
+                1800096.0,
+                1800087.0,
+                1800065.0
+            ],
+            "uut": [
+                1800102.0,
+                1800084.0,
+                1800052.0
+            ]
+        }
+    ]
+}

@@ -1,0 +1,228 @@
+{
+    "profil": "thermohygro",
+    "sumber_sesi": "0312-CAL-624",
+    "alat": {
+        "nama_alat_kemampuan": "Thermohygrometer",
+        "merk": "NOKLEAD",
+        "model": "NK5253",
+        "range_min": 15.0,
+        "range_max": 50.0,
+        "satuan": "°C",
+        "resolusi": 0.1,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab PT. Sidik"
+    },
+    "kategori": {
+        "kode": "suhu-dan-kelembapan",
+        "nama": "Suhu dan Kelembapan"
+    },
+    "sesi": {
+        "standar_nama": "Temperature Humidity Meter",
+        "thermohygro_nama": "TH-4",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 25.6,
+        "suhu_akhir": 25.5,
+        "kelembaban_awal": 53.0,
+        "kelembaban_akhir": 54.0,
+        "alat_merk": "NOKLEAD",
+        "alat_model": "NK5253",
+        "alat_serial_number": "TR-001",
+        "spesifikasi_alat": {
+            "rentang_ukur": "50",
+            "kapasitas": "-10 - 60",
+            "resolusi": "0.1",
+            "rentang_ukur_kelembaban": "30-90",
+            "kapasitas_kelembaban": "10 - 95",
+            "resolusi_kelembaban": "1"
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 15.0,
+            "standar_nama": "Temperature Humidity Meter",
+            "standar": [
+                14.96,
+                14.95,
+                14.99,
+                14.95,
+                14.97
+            ],
+            "uut": [
+                14.2,
+                14.2,
+                14.3,
+                14.5,
+                14.6
+            ]
+        },
+        {
+            "titik_ukur": 25.0,
+            "standar_nama": "Temperature Humidity Meter",
+            "standar": [
+                24.86,
+                24.85,
+                24.88,
+                24.85,
+                24.87
+            ],
+            "uut": [
+                24.2,
+                24.2,
+                24.5,
+                24.5,
+                24.6
+            ]
+        },
+        {
+            "titik_ukur": 35.0,
+            "standar_nama": "Temperature Humidity Meter",
+            "standar": [
+                34.94,
+                34.96,
+                34.93,
+                34.96,
+                34.92
+            ],
+            "uut": [
+                34.6,
+                34.6,
+                34.3,
+                34.5,
+                34.7
+            ]
+        },
+        {
+            "titik_ukur": 45.0,
+            "standar_nama": "Temperature Humidity Meter",
+            "standar": [
+                44.83,
+                44.85,
+                44.81,
+                44.85,
+                44.82
+            ],
+            "uut": [
+                44.5,
+                44.5,
+                44.3,
+                44.5,
+                44.6
+            ]
+        },
+        {
+            "titik_ukur": 50.0,
+            "standar_nama": "Temperature Humidity Meter",
+            "standar": [
+                54.91,
+                54.95,
+                54.99,
+                54.94,
+                54.97
+            ],
+            "uut": [
+                54.6,
+                54.6,
+                54.3,
+                54.5,
+                54.6
+            ]
+        },
+        {
+            "titik_ukur": 50.0,
+            "standar_nama": "Temperature Humidity Meter",
+            "parameter": "kelembaban",
+            "standar": [
+                49.4,
+                49.5,
+                49.42,
+                49.43,
+                49.4
+            ],
+            "uut": [
+                49.0,
+                49.0,
+                49.0,
+                49.0,
+                49.0
+            ]
+        },
+        {
+            "titik_ukur": 70.0,
+            "standar_nama": "Temperature Humidity Meter",
+            "parameter": "kelembaban",
+            "standar": [
+                69.4,
+                69.5,
+                69.42,
+                69.43,
+                69.4
+            ],
+            "uut": [
+                69.0,
+                69.0,
+                69.0,
+                69.0,
+                69.0
+            ]
+        },
+        {
+            "titik_ukur": 90.0,
+            "standar_nama": "Temperature Humidity Meter",
+            "parameter": "kelembaban",
+            "standar": [
+                89.4,
+                89.5,
+                89.42,
+                89.43,
+                89.4
+            ],
+            "uut": [
+                89.0,
+                89.0,
+                89.0,
+                89.0,
+                89.0
+            ]
+        },
+        {
+            "titik_ukur": 30.0,
+            "standar_nama": "Temperature Humidity Meter",
+            "parameter": "kelembaban",
+            "standar": [
+                29.49,
+                29.45,
+                29.32,
+                29.41,
+                29.46
+            ],
+            "uut": [
+                29.0,
+                29.0,
+                29.0,
+                29.0,
+                29.0
+            ]
+        },
+        {
+            "titik_ukur": 49.0,
+            "standar_nama": "Temperature Humidity Meter",
+            "parameter": "kelembaban",
+            "standar": [
+                48.49,
+                48.45,
+                48.32,
+                48.41,
+                48.46
+            ],
+            "uut": [
+                48.0,
+                48.0,
+                48.0,
+                48.0,
+                48.0
+            ]
+        }
+    ]
+}

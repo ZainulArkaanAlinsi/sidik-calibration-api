@@ -1687,7 +1687,13 @@ class CalibrationController extends Controller
         $gagalAntre = null;
 
         try {
-            dispatch($job);
+            // Uji alur penuh (Studio): render PDF SEKALI, di request ini — bukan antre lalu
+            // dirender ulang oleh tahap uji. Di luar uji alur: perilaku tidak berubah.
+            if (\App\Support\Simulasi::ujiAlurBerjalan()) {
+                dispatch_sync($job);
+            } else {
+                dispatch($job);
+            }
         } catch (\Throwable $e) {
             report($e);
             $gagalAntre = $e;

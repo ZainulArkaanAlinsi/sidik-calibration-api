@@ -1,0 +1,83 @@
+{
+    "profil": "pipet_ukur",
+    "sumber_sesi": "DEMO-VOL-006",
+    "alat": {
+        "nama_alat_kemampuan": "Pipet Ukur",
+        "merk": "Pyrex",
+        "model": null,
+        "range_min": 0.0,
+        "range_max": 50.0,
+        "satuan": "ml",
+        "resolusi": 0.1,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab. Volumetrik PT. SIDIK"
+    },
+    "kategori": {
+        "kode": "volume",
+        "nama": "Volume"
+    },
+    "sesi": {
+        "standar_nama": "Electronic Balance Excellent",
+        "thermohygro_nama": "TH-3",
+        "hari_sebelum_terima": 1,
+        "lokasi": "lab",
+        "suhu_awal": 20.4,
+        "suhu_akhir": 20.5,
+        "kelembaban_awal": 64.0,
+        "kelembaban_akhir": 62.0,
+        "tekanan_awal": 933.2,
+        "tekanan_akhir": 933.1,
+        "alat_merk": "Pyrex",
+        "alat_serial_number": "DEMO-VOL-006",
+        "spesifikasi_alat": {
+            "volumetric": {
+                "kelas": "B",
+                "kapasitas_ml": 50,
+                "neraca": "Electronic Balance Precisa",
+                "toleransi_ml": 0.1,
+                "resolusi_ml": 0.1
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 10.0,
+            "standar_nama": "Electronic Balance Excellent",
+            "vol_kosong": [
+                60.234,
+                60.24,
+                60.243
+            ],
+            "vol_isi": [
+                70.7791,
+                70.7965,
+                70.8854
+            ],
+            "vol_suhu": [
+                25.4,
+                25.3,
+                25.4
+            ]
+        },
+        {
+            "titik_ukur": 50.0,
+            "standar_nama": "Electronic Balance Excellent",
+            "vol_kosong": [
+                60.255,
+                60.258,
+                60.263
+            ],
+            "vol_isi": [
+                110.944,
+                110.9023,
+                111.0863
+            ],
+            "vol_suhu": [
+                25.4,
+                25.3,
+                25.5
+            ]
+        }
+    ]
+}

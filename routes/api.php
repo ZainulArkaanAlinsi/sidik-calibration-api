@@ -53,6 +53,7 @@ use App\Http\Controllers\Api\StandardController;
 use App\Http\Controllers\Api\Studio\HitungWorkbookController;
 use App\Http\Controllers\Api\Studio\ImporWorkbookController;
 use App\Http\Controllers\Api\Studio\ParameterMetodeController;
+use App\Http\Controllers\Api\Studio\StudioUjiAlurController;
 use App\Http\Controllers\Api\Studio\StudioAcuanSuntingController;
 use App\Http\Controllers\Api\Studio\StudioAlatStandarController;
 use App\Http\Controllers\Api\Studio\StudioKemampuanController;
@@ -753,6 +754,18 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 ->middleware('throttle:studio-baca');
             Route::put('/{kode}/standar', [StudioAlatStandarController::class, 'tetapkan'])
                 ->middleware('throttle:studio-standar-alat-tulis');
+        });
+
+        // Uji alur penuh per profil alat (10 Des 2026): data uji di PT "DATA UJI" lab pemanggil,
+        // lembar kerja sampai PDF sertifikat `UJI/<profil>/001`. Aksi berat (render PDF) → ember
+        // jatah sendiri yang ketat. Kontrak: docs/perintah-frontend-studio-uji-alur.md.
+        Route::prefix('uji')->group(function () {
+            Route::get('/alur', [StudioUjiAlurController::class, 'laporan'])
+                ->middleware('throttle:studio-baca');
+            Route::post('/alur', [StudioUjiAlurController::class, 'jalankan'])
+                ->middleware('throttle:studio-uji-alur');
+            Route::delete('/alur', [StudioUjiAlurController::class, 'bersihkan'])
+                ->middleware('throttle:studio-uji-alur');
         });
 
         // Profil/pengaturan organisasi (9 Des 2026): `OrganizationController` lab dipakai

@@ -1,0 +1,114 @@
+{
+    "profil": "pressure_gauge",
+    "sumber_sesi": "DEMO-PG-13G-001",
+    "alat": {
+        "nama_alat_kemampuan": "Pressure Gauge",
+        "merk": "Contoh Keiki",
+        "model": null,
+        "range_min": 0.0,
+        "range_max": 200.0,
+        "satuan": "Psi",
+        "resolusi": 1.0,
+        "resolusi_rentang": null,
+        "toleransi": null,
+        "lokasi": "Lab. Tekanan PT. SIDIK"
+    },
+    "kategori": {
+        "kode": "tekanan",
+        "nama": "Tekanan"
+    },
+    "sesi": {
+        "standar_nama": "Druck DPI611-13G",
+        "thermohygro_nama": "TH-2",
+        "hari_sebelum_terima": 0,
+        "lokasi": "lab",
+        "suhu_awal": 24.5,
+        "suhu_akhir": 24.7,
+        "kelembaban_awal": 51.0,
+        "kelembaban_akhir": 52.0,
+        "alat_merk": "Contoh Keiki",
+        "alat_serial_number": "DEMO-PG-13G-001",
+        "spesifikasi_alat": {
+            "tekanan": {
+                "varian": "druck13g",
+                "satuan": "Psi",
+                "tampilan": "analog",
+                "rasio_jarum": "1/5",
+                "resolusi": 1,
+                "kapasitas": 200
+            }
+        }
+    },
+    "measurements": [
+        {
+            "titik_ukur": 0.0,
+            "standar_nama": "Druck DPI611-13G",
+            "tekanan_up": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "tekanan_down": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "titik_ukur": 50.0,
+            "standar_nama": "Druck DPI611-13G",
+            "tekanan_up": [
+                49.8,
+                49.9,
+                49.8
+            ],
+            "tekanan_down": [
+                49.6,
+                49.7,
+                49.7
+            ]
+        },
+        {
+            "titik_ukur": 100.0,
+            "standar_nama": "Druck DPI611-13G",
+            "tekanan_up": [
+                99.7,
+                99.8,
+                99.7
+            ],
+            "tekanan_down": [
+                99.5,
+                99.6,
+                99.6
+            ]
+        },
+        {
+            "titik_ukur": 150.0,
+            "standar_nama": "Druck DPI611-13G",
+            "tekanan_up": [
+                149.7,
+                149.6,
+                149.7
+            ],
+            "tekanan_down": [
+                149.5,
+                149.5,
+                149.6
+            ]
+        },
+        {
+            "titik_ukur": 200.0,
+            "standar_nama": "Druck DPI611-13G",
+            "tekanan_up": [
+                199.6,
+                199.7,
+                199.6
+            ],
+            "tekanan_down": [
+                199.6,
+                199.5,
+                199.6
+            ]
+        }
+    ]
+}
