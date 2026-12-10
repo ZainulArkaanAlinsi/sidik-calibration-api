@@ -92,3 +92,11 @@ Schedule::command('sertifikat:sapu-tertunda')->everyTenMinutes()->withoutOverlap
 // jadi tidak boleh menunggu sampai ada yang ingat. Tiap jam; yang dihapus hanya
 // sisa berumur > 60 menit, jadi impor yang sedang berjalan tidak tersentuh.
 Schedule::command('studio:sapu-temp-workbook')->hourly()->withoutOverlapping();
+
+// Cadangan database (`db:cadangkan`): dump terenkripsi ke disk `arsip` (R2).
+// 02:00 WIB. Container gratis tidur dan jadwal itu bisa terlewat, jadi
+// tangkapan basi tiap 30 menit menjalankannya bila cadangan sukses terakhir
+// lebih tua dari 26 jam (murni baca cache bila masih segar). Kuncinya di
+// dalam perintah (Cache::lock), `withoutOverlapping` hanya lapis kedua.
+Schedule::command('db:cadangkan')->dailyAt('02:00')->timezone('Asia/Jakarta')->withoutOverlapping(120);
+Schedule::command('db:cadangkan --jika-basi')->everyThirtyMinutes()->withoutOverlapping(120);
