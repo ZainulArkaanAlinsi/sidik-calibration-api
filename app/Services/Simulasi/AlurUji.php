@@ -4,6 +4,7 @@ namespace App\Services\Simulasi;
 
 use App\Models\AuditLog;
 use App\Models\CalibrationSession;
+use App\Jobs\GenerateCertificate;
 use App\Models\Certificate;
 use App\Models\Customer;
 use App\Models\Equipment;
@@ -419,6 +420,22 @@ class AlurUji
         // Job penerbitan dijalankan SEKALI oleh approve() (sinkron selama uji alur berjalan, lihat
         // CalibrationController::approve); tahap ini tidak merender ulang, hanya memeriksa hasilnya.
         $sertifikat->refresh();
+
+        // Lanjutan (resume): sesi sudah `disetujui` dari percobaan sebelumnya, tetapi render PDF-nya mati di
+        // tengah (timeout PHP = fatal, job tidak sempat menandai apa pun) dan barisnya tersangkut
+        // `menunggu_generate`/`gagal`. approve() tidak dipanggil lagi, jadi tanpa dorongan ini PDF-nya
+        // tidak akan pernah dicoba lagi. Job memakai ulang nomor & token barisnya (tidak menghabiskan nomor).
+        if ($sertifikat->status !== Certificate::STATUS_TERBIT || ! $this->pdfAda($sertifikat)) {
+            if (in_array($sertifikat->status, [Certificate::STATUS_MENUNGGU_GENERATE, Certificate::STATUS_GAGAL], true)) {
+                dispatch_sync(new GenerateCertificate(
+                    $sesi->id,
+                    $sertifikat->issued_by,
+                    $sertifikat->berlaku_sampai?->format('Y-m-d'),
+                    $sertifikat->nomor,
+                ));
+                $sertifikat->refresh();
+            }
+        }
 
         if ($sertifikat->status !== Certificate::STATUS_TERBIT || ! $this->pdfAda($sertifikat)) {
             $laporan['langkah'] = 'pdf';
