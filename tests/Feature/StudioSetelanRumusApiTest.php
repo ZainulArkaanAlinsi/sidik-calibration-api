@@ -3,12 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\CalibrationSession;
 use App\Models\Formula;
 use App\Models\FormulaVersion;
 use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\SesiDisetujui;
+use App\Services\CalibrationValidator;
 use App\Support\SetelanStudio;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -183,6 +186,47 @@ class StudioSetelanRumusApiTest extends TestCase
 
         $this->assertGreaterThanOrEqual(3, AuditLog::where('action', AuditLog::ACTION_RUMUS_DIUBAH)->count());
         $this->studio($this->pemilik, 'GET', "/api/studio/rumus/{$rumus->id}/versi")->assertOk()->assertJsonCount(3, 'data');
+    }
+
+    /**
+     * Aturan pemilik "tidak menahan": mengaktifkan versi formula dari Studio (tanpa `versi_rumus` di
+     * parameternya) tidak boleh menahan sesi baru maupun sesi lama, dan tidak mengubah satu angka pun.
+     */
+    public function test_aktivasi_versi_dari_studio_tidak_menahan_sesi_baru_maupun_lama(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $sesi = CalibrationSession::query()
+            ->whereHas('equipment', fn ($q) => $q->where('serial_number', 'DEMO-PG-13G-001'))
+            ->with('uncertaintyCalculations')
+            ->firstOrFail();
+        $lab = Organization::findOrFail($sesi->organization_id);
+        $super = $this->akunLab($lab, User::ROLE_SUPER_ADMIN, 'sa-sesi@sidik.test');
+        $angkaAwal = $sesi->uncertaintyCalculations->map->only(['id', 'ketidakpastian_diperluas', 'faktor_cakupan'])->all();
+        $versiLama = $sesi->uncertaintyCalculations->first()->formula_version_id;
+        $rumusId = FormulaVersion::findOrFail($versiLama)->formula_id;
+
+        $dari = now()->addDay()->toDateString();
+        $periksa = fn (CalibrationSession $x) => app(CalibrationValidator::class)->periksa($x->fresh());
+        // Data contoh seeder sudah membawa galat lain yang tidak berhubungan (hasil basi saklar metode);
+        // yang diuji: aktivasi versi tidak menambah galat apa pun.
+        $kodeError = fn (array $h) => collect($h['temuan'])->where('tingkat', 'error')->pluck('kode')->sort()->values()->all();
+        $dasar = $kodeError($periksa($sesi));
+        $this->assertNotContains('versi_rumus_tidak_sepadan', $dasar);
+
+        $id = $this->studio($super, 'POST', "/api/studio/rumus/{$rumusId}/versi", [
+            'sumber' => 'kode', 'berlaku_dari' => $dari, 'parameter' => ['faktor' => 1], 'alasan' => self::ALASAN,
+        ])->assertCreated()->json('data.id');
+        $this->studio($super, 'POST', "/api/studio/rumus/versi/{$id}/setujui", ['alasan' => self::ALASAN])->assertOk();
+
+        // (b) sesi LAMA: tetap terbuka, galatnya sama seperti sebelum aktivasi.
+        $this->assertSame($dasar, $kodeError($periksa($sesi)));
+
+        // (a) sesi BARU (distempel versi baru, seperti sesi yang tanggalnya sesudah versi baru): hanya PERINGATAN versi, angka sama.
+        $sesi->uncertaintyCalculations->each(fn ($u) => $u->update(['formula_version_id' => $id]));
+        $baru = $periksa($sesi);
+        $this->assertSame($dasar, $kodeError($baru));
+        $this->assertContains('versi_rumus_tidak_sepadan', collect($baru['temuan'])->where('tingkat', 'peringatan')->pluck('kode')->all());
+        $this->assertSame($angkaAwal, $sesi->fresh()->uncertaintyCalculations->map->only(['id', 'ketidakpastian_diperluas', 'faktor_cakupan'])->all());
     }
 
     public function test_rumus_lab_lain_404_dan_peran_lain_403(): void

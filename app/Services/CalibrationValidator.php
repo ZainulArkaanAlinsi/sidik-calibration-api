@@ -2394,12 +2394,15 @@ class CalibrationValidator
             }
         }
 
+        // PERINGATAN, bukan ERROR (11 Des 2026, keputusan pemilik "sistem ikut Excel, tidak menahan"):
+        // ketidaksepadanan catatan versi tidak mengubah satu angka pun dan tidak boleh menahan
+        // sesi baru, sesi lama, maupun penerbitan. Admin diberi tahu dan melanjutkan secara sadar.
         return array_map(fn (array $p): array => $this->temuan(
-            self::ERROR,
+            self::PERINGATAN,
             'versi_rumus_tidak_sepadan',
             sprintf(
                 'Hasil hitung sesi ini dihitung dengan versi rumus %s, tapi versi formula yang distempelkan mencatat %s. '
-                .'Sertifikatnya akan mengaku dihitung dengan aturan yang tidak dipakai. Terbitkan versi formula baru '
+                .'Angkanya tidak berubah, tetapi sertifikat bisa mengaku dihitung dengan aturan yang tidak dipakai. Terbitkan versi formula baru '
                 .'yang membawa `versi_rumus` itu (catatan perubahannya di %s), lalu hitung ulang sesinya.',
                 $p[0] ?? '(tidak tercatat di jejak)',
                 $p[1] ?? '(tanpa versi_rumus)',
