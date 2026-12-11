@@ -212,14 +212,30 @@ class AcuanFlowmeterGravimetriTest extends TestCase
         $this->assertSame($json, $this->angkaSesi($idDb), 'sesi lama tidak bergeser');
     }
 
-    public function test_studio_bisa_menyunting_sel_gravimetri_di_draf(): void
+    public function test_studio_bisa_menyunting_sel_gravimetri_di_draf_dari_versi_lama_tanpa_kunci(): void
     {
+        // Versi berlaku = versi seperti di produksi sekarang: disahkan SEBELUM kunci `gravimetri` ada.
+        $v1 = $this->versiFlowmeter();
+        $isi = $v1->isiTerurai();
+        unset($isi['gravimetri'], $isi['_gravimetri_sumber'], $isi['_gravimetri_metode'], $isi['_gravimetri_penyimpangan']);
+        $kanonik = JsonKanonik::serialisasi($isi);
+        $v1->forceFill(['status' => PaketAcuanVersi::STATUS_PENSIUN, 'berlaku_sampai' => '2026-12-04'])->save();
+        PaketAcuanVersi::create([
+            'paket_acuan_id' => $v1->paket_acuan_id, 'organization_id' => $this->org, 'jenis' => PaketAcuanVersi::JENIS_DATA,
+            'nomor_versi' => 2, 'status' => PaketAcuanVersi::STATUS_AKTIF, 'isi' => $kanonik, 'isi_sha256' => JsonKanonik::sha256($kanonik),
+            'skema_versi' => $v1->skema_versi, 'dasar_versi_id' => $v1->id, 'berlaku_mulai' => '2026-12-05',
+        ]);
+
         $akun = $this->akunLab($this->teknisi->organization, User::ROLE_SUPER_ADMIN, 'penyunting-grav@sidik.test');
         $r = $this->studio($akun, 'POST', '/api/studio/data-acuan/paket/flowmeter/draf', ['alasan' => 'uji sel gravimetri'])->assertCreated();
         $v = PaketAcuanVersi::query()->findOrFail($r->json('data.versi_id'));
 
+        // Draf dilengkapi dari berkas seed: nilainya sama dengan cadangan yang dipakai hitungan versi lama.
+        $seed = json_decode((string) file_get_contents(database_path('data/'.TabelStandarFlowmeterGravimetri::BERKAS_PAKET)), true);
+        $this->assertSame(JsonKanonik::serialisasi($seed['gravimetri']), JsonKanonik::serialisasi($v->isiTerurai()['gravimetri']));
+
         $this->studio($akun, 'PUT', "/api/studio/data-acuan/versi/{$v->id}/sel", [
-            'lembar' => 'grav_timbangan_totalizer_1', 'kolom' => 'u95_kg', 'nilai' => 0.123,
+            'lembar' => 'grav_timbangan_totalizer_1', 'kunci_baris' => null, 'kolom' => 'u95_kg', 'nilai' => 0.123,
             'alasan' => 'uji sel gravimetri', 'base_isi_sha256' => JsonKanonik::sha256((string) $v->fresh()->isi),
         ])->assertOk();
 
