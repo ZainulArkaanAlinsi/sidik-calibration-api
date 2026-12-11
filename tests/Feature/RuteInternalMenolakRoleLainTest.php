@@ -274,6 +274,9 @@ class RuteInternalMenolakRoleLainTest extends TestCase
             // Studio P1 (6 Des 2026): `/studio/kemampuan/{capability}`; gerbang jalan
             // sebelum binding, jadi id yang tidak ada tetap menguji gerbangnya (403).
             'capability' => '1',
+            // Editor data generik Studio (11 Des 2026): gerbang jalan sebelum controller.
+            'tabelData' => 'rooms',
+            'barisData' => '1',
             'penugasan' => (string) $penugasan->id,
             'penugasanItem' => (string) $barisPenugasan->id,
             'calibration' => (string) $sesi->id,

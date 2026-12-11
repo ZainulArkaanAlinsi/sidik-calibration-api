@@ -134,6 +134,8 @@ class BatasAntarLabTest extends TestCase
         // Studio P1 pengelolaan (6 Des 2026): sama — gerbang `role:super_admin`, sapuan ini
         // bertindak sebagai admin. Lab lain → 404 diuji dengan data nyata di dua lab.
         'api/studio/customers/{customer}' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioPelangganApiTest',
+        'api/studio/data/{tabelData}' => 'daftar tabel putih, SELALU lab pemilik token dan super_admin saja (admin 403) — isolasi diuji StudioDataGenerikTest',
+        'api/studio/data/{tabelData}/{barisData}' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioDataGenerikTest::test_lab_lain_404_dan_kode_ganda_422_dan_relasi_lintas_lab_ditolak',
         'api/studio/kemampuan/{capability}' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioKemampuanApiTest',
         'api/studio/standards/{standard}' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioStandarApiTest',
         'api/studio/alat-standar/{kode}' => 'param = kode profil alat (bukan id milik lab); daftar selalu lab pemilik token, super_admin saja — isolasi diuji StandarProfilTertautTest::test_isolasi_lab_lain_dan_peran',
