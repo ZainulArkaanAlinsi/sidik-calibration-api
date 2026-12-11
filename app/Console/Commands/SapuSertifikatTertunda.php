@@ -78,9 +78,14 @@ class SapuSertifikatTertunda extends Command
         // Sengaja LINTAS organisasi. Ini perintah pemeliharaan yang jalan dari
         // scheduler, bukan dari request seseorang — tidak ada organisasi yang
         // sedang "aktif" untuk disaring. Batasnya dijaga `--batas`, bukan scope.
-        $tersangkut = Simulasi::kecualikan(Certificate::query(), 'certificates.organization_id')
-            // Sertifikat organisasi SIMULASI sengaja tetap `menunggu_generate`
-            // (tidak pernah dirender); jangan didorong ulang ke antrean.
+        // Sertifikat organisasi SIMULASI tetap `menunggu_generate` hanya bila
+        // `simulasi.render_pdf` mati; bila nyala, penyapu mendorongnya ke antrean
+        // biasa (job-nya sendiri yang membatasi laju dan jumlahnya).
+        $dasar = config('simulasi.render_pdf', true)
+            ? Certificate::query()
+            : Simulasi::kecualikan(Certificate::query(), 'certificates.organization_id');
+
+        $tersangkut = $dasar
             ->where('status', Certificate::STATUS_MENUNGGU_GENERATE)
             ->whereNull('pdf_path')
             ->where('updated_at', '<', now()->subMinutes($menit))

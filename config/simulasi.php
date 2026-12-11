@@ -40,4 +40,16 @@ return [
     // controller asli (GUM + penomoran), jadi satu sesi bisa ratusan milidetik
     // di 0,1 CPU; tahap berhenti di batas ini dan dipanggil lagi.
     'batas_detik' => 12,
+
+    // Sertifikat organisasi SIMULASI dirender jadi PDF sungguhan (11 Des 2026) lewat
+    // antrean/worker biasa, supaya bisa dibandingkan dengan sheet SERTIFIKAT master.
+    // `false` = kembali diparkir `menunggu_generate` di antrean `simulasi`.
+    'render_pdf' => (bool) env('SIMULASI_RENDER_PDF', true),
+
+    // Subset: render paling banyak N PDF simulasi (0 = semua). Sisanya diparkir.
+    'render_maks' => (int) env('SIMULASI_RENDER_MAKS', 0),
+
+    // Batas laju render PDF simulasi per menit, supaya 50 PDF tidak membuat
+    // instance kecil kehabisan napas dan tidak menunda sertifikat asli.
+    'render_per_menit' => (int) env('SIMULASI_RENDER_PER_MENIT', 6),
 ];

@@ -324,6 +324,14 @@ if [ "${DATA_ACUAN_SUMBER:-json}" = "db" ] && [ "${ACUAN_SAMAKAN_JSON_ON_BOOT:-t
     php artisan acuan:samakan-dengan-json || echo "!! acuan:samakan-dengan-json kode keluar $? — boot TETAP lanjut; baca baris galat di atas." >&2
 fi
 
+# Semai formulir asli (peta + draf) ke paket versi Studio Formulir (11 Des 2026). Idempoten dan tidak pernah
+# menimpa suntingan Studio; berkas repo tetap cadangan, jadi gagalnya tidak mengubah apa pun yang dibaca HP.
+# Bawaan jalan; matikan dengan FORMULIR_SEMAI_ON_BOOT=false.
+if [ "${FORMULIR_SEMAI_ON_BOOT:-true}" != "false" ]; then
+    tahap "semai formulir asli ke Studio Formulir"
+    php artisan formulir:impor-awal || echo "!! formulir:impor-awal kode keluar $? — boot TETAP lanjut; formulir dibaca dari berkas repo." >&2
+fi
+
 # Direktori perusahaan rujukan (10.320 PT) dimuat di sini, bukan lewat shell.
 #
 # ## Kenapa di boot, bukan sekali manual
@@ -451,6 +459,23 @@ php artisan view:cache
         sleep 2
     done
 ) &
+
+# Bangun ulang cache model hitung Studio yang usang (PR #396 menambah cache tautan luar tanpa menaikkan
+# ModelHitung::VERSI, jadi cache lama harus dibangun ulang — Render free tanpa shell).
+#
+# Latar belakang, SETELAH aplikasi nyala: nice, log di /tmp, tidak pernah menggagalkan atau menunda boot
+# (`|| true`). Idempoten: hanya workbook yang cache-nya tidak ada/usang yang dikerjakan, dan tiap workbook di
+# proses php terpisah dengan penghitung percobaan di disk awet (maks 2) — tidak bisa menjadi loop crash. Sandi
+# workbook bersandi pemilik hanya dari env SIDIK_MASTER_SANDI (tidak pernah dicetak); tanpa itu workbook
+# bersandi dilewati. Status: GET /api/health -> studio_hitung. Matikan: STUDIO_SIAPKAN_HITUNG_ON_BOOT=false.
+if [ "${STUDIO_SIAPKAN_HITUNG_ON_BOOT:-true}" != "false" ]; then
+    (
+        sleep 60
+        NICE=""
+        command -v nice >/dev/null 2>&1 && NICE="nice -n 19"
+        ${NICE} php artisan studio:siapkan-hitung --hanya-usang >/tmp/studio-siapkan-hitung.log 2>&1 || true
+    ) &
+fi
 
 tahap "server jalan di port ${PORT} — jendela health check mulai kepakai"
 exec frankenphp run --config /etc/caddy/Caddyfile

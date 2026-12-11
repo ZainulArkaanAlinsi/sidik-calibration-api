@@ -13,6 +13,7 @@ use App\Services\Direktori\DirektoriPerusahaan;
 use App\Services\Direktori\GooglePlacesDirektori;
 use App\Services\Direktori\NominatimDirektori;
 use App\Services\Direktori\PilihanDriver;
+use App\Services\Ocr\Formulir\SumberFormulir;
 use App\Services\Push\FcmPengirimPush;
 use App\Services\Push\PengirimPush;
 use App\Services\Push\PengirimPushMati;
@@ -171,6 +172,8 @@ class AppServiceProvider extends ServiceProvider
         // di akhir tiap request/job antrean (Octane, `queue:work`), jadi proses berumur panjang
         // tidak menahan penetapan yang sudah berubah. Dalam satu request tetap SATU instance.
         $this->app->scoped(ParameterKeputusanMetode::class);
+        // Studio Formulir: cache versi berlaku per permintaan (bukan lintas permintaan).
+        $this->app->scoped(SumberFormulir::class);
     }
 
     /**

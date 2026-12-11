@@ -26,6 +26,36 @@ use Throwable;
  */
 class StudioUjiAlurController extends Controller
 {
+    /** Anti-paralel: kunci kadaluarsa sendiri bila proses mati tanpa sempat `finally`. */
+    private const TTL_KUNCI_DETIK = 300;
+
+    /** Render dompdf sinkron di CPU kecil Render > 30 s (php `max_execution_time` bawaan). */
+    private const BATAS_WAKTU_DETIK = 240;
+
+    private function longgarkanBatasWaktu(): void
+    {
+        $batas = (int) ini_get('max_execution_time');
+
+        if ($batas > 0 && $batas < self::BATAS_WAKTU_DETIK) {
+            @set_time_limit(self::BATAS_WAKTU_DETIK);
+        }
+    }
+
+    /**
+     * Timeout PHP adalah fatal error: `finally` tidak jalan, tetapi shutdown function tetap.
+     * Tanpa ini kunci menahan 409 sampai TTL habis (insiden 11 Des 2026).
+     */
+    private function lepasKunciBilaMati(\Illuminate\Contracts\Cache\Lock $kunci): void
+    {
+        register_shutdown_function(static function () use ($kunci): void {
+            try {
+                $kunci->release();
+            } catch (Throwable) {
+                // kunci sudah lepas / cache tak terjangkau: TTL yang menyelesaikan
+            }
+        });
+    }
+
     public function jalankan(Request $request, AlurUji $alur, CalibrationProfileRegistry $registry): JsonResponse
     {
         $data = $request->validate([
@@ -51,7 +81,7 @@ class StudioUjiAlurController extends Controller
             ->orderBy('id')
             ->first();
 
-        $kunci = Cache::lock('uji-alur:'.$org->id, 600);
+        $kunci = Cache::lock('uji-alur:'.$org->id, self::TTL_KUNCI_DETIK);
 
         if (! $kunci->get()) {
             return response()->json([
@@ -59,6 +89,9 @@ class StudioUjiAlurController extends Controller
                 'kode' => 'uji_alur_sedang_jalan',
             ], 409);
         }
+
+        $this->longgarkanBatasWaktu();
+        $this->lepasKunciBilaMati($kunci);
 
         try {
             $hasil = $alur->jalankan($org, $pemanggil, $penyetuju, [
@@ -93,7 +126,7 @@ class StudioUjiAlurController extends Controller
             return response()->json(['message' => 'Akun ini tidak punya organisasi.'], 409);
         }
 
-        $kunci = Cache::lock('uji-alur:'.$org->id, 600);
+        $kunci = Cache::lock('uji-alur:'.$org->id, self::TTL_KUNCI_DETIK);
 
         if (! $kunci->get()) {
             return response()->json([
@@ -101,6 +134,9 @@ class StudioUjiAlurController extends Controller
                 'kode' => 'uji_alur_sedang_jalan',
             ], 409);
         }
+
+        $this->longgarkanBatasWaktu();
+        $this->lepasKunciBilaMati($kunci);
 
         try {
             return response()->json(['data' => $alur->bersihkan($org, $pemanggil)]);

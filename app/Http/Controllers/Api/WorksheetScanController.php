@@ -106,6 +106,8 @@ class WorksheetScanController extends Controller
             // UFM/gravimetri); kosong = formulir bawaan alat. Jalur cetak
             // mengabaikannya.
             'kode_dokumen' => ['sometimes', 'nullable', 'string', 'max:40'],
+            // Baca revisi formulir PERSIS versi ini (stempel pindai/sesi lama), bukan yang berlaku sekarang.
+            'formulir_versi_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
 
         $alat = $this->alat($request, $data['equipment_id'] ?? null)
@@ -117,6 +119,7 @@ class WorksheetScanController extends Controller
                 $alat,
                 $data['jumlah_pengulangan'] ?? null,
                 $data['kode_dokumen'] ?? null,
+                isset($data['formulir_versi_id']) ? (int) $data['formulir_versi_id'] : null,
             );
 
             // Alat ini punya peta, tapi tidak ada yang bisa dipilih untuknya
@@ -161,17 +164,31 @@ class WorksheetScanController extends Controller
 
         // Formulir ASLI lab memakai template dari `FormulirAsli` (konteks alat &
         // jumlah pengulangan sama dengan `template()`); sisanya jalur cetak.
+        $versiId = $request->filled('formulir_versi_id') ? $request->integer('formulir_versi_id') : null;
         $template = $request->kertasAsli()
             ? $this->formulirAsli->untukKode(
                 $request->string('template_id')->toString(),
                 $alat,
                 $request->input('jumlah_pengulangan'),
+                null,
+                $versiId,
             )
             : $this->template->untukKode(
                 $request->string('template_id')->toString(),
                 $alat,
                 $request->input('jumlah_pengulangan'),
             );
+
+        // Revisi formulir lain yang dipetakan (kode_dokumen baru dari Studio Formulir): bawaan alat tidak
+        // menunjuknya, jadi coba kode yang terbaca di kertas. HANYA bila jalur bawaan tidak menemukan apa pun.
+        if ($template === null && $request->kertasAsli() && $request->filled('kode_dokumen_terbaca')) {
+            $template = $this->formulirAsli->untukKode(
+                $request->string('template_id')->toString(),
+                $alat,
+                $request->input('jumlah_pengulangan'),
+                $request->string('kode_dokumen_terbaca')->toString(),
+            );
+        }
 
         $hasil = $template === null
             ? [
@@ -466,6 +483,9 @@ class WorksheetScanController extends Controller
             'user_id' => $user->id,
             'template_id' => $request->string('template_id')->toString(),
             'template_versi' => $request->integer('template_versi'),
+            // Stempel revisi formulir Studio yang membaca pindai ini (null = berkas repo / jalur cetak).
+            'formulir_versi_id' => $template['formulir_versi_id'] ?? null,
+            'formulir_sha256' => $template['formulir_sha256'] ?? null,
             'pipeline_versi' => (string) config('ocr.pipeline_versi'),
             // Formulir asli punya ambang sendiri (jangkar teks, centang) di
             // atas ambang sel lama — versinya gabungan, sama dengan yang

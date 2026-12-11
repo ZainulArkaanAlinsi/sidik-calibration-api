@@ -623,6 +623,30 @@ class ParitasViscometerTest extends TestCase
     }
 
     /**
+     * V-4 dan V-2, keputusan pemilik 11 Des 2026 (persis Excel): saklar `viscometer.nilai_larutan` = `ketikan_master`
+     * berlaku untuk sesi >= 2026-12-11, data `standards` TIDAK diubah. Acuan 3000 cP dari 3437/1398 (`T33`/`T34`):
+     * `K35` 2495,6776, `SERTIFIKAT!O25` -214,12. U95 larutan 100 cP 0,13 % x 99,65 (`N16`): uc `AC21` 0,07733775.
+     * Sesi 2026-12-10 tetap nilai sertifikat (sertifikat terbit tidak bergeser).
+     */
+    public function test_saklar_nilai_larutan_ketikan_master_sama_dengan_excel_dan_sesi_lama_tidak_bergeser(): void
+    {
+        $gerbang = app(ParameterKeputusanMetode::class);
+        $t = self::w()['titik'][2];
+        $t100 = self::w()['titik'][0];
+
+        $baru = $gerbang->untukTanggal('2026-12-11', fn (): array => $this->hitungTitikAnalitik(3, $t, $this->alat(), $this->standarSeeder(self::STANDAR['3000 cP']), null, $this->konteks(2)));
+        $this->assertSamaExcel($t['standar']['nilai_standar'], (float) $baru['titik_ukur'], 'Standard Value K35');
+        $this->assertSamaExcel($t['cetak']['koreksi'], (float) $baru['koreksi'], 'Correction SERTIFIKAT!O25');
+
+        $lama = $gerbang->untukTanggal('2026-12-10', fn (): array => $this->hitungTitikAnalitik(3, $t, $this->alat(), $this->standarSeeder(self::STANDAR['3000 cP']), null, $this->konteks(2)));
+        $this->assertSamaHitungUlang(2891.0219092331768, (float) $lama['titik_ukur'], 'sesi 10 Des: nilai sertifikat 3987/1613');
+
+        $h100 = $gerbang->untukTanggal('2026-12-11', fn (): array => $this->hitungTitikAnalitik(1, $t100, $this->alat(), $this->standarSeeder(self::STANDAR['100 cP']), null, $this->konteks(0)));
+        $this->assertSamaHitungUlang(self::nilai($t100['agregat']['uc']), (float) $h100['ketidakpastian_gabungan'], 'uc AC21', rel: self::TOL_SIMPAN_UC_VISCOMETER);
+        $this->assertSamaExcel($t100['agregat']['u_cetak'], (float) $h100['ketidakpastian_diperluas'], 'U cetak tetap lantai CMC 0,2');
+    }
+
+    /**
      * V-5 — titik 3000 cP tanpa spindle/RPM. Excel: `SERTIFIKAT!AD44`/`AD45` = `#DIV/0!` (RPM kosong),
      * tanpa vonis; sel CMC titik ini kosong (`PERHITUNGAN U95%!AC63`), jadi U tidak ada lantai. Aplikasi: toleransi
      * null, keputusan null (bukan PASS diam-diam), CMC titik ini 0 (tanpa klaim). Setara, bukan selisih

@@ -120,3 +120,26 @@ bukan nama di sertifikat. Tanpa baris tautan: sertifikat identik. Snapshot yang 
 tidak dibangun ulang kecuali lewat `sertifikat:bangun-ulang` (tinjau dry-run dulu). Angka tidak dibaca
 dari tabel ini. `standar-profil:semai` mengisi juga standar master-selalu-cetak dan standar yang sudah
 dipakai sesi tersimpan sebagai `hanya_cetak`, sehingga sertifikat sesi yang ada tidak berubah.
+
+## 4. Ganti standar + berlaku segera di semua perangkat (11 Des 2026)
+
+### `POST /api/studio/standards/{id}/ganti` (super_admin, jatah `studio-kelola-tulis`) → 201
+Standar dikalibrasi ulang / unitnya diganti. Body = isian standar baru (aturan sama dengan `POST /standards`:
+`nama` wajib; kolom lain yang tidak dikirim DISALIN dari standar lama) + `alasan` (10-500 huruf, masuk
+`audit_logs`) + `pensiunkan_lama` (bool, bawaan true).
+```json
+{"nama":"Gauge Block Set","no_sertifikat":"SNSU/2026/P-0042","berlaku_sampai":"2028-06-30","alasan":"kalibrasi ulang 2026"}
+```
+- Membuat baris standar BARU; semua alat yang menautkan yang lama (baris `standar_profil` maupun daftar bawaan
+  profil) pindah ke yang baru dengan label/urutan/`hanya_cetak` yang sama (satu `audit_logs` `standar_profil`
+  per alat, catatan "Ganti standar #lama dengan #baru"); yang lama dihapus-lunak (bisa dipulihkan).
+- Serial yang sama dengan standar lama boleh (yang lama dipensiunkan). Standar lab lain = 404. Isian thermohygro
+  (`parameter_kondisi`) saat yang lama tertaut ke alat = 422 `standar_bukan_acuan`.
+- 201: `{"data":{"baru":{...StandardResource},"lama_id":3,"lama_dipensiunkan":true,"profil_dipindah":["micrometer"]}}`.
+- Riwayat: sesi dan sertifikat lama tetap menunjuk standar lama (relasi `withTrashed`, angka beku); hanya lembar
+  kerja dan sesi BARU memakai yang baru. Tidak menyentuh rumus.
+
+### `konfigurasi_versi` (GET /me/permissions) kini ikut berubah oleh tautan standar-alat
+`standar_profil` ditambahkan ke stempel versi (hitungan, `max(updated_at)`, `max(id)`), jadi `PUT alat-standar/{kode}/standar`
+dan "Ganti" menaikkan versi. HP/Windows membandingkan versi saat app kembali ke depan, saat lembar kerja dibuka, dan tiap
+tarikan berkala, lalu menarik ulang daftar standar dan lembar kerja tanpa update app.

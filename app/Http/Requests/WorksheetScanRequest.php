@@ -77,6 +77,9 @@ class WorksheetScanRequest extends FormRequest
             'qr.terbaca' => ['sometimes', 'nullable', 'boolean'],
             'kode_dokumen_terbaca' => ['required', 'string', 'max:40'],
             'revisi_terbaca' => ['sometimes', 'nullable', 'string', 'max:20'],
+            // Stempel revisi formulir dari jawaban template (`formulir_versi_id`): membaca pindai dengan
+            // versi PERSIS yang dilihat HP, walau formulirnya sudah direvisi di Studio. Opsional.
+            'formulir_versi_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             // Revisi TERCETAK formulir (Rev.0 sah di dokumen mutu).
             'template_versi' => ['required', 'integer', 'between:0,999'],
 

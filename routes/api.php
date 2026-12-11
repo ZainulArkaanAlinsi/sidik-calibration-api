@@ -53,12 +53,14 @@ use App\Http\Controllers\Api\StandardController;
 use App\Http\Controllers\Api\Studio\HitungWorkbookController;
 use App\Http\Controllers\Api\Studio\ImporWorkbookController;
 use App\Http\Controllers\Api\Studio\ParameterMetodeController;
-use App\Http\Controllers\Api\Studio\StudioUjiAlurController;
 use App\Http\Controllers\Api\Studio\StudioAcuanSuntingController;
 use App\Http\Controllers\Api\Studio\StudioAlatStandarController;
 use App\Http\Controllers\Api\Studio\StudioDataController;
+use App\Http\Controllers\Api\Studio\StudioFormulirController;
 use App\Http\Controllers\Api\Studio\StudioKemampuanController;
 use App\Http\Controllers\Api\Studio\StudioSesiController;
+use App\Http\Controllers\Api\Studio\StudioStandarGantiController;
+use App\Http\Controllers\Api\Studio\StudioUjiAlurController;
 use App\Http\Controllers\Api\Studio\WorkbookController;
 use App\Http\Controllers\Api\TechnicianController;
 use App\Http\Controllers\Api\TelusuriSertifikatController;
@@ -77,6 +79,7 @@ use App\Support\JejakPindaiLembar;
 use App\Support\KesehatanLayanan;
 use App\Support\PenjagaAppendOnlyApp;
 use App\Support\RingkasanAcuanDryRun;
+use App\Support\RingkasanSiapkanHitung;
 use App\Support\StatusSurel;
 use App\Support\TriggerAppendOnlyAcuan;
 use Illuminate\Http\Request;
@@ -231,6 +234,10 @@ Route::get('/health', fn (DirektoriPerusahaan $direktori, KesehatanLayanan $kese
     // kecil — nol query database. Isinya status per paket, bukan data; berkas
     // hilang/rusak → `ada: false`. Lihat App\Support\RingkasanAcuanDryRun.
     'acuan_dry_run' => RingkasanAcuanDryRun::untukHealth(),
+
+    // Cacah cache model hitung Studio (`studio:siapkan-hitung --hanya-usang` di boot): usang / siap / gagal.
+    // Hanya angka, dari satu berkas kecil — tanpa nama workbook atau rahasia.
+    'studio_hitung' => RingkasanSiapkanHitung::untukHealth(),
 
     // Cadangan database harian (`db:cadangkan`): status terakhir saja. Tidak
     // memengaruhi `status` di atas (cadangan telat tidak boleh membuat pemantau
@@ -700,6 +707,9 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 Route::post('/', [StandardController::class, 'store']);
                 Route::put('/{standard}', [StandardController::class, 'update']);
                 Route::delete('/{standard}', [StandardController::class, 'destroy']);
+                // Ganti standar (11 Des 2026): baris baru + semua tautan alat pindah + yang lama
+                // dipensiunkan; riwayat sesi/sertifikat tetap menunjuk yang lama.
+                Route::post('/{standard}/ganti', [StudioStandarGantiController::class, 'ganti']);
                 // `{id}` bukan model binding: binding tidak melihat baris terhapus.
                 Route::post('/{id}/pulihkan', [PemulihanDataController::class, 'pulihkan'])
                     ->whereNumber('id')
@@ -757,6 +767,36 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 ->middleware('throttle:studio-acuan-alur');
             Route::post('/versi/{versi}/aktifkan', [DataAcuanAlurController::class, 'sahkan'])
                 ->middleware('throttle:studio-acuan-alur');
+        });
+
+        // Studio Formulir (11 Des 2026): revisi lembar kerja asli (peta + draf) sebagai versi di tabel
+        // versi acuan (`jenis = bentuk`), tanpa update aplikasi. Alur draf -> ajukan -> simulasi ->
+        // aktifkan satu orang (jalur keputusan pemilik 9 Des); versi lama tetap terbaca lewat stempel.
+        // Kontrak: docs/perintah-frontend-studio-formulir.md.
+        Route::prefix('formulir')->group(function () {
+            $dasar = StudioFormulirController::polaDasar();
+
+            Route::get('/', [StudioFormulirController::class, 'index'])->middleware('throttle:studio-baca');
+            Route::get('/versi/{versiFormulir}', [StudioFormulirController::class, 'versi'])->middleware('throttle:studio-baca');
+            Route::get('/versi/{versiFormulir}/riwayat', [StudioFormulirController::class, 'riwayat'])->middleware('throttle:studio-baca');
+            Route::get('/{dasar}', [StudioFormulirController::class, 'show'])->where('dasar', $dasar)->middleware('throttle:studio-baca');
+
+            Route::middleware('throttle:studio-acuan-tulis')->group(function () use ($dasar) {
+                Route::post('/revisi-baru', [StudioFormulirController::class, 'revisiBaru']);
+                Route::post('/{dasar}/draf', [StudioFormulirController::class, 'buatDraf'])->where('dasar', $dasar);
+                Route::post('/versi/{versiFormulir}/validasi', [StudioFormulirController::class, 'validasi']);
+                Route::put('/versi/{versiFormulir}/isi', [StudioFormulirController::class, 'ganti']);
+                Route::put('/versi/{versiFormulir}/jalur', [StudioFormulirController::class, 'jalur']);
+            });
+
+            Route::middleware('throttle:studio-acuan-alur')->group(function () {
+                Route::post('/versi/{versiFormulir}/ajukan', [StudioFormulirController::class, 'ajukan']);
+                Route::post('/versi/{versiFormulir}/tolak', [StudioFormulirController::class, 'tolak']);
+                Route::post('/versi/{versiFormulir}/tarik', [StudioFormulirController::class, 'tarik']);
+                Route::post('/versi/{versiFormulir}/aktifkan', [StudioFormulirController::class, 'aktifkan']);
+            });
+            Route::post('/versi/{versiFormulir}/simulasi', [StudioFormulirController::class, 'simulasi'])
+                ->middleware('throttle:studio-acuan-simulasi');
         });
 
         // Standar acuan per alat sebagai data (9 Des 2026), N:N standar ↔ profil alat.
