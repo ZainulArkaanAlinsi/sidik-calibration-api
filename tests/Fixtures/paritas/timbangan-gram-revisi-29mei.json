@@ -1,0 +1,1857 @@
+{
+ "_catatan": "Dibangkitkan docs/skrip/gen-fixture-timbangan-gram-revisi-29mei.py dari nilai-cache workbook; jangan disunting.",
+ "lama": {
+  "sha256_12": "ce1a3936a59d",
+  "titik": [
+   {
+    "titik_ke": 1,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C3",
+      "nilai": 5.000032
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N8",
+      "nilai": 0.0,
+      "rumus": "='PERHITUNGAN FC'!U52"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N9",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O19",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M19",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O20",
+      "nilai": 0.00028901734104046245
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O12",
+      "nilai": 5.5e-06
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R22",
+      "nilai": 0.000292002117724227
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R23",
+      "nilai": 1041.527993740364
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R24",
+      "nilai": 1.9622454301923922
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R25",
+      "nilai": 0.0005729798211108653
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R26",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R27",
+      "nilai": 0.0005729798211108653
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J16",
+      "nilai": 0.0005729798211108653
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K16",
+      "nilai": 1.9622454301923922
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R18",
+      "nilai": 0.0002990516734982175
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R19",
+      "nilai": 54.91693575599386
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R20",
+      "nilai": 2.0048792881880577
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R21",
+      "nilai": 0.0005995625062945537
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R23",
+      "nilai": 0.0005995625062945537
+     }
+    }
+   },
+   {
+    "titik_ke": 2,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C29",
+      "nilai": 9.999972
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N34",
+      "nilai": 7.071067811848996e-05,
+      "rumus": "='PERHITUNGAN FC'!U55"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N35",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O45",
+      "nilai": 4.9999999999883464e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M45",
+      "nilai": 9.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O46",
+      "nilai": 0.00028901734104046245
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O38",
+      "nilai": 6.5e-06
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R48",
+      "nilai": 0.00029368152975985194
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R49",
+      "nilai": 969.5458714539202
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R50",
+      "nilai": 1.9624151576559707
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R51",
+      "nilai": 0.0005763250855243265
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R52",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R53",
+      "nilai": 0.0005763250855243265
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J29",
+      "nilai": 0.0005763250855243265
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K29",
+      "nilai": 1.9624151576559707
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R31",
+      "nilai": 0.0003006917151980379
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R32",
+      "nilai": 54.86061038619371
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R33",
+      "nilai": 2.0048792881880577
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R34",
+      "nilai": 0.0006028505919302884
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R36",
+      "nilai": 0.0006028505919302884
+     }
+    }
+   },
+   {
+    "titik_ke": 3,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C55",
+      "nilai": 15.000004
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N60",
+      "nilai": 0.0,
+      "rumus": "='PERHITUNGAN FC'!U58"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N61",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O71",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M71",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O72",
+      "nilai": 0.00028901734104046245
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O64",
+      "nilai": 1.2e-05
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R74",
+      "nilai": 0.0002924971012769747
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R75",
+      "nilai": 1048.4658836706594
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R76",
+      "nilai": 1.9622301742181212
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R77",
+      "nilai": 0.0005739466379970136
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R78",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R79",
+      "nilai": 0.0005739466379970136
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J42",
+      "nilai": 0.0005739466379970136
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K42",
+      "nilai": 1.9622301742181212
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R44",
+      "nilai": 0.0002995350078406262
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R45",
+      "nilai": 54.90023336665613
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R46",
+      "nilai": 2.0048792881880577
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R47",
+      "nilai": 0.0006005315333069189
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R49",
+      "nilai": 0.0006005315333069189
+     }
+    }
+   },
+   {
+    "titik_ke": 4,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C81",
+      "nilai": 20.000001
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N86",
+      "nilai": 0.0,
+      "rumus": "='PERHITUNGAN FC'!U61"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N87",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O97",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M97",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O98",
+      "nilai": 0.00028901734104046245
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O90",
+      "nilai": 8.5e-06
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R100",
+      "nilai": 0.00029208703091789645
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R101",
+      "nilai": 1042.7280801067602
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R102",
+      "nilai": 1.9622432382037425
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R103",
+      "nilai": 0.0005731458013856497
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R104",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R105",
+      "nilai": 0.0005731458013856497
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J55",
+      "nilai": 0.0005731458013856497
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K55",
+      "nilai": 1.9622432382037425
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R57",
+      "nilai": 0.0002991345855916419
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R58",
+      "nilai": 54.91406444461633
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R59",
+      "nilai": 2.0048792881880577
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R60",
+      "nilai": 0.0005997287350334007
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R62",
+      "nilai": 0.0005997287350334007
+     }
+    }
+   },
+   {
+    "titik_ke": 5,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C107",
+      "nilai": 25.000033000000002
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N112",
+      "nilai": 0.0,
+      "rumus": "='PERHITUNGAN FC'!U64"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N113",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O123",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M123",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O124",
+      "nilai": 0.00028901734104046245
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O116",
+      "nilai": 1.4e-05
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R126",
+      "nilai": 0.0002923380696450029
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R127",
+      "nilai": 1046.23295404245
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R128",
+      "nilai": 1.9622345122084197
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R129",
+      "nilai": 0.0005736358494898132
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R130",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R131",
+      "nilai": 0.0005736358494898132
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J68",
+      "nilai": 0.0005736358494898132
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K68",
+      "nilai": 1.9622345122084197
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R70",
+      "nilai": 0.0002993797147944691
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R71",
+      "nilai": 54.905590337474244
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R72",
+      "nilai": 2.0048792881880577
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R73",
+      "nilai": 0.000600220189495079
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R75",
+      "nilai": 0.000600220189495079
+     }
+    }
+   },
+   {
+    "titik_ke": 6,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C133",
+      "nilai": 29.999973
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N138",
+      "nilai": 0.0,
+      "rumus": "='PERHITUNGAN FC'!U67"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N139",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O149",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M149",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O150",
+      "nilai": 0.00028901734104046245
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O142",
+      "nilai": 1.4999999999999999e-05
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R152",
+      "nilai": 0.0002926485112390488
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R153",
+      "nilai": 1050.5623194164555
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R154",
+      "nilai": 1.9622258527722363
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R155",
+      "nilai": 0.0005742424745285679
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R156",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R157",
+      "nilai": 0.0005742424745285679
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J81",
+      "nilai": 0.0005742424745285679
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K81",
+      "nilai": 1.9622258527722363
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R83",
+      "nilai": 0.00029968286203432257
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R84",
+      "nilai": 54.89514127574682
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R85",
+      "nilai": 2.0048792881880577
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R86",
+      "nilai": 0.0006008279631175325
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R88",
+      "nilai": 0.0006008279631175325
+     }
+    }
+   },
+   {
+    "titik_ke": 7,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C159",
+      "nilai": 35.000005
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N164",
+      "nilai": 0.0,
+      "rumus": "='PERHITUNGAN FC'!U70"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N165",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O175",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M175",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O176",
+      "nilai": 0.00028901734104046245
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O168",
+      "nilai": 2.0499999999999997e-05
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R178",
+      "nilai": 0.00029302109900784627
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R179",
+      "nilai": 1055.6036059701898
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R180",
+      "nilai": 1.9622151209211887
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R181",
+      "nilai": 0.0005749704312221406
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R182",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R183",
+      "nilai": 0.0005749704312221406
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J94",
+      "nilai": 0.0005749704312221406
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K94",
+      "nilai": 1.9622151209211887
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R96",
+      "nilai": 0.00030004671491355673
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R97",
+      "nilai": 54.88264444453163
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R98",
+      "nilai": 2.0048792881880577
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R99",
+      "nilai": 0.0006015574442190567
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R101",
+      "nilai": 0.0006015574442190567
+     }
+    }
+   },
+   {
+    "titik_ke": 8,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C185",
+      "nilai": 40.000002
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N190",
+      "nilai": 0.0,
+      "rumus": "='PERHITUNGAN FC'!U73"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N191",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O201",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M201",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O202",
+      "nilai": 0.00028901734104046245
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O194",
+      "nilai": 1.7e-05
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R204",
+      "nilai": 0.0002925100747645548
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R205",
+      "nilai": 1048.5833079027245
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R206",
+      "nilai": 1.9622301742181212
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R207",
+      "nilai": 0.000573972094965808
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R208",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R209",
+      "nilai": 0.000573972094965808
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J107",
+      "nilai": 0.000573972094965808
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K107",
+      "nilai": 1.9622301742181212
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R109",
+      "nilai": 0.0002995476765148022
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R110",
+      "nilai": 54.89979674241847
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R111",
+      "nilai": 2.0048792881880577
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R112",
+      "nilai": 0.0006005569324693832
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R114",
+      "nilai": 0.0006005569324693832
+     }
+    }
+   },
+   {
+    "titik_ke": 9,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C211",
+      "nilai": 45.000034
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N216",
+      "nilai": 0.0,
+      "rumus": "='PERHITUNGAN FC'!U76"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N217",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O227",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M227",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O228",
+      "nilai": 0.00028901734104046245
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O220",
+      "nilai": 2.2499999999999998e-05
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R230",
+      "nilai": 0.0002928290177397592
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R231",
+      "nilai": 1052.7327869741644
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R232",
+      "nilai": 1.9622215477763136
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R233",
+      "nilai": 0.0005745954084231279
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R234",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R235",
+      "nilai": 0.0005745954084231279
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J119",
+      "nilai": 0.0005745954084231279
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K119",
+      "nilai": 1.9622215477763136
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R121",
+      "nilai": 0.0002998591340897978
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R122",
+      "nilai": 54.889080992793744
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R123",
+      "nilai": 2.0048792881880577
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R124",
+      "nilai": 0.0006011813673106411
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R126",
+      "nilai": 0.0006011813673106411
+     }
+    }
+   },
+   {
+    "titik_ke": 10,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C237",
+      "nilai": 50.00008
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N242",
+      "nilai": 0.0,
+      "rumus": "='PERHITUNGAN FC'!U79"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N243",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O253",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M253",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O254",
+      "nilai": 0.00028901734104046245
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O246",
+      "nilai": 1.15e-05
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R256",
+      "nilai": 0.0002921862321455799
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R257",
+      "nilai": 1044.1151362935793
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R258",
+      "nilai": 1.9622388668382955
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R259",
+      "nilai": 0.0005733391810710938
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R260",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R261",
+      "nilai": 0.0005733391810710938
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J132",
+      "nilai": 0.0005733391810710938
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K132",
+      "nilai": 1.9622388668382955
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R134",
+      "nilai": 0.00029923145042271514
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R135",
+      "nilai": 54.910713170329714
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R136",
+      "nilai": 2.0048792881880577
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R137",
+      "nilai": 0.0005999229373269732
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R139",
+      "nilai": 0.0005999229373269732
+     }
+    }
+   }
+  ],
+  "keterulangan": {
+   "stdev_middle": {
+    "sel": "PERHITUNGAN FC!E109",
+    "nilai": 3.16227766016101e-05
+   },
+   "stdev_maximum": {
+    "sel": "PERHITUNGAN FC!H109",
+    "nilai": 3.1622776602733554e-05
+   },
+   "stdev_terbesar": {
+    "sel": "PERHITUNGAN FC!H111",
+    "nilai": 3.1622776602733554e-05
+   },
+   "nominal_middle": {
+    "sel": "PERHITUNGAN FC!C96",
+    "nilai": 25.0
+   },
+   "nominal_maximum": {
+    "sel": "PERHITUNGAN FC!F96",
+    "nilai": 50.0
+   }
+  },
+  "lop": {
+   "koreksi_maksimum": {
+    "sel": "PERHITUNGAN FC!D92",
+    "nilai": 0.00012199999999928934
+   },
+   "lop": {
+    "sel": "SERTIFIKAT!M46",
+    "nilai": 0.0007697925606457936
+   },
+   "rumus": "=IF(ISERROR(((2.26*'PERHITUNGAN FC'!H111)+D92+(VLOOKUP(D92,Tabel_U_Correction,3,0)))),\"\",(((2.26*'PERHITUNGAN FC'!H111)+D92+(VLOOKUP(D92,Tabel_U_Correction,3,0)))))"
+  },
+  "rumus_kunci": {
+   "N8": "='PERHITUNGAN FC'!U52",
+   "J19": "=IF(N8>N9,(N8/SQRT(2)),IF(N8=N9,N8,IF(N8=0,N9,\"cek\")))",
+   "J20": "=0.5/1000",
+   "K20": 1.73,
+   "E109": "=IF(AND('INPUT DATA'!AC20=\"Digital\",STDEV(D99:D108)=0),'PERHITUNGAN U95%-Weighing'!O4,IF(AND('INPUT DATA'!AC20=\"Mekanik\",STDEV(D99:D108)=0),'PERHITUNGAN U95%-Weighing'!O5,STDEV(D99:D108)))",
+   "E99": "=IF(ISERROR(D99-C99-$C$96),\"\",D99-C99-$C$96)"
+  },
+  "catatan_revisi": null
+ },
+ "revisi_29mei": {
+  "sha256_12": "7b288cdbede9",
+  "titik": [
+   {
+    "titik_ke": 1,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C3",
+      "nilai": 5.000032
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N8",
+      "nilai": 3.1622776601610103e-05,
+      "rumus": "=IF(C3<='PERHITUNGAN FC'!$C$96, 'PERHITUNGAN FC'!$E$109, IF(AND(C3>'PERHITUNGAN FC'!$C$96, C3<='PERHITUNGAN FC'!$F$96), 'PERHITUNGAN FC'!$H$109, \"Kondisi Lain\"))"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N9",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O19",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M19",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O20",
+      "nilai": 2.8867526918968852e-05
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O12",
+      "nilai": 5.5e-06
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R22",
+      "nilai": 5.0670972397929546e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R23",
+      "nilai": 1859.0784829463214
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R24",
+      "nilai": 1.9612409023768693
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R25",
+      "nilai": 9.937798363002878e-05
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R26",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R27",
+      "nilai": 0.00057
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J16",
+      "nilai": 9.937798363002878e-05
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K16",
+      "nilai": 1.9612409023768693
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R18",
+      "nilai": 8.20622575268489e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R19",
+      "nilai": 123.2470813077177
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R20",
+      "nilai": 1.979438685093305
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R21",
+      "nilai": 0.00016243720713473396
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R23",
+      "nilai": 0.00057
+     }
+    }
+   },
+   {
+    "titik_ke": 2,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C29",
+      "nilai": 9.999972
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N34",
+      "nilai": 3.1622776601610103e-05,
+      "rumus": "=IF(C29<='PERHITUNGAN FC'!$C$96, 'PERHITUNGAN FC'!$E$109, IF(AND(C29>'PERHITUNGAN FC'!$C$96, C29<='PERHITUNGAN FC'!$F$96), 'PERHITUNGAN FC'!$H$109, \"Kondisi Lain\"))"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N35",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O45",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M45",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O46",
+      "nilai": 2.8867526918968852e-05
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O38",
+      "nilai": 6.5e-06
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R48",
+      "nilai": 5.2269987664211975e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R49",
+      "nilai": 1791.6154545728248
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R50",
+      "nilai": 1.96128941612124
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R51",
+      "nilai": 0.00010251657358660672
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R52",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R53",
+      "nilai": 0.00057
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J29",
+      "nilai": 0.00010251657358660672
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K29",
+      "nilai": 1.96128941612124
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R31",
+      "nilai": 8.30591251884343e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R32",
+      "nilai": 123.49034757421191
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R33",
+      "nilai": 1.979438685093305
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R34",
+      "nilai": 0.0001644104455479946
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R36",
+      "nilai": 0.00057
+     }
+    }
+   },
+   {
+    "titik_ke": 3,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C55",
+      "nilai": 15.000004
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N60",
+      "nilai": 3.1622776601610103e-05,
+      "rumus": "=IF(C55<='PERHITUNGAN FC'!$C$96, 'PERHITUNGAN FC'!$E$109, IF(AND(C55>'PERHITUNGAN FC'!$C$96, C55<='PERHITUNGAN FC'!$F$96), 'PERHITUNGAN FC'!$H$109, \"Kondisi Lain\"))"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N61",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O71",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M71",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O72",
+      "nilai": 2.8867526918968852e-05
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O64",
+      "nilai": 1.2e-05
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R74",
+      "nilai": 5.344964867752845e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R75",
+      "nilai": 1816.599720084906
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R76",
+      "nilai": 1.9612711575823947
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R77",
+      "nilai": 0.00010482925433414853
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R78",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R79",
+      "nilai": 0.00057
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J42",
+      "nilai": 0.00010482925433414853
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K42",
+      "nilai": 1.9612711575823947
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R44",
+      "nilai": 8.380651293546552e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R45",
+      "nilai": 123.52737262731505
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R46",
+      "nilai": 1.979438685093305
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R47",
+      "nilai": 0.00016588985376723292
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R49",
+      "nilai": 0.00057
+     }
+    }
+   },
+   {
+    "titik_ke": 4,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C81",
+      "nilai": 20.000001
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N86",
+      "nilai": 3.1622776601610103e-05,
+      "rumus": "=IF(C81<='PERHITUNGAN FC'!$C$96, 'PERHITUNGAN FC'!$E$109, IF(AND(C81>'PERHITUNGAN FC'!$C$96, C81<='PERHITUNGAN FC'!$F$96), 'PERHITUNGAN FC'!$H$109, \"Kondisi Lain\"))"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N87",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O97",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M97",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O98",
+      "nilai": 2.8867526918968852e-05
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O90",
+      "nilai": 8.5e-06
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R100",
+      "nilai": 5.115803278812255e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R101",
+      "nilai": 1889.0400314562903
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R102",
+      "nilai": 1.9612206103330003
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R103",
+      "nilai": 0.00010033218828815735
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R104",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R105",
+      "nilai": 0.00057
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J55",
+      "nilai": 0.00010033218828815735
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K55",
+      "nilai": 1.9612206103330003
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R57",
+      "nilai": 8.236389369985948e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R58",
+      "nilai": 123.34519333192353
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R59",
+      "nilai": 1.979438685093305
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R60",
+      "nilai": 0.00016303427744441458
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R62",
+      "nilai": 0.00057
+     }
+    }
+   },
+   {
+    "titik_ke": 5,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C107",
+      "nilai": 25.000033000000002
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N112",
+      "nilai": 3.162277660273356e-05,
+      "rumus": "=IF(C107<='PERHITUNGAN FC'!$C$96, 'PERHITUNGAN FC'!$E$109, IF(AND(C107>'PERHITUNGAN FC'!$C$96, C107<='PERHITUNGAN FC'!$F$96), 'PERHITUNGAN FC'!$H$109, \"Kondisi Lain\"))"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N113",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O123",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M123",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O124",
+      "nilai": 2.8867526918968852e-05
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O116",
+      "nilai": 1.4e-05
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R126",
+      "nilai": 5.2572403902475e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R127",
+      "nilai": 1823.259983909232
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R128",
+      "nilai": 1.9612661349903426
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R129",
+      "nilai": 0.00010310847540895835
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R130",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R131",
+      "nilai": 0.00057
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J68",
+      "nilai": 0.00010310847540895835
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K68",
+      "nilai": 1.9612661349903426
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R70",
+      "nilai": 8.324977068278386e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R71",
+      "nilai": 123.51115891297692
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R72",
+      "nilai": 1.979438685093305
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R73",
+      "nilai": 0.00016478781661464885
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R75",
+      "nilai": 0.00057
+     }
+    }
+   },
+   {
+    "titik_ke": 6,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C133",
+      "nilai": 29.999973
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N138",
+      "nilai": 3.162277660273356e-05,
+      "rumus": "=IF(C133<='PERHITUNGAN FC'!$C$96, 'PERHITUNGAN FC'!$E$109, IF(AND(C133>'PERHITUNGAN FC'!$C$96, C133<='PERHITUNGAN FC'!$F$96), 'PERHITUNGAN FC'!$H$109, \"Kondisi Lain\"))"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N139",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O149",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M149",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O150",
+      "nilai": 2.8867526918968852e-05
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O142",
+      "nilai": 1.4999999999999999e-05
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R152",
+      "nilai": 5.427210903171262e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R153",
+      "nilai": 1735.4565160598988
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R154",
+      "nilai": 1.9613322259694324
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R155",
+      "nilai": 0.00010644563641522464
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R156",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R157",
+      "nilai": 0.00057
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J81",
+      "nilai": 0.00010644563641522464
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K81",
+      "nilai": 1.9613322259694324
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R83",
+      "nilai": 8.433343634289565e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R84",
+      "nilai": 123.48427447635446
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R85",
+      "nilai": 1.979438685093305
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R86",
+      "nilai": 0.0001669328663439813
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R88",
+      "nilai": 0.00057
+     }
+    }
+   },
+   {
+    "titik_ke": 7,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C159",
+      "nilai": 35.000005
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N164",
+      "nilai": 3.162277660273356e-05,
+      "rumus": "=IF(C159<='PERHITUNGAN FC'!$C$96, 'PERHITUNGAN FC'!$E$109, IF(AND(C159>'PERHITUNGAN FC'!$C$96, C159<='PERHITUNGAN FC'!$F$96), 'PERHITUNGAN FC'!$H$109, \"Kondisi Lain\"))"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N165",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O175",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M175",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O176",
+      "nilai": 2.8867526918968852e-05
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O168",
+      "nilai": 2.0499999999999997e-05
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R178",
+      "nilai": 5.624655680203411e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R179",
+      "nilai": 1407.8296646560916
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R180",
+      "nilai": 1.9616514604193764
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R181",
+      "nilai": 0.00011033614029427162
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R182",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R183",
+      "nilai": 0.00057
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J94",
+      "nilai": 0.00011033614029427162
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K94",
+      "nilai": 1.9616514604193764
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R96",
+      "nilai": 8.561741539392309e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R97",
+      "nilai": 123.16158357522599
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R98",
+      "nilai": 1.979438685093305
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R99",
+      "nilai": 0.00016947442414843442
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R101",
+      "nilai": 0.00057
+     }
+    }
+   },
+   {
+    "titik_ke": 8,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C185",
+      "nilai": 40.000002
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N190",
+      "nilai": 3.162277660273356e-05,
+      "rumus": "=IF(C185<='PERHITUNGAN FC'!$C$96, 'PERHITUNGAN FC'!$E$109, IF(AND(C185>'PERHITUNGAN FC'!$C$96, C185<='PERHITUNGAN FC'!$F$96), 'PERHITUNGAN FC'!$H$109, \"Kondisi Lain\"))"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N191",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O201",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M201",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O202",
+      "nilai": 2.8867526918968852e-05
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O194",
+      "nilai": 1.7e-05
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R204",
+      "nilai": 5.352059909122704e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R205",
+      "nilai": 1657.7364091211155
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R206",
+      "nilai": 1.961396679495001
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R207",
+      "nilai": 0.0001049751253421159
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R208",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R209",
+      "nilai": 0.00057
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J107",
+      "nilai": 0.0001049751253421159
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K107",
+      "nilai": 1.961396679495001
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R109",
+      "nilai": 8.385178110055256e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R110",
+      "nilai": 123.52585289355915
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R111",
+      "nilai": 1.979438685093305
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R112",
+      "nilai": 0.0001659794593244094
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R114",
+      "nilai": 0.00057
+     }
+    }
+   },
+   {
+    "titik_ke": 9,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C211",
+      "nilai": 45.000034
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N216",
+      "nilai": 3.162277660273356e-05,
+      "rumus": "=IF(C211<='PERHITUNGAN FC'!$C$96, 'PERHITUNGAN FC'!$E$109, IF(AND(C211>'PERHITUNGAN FC'!$C$96, C211<='PERHITUNGAN FC'!$F$96), 'PERHITUNGAN FC'!$H$109, \"Kondisi Lain\"))"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N217",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O227",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M227",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O228",
+      "nilai": 2.8867526918968852e-05
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O220",
+      "nilai": 2.2499999999999998e-05
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R230",
+      "nilai": 5.5237164289548945e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R231",
+      "nilai": 1191.9386765862757
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R232",
+      "nilai": 1.9619578072849402
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R233",
+      "nilai": 0.00010837298573016145
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R234",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R235",
+      "nilai": 0.00057
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J119",
+      "nilai": 0.00010837298573016145
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K119",
+      "nilai": 1.9619578072849402
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R121",
+      "nilai": 8.49577011541729e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R122",
+      "nilai": 123.36420462960376
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R123",
+      "nilai": 1.979438685093305
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R124",
+      "nilai": 0.00016816856026116594
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R126",
+      "nilai": 0.00057
+     }
+    }
+   },
+   {
+    "titik_ke": 10,
+    "koreksi": {
+     "titik_ukur": {
+      "sel": "PERHITUNGAN U95% - Correction!C237",
+      "nilai": 50.00008
+     },
+     "sr": {
+      "sel": "PERHITUNGAN U95% - Correction!N242",
+      "nilai": 3.162277660273356e-05,
+      "rumus": "=IF(ROUNDDOWN(C237,0)<='PERHITUNGAN FC'!$C$96, 'PERHITUNGAN FC'!$E$109, IF(AND(C237>'PERHITUNGAN FC'!$C$96, ROUNDDOWN(C237,0)<='PERHITUNGAN FC'!$F$96), 'PERHITUNGAN FC'!$H$109, IF(AND(C237>'PERHITUNGAN FC'!$F$96, ROUNDDOWN(C237,0)<='PERHITUNGAN FC'!$I$96), 'PERHITUNGAN FC'!$K$109, \"Kondisi Lain\")))"
+     },
+     "sres": {
+      "sel": "PERHITUNGAN U95% - Correction!N243",
+      "nilai": 4.1e-05
+     },
+     "u_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!O253",
+      "nilai": 4.1e-05
+     },
+     "vi_keterulangan": {
+      "sel": "PERHITUNGAN U95% - Correction!M253",
+      "nilai": 1000.0
+     },
+     "u_pembulatan": {
+      "sel": "PERHITUNGAN U95% - Correction!O254",
+      "nilai": 2.8867526918968852e-05
+     },
+     "u_standar": {
+      "sel": "PERHITUNGAN U95% - Correction!O246",
+      "nilai": 1.15e-05
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95% - Correction!R256",
+      "nilai": 5.172141668350851e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95% - Correction!R257",
+      "nilai": 1869.4436565697488
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95% - Correction!R258",
+      "nilai": 1.9612340659351064
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95% - Correction!R259",
+      "nilai": 0.00010143780433812125
+     },
+     "cmc": {
+      "sel": "PERHITUNGAN U95% - Correction!R260",
+      "nilai": 0.00057
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95% - Correction!R261",
+      "nilai": 0.00057
+     }
+    },
+    "penimbangan": {
+     "u_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!J132",
+      "nilai": 0.00010143780433812125
+     },
+     "k_koreksi_masuk": {
+      "sel": "PERHITUNGAN U95%-Weighing!K132",
+      "nilai": 1.9612340659351064
+     },
+     "uc": {
+      "sel": "PERHITUNGAN U95%-Weighing!R134",
+      "nilai": 8.271500232968771e-05
+     },
+     "veff": {
+      "sel": "PERHITUNGAN U95%-Weighing!R135",
+      "nilai": 123.43232686785352
+     },
+     "k": {
+      "sel": "PERHITUNGAN U95%-Weighing!R136",
+      "nilai": 1.979438685093305
+     },
+     "u_hitung": {
+      "sel": "PERHITUNGAN U95%-Weighing!R137",
+      "nilai": 0.00016372927544896669
+     },
+     "u95": {
+      "sel": "PERHITUNGAN U95%-Weighing!R139",
+      "nilai": 0.00057
+     }
+    }
+   }
+  ],
+  "keterulangan": {
+   "stdev_middle": {
+    "sel": "PERHITUNGAN FC!E109",
+    "nilai": 3.1622776601610103e-05
+   },
+   "stdev_maximum": {
+    "sel": "PERHITUNGAN FC!H109",
+    "nilai": 3.162277660273356e-05
+   },
+   "stdev_terbesar": {
+    "sel": "PERHITUNGAN FC!H111",
+    "nilai": 3.162277660273356e-05
+   },
+   "nominal_middle": {
+    "sel": "PERHITUNGAN FC!C96",
+    "nilai": 25.0
+   },
+   "nominal_maximum": {
+    "sel": "PERHITUNGAN FC!F96",
+    "nilai": 50.0
+   }
+  },
+  "lop": {
+   "koreksi_maksimum": {
+    "sel": "PERHITUNGAN FC!D92",
+    "nilai": 0.00012199999999928934
+   },
+   "lop": {
+    "sel": "SERTIFIKAT!M46",
+    "nilai": 0.00029598404870807393
+   },
+   "rumus": "=IF(ISERROR(((2.26*'PERHITUNGAN FC'!H111)+D92+(VLOOKUP(D92,Tabel_U_Correction,3,0)))),\"\",(((2.26*'PERHITUNGAN FC'!H111)+D92+(VLOOKUP(D92,Tabel_U_Correction,3,0)))))"
+  },
+  "rumus_kunci": {
+   "N8": "=IF(C3<='PERHITUNGAN FC'!$C$96, 'PERHITUNGAN FC'!$E$109, IF(AND(C3>'PERHITUNGAN FC'!$C$96, C3<='PERHITUNGAN FC'!$F$96), 'PERHITUNGAN FC'!$H$109, \"Kondisi Lain\"))",
+   "J19": "=IF(N8>N9,(N8/SQRT(2)),IF(N8=N9,N8,IF(N8=0,N9,N9)))",
+   "J20": "='INPUT DATA'!$E$17",
+   "K20": 3.4641,
+   "E109": "=IF(AND('INPUT DATA'!AC20=\"Digital\",STDEV(E99:E108)=0),'PERHITUNGAN U95%-Weighing'!O4,IF(AND('INPUT DATA'!AC20=\"Mekanik\",STDEV(E99:E108)=0),'PERHITUNGAN U95%-Weighing'!O5,STDEV(E99:E108)))",
+   "E99": "=D99-C99-C96"
+  },
+  "catatan_revisi": "-Revisi rumus Perhitungan FC Repeatibility middle dan full capacitiy dengan menggunakan nilai hasil pengurangan dengan zero untuk nilai std deviasinya.\n- Revisi nilai Sr pada Perhitungan U95% diambil dari STDEV repeatibility middle untuk anak timbangan yang nominanya dibawah hingga setengah kapasitas dan STDEV repeatibility full capacity untuk anak timbangan yang nominalnya diatas setengah kapasitas sampai full kapasitas bukan dengan nilai stdev pada masing-masing titik.\n- Revisi nilai perhitungan difference pada LOADING INFLUENCE ON EACH POSITION (LP) seharusnya nilainya dikurangi dengan Center buka nominal anak timbangan.\n- Revisi rumus perhitungan u95% rounding of final result"
+ }
+}
