@@ -3600,10 +3600,17 @@ dijawab `404` di semua rute Studio; barisnya tidak dihapus.
   |---|---|---|
   | `kunci_jenis` | string | jenis/varian master; kelompok "satu aktif" |
   | `aktif` | bool | master aktif jenisnya (selalu `true` di daftar) |
+  | `utama` | bool | (11 Des 2026) workbook UTAMA jenis alatnya: satu per `grup`; yang lain = "versi lain", tidak dihapus |
+  | `grup` | string | jenis alat = bagian `kunci_jenis` sebelum ":" |
   | `status` | `aktif` \| `riwayat` | arsip tidak pernah dikirim (404) |
   | `versi` | int ≥ 1 | urutan impor di dalam jenis (1 = paling awal). Master aktif BIASANYA versi terbesar, tetapi admin bisa mengaktifkan versi lama — jangan menyimpulkan "aktif" dari angka ini |
   | `digantikan_oleh_id` | int \| null | riwayat → id workbook yang menggantikannya |
   | `jumlah_riwayat` | int | jumlah versi lama (riwayat, tanpa arsip) di jenis yang sama — tampilkan tombol "Riwayat (n)" bila > 0 |
+
+- `GET /api/studio/workbook` juga mengirim `kelompok`: `[{grup, utama_id, lain_ids[]}]` (satu baris per jenis alat).
+  `POST /api/studio/workbook/{id}/utama` `{alasan}` (super_admin + token `studio`, `alasan` 3–500 huruf, tercatat di
+  `audit_logs`) menjadikan workbook aktif itu utama jenisnya; utama lama jadi versi lain. Riwayat/arsip → 422/404.
+  Impor aktif terbaru otomatis jadi utama; `studio:tetapkan-utama [--kering] [--pilih=jenis=potongan-nama]` menata ulang.
 
 - `kode_profil: null` + `keluarga` terisi = satu workbook melayani beberapa profil
   (`volumetric_fixed`, `volumetric_graduated`, `enclosure`, `piston_volume`,

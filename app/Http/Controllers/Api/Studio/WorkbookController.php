@@ -13,6 +13,8 @@ use App\Services\Studio\Hitung\SumberModelHitung;
 use App\Services\Studio\Workbook\GagalBacaWorkbook;
 use App\Services\Studio\Workbook\ImporWorkbook;
 use App\Services\Studio\Workbook\PembacaXlsmWorkbook;
+use App\Services\Studio\Workbook\UtamaWorkbook;
+use App\Support\AlasanAksi;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -87,9 +89,55 @@ class WorkbookController extends Controller
             ->orderBy('id')
             ->get();
 
+        $daftar = WorkbookMasterResource::daftar($workbook, (int) $request->user()->organization_id, $request);
+
         return $this->json([
-            'data' => WorkbookMasterResource::daftar($workbook, (int) $request->user()->organization_id, $request),
+            'data' => $daftar,
+            // 11 Des 2026: satu baris per jenis alat — yang utama + "versi lain".
+            'kelompok' => self::kelompok($daftar),
         ]);
+    }
+
+    /**
+     * Jadikan `$workbook` utama jenis alatnya. Utama lama jadi "versi lain"
+     * (tidak dihapus); `alasan` wajib, perubahan tercatat di `audit_logs`.
+     */
+    public function jadikanUtama(Request $request, WorkbookMaster $workbook, UtamaWorkbook $utama): JsonResponse
+    {
+        self::pastikanDiStudio($request, $workbook);
+        $alasan = AlasanAksi::baca($request);
+
+        try {
+            $baru = $utama->jadikanUtama($workbook, (string) $alasan);
+        } catch (\RuntimeException $e) {
+            return $this->json(['message' => $e->getMessage(), 'kode' => 'tidak_bisa_jadi_utama'], 422);
+        }
+
+        return $this->json(['data' => WorkbookMasterResource::detail($baru, $request)]);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $daftar
+     * @return list<array{grup: string, utama_id: int|null, lain_ids: list<int>}>
+     */
+    private static function kelompok(array $daftar): array
+    {
+        $hasil = [];
+
+        foreach ($daftar as $w) {
+            $g = (string) $w['grup'];
+            $hasil[$g] ??= ['grup' => $g, 'utama_id' => null, 'lain_ids' => []];
+
+            if ($w['utama']) {
+                $hasil[$g]['utama_id'] = (int) $w['id'];
+            } else {
+                $hasil[$g]['lain_ids'][] = (int) $w['id'];
+            }
+        }
+
+        ksort($hasil);
+
+        return array_values($hasil);
     }
 
     public function show(Request $request, WorkbookMaster $workbook): JsonResponse

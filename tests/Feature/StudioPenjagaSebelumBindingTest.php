@@ -16,7 +16,7 @@ use Tests\TestCase;
  * QA ronde 2-B, butir 1 (sisi Studio): `studio` (`PastikanAkunStudio`) jalan
  * SEBELUM route model binding.
  *
- * Lima rute `/api/studio/workbook/{workbook}…` mengikat `WorkbookMaster`. Dulu
+ * Enam rute `/api/studio/workbook/{workbook}…` mengikat `WorkbookMaster`. Dulu
  * `studio` berjalan sesudah `SubstituteBindings`, jadi akun lab (token `internal`)
  * yang menembak ID workbook mendapat 403 untuk yang ADA dan 404 untuk yang tidak
  * ada — oracle keberadaan workbook. Sekarang 403 seragam untuk ID mana pun.
@@ -56,7 +56,7 @@ class StudioPenjagaSebelumBindingTest extends TestCase
         parent::tearDown();
     }
 
-    /** @return list<array{0: string, 1: string}> [metode, template] kelima rute Studio ber-binding `WorkbookMaster` */
+    /** @return list<array{0: string, 1: string}> [metode, template] keenam rute Studio ber-binding `WorkbookMaster` */
     private function ruteWorkbook(): array
     {
         return [
@@ -65,6 +65,8 @@ class StudioPenjagaSebelumBindingTest extends TestCase
             ['GET', '/api/studio/workbook/{w}/lembar/apa-saja'],
             ['GET', '/api/studio/workbook/{w}/gambar/'.str_repeat('0', 32)],
             ['POST', '/api/studio/workbook/{w}/hitung'],
+            // 11 Des 2026: jadikan utama (butuh `alasan`; gerbang `studio` tetap lebih dulu dari binding).
+            ['POST', '/api/studio/workbook/{w}/utama'],
         ];
     }
 
@@ -80,7 +82,7 @@ class StudioPenjagaSebelumBindingTest extends TestCase
                     // Token lab biasa (`internal`) dan token wildcard lama.
                     foreach ([['internal'], ['*']] as $abilities) {
                         Sanctum::actingAs($user, $abilities);
-                        $respons = $this->json($metode, str_replace('{w}', (string) $id, $template), $metode === 'POST' ? ['edit' => []] : []);
+                        $respons = $this->json($metode, str_replace('{w}', (string) $id, $template), $metode === 'POST' ? ['edit' => [], 'alasan' => 'uji gerbang'] : []);
                         $this->app['auth']->forgetGuards();
 
                         $this->assertSame(403, $respons->getStatusCode(), "{$role} {$metode} {$template} workbook {$nama}: harus 403 seragam.");

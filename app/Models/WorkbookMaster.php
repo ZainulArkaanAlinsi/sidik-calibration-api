@@ -37,7 +37,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @mixin IdeHelperWorkbookMaster
  */
 #[Fillable([
-    'organization_id', 'kode_profil', 'keluarga', 'kunci_jenis', 'aktif', 'versi', 'digantikan_oleh_id',
+    'organization_id', 'kode_profil', 'keluarga', 'kunci_jenis', 'aktif', 'utama', 'versi', 'digantikan_oleh_id',
     'diarsipkan_pada', 'nama', 'sumber', 'sha256', 'sha256_hidup', 'ukuran',
     'jumlah_lembar', 'berkas_disk', 'berkas_path', 'berkas_terenkripsi', 'catatan', 'diimpor_oleh',
 ])]
@@ -103,6 +103,20 @@ class WorkbookMaster extends Model
      * @return Attribute<bool, bool|null>
      */
     protected function aktif(): Attribute
+    {
+        return Attribute::make(
+            get: static fn (mixed $v): bool => (bool) $v,
+            set: static fn (mixed $v): ?bool => $v ? true : null,
+        );
+    }
+
+    /**
+     * Workbook UTAMA jenis alatnya (`UtamaWorkbook`): true | NULL di DB, sama
+     * dengan `aktif`; accessor selalu bool.
+     *
+     * @return Attribute<bool, bool|null>
+     */
+    protected function utama(): Attribute
     {
         return Attribute::make(
             get: static fn (mixed $v): bool => (bool) $v,

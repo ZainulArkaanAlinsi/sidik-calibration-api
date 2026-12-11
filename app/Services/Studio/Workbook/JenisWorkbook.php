@@ -121,6 +121,7 @@ final class JenisWorkbook
             }
 
             $this->nomoriUlang((int) $w->organization_id, $tujuan);
+            $this->rapikanUtama((int) $w->organization_id, $asal, $tujuan);
         });
     }
 
@@ -181,6 +182,8 @@ final class JenisWorkbook
             if ($asal !== $tujuan) {
                 $this->nomoriUlang($org, $asal);
             }
+
+            $this->rapikanUtama($org, $asal, $tujuan);
         });
     }
 
@@ -207,6 +210,8 @@ final class JenisWorkbook
             if ($tadinyaAktif) {
                 $this->naikkanPengganti((int) $w->organization_id, (string) $w->kunci_jenis, $w->id, $alasan);
             }
+
+            $this->rapikanUtama((int) $w->organization_id, (string) $w->kunci_jenis);
         });
     }
 
@@ -265,6 +270,16 @@ final class JenisWorkbook
                 'versi' => $versi[$aktif->id] + 1,
                 'digantikan_oleh_id' => null,
             ]);
+        }
+    }
+
+    /** Jenis alat yang terdampak tetap punya tepat satu workbook utama (`UtamaWorkbook`). */
+    private function rapikanUtama(int $organisasiId, string ...$kunci): void
+    {
+        $utama = app(UtamaWorkbook::class);
+
+        foreach (array_unique(array_map(static fn (string $k): string => UtamaWorkbook::grup($k), $kunci)) as $grup) {
+            $utama->rapikan($organisasiId, $grup);
         }
     }
 
