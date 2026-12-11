@@ -28,6 +28,8 @@ final class KonfigurasiVersi
         'equipment_categories' => null,
         'calibration_capabilities' => null,
         'customers' => null,
+        'rooms' => null,
+        'calibration_methods' => null,
         'paket_acuan_versi' => ['status', 'aktif'],
     ];
 

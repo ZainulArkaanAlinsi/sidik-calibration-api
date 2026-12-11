@@ -248,6 +248,11 @@ class SapuRuteIsolasiOrganisasiTest extends TestCase
             // `role:super_admin` (sapuan ini bertindak sebagai admin → 403 dulu).
             // Lab lain → 404 + audit diuji `StudioKemampuanApiTest` dengan data nyata.
             'capability',
+            // Editor data generik Studio (11 Des 2026): `{tabelData}` = nama tabel di daftar putih
+            // `config/studio_data.php` (bukan penunjuk baris); `{barisData}` baris tabel itu, gerbang
+            // `role:super_admin` menolak sapuan ini (403) dulu. Isolasi lab lain 404 + audit diuji
+            // `StudioDataGenerikTest::test_lab_lain_404_*` dengan data nyata.
+            'tabelData', 'barisData',
         ];
 
         foreach ($bukanPemilikData as $nama) {

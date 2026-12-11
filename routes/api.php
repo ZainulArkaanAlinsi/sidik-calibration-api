@@ -56,6 +56,7 @@ use App\Http\Controllers\Api\Studio\ParameterMetodeController;
 use App\Http\Controllers\Api\Studio\StudioUjiAlurController;
 use App\Http\Controllers\Api\Studio\StudioAcuanSuntingController;
 use App\Http\Controllers\Api\Studio\StudioAlatStandarController;
+use App\Http\Controllers\Api\Studio\StudioDataController;
 use App\Http\Controllers\Api\Studio\StudioKemampuanController;
 use App\Http\Controllers\Api\Studio\StudioSesiController;
 use App\Http\Controllers\Api\Studio\WorkbookController;
@@ -780,6 +781,26 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 ->middleware('throttle:studio-uji-alur');
             Route::delete('/alur', [StudioUjiAlurController::class, 'bersihkan'])
                 ->middleware('throttle:studio-uji-alur');
+        });
+
+        // Editor data generik (11 Des 2026): tabel di `config/studio_data.php` saja, kolom
+        // di daftar saja, hapus-lunak + alasan, audit, `konfigurasi_versi` naik sendiri.
+        // Param `tabelData`/`barisData`: lihat catatan di SapuRuteIsolasiOrganisasiTest.
+        Route::prefix('data')->group(function () {
+            Route::get('/', [StudioDataController::class, 'daftar'])
+                ->middleware('throttle:studio-baca');
+            Route::get('/{tabelData}', [StudioDataController::class, 'index'])
+                ->middleware('throttle:studio-baca');
+            Route::get('/{tabelData}/{barisData}', [StudioDataController::class, 'show'])
+                ->whereNumber('barisData')
+                ->middleware('throttle:studio-baca');
+            Route::middleware('throttle:studio-kelola-tulis')->group(function () {
+                Route::post('/{tabelData}', [StudioDataController::class, 'store']);
+                Route::patch('/{tabelData}/{barisData}', [StudioDataController::class, 'update'])
+                    ->whereNumber('barisData');
+                Route::delete('/{tabelData}/{barisData}', [StudioDataController::class, 'destroy'])
+                    ->whereNumber('barisData');
+            });
         });
 
         // Profil/pengaturan organisasi (9 Des 2026): `OrganizationController` lab dipakai
