@@ -189,6 +189,11 @@ return [
         // jalur lain, yang tidak diubah). Dijepit 5..30 s di `PembacaLembarGemini` supaya dua percobaan +
         // jeda tetap ~65 s, di bawah batas klien mobile 75 s.
         'pindai_timeout_semantik' => is_numeric(env('GEMINI_TIMEOUT_SEMANTIK')) ? (int) env('GEMINI_TIMEOUT_SEMANTIK') : 85,
+        // Batas piksel foto (lebar x tinggi) SEBELUM Gemini dipanggil: bom dekompresi / biaya token. Bawaan
+        // 50.000.000 (50 MP) di atas foto HP biasa (12-48 MP). Hanya bilangan bulat positif yang dipakai.
+        'pindai_maks_piksel' => is_numeric(env('GEMINI_PINDAI_MAKS_PIKSEL')) && (int) env('GEMINI_PINDAI_MAKS_PIKSEL') > 0
+            ? (int) env('GEMINI_PINDAI_MAKS_PIKSEL')
+            : 50_000_000,
         'pindai_timeout' => is_numeric(env('GEMINI_TIMEOUT')) ? (int) env('GEMINI_TIMEOUT') : 30,
         // BACA GANDA (pemilik 4 Des 2026): dua panggilan paralel per foto, digabung per posisi;
         // beda = ragu. Biaya sekitar 2x. Hanya `false`/`0`/`off`/`no` yang mematikan.

@@ -12,6 +12,7 @@ use App\Services\Visual\SkemaLembarPindai;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -63,6 +64,18 @@ class PindaiLembarController extends Controller
         $ukuran = (int) $file->getSize();
         $user = $request->user();
 
+        // Foto raksasa (bom dekompresi / biaya token) ditolak sebelum Gemini disentuh. Hanya dimensi yang
+        // dibaca dari header berkas; berkas yang dimensinya tak terbaca lolos ke jalur lama (Gemini menolaknya).
+        $maksPiksel = (int) config('services.gemini.pindai_maks_piksel', 50_000_000);
+        $dimensi = @getimagesize((string) $file->getRealPath());
+        if (is_array($dimensi) && ($dimensi[0] * $dimensi[1]) > $maksPiksel) {
+            self::catatValidasiGagal($request, ['foto' => ['PiksiMaks' => []]]);
+            $this->hapusSementara($file);
+            throw ValidationException::withMessages([
+                'foto' => 'Resolusi foto terlalu besar (maksimal '.number_format($maksPiksel / 1_000_000, 0, ',', '.').' megapiksel). Kecilkan resolusi kamera lalu foto ulang.',
+            ]);
+        }
+
         if (! $pembaca->aktif()) {
             $this->hapusSementara($file);
             $this->catat($user->id, $pembaca->model(), 'dimatikan', null, $ukuran, null, null);
@@ -84,8 +97,12 @@ class PindaiLembarController extends Controller
         // memotong kuota, tidak memakai slot, tidak memanggil Gemini. Yang tersimpan hanya JSON hasil.
         // Deteksi dari foto: profil belum diketahui sebelum Gemini menjawab, jadi kunci cache memakai penanda
         // `*otomatis`; kode yang TERDETEKSI tersimpan di dalam hasilnya (`kode_profil_terdeteksi`).
+        // Hasil hanya dipakai ulang oleh ORGANISASI YANG SAMA (ISO/IEC 17025 4.2): kunci hasil hanya dari isi foto,
+        // jadi tiap organisasi punya penanda sendiri (`kunciOrganisasi`); tanpa penanda = tidak ada hit.
+        // Pemanggil tanpa organisasi: cache hasil dilewati sepenuhnya (tidak dibaca, tidak ditulis).
+        $organisasi = $user->organization_id !== null ? (int) $user->organization_id : null;
         $kunciHasil = $pembaca->kunciHasil($isi, $petunjuk, $deteksiDariFoto ? self::PENANDA_OTOMATIS : ($skema['profil'] ?? null));
-        $tersimpan = $pembaca->hasilTersimpan($kunciHasil);
+        $tersimpan = $organisasi !== null && Cache::has(self::kunciOrganisasi($kunciHasil, $organisasi)) ? $pembaca->hasilTersimpan($kunciHasil) : null;
         if ($tersimpan !== null) {
             $durasi = (int) round((hrtime(true) - $mulai) / 1_000_000);
             $this->catat($user->id, $tersimpan['model'], 'cache', null, $ukuran, $durasi, null, $tersimpan['data']);
@@ -149,12 +166,23 @@ class PindaiLembarController extends Controller
         // Deteksi dari foto: semantik hanya diminta bila profilnya ketemu; tidak ketemu = transkripsi saja (sah, disimpan).
         $semantikDiminta = $skema !== null || ($deteksiDariFoto && ($hasil['data']['kode_profil_terdeteksi'] ?? null) !== null);
         $semantikGagal = $semantikDiminta && ! is_array($hasil['data']['semantik'] ?? null);
-        if (! $semantikGagal) {
+        if (! $semantikGagal && $organisasi !== null) {
             $pembaca->simpanHasil($kunciHasil, $hasil['data'], $hasil['model']);
+            try {
+                Cache::put(self::kunciOrganisasi($kunciHasil, $organisasi), 1, now()->addMinutes(30));
+            } catch (Throwable $e) {
+                report($e);
+            }
         }
         $this->catat($user->id, $hasil['model'], 'sukses', $hasil['sebab'] ?? null, $ukuran, $hasil['durasi_ms'], $hasil, $hasil['data']);
 
         return $this->jawab($hasil['data'], $hasil['model'], $hasil['durasi_ms'], $hasil['input_tokens'], $hasil['output_tokens'], $profil);
+    }
+
+    /** Penanda "organisasi ini pernah membaca foto ini": hanya kunci berisi hash, tanpa isi dan tidak dicatat di log. */
+    private static function kunciOrganisasi(string $kunciHasil, int $organisasi): string
+    {
+        return $kunciHasil.':org:'.$organisasi;
     }
 
     /**
