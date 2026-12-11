@@ -4,6 +4,7 @@ namespace App\Services\Visual;
 
 use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Support\PengamanCitra;
+use App\Support\SetelanStudio;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Pool;
@@ -119,7 +120,7 @@ class PembacaLembarGemini
      */
     public function ambilJatah(int $n, array $rincian): bool
     {
-        $harian = max(0, (int) config('services.gemini.kuota_harian', 0));
+        $harian = SetelanStudio::kuotaHarian();
         $bulanan = $this->kuotaBulanan();
         if ($n < 1 || ($bulanan === 0 && $harian === 0)) {
             return false;
@@ -170,7 +171,7 @@ class PembacaLembarGemini
 
     private function kuotaBulanan(): int
     {
-        return max(0, (int) config('services.gemini.kuota_bulanan', 0));
+        return SetelanStudio::kuotaBulanan();
     }
 
     private function kunciBulan(): string
@@ -221,7 +222,7 @@ class PembacaLembarGemini
             'panggilan_utama_hari' => $ambil($dasar.':utama'),
             'panggilan_semantik_hari' => $ambil($dasar.':semantik'),
             'panggilan_baca_ulang_hari' => $ambil($dasar.':baca_ulang'),
-            'kuota_harian' => max(0, (int) config('services.gemini.kuota_harian', 0)),
+            'kuota_harian' => SetelanStudio::kuotaHarian(),
             'panggilan_bulan' => $ambil($this->kunciBulan()),
             'kuota_bulanan' => $this->kuotaBulanan(),
         ];
@@ -236,7 +237,7 @@ class PembacaLembarGemini
             return false;
         }
 
-        return filter_var(config('services.gemini.baca_ganda', true), FILTER_VALIDATE_BOOLEAN);
+        return SetelanStudio::geminiNyala('baca_ganda');
     }
 
     /**
@@ -282,14 +283,14 @@ class PembacaLembarGemini
     /** Lapisan semantik (pemetaan kolom menurut makna + bukti per nilai). Bawaan hidup; `GEMINI_PINDAI_SEMANTIK=false` mematikannya. */
     public function semantikAktif(): bool
     {
-        return filter_var(config('services.gemini.pindai_semantik', true), FILTER_VALIDATE_BOOLEAN);
+        return SetelanStudio::geminiNyala('pindai_semantik');
     }
 
     /** Baca ulang potongan nilai (verifikasi). Menambah satu panggilan murah; bawaan hidup. */
     public function bacaUlangAktif(): bool
     {
         return $this->semantikAktif()
-            && filter_var(config('services.gemini.pindai_baca_ulang', true), FILTER_VALIDATE_BOOLEAN);
+            && SetelanStudio::geminiNyala('pindai_baca_ulang');
     }
 
     /** @return array{data: array<string, mixed>, model: string}|null */

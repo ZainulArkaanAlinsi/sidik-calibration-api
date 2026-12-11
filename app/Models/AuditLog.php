@@ -178,6 +178,16 @@ class AuditLog extends Model
     public const ACTION_FITUR_DINYALAKAN = 'fitur_dinyalakan';
 
     /**
+     * Perubahan dari Sidik Studio: setelan seluruh-server / teks notifikasi
+     * (`setelan_diubah`, 15 karakter) dan versi rumus kalibrasi (`rumus_diubah`, 12).
+     * `new_data` memuat `bagian`, `alasan`, `peran_pelaku`; `old_data` nilai sebelumnya.
+     * Muat di `string(20)`.
+     */
+    public const ACTION_SETELAN_DIUBAH = 'setelan_diubah';
+
+    public const ACTION_RUMUS_DIUBAH = 'rumus_diubah';
+
+    /**
      * OCR awan (Google Vision) dihentikan untuk SATU lembar karena kegagalan Google berulang
      * (`POST /ocr/halaman`, batas `GOOGLE_VISION_MAKS_GAGAL_PER_SESI`). Entitasnya
      * `ocr_cloud_sesi`; `entity_id` = id sesi kerja; `new_data` memuat `batas` dan `sebab`

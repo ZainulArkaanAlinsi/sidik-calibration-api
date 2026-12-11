@@ -62,6 +62,8 @@ use App\Http\Controllers\Api\Studio\StudioSesiController;
 use App\Http\Controllers\Api\Studio\StudioStandarGantiController;
 use App\Http\Controllers\Api\Studio\StudioUjiAlurController;
 use App\Http\Controllers\Api\Studio\WorkbookController;
+use App\Http\Controllers\Api\StudioRumusController;
+use App\Http\Controllers\Api\StudioSetelanController;
 use App\Http\Controllers\Api\TechnicianController;
 use App\Http\Controllers\Api\TelusuriSertifikatController;
 use App\Http\Controllers\Api\UserController;
@@ -872,6 +874,31 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 ->middleware('throttle:studio-baca');
             Route::put('/', [OrganizationFiturController::class, 'update'])
                 ->middleware(['throttle:fitur-saklar', 'throttle:studio-kelola-tulis']);
+        });
+
+        // Rumus kalibrasi berversi (11 Des 2026): `FormulaController` lab dipakai ulang;
+        // versi baru selalu draf, aktif lewat simulasi -> setujui, rollback = salin jadi draf.
+        // Semua aksi tulis wajib `alasan` dan menulis audit `rumus_diubah`.
+        Route::prefix('rumus')->group(function () {
+            Route::get('/', [StudioRumusController::class, 'index'])->middleware('throttle:studio-baca');
+            Route::get('/{formula}/versi', [StudioRumusController::class, 'versions'])->middleware('throttle:studio-baca');
+            Route::middleware('throttle:studio-kelola-tulis')->group(function () {
+                Route::post('/{formula}/versi', [StudioRumusController::class, 'store']);
+                Route::patch('/versi/{formulaVersion}', [StudioRumusController::class, 'update']);
+                Route::post('/versi/{formulaVersion}/simulasi', [StudioRumusController::class, 'simulasi']);
+                Route::post('/versi/{formulaVersion}/setujui', [StudioRumusController::class, 'setujui']);
+                Route::post('/versi/{formulaVersion}/pulihkan', [StudioRumusController::class, 'pulihkan']);
+            });
+        });
+
+        // Setelan seluruh-server + teks notifikasi (11 Des 2026). Lihat `StudioSetelanController`.
+        Route::prefix('setelan')->group(function () {
+            Route::get('/', [StudioSetelanController::class, 'show'])->middleware('throttle:studio-baca');
+            Route::middleware('throttle:studio-kelola-tulis')->group(function () {
+                Route::put('/gemini', [StudioSetelanController::class, 'gemini']);
+                Route::put('/versi', [StudioSetelanController::class, 'versi']);
+                Route::put('/notifikasi', [StudioSetelanController::class, 'notifikasi']);
+            });
         });
     });
 });
