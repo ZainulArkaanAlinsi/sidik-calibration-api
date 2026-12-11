@@ -56,6 +56,10 @@ class StandardResource extends JsonResource
             'parameter_kondisi' => $this->parameter_kondisi,
             // Jalan pintas biar layar nggak perlu ngintip isi JSON-nya cuma
             // buat mutusin nampilin lencana "siap dipakai perhitungan".
+            // Dibuat otomatis dari data master (bukan input lab): Studio menampilkan "Standar dari master — lengkapi".
+            // Menyunting isi standar membersihkan tanda.
+            'perlu_dilengkapi' => (bool) $this->perlu_dilengkapi,
+            'sumber' => $this->sumber,
             'punya_kurva_suhu' => $this->nilaiPadaSuhu(25.0) !== null,
         ];
     }

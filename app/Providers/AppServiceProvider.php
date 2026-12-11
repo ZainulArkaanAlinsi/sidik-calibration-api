@@ -17,6 +17,7 @@ use App\Services\Ocr\Formulir\SumberFormulir;
 use App\Services\Push\FcmPengirimPush;
 use App\Services\Push\PengirimPush;
 use App\Services\Push\PengirimPushMati;
+use App\Services\Standar\PenyediaKemampuanMaster;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Client\Factory as HttpFactory;
@@ -164,6 +165,7 @@ class AppServiceProvider extends ServiceProvider
         // lingkup yang dibuka pemanggil tidak pernah terlihat oleh tabelnya —
         // hitungan jalan dari JSON tanpa satu pun error. Lihat SumberAcuan.
         $this->app->singleton(SumberAcuan::class);
+        $this->app->scoped(PenyediaKemampuanMaster::class);
 
         // Parameter keputusan metode: satu instance bersama, alasannya sama dengan SumberAcuan:
         // lingkup tanggal yang dibuka pintu hitung (`PenentuVersiAcuan`) hidup di instance ini

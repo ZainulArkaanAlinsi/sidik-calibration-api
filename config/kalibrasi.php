@@ -42,6 +42,12 @@ return [
 
     'r2_spektro' => env('SPEKTRO_R2', 'rsq_standar_uut'),
 
+    /*
+    | Organisasi master: pemegang data standar/thermohygro persis workbook master (hasil seeder).
+    | Dipakai `PenyediaStandarMaster` untuk membuat standar yang belum ada di organisasi lain.
+    */
+    'organisasi_master_id' => (int) env('SIDIK_ORG_MASTER_ID', 1),
+
     // Gerbang pengesahan (`GERBANG_PENGESAHAN`) DICABUT — K-50-07, 15 Okt 2026:
     // approve() menerbitkan sertifikat langsung.
 
