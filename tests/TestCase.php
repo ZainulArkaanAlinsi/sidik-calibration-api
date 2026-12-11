@@ -4,6 +4,7 @@ namespace Tests;
 
 use App\Models\CalibrationSession;
 use App\Models\User;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
@@ -18,6 +19,10 @@ abstract class TestCase extends BaseTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // Pembaca parameter keputusan metode tanpa tanggal/lingkup memakai hari ini di produksi; di tes dipatok ke 2000-01-01
+        // (sebelum semua penetapan = perilaku bawaan lama) supaya tes yang memanggil kalkulator langsung deterministik.
+        ParameterKeputusanMetode::tanggalTanpaLingkupUntukUji('2000-01-01');
 
         // Mesin dev menyimpan sandi master di env; test harus tetap lewat prompt/fixture sendiri.
         putenv('SIDIK_MASTER_SANDI');

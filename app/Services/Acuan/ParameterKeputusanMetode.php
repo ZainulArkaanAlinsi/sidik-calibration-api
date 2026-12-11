@@ -28,9 +28,10 @@ use RuntimeException;
  * yang dipakai datang dari LINGKUP ([untukTanggal]) yang dibuka pintu hitung
  * (`PenentuVersiAcuan::jalankan/jalankanDengan`: simpan, preview, hitung
  * ulang, validator, simulasi) atau dari argumen eksplisit (cetak sertifikat).
- * Tanpa lingkup dan tanpa argumen jawabannya BAWAAN KODE — bukan "penetapan
- * terbaru hari ini": pembaca yang lupa membuka lingkup salah ke arah perilaku
- * lama, tidak pernah ke arah angka yang bergeser.
+ * Tanpa tanggal sama sekali (10 Des 2026): lingkup tanpa tanggal = HARI INI;
+ * tanpa lingkup = HARI INI + log (galat bila mode ketat `wajibkanTanggal`). Dulu jawabannya
+ * bawaan kode, dan pembaca yang lupa membuka lingkup diam-diam kembali ke angka lama
+ * walau penetapan pemilik (ikut master) sudah berlaku.
  *
  * ## Penetapan: DB (Studio Tahap 1, 25 Nov 2026)
  *
@@ -81,6 +82,14 @@ final class ParameterKeputusanMetode
      */
     private ?array $penetapanDb = null;
 
+    private static bool $wajibTanggal = false;
+
+    /** HANYA test: tanggal pengganti tetap untuk pembaca tanpa tanggal (null = hari ini, perilaku produksi). */
+    private static ?string $tanggalUji = null;
+
+    /** @var array<string, true> */
+    private static array $sudahMemperingatkanKunci = [];
+
     /** Peringatan tabel belum ada cukup sekali per proses. */
     private static bool $sudahMemperingatkanTabel = false;
 
@@ -114,7 +123,10 @@ final class ParameterKeputusanMetode
 
     /**
      * Pilihan yang berlaku untuk `$kunci` pada `$tanggal` (eksplisit), atau pada
-     * tanggal lingkup bila `$tanggal` null. Tanpa keduanya: bawaan kode.
+     * tanggal lingkup bila `$tanggal` null. Tanpa keduanya TIDAK ada lagi jatuh
+     * diam-diam ke bawaan lama ([tanggalTanpaLingkup]): lingkup yang tidak
+     * dibuka = "hari ini" + peringatan log (galat di mode ketat);
+     * lingkup yang dibuka dengan tanggal `null` = "hari ini" (sesi belum bertanggal).
      *
      * Entri yang berlaku = penetapan dengan `berlaku_mulai <= tanggal` yang
      * `nomor`-nya terbesar. Pembaca ini TIDAK membandingkan `berlaku_mulai`
@@ -126,6 +138,7 @@ final class ParameterKeputusanMetode
     {
         $parameter = $this->parameter($kunci);
         $acuan = $tanggal !== null ? self::tanggalKeTeks($tanggal) : $this->tanggalLingkup();
+        $acuan ??= $this->tanggalTanpaLingkup($kunci);
         $penetapan = $this->penetapanEfektif($kunci, $parameter);
 
         $berlaku = null;
@@ -159,6 +172,50 @@ final class ParameterKeputusanMetode
             tanggalAcuan: $acuan,
             parameter: $parameter,
         );
+    }
+
+    /**
+     * Tanggal pengganti bila pembaca tidak membawa tanggal (audit paritas 10 Des 2026).
+     *
+     * Dulu jawabannya BAWAAN KODE, jadi pemanggil baru yang lupa [untukTanggal]
+     * diam-diam kembali ke angka lama padahal penetapan pemilik (ikut master) sudah
+     * berlaku. Sekarang: HARI INI (penetapan yang berlaku sekarang), dan tanpa lingkup sama
+     * sekali dicatat di log (sekali per kunci per proses). Mode ketat [wajibkanTanggal]
+     * (opt-in, untuk tes/CI) mengubah "tanpa lingkup" menjadi galat.
+     *
+     * Kenapa ketat bukan bawaan: pembaca tanpa lingkup ternyata ada di jalur produksi
+     * (mis. `punyaToleransi()` untuk form alat, seeder, render ulang), dan 426 tes pada satu
+     * shard CI gagal saat ketat dinyalakan. Memaksa tanggal di sana = 500 di produksi.
+     */
+    private function tanggalTanpaLingkup(string $kunci): string
+    {
+        if ($this->lingkup === []) {
+            if (self::$wajibTanggal) {
+                throw new RuntimeException("Parameter keputusan metode `{$kunci}` dibaca tanpa tanggal dan tanpa lingkup: bungkus dengan untukTanggal() atau beri tanggal eksplisit.");
+            }
+
+            if (! isset(self::$sudahMemperingatkanKunci[$kunci])) {
+                self::$sudahMemperingatkanKunci[$kunci] = true;
+                Log::warning("Parameter keputusan metode `{$kunci}` dibaca tanpa tanggal dan tanpa lingkup; memakai hari ini, bukan bawaan kode.");
+            }
+        }
+
+        return self::$tanggalUji ?? CarbonImmutable::today()->format('Y-m-d');
+    }
+
+    /**
+     * HANYA test: patok tanggal pengganti pembaca tanpa tanggal (`Tests\TestCase` memakai 2000-01-01, sebelum semua penetapan
+     * ikut master, supaya tes yang memanggil kalkulator langsung tidak bergantung pada hari tes jalan). Produksi: tidak pernah dipanggil.
+     */
+    public static function tanggalTanpaLingkupUntukUji(?string $tanggal): void
+    {
+        self::$tanggalUji = $tanggal;
+    }
+
+    /** Mode ketat opt-in: pembaca tanpa tanggal dan tanpa lingkup = RuntimeException (untuk tes yang menjaga pemanggil baru). */
+    public static function wajibkanTanggal(bool $ya = true): void
+    {
+        self::$wajibTanggal = $ya;
     }
 
     /** Apakah `$kunci` terdaftar di registri (pembaca opsional, mis. `sertifikat.tambah_hari.<profil>`). */
@@ -212,6 +269,8 @@ final class ParameterKeputusanMetode
         'flowmeter_totalizer.lantai_cmc',
         'flowmeter_flowrate.ut_water',
         'flowmeter_flowrate.lantai_cmc',
+        'jangka_sorong.lantai_cmc',
+        'volumetrik.rumus_v20',
         'gas_detector.titik_koreksi_thermohygro',
         'refractometer.u95_rh_thermohygro',
         'turbidimeter.rh_awal',

@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\JangkaSorongCalculator;
 use DateTimeImmutable;
 use Tests\TestCase;
@@ -78,6 +79,19 @@ class JangkaSorongMasterTest extends TestCase
         ], $ganti)];
     }
 
+    /**
+     * Tanggal sesi dipatok 2026-12-08 (sebelum penetapan ikut master 10 Des 2026): pembaca saklar tanpa
+     * lingkup tanggal gagal keras, jadi tes menyebut tanggalnya dan angkanya tidak bergantung pada hari tes jalan.
+     *
+     * @param  list<array<string, mixed>>  $titik
+     * @param  array<string, mixed>  $konteks
+     * @return array<string, mixed>
+     */
+    private function hitungSesi(array $titik, array $konteks): array
+    {
+        return app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => (new JangkaSorongCalculator)->hitungSesi($titik, $konteks));
+    }
+
     private function sama(float $harap, float $nyata, string $pesan): void
     {
         $this->assertEqualsWithDelta($harap, $nyata, self::TOLERANSI * max(1.0, abs($harap)), $pesan);
@@ -86,7 +100,7 @@ class JangkaSorongMasterTest extends TestCase
     public function test_titik_outside_dan_inside_cocok_dengan_master(): void
     {
         [$titik, $konteks] = $this->masukan();
-        $hasil = (new JangkaSorongCalculator)->hitungSesi($titik, $konteks);
+        $hasil = $this->hitungSesi($titik, $konteks);
         $acuan = self::fixture()['_acuan_master'];
 
         foreach (['outside', 'inside'] as $grup) {
@@ -104,7 +118,7 @@ class JangkaSorongMasterTest extends TestCase
     public function test_depth_total_ke_master_dan_koreksi_dari_bacaan_lokal(): void
     {
         [$titik, $konteks] = $this->masukan();
-        $hasil = (new JangkaSorongCalculator)->hitungSesi($titik, $konteks);
+        $hasil = $this->hitungSesi($titik, $konteks);
         $f = self::fixture();
 
         foreach ($hasil['grup']['depth']['titik'] as $i => $h) {
@@ -117,7 +131,7 @@ class JangkaSorongMasterTest extends TestCase
     public function test_ketiga_budget_cocok_komponen_demi_komponen(): void
     {
         [$titik, $konteks] = $this->masukan();
-        $hasil = (new JangkaSorongCalculator)->hitungSesi($titik, $konteks);
+        $hasil = $this->hitungSesi($titik, $konteks);
 
         foreach (['outside', 'inside', 'depth'] as $grup) {
             $acuan = self::fixture()['_acuan_master']['budget'][$grup];
@@ -170,7 +184,7 @@ class JangkaSorongMasterTest extends TestCase
     public function test_kesejajaran_cocok(): void
     {
         [$titik, $konteks] = $this->masukan();
-        $hasil = (new JangkaSorongCalculator)->hitungSesi($titik, $konteks);
+        $hasil = $this->hitungSesi($titik, $konteks);
 
         $this->assertSame(
             self::fixture()['_acuan_master']['kesejajaran_koreksi'],
@@ -187,7 +201,7 @@ class JangkaSorongMasterTest extends TestCase
     {
         [$titik, $konteks] = $this->masukan();
         $kalk = new JangkaSorongCalculator;
-        $hasil = $kalk->hitungSesi($titik, $konteks);
+        $hasil = $this->hitungSesi($titik, $konteks);
 
         $this->assertNull($hasil['pita_cmc']);
 
@@ -196,7 +210,7 @@ class JangkaSorongMasterTest extends TestCase
             $this->assertSame($g['ketidakpastian_diperluas'], $g['u95_sertifikat'], "{$grup}: tanpa lantai CMC");
         }
 
-        foreach ($kalk->hitungSesi($titik, ['kapasitas_mm' => 0.0] + $konteks)['grup'] as $grup => $g) {
+        foreach ($this->hitungSesi($titik, ['kapasitas_mm' => 0.0] + $konteks)['grup'] as $grup => $g) {
             $this->assertFalse($g['boleh_terbit'], "{$grup}: kapasitas kosong wajib menahan");
         }
     }
@@ -215,7 +229,7 @@ class JangkaSorongMasterTest extends TestCase
         ]);
         $titik['outside'] = array_slice($titik['outside'], 0, 4);
         $titik['inside'] = array_slice($titik['inside'], 0, 4);
-        $hasil = (new JangkaSorongCalculator)->hitungSesi($titik, $konteks);
+        $hasil = $this->hitungSesi($titik, $konteks);
 
         foreach ($hasil['grup'] as $grup => $g) {
             $this->assertTrue($g['boleh_terbit'], "{$grup}: ".implode(' ', $g['alasan_tahan']));
@@ -227,10 +241,10 @@ class JangkaSorongMasterTest extends TestCase
     public function test_sebaran_depth_menaikkan_u_depth_bukan_diam_seperti_master(): void
     {
         [$titik, $konteks] = $this->masukan();
-        $awal = (new JangkaSorongCalculator)->hitungSesi($titik, $konteks)['grup']['depth']['ketidakpastian_diperluas'];
+        $awal = $this->hitungSesi($titik, $konteks)['grup']['depth']['ketidakpastian_diperluas'];
 
         $titik['depth'][2]['pembacaan'] = [30.0, 30.0, 30.0, 30.01, 30.01];
-        $baru = (new JangkaSorongCalculator)->hitungSesi($titik, $konteks)['grup']['depth']['ketidakpastian_diperluas'];
+        $baru = $this->hitungSesi($titik, $konteks)['grup']['depth']['ketidakpastian_diperluas'];
 
         $this->sama(self::fixture()['_acuan_master']['budget']['depth']['u_diperluas'], $awal, 'nol = master');
         $this->assertGreaterThan($awal, $baru);
@@ -240,7 +254,7 @@ class JangkaSorongMasterTest extends TestCase
     {
         [$titik, $konteks] = $this->masukan();
         $titik['outside'][3]['nominal'] = [155.0];
-        $hasil = (new JangkaSorongCalculator)->hitungSesi($titik, $konteks);
+        $hasil = $this->hitungSesi($titik, $konteks);
 
         $this->assertNotContains(4, array_column($hasil['grup']['outside']['titik'], 'titik_ke'));
         $this->assertContains(4, array_column($hasil['ditolak'], 'titik_ke'));
@@ -249,7 +263,7 @@ class JangkaSorongMasterTest extends TestCase
     public function test_evaluation_inside_kosong_menahan_inside_saja(): void
     {
         [$titik, $konteks] = $this->masukan(['kapasitas_mm' => 300.0, 'pra_evaluasi_inside' => []]);
-        $hasil = (new JangkaSorongCalculator)->hitungSesi($titik, $konteks);
+        $hasil = $this->hitungSesi($titik, $konteks);
 
         $this->assertTrue($hasil['grup']['outside']['boleh_terbit']);
         $this->assertFalse($hasil['grup']['inside']['boleh_terbit']);
@@ -259,7 +273,7 @@ class JangkaSorongMasterTest extends TestCase
     public function test_evaluation_identik_cuma_peringatan(): void
     {
         [$titik, $konteks] = $this->masukan(['kapasitas_mm' => 300.0, 'pra_evaluasi_outside' => array_fill(0, 10, 599.95)]);
-        $hasil = (new JangkaSorongCalculator)->hitungSesi($titik, $konteks);
+        $hasil = $this->hitungSesi($titik, $konteks);
 
         $this->assertTrue($hasil['grup']['outside']['boleh_terbit']);
         $this->assertNotEmpty(array_filter($hasil['peringatan'], static fn (string $p): bool => str_contains($p, 'Outside')));

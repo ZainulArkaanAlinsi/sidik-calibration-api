@@ -43,6 +43,9 @@ use DateTimeInterface;
  *     tersambung. Caliper digital resolusi 0,01 terbit ≈ 0,0077 mm di master —
  *     separuh CMC terakreditasi. Di sini `U95 = max(U, 0,015)`, dan kapasitas
  *     di luar 0-300 mm (atau kosong) menahan seluruh sesi. Pertanyaan §2.
+ *     Sejak 10 Des 2026 menjadi saklar `jangka_sorong.lantai_cmc`: bawaan kode
+ *     `pita_akreditasi` (lantai ini), penetapan pemilik 9 Des = `master`
+ *     (tanpa lantai) untuk sesi bertanggal >= 2026-12-10.
  *  2. **Repeatability Depth menunjuk sel kosong** (`K43 = PERHITUNGAN!AD121`),
  *     jadi selalu nol. Maksudnya `AI121` (STDEV terbesar titik Depth) — itu
  *     yang dipakai di sini. Pertanyaan §3.
@@ -82,6 +85,18 @@ class JangkaSorongCalculator
 
     /** Saklar Studio: `stdev_terbesar` (bawaan) atau `master_nol` (= Excel, sel kosong `AD121`, P-12). */
     public const PARAMETER_REPEATABILITY_DEPTH = 'jangka_sorong.repeatability_depth';
+
+    /**
+     * Saklar Studio P-13: `pita_akreditasi` (bawaan kode, lantai 0,015 mm untuk kapasitas <= 300 mm) atau
+     * `master` (tanpa lantai, `U!AA20/AA39/AA59` kosong). Penetapan pemilik 9 Des 2026: `master` untuk sesi
+     * bertanggal >= 2026-12-10.
+     */
+    public const PARAMETER_LANTAI_CMC = 'jangka_sorong.lantai_cmc';
+
+    private function tanpaLantaiCmc(): bool
+    {
+        return app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_LANTAI_CMC) === 'master';
+    }
 
     private function pembagiUmurDrift(): float
     {
@@ -331,6 +346,7 @@ class JangkaSorongCalculator
         }
 
         $grupHasil = [];
+        $tanpaLantai = $this->tanpaLantaiCmc();
 
         foreach (self::GRUP as $grup) {
             if ($dihitung[$grup] === []) {
@@ -354,7 +370,8 @@ class JangkaSorongCalculator
 
             // Di luar pita (> 300 mm): U telanjang, persis master — tidak ada
             // lantai CMC yang bisa dipertanggungjawabkan di luar lingkup.
-            $u95 = $pita === null
+            // Saklar `jangka_sorong.lantai_cmc` = `master` (P-13): U telanjang juga di dalam pita.
+            $u95 = $pita === null || $tanpaLantai
                 ? $agregat['ketidakpastian_diperluas']
                 : max($agregat['ketidakpastian_diperluas'], (float) $pita['u95_mm']);
 

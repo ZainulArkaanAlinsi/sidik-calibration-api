@@ -7,6 +7,7 @@ use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\EquipmentCategory;
 use App\Models\Standard;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\Profiles\ConductivityProfile;
 use App\Services\GumCalculator;
 use App\Support\Angka;
@@ -154,19 +155,20 @@ class ParitasConductivityTest extends TestCase
      * @param  array<string, mixed>  $t  titik fixture
      * @return array<string, mixed>
      */
-    private function hitung(int $i, ?array $pembacaan = null): array
+    private function hitung(int $i, ?array $pembacaan = null, string $tanggal = '2026-12-08'): array
     {
         $t = self::titik()[$i];
         $suhu = $t['masukan']['suhu_sesudah_c']['nilai'];
 
-        return (new GumCalculator)->hitungTitik(
+        // Tanggal dipatok 2026-12-08, sebelum penetapan ikut master 10 Des 2026 (acuan 1412 konstanta).
+        return app(ParameterKeputusanMetode::class)->untukTanggal($tanggal, fn (): array => (new GumCalculator)->hitungTitik(
             $i + 1,
             self::nilai($t['masukan']['titik_nominal']),
             array_map('floatval', $pembacaan ?? $t['masukan']['pembacaan_sesudah']['nilai']),
             $this->alat(),
             $this->standar($i),
             array_sum($suhu) / count($suhu),
-        );
+        ));
     }
 
     // ------------------------------------------------------------------ konstanta
@@ -453,5 +455,31 @@ class ParitasConductivityTest extends TestCase
         $this->assertSame(0.72, self::nilai($k['u_termometer_c']), $k['u_termometer_c']['sel']);
         $this->assertSame(0.06, self::nilai($k['u_sensor_c']), $k['u_sensor_c']['sel']);
         $this->assertSame(1, CalibrationCapability::where('nama_alat', 'Conductivitymeter')->distinct()->count('u_temperature'), 'aplikasi: SATU nilai UTemperature untuk ketiga titik');
+    }
+
+    /**
+     * Keputusan pemilik 9 Des 2026 (ikut master): `conductivity.nilai_acuan_larutan_1412` = `polinomial_suhu` untuk sesi
+     * >= 2026-12-10 (`PERHITUNGAN!J26`: (2e-13 T^2 + 27 T + 738), 1413,0 pada 25 C). Sesi 9 Des tetap konstanta 1412.
+     * Titik 25 uS/cm dan 111 mS/cm tidak tersentuh.
+     */
+    public function test_penetapan_pemilik_9_des_acuan_1412_ikut_polinomial_master_sesi_lama_tidak_bergeser(): void
+    {
+        $t = self::titik()[1];
+        $this->assertSame(1412.0, self::nilai($t['masukan']['titik_nominal']));
+        $suhu = $t['masukan']['suhu_sesudah_c']['nilai'];
+        $suhuRata = array_sum($suhu) / count($suhu);
+
+        $lama = $this->hitung(1, null, '2026-12-09');
+        $baru = $this->hitung(1, null, '2026-12-10');
+
+        $poli = 2e-13 * $suhuRata ** 2 + 27.0 * $suhuRata + 738.0;
+        $this->assertSame(1412.0, $lama['titik_ukur'], 'sesi 9 Des: konstanta 1412');
+        $this->assertEqualsWithDelta($poli, $baru['titik_ukur'], 1e-9, 'sesi 10 Des: polinomial suhu larutan (J26)');
+        $this->assertEqualsWithDelta(1413.0, 2e-13 * 25.0 ** 2 + 27.0 * 25.0 + 738.0, 1e-9, 'polinomial = 1413,0 pada 25 C');
+        $this->assertEqualsWithDelta($lama['koreksi'] + ($poli - 1412.0), $baru['koreksi'], 1e-9, 'koreksi = Standar - UUT bergeser sebesar selisih acuan');
+
+        foreach ([0, 2] as $i) {
+            $this->assertSame($this->hitung($i, null, '2026-12-09')['titik_ukur'], $this->hitung($i, null, '2026-12-10')['titik_ukur'], "titik {$i} tidak tersentuh");
+        }
     }
 }

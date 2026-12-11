@@ -447,7 +447,7 @@ class ParitasViscometerTest extends TestCase
             $std = $this->standarSeeder(self::STANDAR[$nama]);
             $hitung = fn (): array => collect($profil->komponenBudget($this->kemampuan($nama), $this->alat(), $std, self::nilai($t['nominal']), 0.0, 5))->keyBy('sumber')->all();
 
-            $this->assertGreaterThan(10.0, (float) $hitung()['ketidakpastian_temperature']['ci'], "{$nama}: bawaan ci suhu nominal");
+            $this->assertGreaterThan(10.0, (float) app(ParameterKeputusanMetode::class)->untukTanggal('2026-11-30', $hitung)['ketidakpastian_temperature']['ci'], "{$nama}: bawaan ci suhu nominal");
             $this->assertSamaExcel($t['komponen']['ketidakpastian_temperature']['ci'], (float) $lingkup($hitung)['ketidakpastian_temperature']['ci'], "{$nama}: pilihan master ci suhu = {$t['rumus_ci_suhu']['sel']}");
         }
     }

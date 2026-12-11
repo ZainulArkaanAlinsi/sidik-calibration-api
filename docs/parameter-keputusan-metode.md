@@ -83,9 +83,14 @@ Bukti per pilihan (sel workbook + `path:baris @79280fc2`) ada di registri
 
 ## Cara kerja
 
-1. **Bawaan.** `putusan($kunci)` tanpa lingkup tanggal dan tanpa argumen
-   memulangkan `bawaan` registri (nomor penetapan 0). Pembaca yang lupa membuka
-   lingkup salah ke arah perilaku lama, tidak pernah ke arah angka yang bergeser.
+1. **Bawaan, dan pembaca tanpa tanggal (diubah 10 Des 2026).** Bawaan registri
+   (nomor penetapan 0) hanya berlaku bila tidak ada penetapan yang berlaku pada
+   tanggal sesi. `putusan($kunci)` tanpa argumen tanggal dan tanpa lingkup TIDAK
+   lagi diam-diam memulangkan bawaan (perilaku lama): di lokal dan tes dia gagal
+   keras (`RuntimeException`), di produksi dia memakai HARI INI dan menulis
+   peringatan log; lingkup yang dibuka dengan tanggal `null` (sesi belum
+   bertanggal) juga = hari ini. Tes yang memanggil kalkulator/profil langsung
+   wajib membungkus dengan `untukTanggal('<tanggal>', ...)`.
 2. **Penetapan** (sejak 25 Nov 2026 jalur normalnya baris di tabel DB lewat
    Studio, lihat "Penetapan: berkas dan DB"; bentuk berkas di bawah tetap sah dan
    tetap dibaca). Satu entri di `penetapan[]`: `nomor` (1, 2, 3 tanpa celah),
@@ -254,7 +259,10 @@ diketahui, bukan kelupaan.
 - **Jalur hitung yang belum membuka lingkup.** Empat pintu sudah membukanya
   (store/update/preview, `kalibrasi:hitung-ulang`, `CalibrationValidator`,
   simulasi versi acuan) lewat `PenentuVersiAcuan`. Jalur baru yang memanggil
-  profil langsung tanpa lingkup memakai bawaan.
+  profil langsung tanpa lingkup gagal keras di lokal/tes dan memakai hari ini
+  (plus log) di produksi, tidak lagi bawaan. Pembaca yang masih tanpa lingkup:
+  `CategoryController` (`punyaToleransi()` untuk form alat mobile) kini
+  mengikuti penetapan yang berlaku hari ini.
 - **Parameter `cetak` tidak berbaris jejak.** Nilainya beku di snapshot
   sertifikat saat terbit; nomor penetapannya tidak ikut distempel di sana.
 - **Conductivity, polinomial pada dua varian.** Excel memakai konstanta pada

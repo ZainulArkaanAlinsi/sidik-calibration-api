@@ -139,3 +139,9 @@ Bawaan = perilaku produksi sekarang, pilihan lain = ikut master, `penetapan` kos
 ## Sapu paritas 8 Des 2026: DO Meter
 
 **P-25 (saklar `do_meter.resolusi_alat`, kelas b).** Pertanyaan TM: resolusi = yang terbesar antara master 0,01 mg/L dan resolusi alat (`terbesar`, bawaan) atau resolusi alat apa adanya seperti `PERHITUNGAN U95%!M24 = G6*0.5` (`diketik`)? Pilihan master dapat menurunkan U hitung. Baris jejak `parameter_metode` kini ikut di `type_b_components` (tes komponen diperbarui). B4-1 TIDAK dikerjakan: blok %O2 master berisi `#REF!`/`#DIV/0!`, tidak ada nilai Excel yang bisa diikuti; pertanyaan lab: apakah titik %O2 harus ada di sertifikat.
+
+## Paritas 48 profil (10 Des 2026): sengaja TIDAK diubah (sel master rusak)
+
+Aturan pemilik 9 Des 2026: ikut master, KECUALI sel master rusak, maka perilaku sekarang dipertahankan dan alasannya dicatat.
+- **timer_stopwatch** (B11-T2/T3/T5, `docs/paritas-batch11.md`): 5 titik hantu `30` ms dari sel kosong, `#REF!` pada Set Point 2-10, cetak 0.8 di bawah CMC 0,81. Tidak ditiru; aplikasi menghitung benar dan mencatatnya.
+- **tachometer blok 5** (T-9, B4-2, B4-3): pita sertifikat `F15` (seharusnya `F18`), drift menunjuk tautan luar kosong `[1]Drift Std Kalibrator!K54`, pengulangan `=MAX(PERHITUNGAN!G113:L113)` (baris kosong), daya baca `K94` diketik 0,1. Meniru ketiganya memulihkan U Excel 1,69487 (aplikasi 4,44807) yaitu sel salin-tempel yang rusak; U cetak sama (5,0, lantai CMC). Tanpa saklar sampai TM menjawab.

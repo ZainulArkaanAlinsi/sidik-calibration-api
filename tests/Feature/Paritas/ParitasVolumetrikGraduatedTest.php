@@ -135,7 +135,7 @@ class ParitasVolumetrikGraduatedTest extends TestCase
     private function hitungSesi(string $kunci): array
     {
         $s = self::s($kunci);
-        $hasil = (new V)->hitungSesi('graduated', $this->masukanTitik($s), $this->blokSesi($s), null, V::parameterBawaan());
+        $hasil = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => (new V)->hitungSesi('graduated', $this->masukanTitik($s), $this->blokSesi($s), null, V::parameterBawaan()));
 
         $this->assertTrue($hasil['boleh_terbit'], "{$kunci}: sesi harus bisa terbit");
         $this->assertSame([], $hasil['ditolak'], "{$kunci}: tidak ada titik ditolak");
@@ -179,7 +179,7 @@ class ParitasVolumetrikGraduatedTest extends TestCase
             ],
         ], $s['titik']);
 
-        $hasil = $profil->hitungPerGrup($titik, $alat);
+        $hasil = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): ?array => $profil->hitungPerGrup($titik, $alat));
 
         $this->assertNotNull($hasil, "{$kunci}: profil harus menghitung");
         $this->assertSame([], $hasil['belum_dihitung'], "{$kunci}: tidak ada titik ditahan");
@@ -788,11 +788,40 @@ class ParitasVolumetrikGraduatedTest extends TestCase
     public function test_satu_titik_ditolak_minimal_dua(string $kunci): void
     {
         $s = self::s($kunci);
-        $hasil = (new V)->hitungSesi('graduated', [$this->masukanTitik($s)[0]], $this->blokSesi($s), null, V::parameterBawaan());
+        $hasil = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => (new V)->hitungSesi('graduated', [$this->masukanTitik($s)[0]], $this->blokSesi($s), null, V::parameterBawaan()));
 
         $this->assertFalse($hasil['boleh_terbit'], "{$kunci}: satu titik tidak boleh terbit");
         $this->assertCount(1, $hasil['ditolak']);
         $this->assertStringContainsString('minimal dua', $hasil['ditolak'][0]['alasan'], "{$kunci}: alasan menyebut minimal dua titik");
         $this->assertSame([], $hasil['titik'], "{$kunci}: tidak ada baris hitungan");
+    }
+
+    /**
+     * Saklar `volumetrik.rumus_v20` (paritas 48 profil, 10 Des 2026) juga memegang keluarga Graduated (Gelas Ukur,
+     * Buret, Pipet Ukur): bawaan `master_h60` = V20 per ulangan Excel (`H50:H52`); `iso_4787` = rumus ISO per ulangan,
+     * V20 titik = rata-ratanya. Suhu air sampel > 20 C, jadi ISO lebih kecil dari master di setiap titik.
+     */
+    public function test_saklar_rumus_v20_graduated_bawaan_sama_excel_dan_iso_per_ulangan(): void
+    {
+        $s = self::s('GU-100');
+        ['praolah' => $praolah, 'titik' => $bawaan] = $this->hitungSesi('GU-100');
+        $this->pakaiPenetapan(V::PARAMETER_RUMUS_V20, 'iso_4787', '2000-01-01');
+        ['titik' => $iso] = $this->hitungSesi('GU-100');
+
+        foreach ($s['titik'] as $i => $excel) {
+            $nama = "GU-100 titik {$excel['titik_ke']}";
+            $this->assertSamaExcel($excel['hitung']['v20'], $bawaan[$i]['v20'], "{$nama}: bawaan = H53");
+
+            $harap = [];
+            foreach ($bawaan[$i]['massa_per_ulangan'] as $k => $massa) {
+                $harap[] = V::v20(
+                    $massa, $bawaan[$i]['rho_air_per_ulangan'][$k], $praolah['rho_udara'], $praolah['gamma'],
+                    $bawaan[$i]['suhu_terkoreksi_per_ulangan'][$k], self::nilai($s['hitung']['rho_anak_timbangan']), V::RUMUS_V20_ISO,
+                );
+            }
+
+            $this->assertEqualsWithDelta(array_sum($harap) / count($harap), $iso[$i]['v20'], 1e-9, "{$nama}: ISO = rata-rata V20 ISO per ulangan");
+            $this->assertNotSame($bawaan[$i]['v20'], $iso[$i]['v20'], "{$nama}: ISO beda dari master");
+        }
     }
 }

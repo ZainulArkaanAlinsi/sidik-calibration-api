@@ -121,13 +121,13 @@ trait MenegakkanParitasFlowmeter
         }
 
         $blok = self::blokSesiFlowmeter();
-        $hasil = (new FlowmeterCalculator)->hitungSesi($titik, [
+        $hasil = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => (new FlowmeterCalculator)->hitungSesi($titik, [
             'mode' => $blok['mode'],
             'satuan' => $blok['satuan'],
             'resolusi' => $blok['resolusi'],
             'diameter_pipa_mm' => $blok['diameter_pipa_mm'],
             'ketebalan_pipa_mm' => $blok['ketebalan_pipa_mm'],
-        ]);
+        ]));
 
         $this->assertSame([], $hasil['ditolak'], 'tidak ada titik ditolak kalkulator');
         $this->assertCount(count($titik), $hasil['titik'], 'jumlah titik hasil');
@@ -158,7 +158,11 @@ trait MenegakkanParitasFlowmeter
             ];
         }
 
-        $hasil = $this->profilFlowmeter()->hitungPerGrup($titik, $this->alatFlowmeter());
+        // Tanpa lingkup tanggal pembaca saklar gagal keras (audit paritas 10 Des 2026): tanggal dipatok 2026-12-08 (sebelum
+        // penetapan ikut master 10 Des) kecuali pemanggil sudah membuka lingkupnya sendiri.
+        $gerbang = app(ParameterKeputusanMetode::class);
+        $hitung = fn (): ?array => $this->profilFlowmeter()->hitungPerGrup($titik, $this->alatFlowmeter());
+        $hasil = $gerbang->tanggalLingkup() === null ? $gerbang->untukTanggal('2026-12-08', $hitung) : $hitung();
 
         $this->assertNotNull($hasil, 'profil harus menghitung');
         $this->assertSame([], $hasil['belum_dihitung'], 'tidak ada titik ditahan');
@@ -799,6 +803,27 @@ trait MenegakkanParitasFlowmeter
 
         foreach (self::wb()['titik'] as $i => $t) {
             $this->assertSamaHitungUlang(self::nilai($t['agregat']['uc']), (float) $hasil[$i]['ketidakpastian_gabungan'], 'titik '.($i + 1).": uc {$t['agregat']['uc']['sel']}", rel: 1e-8);
+        }
+    }
+
+    /**
+     * Keputusan pemilik 9 Des 2026 (ikut master), berlaku sesi >= 2026-12-10: `*.lantai_cmc` = `master`, jadi U95 = U
+     * hitung (tanpa lantai CMC). Sesi bertanggal 9 Des tetap `dipasang`: U95 = max(U, lantai).
+     */
+    public function test_penetapan_pemilik_9_des_lantai_cmc_ikut_master_sesi_lama_tidak_bergeser(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+        $gerbang = app(ParameterKeputusanMetode::class);
+        $app = $this->hitungSesiApp();
+
+        $lama = $gerbang->untukTanggal('2026-12-09', fn (): array => $this->hitungProduksiFlowmeter());
+        $baru = $gerbang->untukTanggal('2026-12-10', fn (): array => $this->hitungProduksiFlowmeter());
+
+        foreach (self::wb()['titik'] as $i => $t) {
+            $n = 'titik '.($i + 1);
+            $this->assertSame((float) $app['titik'][$i]['u95_sertifikat'], (float) $lama[$i]['ketidakpastian_diperluas'], "{$n}: sesi 9 Des tetap dengan lantai");
+            // Sesi 10 Des: lantai dicabut DAN Ut-water ikut master (penetapan 9 Des lain): U95 = sel U master.
+            $this->assertSamaHitungUlang(self::nilai($t['agregat']['U']), (float) $baru[$i]['ketidakpastian_diperluas'], "{$n}: sesi 10 Des tanpa lantai = U master {$t['agregat']['U']['sel']}", rel: 1e-8);
         }
     }
 }
