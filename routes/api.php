@@ -53,11 +53,12 @@ use App\Http\Controllers\Api\StandardController;
 use App\Http\Controllers\Api\Studio\HitungWorkbookController;
 use App\Http\Controllers\Api\Studio\ImporWorkbookController;
 use App\Http\Controllers\Api\Studio\ParameterMetodeController;
-use App\Http\Controllers\Api\Studio\StudioUjiAlurController;
 use App\Http\Controllers\Api\Studio\StudioAcuanSuntingController;
 use App\Http\Controllers\Api\Studio\StudioAlatStandarController;
+use App\Http\Controllers\Api\Studio\StudioFormulirController;
 use App\Http\Controllers\Api\Studio\StudioKemampuanController;
 use App\Http\Controllers\Api\Studio\StudioSesiController;
+use App\Http\Controllers\Api\Studio\StudioUjiAlurController;
 use App\Http\Controllers\Api\Studio\WorkbookController;
 use App\Http\Controllers\Api\TechnicianController;
 use App\Http\Controllers\Api\TelusuriSertifikatController;
@@ -756,6 +757,36 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 ->middleware('throttle:studio-acuan-alur');
             Route::post('/versi/{versi}/aktifkan', [DataAcuanAlurController::class, 'sahkan'])
                 ->middleware('throttle:studio-acuan-alur');
+        });
+
+        // Studio Formulir (11 Des 2026): revisi lembar kerja asli (peta + draf) sebagai versi di tabel
+        // versi acuan (`jenis = bentuk`), tanpa update aplikasi. Alur draf -> ajukan -> simulasi ->
+        // aktifkan satu orang (jalur keputusan pemilik 9 Des); versi lama tetap terbaca lewat stempel.
+        // Kontrak: docs/perintah-frontend-studio-formulir.md.
+        Route::prefix('formulir')->group(function () {
+            $dasar = StudioFormulirController::polaDasar();
+
+            Route::get('/', [StudioFormulirController::class, 'index'])->middleware('throttle:studio-baca');
+            Route::get('/versi/{versi}', [StudioFormulirController::class, 'versi'])->middleware('throttle:studio-baca');
+            Route::get('/versi/{versi}/riwayat', [StudioFormulirController::class, 'riwayat'])->middleware('throttle:studio-baca');
+            Route::get('/{dasar}', [StudioFormulirController::class, 'show'])->where('dasar', $dasar)->middleware('throttle:studio-baca');
+
+            Route::middleware('throttle:studio-acuan-tulis')->group(function () use ($dasar) {
+                Route::post('/revisi-baru', [StudioFormulirController::class, 'revisiBaru']);
+                Route::post('/{dasar}/draf', [StudioFormulirController::class, 'buatDraf'])->where('dasar', $dasar);
+                Route::post('/versi/{versi}/validasi', [StudioFormulirController::class, 'validasi']);
+                Route::put('/versi/{versi}/isi', [StudioFormulirController::class, 'ganti']);
+                Route::put('/versi/{versi}/jalur', [StudioFormulirController::class, 'jalur']);
+            });
+
+            Route::middleware('throttle:studio-acuan-alur')->group(function () {
+                Route::post('/versi/{versi}/ajukan', [StudioFormulirController::class, 'ajukan']);
+                Route::post('/versi/{versi}/tolak', [StudioFormulirController::class, 'tolak']);
+                Route::post('/versi/{versi}/tarik', [StudioFormulirController::class, 'tarik']);
+                Route::post('/versi/{versi}/aktifkan', [StudioFormulirController::class, 'aktifkan']);
+            });
+            Route::post('/versi/{versi}/simulasi', [StudioFormulirController::class, 'simulasi'])
+                ->middleware('throttle:studio-acuan-simulasi');
         });
 
         // Standar acuan per alat sebagai data (9 Des 2026), N:N standar ↔ profil alat.
