@@ -202,6 +202,7 @@ class BatasAntarLabTest extends TestCase
             'studio sesi bandingkan' => ['api/studio/sesi/{calibration}/bandingkan', 'sesi'],
             'studio sesi riwayat-persetujuan' => ['api/studio/sesi/{calibration}/riwayat-persetujuan', 'sesi'],
             'studio sesi perhitungan' => ['api/studio/sesi/{calibration}/perhitungan', 'sesi'],
+            'studio sesi payload' => ['api/studio/sesi/{calibration}/payload', 'sesi'],
             'studio sertifikat' => ['api/studio/sertifikat/{certificate}', 'sertifikat'],
             'certificate' => ['api/certificates/{certificate}', 'sertifikat'],
             'certificate riwayat-email' => ['api/certificates/{certificate}/riwayat-email', 'sertifikat'],

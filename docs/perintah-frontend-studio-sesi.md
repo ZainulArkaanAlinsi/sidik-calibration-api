@@ -20,3 +20,14 @@ Gerbang: token ability `studio` + `super_admin` aktif. Controller dan aturan SAM
 | Cetak ulang PDF | `POST /studio/sertifikat/{id}/cetak-ulang` | `alasan`; snapshot beku, angka tidak berubah |
 
 Tidak ada endpoint Lab untuk "kembalikan ke teknisi" (dicabut K-50-01) maupun menarik pengajuan (K-50-07); karena itu tidak ada di Studio.
+
+## Koreksi lembar jenis apa pun (12 Des 2026)
+
+| Aksi | Rute | Catatan |
+|---|---|---|
+| Muatan sesi | `GET /studio/sesi/{id}/payload` | `data.jenis` (`pembacaan`/`autoclave`), `data.status`, `data.payload` = bentuk yang dikirim aplikasi Lab |
+| Simpan koreksi | `PUT /studio/sesi/{id}/payload` `{payload, alasan}` | `alasan` 10-500 karakter wajib; divalidasi `CalibrationRequest` (Autoklaf: `AutoclaveStoreRequest`) dan disimpan `CalibrationController::update`/`perbaruiAutoclave` yang sama; status `disetujui` tetap 422 |
+
+Audit: selain jejak Lab (lama -> baru pembacaan + alasan koreksi), satu baris `audit_logs` memuat tiap nilai daun yang berubah
+(`old_data.nilai`/`new_data.nilai`, kunci path bertitik `measurements.0.pembacaan.1`) dan catatan `Studio, koreksi lembar: <alasan>`.
+Status `perlu_revisi` dikirim tanpa `status` (aturan Lab: simpan = kirim ulang). `titik_sesi`, `standar_dicek`, dan metadata OCR tidak ikut muatan (tidak disentuh bila tidak dikirim).

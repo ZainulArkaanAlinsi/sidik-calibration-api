@@ -58,6 +58,7 @@ use App\Http\Controllers\Api\Studio\StudioAlatStandarController;
 use App\Http\Controllers\Api\Studio\StudioDataController;
 use App\Http\Controllers\Api\Studio\StudioFormulirController;
 use App\Http\Controllers\Api\Studio\StudioKemampuanController;
+use App\Http\Controllers\Api\Studio\StudioPayloadSesiController;
 use App\Http\Controllers\Api\Studio\StudioSertifikatController;
 use App\Http\Controllers\Api\Studio\StudioSesiController;
 use App\Http\Controllers\Api\Studio\StudioStandarGantiController;
@@ -852,10 +853,12 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 Route::get('/{calibration}/bandingkan', [CalibrationController::class, 'bandingkan']);
                 Route::get('/{calibration}/riwayat-persetujuan', [CalibrationController::class, 'riwayatPersetujuan']);
                 Route::get('/{calibration}/perhitungan', [CalibrationController::class, 'perhitungan']);
+                Route::get('/{calibration}/payload', [StudioPayloadSesiController::class, 'tampil']);
             });
 
             Route::middleware('throttle:studio-kelola-tulis')->group(function () {
                 Route::put('/{calibration}', [CalibrationController::class, 'update']);
+                Route::put('/{calibration}/payload', [StudioPayloadSesiController::class, 'perbarui']);
                 Route::patch('/{calibration}/admin', [CalibrationController::class, 'updateAdminFields']);
                 Route::post('/{calibration}/measurements/verify', [CalibrationController::class, 'verifyMeasurements']);
                 Route::post('/{calibration}/approve', [CalibrationController::class, 'approve']);

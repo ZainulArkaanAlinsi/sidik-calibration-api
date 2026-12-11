@@ -37,6 +37,37 @@ final class PayloadDariSesi
         'at_s1', 'at_t1', 'at_t2', 'at_s2',
     ];
 
+    /** Studio butuh ID standar per titik (nama bisa kembar); bahan uji alur tetap hanya memakai nama. */
+    private static bool $denganId = false;
+
+    /**
+     * Sama dengan [dari], tetapi tiap titik membawa `standard_id` sebelah `standar_nama`.
+     *
+     * @return array{sesi: array<string, mixed>, measurements: list<array<string, mixed>>}
+     */
+    public static function dariDenganId(CalibrationSession $sesi): array
+    {
+        self::$denganId = true;
+
+        try {
+            return self::dari($sesi);
+        } finally {
+            self::$denganId = false;
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private static function standar(?RawMeasurement $baris): array
+    {
+        $hasil = ['standar_nama' => $baris?->standard?->nama];
+
+        if (self::$denganId && $baris?->standard_id !== null) {
+            $hasil['standard_id'] = (int) $baris->standard_id;
+        }
+
+        return $hasil;
+    }
+
     /**
      * @return array{sesi: array<string, mixed>, measurements: list<array<string, mixed>>}
      */
@@ -175,7 +206,7 @@ final class PayloadDariSesi
             $pertama = $b->first();
             $titik = [
                 'titik_ukur' => self::angka($pertama->titik_ukur),
-                'standar_nama' => $pertama->standard?->nama,
+                ...self::standar($pertama),
                 'satuan' => $pertama->satuan,
                 'pembacaan' => self::deret($b),
             ];
@@ -224,7 +255,7 @@ final class PayloadDariSesi
             $pertama = $b->first();
             $titik = [
                 'titik_ukur' => self::angka($pertama->titik_ukur),
-                'standar_nama' => $pertama->standard?->nama,
+                ...self::standar($pertama),
             ];
 
             if ($pertama->satuan === '%RH') {
@@ -268,7 +299,7 @@ final class PayloadDariSesi
         foreach ($sesudah->groupBy('titik_ke') as $b) {
             $hasil[] = [
                 'titik_ukur' => self::angka($b->first()->titik_ukur),
-                'standar_nama' => $b->first()->standard?->nama,
+                ...self::standar($b->first()),
                 'pembacaan' => self::deret($b->where('peran_sensor', $peran)->values()),
             ];
         }
@@ -287,7 +318,7 @@ final class PayloadDariSesi
         foreach ($sesudah->groupBy('titik_ke') as $b) {
             $hasil[] = [
                 'titik_ukur' => self::angka($b->first()->titik_ukur),
-                'standar_nama' => $b->first()->standard?->nama,
+                ...self::standar($b->first()),
                 'nominal' => self::deret($b->where('peran_sensor', 'di_balok')->values()),
                 'pembacaan' => self::deret($b->where('peran_sensor', 'di_pembacaan')->values()),
             ];
@@ -314,7 +345,7 @@ final class PayloadDariSesi
                 $i = (int) $titikKe - JangkaSorongMentah::OFFSET_TITIK[$grup] - 1;
                 $baris[$i]['js_'.$grup] = self::deret($b);
                 $baris[$i]['titik_ukur'] ??= self::angka($b->first()->titik_ukur);
-                $baris[$i]['standar_nama'] ??= $b->first()->standard?->nama;
+                $baris[$i] += self::standar($b->first());
 
                 if ($grup === 'outside') {
                     $baris[$i]['titik_ukur'] = self::angka($b->first()->titik_ukur);
@@ -338,7 +369,7 @@ final class PayloadDariSesi
         foreach ($sesudah->groupBy('titik_ke') as $b) {
             $titik = [
                 'titik_ukur' => self::angka($b->first()->titik_ukur),
-                'standar_nama' => $b->first()->standard?->nama,
+                ...self::standar($b->first()),
                 'nominal' => self::deret($b->where('peran_sensor', 'nominal')->values()),
             ];
 
@@ -377,7 +408,7 @@ final class PayloadDariSesi
 
             $hasil[] = [
                 'titik_ukur' => self::angka($b->first()->titik_ukur),
-                'standar_nama' => $b->first()->standard?->nama,
+                ...self::standar($b->first()),
                 'sensor_grid' => $grid,
                 'indikator' => self::deret($b->where('peran_sensor', 'indikator')->values()),
                 'suhu_ruang' => self::deret($b->where('peran_sensor', 'suhu_ruang')->values()),
