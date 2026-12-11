@@ -302,6 +302,16 @@ def main():
         },
     }
 
+    # Varian gravimetri ikut paket `flowmeter` (satu paket = satu berkas = satu riwayat versi di Studio).
+    # Sumbernya tetap berkas gravimetri hasil gen-tabel-standar-flowmeter-gravimetri.py; kunci `_*`-nya naik
+    # ke tingkat atas (`_gravimetri_*`) supaya tidak dihitung sebagai daun data.
+    grav = KELUARAN.parent / "tabel-standar-flowmeter-gravimetri.json"
+    if grav.exists():
+        gd = json.loads(grav.read_text(encoding="utf-8"))
+        for k in [k for k in gd if k.startswith("_")]:
+            data["_gravimetri" + k] = gd.pop(k)
+        data["gravimetri"] = gd
+
     KELUARAN.parent.mkdir(parents=True, exist_ok=True)
     KELUARAN.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Ditulis: {KELUARAN}")

@@ -71,8 +71,9 @@ abstract class FlowmeterProfile extends CalibrationProfile
     /**
      * Flowmeter Totalizer & Flowrate membaca SATU tabel Ultrasonic
      * (`tabel-standar-flowmeter.json`, dua master) — satu paket data acuan.
-     * Tabel Gravimetri (`TabelStandarFlowmeterGravimetri`) belum dipindah:
-     * satu sesi baru membuka lingkup satu paket, jadi tabel itu tetap JSON.
+     * Tabel Gravimetri (`TabelStandarFlowmeterGravimetri`) ikut paket yang sama
+     * sebagai kunci `gravimetri` (satu sesi hanya membuka lingkup satu paket);
+     * versi lama tanpa kunci itu jatuh ke berkas gravimetri mandiri.
      */
     public function kodePaketAcuan(): string
     {
@@ -218,6 +219,7 @@ abstract class FlowmeterProfile extends CalibrationProfile
                 ],
                 $satuan('totalizer'),
                 $satuan('flowrate'),
+                ...TabelStandarFlowmeterGravimetri::lembarSkema(),
             ],
         ];
     }
