@@ -1,0 +1,795 @@
+{
+ "tabel": [
+  {
+   "judul": "Dimensi Alat",
+   "kolom": [
+    "Enclosure Rectangular",
+    "Enclosure Silindris",
+    "Volume"
+   ],
+   "baris": [
+    [
+     {
+      "teks": "Panjang (P) : 0,35 m",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "Jari-Jari (r) : m",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "Rectangular : P x L x T",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "Lebar (L) : 0,29 m",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "Tinggi (T) : m",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "Volume : 0,0142 m\u00b3",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "Tinggi (T) : 0,14 m",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "\u03c0 : 3.14",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "Silindris : \u03c0.r\u00b2 x T",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "Persyaratan Alat (\u0394\u03a4) : 0.5 \u00b0C",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "Volume : m\u00b3",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ]
+   ]
+  },
+  {
+   "judul": "Data Kalibrasi",
+   "kolom": [
+    "No. TC",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ],
+   "baris": [
+    [
+     {
+      "teks": "1",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.1",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.1",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.3",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "51.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "3",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "49.9",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.1",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "49.9",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.4",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.8",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "4",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.7",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "5",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "49.9",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.5",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "6",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.4",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "7",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.4",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.3",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.5",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "8",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "49.9",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.5",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "9",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "52.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.3",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.2",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.4",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "10",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "53.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.4",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.3",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.3",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "11",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "12",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "13",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "14",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "15",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": null,
+      "kosong": true,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "Indikator",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.1",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.1",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.1",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "50.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ],
+    [
+     {
+      "teks": "Suhu ruang",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "23.6",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "23.7",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "23.8",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "23.9",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     },
+     {
+      "teks": "24.0",
+      "kosong": false,
+      "dicoret": false,
+      "ragu": false
+     }
+    ]
+   ]
+  }
+ ],
+ "centang": [
+  {
+   "label": "TH-2",
+   "dicentang": true,
+   "ragu": false
+  },
+  {
+   "label": "TH-6",
+   "dicentang": false,
+   "ragu": false
+  },
+  {
+   "label": "TH-7",
+   "dicentang": false,
+   "ragu": false
+  },
+  {
+   "label": "Temperature Calibrator/Constant/40T/99875850",
+   "dicentang": false,
+   "ragu": false
+  },
+  {
+   "label": "Temperature Calibrator/Victor/Victor 14+/992613877",
+   "dicentang": false,
+   "ragu": false
+  },
+  {
+   "label": "Temperature Recorder/Graptech/GL840-SDWV/C305B1470",
+   "dicentang": false,
+   "ragu": false
+  },
+  {
+   "label": "Thermocouple Type-K",
+   "dicentang": true,
+   "ragu": false
+  },
+  {
+   "label": "Thermocouple Type-N",
+   "dicentang": false,
+   "ragu": false
+  }
+ ]
+}
