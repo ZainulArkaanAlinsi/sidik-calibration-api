@@ -207,8 +207,9 @@ class StudioParameterMetodeApiTest extends TestCase
 
         $data = collect($respons->json('data'));
         // 73 sejak sapu paritas suhu (8 Des 2026): +15 saklar Suhu. 75 sejak paritas 48 profil (10 Des 2026):
-        // +`jangka_sorong.lantai_cmc` dan +`volumetrik.rumus_v20`.
-        $this->assertCount(75, $data);
+        // +`jangka_sorong.lantai_cmc` dan +`volumetrik.rumus_v20`. 81 sejak persis Excel (11 Des 2026):
+        // +`timer_stopwatch.titik_rusak_master` dan +5 saklar `tachometer.blok5_*`/`blok6_*`.
+        $this->assertCount(81, $data);
 
         $spektro = $data->firstWhere('kunci', self::KUNCI);
         $this->assertSame('semua_titik', $spektro['bawaan']);

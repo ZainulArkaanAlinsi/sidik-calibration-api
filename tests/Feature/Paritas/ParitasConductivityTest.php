@@ -458,28 +458,58 @@ class ParitasConductivityTest extends TestCase
     }
 
     /**
-     * Keputusan pemilik 9 Des 2026 (ikut master): `conductivity.nilai_acuan_larutan_1412` = `polinomial_suhu` untuk sesi
-     * >= 2026-12-10 (`PERHITUNGAN!J26`: (2e-13 T^2 + 27 T + 738), 1413,0 pada 25 C). Sesi 9 Des tetap konstanta 1412.
+     * Keputusan pemilik 9 Des + 11 Des 2026 (persis Excel): `conductivity.nilai_acuan_larutan_1412` = `polinomial_suhu`
+     * untuk sesi >= 2026-12-10, PER VARIAN seperti master.
+     *  - uS/cm: `PERHITUNGAN!H26` dan `H39` DIKETIK 1412 (fixture `nilai_standar_sebelum/sesudah`): acuan tetap 1412,
+     *    koreksi tetap sama dengan sesi 9 Des (-1,00 untuk sampel).
+     *  - mS/cm: `PERHITUNGAN!J26 = ((2E-13*K33^2)+(27*K33)+738)/1000` (fixture `poli_1412_mili`), `J39 = J26`.
      * Titik 25 uS/cm dan 111 mS/cm tidak tersentuh.
      */
-    public function test_penetapan_pemilik_9_des_acuan_1412_ikut_polinomial_master_sesi_lama_tidak_bergeser(): void
+    public function test_acuan_1412_per_varian_persis_master_sesi_lama_tidak_bergeser(): void
     {
         $t = self::titik()[1];
         $this->assertSame(1412.0, self::nilai($t['masukan']['titik_nominal']));
+        $this->assertSame(1412.0, self::nilai($t['standar']['nilai_standar_sesudah']), 'H39 diketik 1412');
         $suhu = $t['masukan']['suhu_sesudah_c']['nilai'];
         $suhuRata = array_sum($suhu) / count($suhu);
 
         $lama = $this->hitung(1, null, '2026-12-09');
         $baru = $this->hitung(1, null, '2026-12-10');
 
+        // Varian uS/cm = sampel master: acuan 1412 di kedua tanggal (H26 diketik), koreksi tidak bergeser.
+        $this->assertSame(1412.0, $lama['titik_ukur']);
+        $this->assertSame(1412.0, $baru['titik_ukur'], 'uS/cm: H26 diketik 1412, bukan polinomial');
+        $this->assertEqualsWithDelta($lama['koreksi'], $baru['koreksi'], 1e-12);
+
+        // Varian mS/cm: J26 dengan K33 = suhu rata-rata varian itu, dalam uS/cm kanonik (x1000).
         $poli = 2e-13 * $suhuRata ** 2 + 27.0 * $suhuRata + 738.0;
-        $this->assertSame(1412.0, $lama['titik_ukur'], 'sesi 9 Des: konstanta 1412');
-        $this->assertEqualsWithDelta($poli, $baru['titik_ukur'], 1e-9, 'sesi 10 Des: polinomial suhu larutan (J26)');
+        $mili = $this->hitungMili(1, '2026-12-10', $suhuRata);
+        // Hasil varian mS/cm diturunkan lagi ke mS/cm di ujung hitungan: J26 = polinomial / 1000.
+        $this->assertEqualsWithDelta($poli / 1000, $mili['titik_ukur'], 1e-12, 'mS/cm: polinomial J26');
         $this->assertEqualsWithDelta(1413.0, 2e-13 * 25.0 ** 2 + 27.0 * 25.0 + 738.0, 1e-9, 'polinomial = 1413,0 pada 25 C');
-        $this->assertEqualsWithDelta($lama['koreksi'] + ($poli - 1412.0), $baru['koreksi'], 1e-9, 'koreksi = Standar - UUT bergeser sebesar selisih acuan');
+        $this->assertEqualsWithDelta(0.738, $this->hitungMili(1, '2026-12-10', null)['titik_ukur'], 1e-12, 'K33 kosong -> 0,738 mS/cm persis Excel');
+        $this->assertEqualsWithDelta(self::nilai($t['standar']['nilai_standar_sesudah']) / 1000, $this->hitungMili(1, '2026-12-09', $suhuRata)['titik_ukur'], 1e-12, 'sesi 9 Des mS/cm: konstanta 1412');
+        $this->assertSame(0.738, self::nilai(self::w()['konstanta']['poli_1412_mili']['cache']), 'cache J26 saat K33 kosong');
+        $this->assertEqualsWithDelta(self::nilai(self::w()['konstanta']['poli_1412_mili']['cache']), $this->hitungMili(1, '2026-12-10', 0.0)['titik_ukur'], 1e-12, 'T=0 = cache J26');
 
         foreach ([0, 2] as $i) {
             $this->assertSame($this->hitung($i, null, '2026-12-09')['titik_ukur'], $this->hitung($i, null, '2026-12-10')['titik_ukur'], "titik {$i} tidak tersentuh");
         }
+    }
+
+    /** Varian mS/cm titik tengah: titik 1,412 dan pembacaan dibagi 1000 (sesi mS/cm), suhu `K33` diberikan. */
+    private function hitungMili(int $i, string $tanggal, ?float $suhuRata): array
+    {
+        $t = self::titik()[$i];
+        $baca = array_map(static fn ($p): float => (float) $p / 1000, $t['masukan']['pembacaan_sesudah']['nilai']);
+
+        return app(ParameterKeputusanMetode::class)->untukTanggal($tanggal, fn (): array => (new GumCalculator)->hitungTitik(
+            $i + 1,
+            self::nilai($t['masukan']['titik_nominal']) / 1000,
+            $baca,
+            $this->alat(),
+            $this->standar($i),
+            $suhuRata,
+        ));
     }
 }

@@ -30,16 +30,18 @@ use Tests\TestCase;
  * SELISIH (nomor B11-T-n, `docs/paritas-batch11.md`):
  *  - B11-T1 tabel produksi (drift 13 sertifikat, uHRTB empat operator) menaikkan uc dan U; k ikut bergeser. U95
  *           tercetak tetap `0.8` karena CMC menang.
- *  - B11-T2 lima titik hantu (baris 24-28): master mencetak Correction `30` ms dari sel kosong, aplikasi menolak.
+ *  - B11-T2 lima titik hantu (baris 24-28): master mencetak Correction `30` ms dari sel kosong. SAMA pada pilihan
+ *           `timer_stopwatch.titik_rusak_master` = `persis_master` (keputusan pemilik 11 Des 2026); bawaan menolak.
  *
  *  - B11-T4 `stdev` operator di `tabel-standar-waktu.json` dibulatkan 10 desimal: uHRTSD beda relatif ~1e-9 dari
  *           master (`U13`). Tidak menggeser angka cetak.
  *
+ * SAMA (pilihan `persis_master`):
+ *  - B11-T3 Set Point 2..10 di lembar U95 `#REF!` (21 sel kolom AC): titik 2-5 membawa penanda `#REF!` pada sel yang sama.
+ *
  * MENUNGGU:
  *  - W-3 teks `k`: sel `V29` berformat `General` (tampilan bergantung lebar kolom, tidak bisa diemulasi dari berkas);
  *        aplikasi mencetak `0.000`. Nilai `k` diadu, teksnya tidak.
- *  - B11-T3 Set Point 2..10 di lembar U95 `#REF!` (21 sel kolom AC): master hanya punya satu budget; aplikasi
- *        menghitung budget tiap titik. Tidak ada angka master untuk diadu.
  */
 #[Group('paritas')]
 class ParitasTimerStopwatchTest extends TestCase
@@ -265,19 +267,99 @@ class ParitasTimerStopwatchTest extends TestCase
         $this->assertGreaterThan(1e-6, abs(self::nilai($b['k']) - (float) $r['faktor_cakupan_k']), 'k bergeser: selisih nyata');
     }
 
-    /** B11-T2: lima titik hantu. Master mencetak Correction 30 ms; aplikasi tidak melahirkan baris. */
-    #[Group('menunggu-keputusan-tm')]
-    public function test_b11_t2_titik_hantu_master_mencetak_30_ms_aplikasi_menolak(): void
+    /**
+     * B11-T2, keputusan pemilik 11 Des 2026 (persis Excel termasuk sel rusak): lima titik hantu (baris 24-28
+     * SERTIFIKAT). Pilihan `persis_master` mencetak Correction 30 ms dari sel kosong seperti master, dengan angka
+     * kolom Standard/UUT/Correction dan teks pecahan SAMA dengan `SERTIFIKAT!E24:W28`; bawaan kode tetap menolak.
+     */
+    public function test_b11_t2_titik_hantu_persis_master_correction_30_ms(): void
     {
-        $hantu = array_filter(self::wb()['titik'], static fn (array $t): bool => $t['titik_hantu']);
+        $hantu = array_values(array_filter(self::wb()['titik'], static fn (array $t): bool => $t['titik_hantu']));
         $this->assertCount(5, $hantu);
 
+        $bawaan = self::hitung($hantu[0]);
+        $this->assertNull($bawaan['hasil'], 'bawaan: sesi lama tetap menolak titik hantu');
+
+        $this->pakaiPenetapan(WaktuCalculator::PARAMETER_TITIK_RUSAK, 'persis_master', '2000-01-01');
+        $snapshot = ['tata_letak' => ['pemisah_desimal' => '.']];
+
         foreach ($hantu as $t) {
-            $this->assertSame('30', $t['sertifikat']['koreksi'][3]['teks'], "titik {$t['titik_ke']} master W");
+            $ke = $t['titik_ke'];
             $r = self::hitung($t);
-            $this->assertNull($r['hasil']);
-            $this->assertNotSame('', trim((string) $r['alasan']));
+            $h = $r['hasil'];
+
+            $this->assertNotNull($h, "titik {$ke}");
+            $this->assertNull($r['alasan']);
+            $this->assertSame(0.0, $h['titik_ukur']);
+            $this->assertSamaExcel($t['nominal_standar_detik'], (float) $h['nominal_standar'], "titik {$ke} nominal standar G98");
+            $this->assertSamaExcel($t['koreksi_standar_ms'], (float) $h['koreksi_standar_ms'], "titik {$ke} koreksi standar G99");
+            $this->assertSamaExcel($t['koreksi_ms'], $h['koreksi'] * 1000, "titik {$ke} koreksi ms G102", mutlak: 1e-9);
+            $this->assertSamaExcel($t['stdev_maks_ms'], $h['standar_deviasi'] * 1000, "titik {$ke} stdev L101", mutlak: 1e-9);
+            $this->assertTrue($h['titik_hantu_master']);
+
+            $baris = ['standard_value' => $h['rata_rata'] + $h['koreksi'], 'unit_under_test' => $h['rata_rata']];
+
+            foreach (['standar', 'uut', 'koreksi'] as $kolom) {
+                $teks = TataLetakSertifikat::teksPecah($baris, self::spek($kolom), $snapshot);
+                foreach ($t['sertifikat'][$kolom] as $i => $sel) {
+                    $this->assertSame($sel['teks'], self::keTitik($teks[$i]), "titik {$ke} {$sel['sel']}");
+                }
+            }
+
+            // Tidak ada blok budget di master untuk titik hantu: tanpa uc, v_eff, k, U (tidak ada angka karangan).
+            $this->assertNull($h['ketidakpastian_gabungan']);
+            $this->assertNull($h['ketidakpastian_diperluas']);
+            $this->assertNull($h['u95_sertifikat']);
+            $this->assertTrue($h['galat_excel']['tanpa_blok_master']);
         }
+    }
+
+    /**
+     * B11-T3, keputusan pemilik 11 Des 2026: Set Point 2-5 di lembar U95 `#REF!` (21 sel kolom AC). Pilihan
+     * `persis_master`: titik 2-5 membawa penanda `#REF!` pada TEPAT sel yang `#REF!` di fixture, uc/v_eff/U tanpa
+     * angka, k = 2 diketik (Set Point 2, 4, 5) atau `#REF!` (Set Point 3). Set Point 1 tetap = Excel.
+     */
+    public function test_b11_t3_set_point_2_sampai_5_membawa_ref_persis_sel_master(): void
+    {
+        $galat = self::wb()['galat_kolom_ac_lembar_u95'];
+        $this->assertCount(21, $galat);
+        foreach ($galat as $g) {
+            $this->assertSame('#REF!', $g['galat'], $g['sel']);
+        }
+
+        $this->pakaiPenetapan(WaktuCalculator::PARAMETER_TITIK_RUSAK, 'persis_master', '2000-01-01');
+        $b = self::wb()['budget_set_point_1'];
+        $sel = [];
+
+        foreach (self::titikBerisi() as $t) {
+            $h = self::hitung($t)['hasil'];
+            $ke = $t['titik_ke'];
+
+            if ($ke === 1) {
+                $this->assertNull($h['galat_excel'], 'Set Point 1 utuh');
+                $this->assertNotNull($h['ketidakpastian_gabungan']);
+                $this->assertSamaExcel($b['u95_sertifikat'], (float) $h['u95_sertifikat'], 'U95 AC20');
+
+                continue;
+            }
+
+            $this->assertSame('#REF!', $h['galat_excel']['kode'], "titik {$ke}");
+            $this->assertNull($h['ketidakpastian_gabungan'], "titik {$ke} uc");
+            $this->assertNull($h['derajat_kebebasan_efektif'], "titik {$ke} v_eff");
+            $this->assertNull($h['ketidakpastian_diperluas'], "titik {$ke} U");
+            $this->assertNull($h['u95_sertifikat'], "titik {$ke}: U95 tercetak diisi pemanggil dari Set Point 1");
+            $this->assertSame($ke === 3 ? null : 2.0, $h['faktor_cakupan_k'], "titik {$ke} k: diketik 2 kecuali TINV Set Point 3");
+
+            foreach (array_filter($h['galat_excel']['sel']) as $s) {
+                $sel[] = $h['galat_excel']['sheet'].'!'.$s;
+            }
+        }
+
+        $diharapkan = array_map(static fn (array $g): string => $g['sel'], $galat);
+        // Fixture mencatat k Set Point 3 (AC57) sebagai galat dan k diketik (AC37/75/93) sebagai angka: 21 sel.
+        sort($sel);
+        sort($diharapkan);
+        $this->assertSame($diharapkan, $sel, 'sel `#REF!` di aplikasi = 21 sel `#REF!` di fixture master');
     }
 
     /** W-3 MENUNGGU: teks k `V29` General tidak diemulasi; nilainya diadu lewat budget versi master. */
@@ -290,18 +372,6 @@ class ParitasTimerStopwatchTest extends TestCase
         $this->assertNull($k['teks']);
         $this->assertSame('0.000', (new TimerStopwatchProfile)->formatKolomSertifikat(self::sesi(), 60.0)['k']);
         $this->assertSame("='PERHITUNGAN U95%'!AC17", self::wb()['sertifikat']['rumus_k']);
-    }
-
-    /** B11-T3 MENUNGGU: Set Point 2..10 `#REF!` di master; hanya satu budget yang bisa diadu. */
-    #[Group('menunggu-keputusan-tm')]
-    public function test_b11_t3_set_point_lain_ref_di_master(): void
-    {
-        $galat = self::wb()['galat_kolom_ac_lembar_u95'];
-
-        $this->assertCount(21, $galat);
-        foreach ($galat as $g) {
-            $this->assertSame('#REF!', $g['galat'], $g['sel']);
-        }
     }
 }
 

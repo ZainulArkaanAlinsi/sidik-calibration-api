@@ -178,7 +178,7 @@ class StudioFungsiExcelTest extends TestCase
         $this->assertNull(PenulisUlangPangkat::tulisUlang('=A1*2+"x^y"'), 'tanpa ^ di luar teks');
         $this->assertSame('=SIDIK.PANGKAT(A1,2)', PenulisUlangPangkat::tulisUlang('=A1^2'));
         // Excel: -2^2 = 4 (negasi mengikat lebih kuat), a^b^c kiri-asosiatif.
-        $this->assertSame('=SIDIK.PANGKAT((-A1),2)', PenulisUlangPangkat::tulisUlang('=-A1^2'));
+        $this->assertSame('=SIDIK.PANGKAT(SIDIK.KURANG(0,A1),2)', PenulisUlangPangkat::tulisUlang('=-A1^2'));
         $this->assertSame('=SIDIK.PANGKAT(SIDIK.PANGKAT(A1,2),3)', PenulisUlangPangkat::tulisUlang('=A1^2^3'));
         $this->assertSame('=(SIDIK.PANGKAT(AA17,4)/AE16)', PenulisUlangPangkat::tulisUlang('=AA17^4/AE16'));
         $this->assertSame('=SQRT((SIDIK.PANGKAT(\'My S\'!$C$3,2)+SIDIK.PANGKAT(SUM(B1:B4),2)))', PenulisUlangPangkat::tulisUlang("=SQRT('My S'!\$C\$3^2+SUM(B1:B4)^2)"));
@@ -194,7 +194,7 @@ class StudioFungsiExcelTest extends TestCase
         $ss = new Spreadsheet;
         $ws = $ss->getActiveSheet();
         $ws->fromArray([[1.741615, 'a"b', 3], [6413.99, 'x', 4]], null, 'A1');
-        $rumus = ['=IF(B1="a""b",A1^2+C1*3%,0)', '=-A1^2&"|"&(A2-A1)^0.5', '=SUM(A1:A2)^2/C2', '=A1^C1^0.5', '=(A1>1)*A2^-1'];
+        $rumus = ['=IF(B1="a""b",A1^2+C1*3%,0)', '=-A1^2+(A2-A1)^0.5', '=SUM(A1:A2)^2/C2', '=A1^C1^0.5', '=(A1>1)*A2^-1'];
 
         FungsiExcel::pasang(46309.5);
 

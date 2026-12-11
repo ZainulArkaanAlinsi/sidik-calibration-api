@@ -567,31 +567,34 @@ class ConductivityProfile extends CalibrationProfile
 
     /**
      * Nilai acuan standar untuk titik ini: jalur induk, kecuali titik tengah
-     * 1412 µS/cm saat parameter keputusan metode
-     * `conductivity.nilai_acuan_larutan_1412` = `polinomial_suhu` (alasan dan
-     * batasnya di komentar dalam method).
+     * 1412 µS/cm di VARIAN mS/cm saat parameter keputusan metode
+     * `conductivity.nilai_acuan_larutan_1412` = `polinomial_suhu`.
      */
-    public function nilaiAcuanStandar(Standard $standard, ?float $suhuLarutan, float $titikUkur): ?float
+    public function nilaiAcuanStandar(Standard $standard, ?float $suhuLarutan, float $titikUkur, bool $varianMili = false): ?float
     {
         // Parameter keputusan metode `conductivity.nilai_acuan_larutan_1412` (butir TM
-        // conductivity_meter#18). Bawaan `konstanta_1412` = jalur induk (kurva di
-        // `standards.koefisien_suhu`, yaitu konstanta 1412 sesuai E-5), tidak berubah.
-        // `polinomial_suhu` = workbook `PERHITUNGAN!J26`: polinomial suhu larutan yang
-        // didokumentasikan master ([KOEF_SUHU_1412_TERDOKUMENTASI]). Hanya titik tengah
-        // (1412 uS/cm, jendela yang sama dengan [faktorKanonik]) dan hanya bila suhu
-        // larutan tercatat: tanpa suhu Excel memberi 738 dari sel kosong, dan itu tidak
-        // ditiru (titik jatuh ke nominal seperti biasa).
+        // conductivity_meter#18). Bawaan `konstanta_1412` = jalur induk, tidak berubah.
+        //
+        // `polinomial_suhu` PER VARIAN, persis master (keputusan pemilik 11 Des 2026: persis
+        // Excel termasuk sel rusak):
+        //  - varian uS/cm: `PERHITUNGAN!H26` dan `H39 (=H26)` DIKETIK 1412 -> jalur induk
+        //    (konstanta 1412), tidak diganti polinomial.
+        //  - varian mS/cm: `PERHITUNGAN!J26 = ((2E-13*K33^2)+(27*K33)+738)/1000` dan
+        //    `J39 (=J26)`; K33 = `AVERAGE(K28:K32)` = suhu varian mS/cm. Suhu tidak dicatat ->
+        //    sel kosong -> T = 0 -> 0,738 mS/cm (738 uS/cm kanonik), PERSIS yang ditampilkan
+        //    Excel; tidak lagi jatuh ke nominal.
         $tengah = self::TITIK[1]['nilai'];
 
-        if ($suhuLarutan !== null
+        if ($varianMili
             && abs($titikUkur - $tengah) <= $tengah * self::TOLERANSI_PASANGAN_TITIK
             && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_NILAI_ACUAN_1412) === 'polinomial_suhu') {
             $k = self::KOEF_SUHU_1412_TERDOKUMENTASI;
+            $t = $suhuLarutan ?? 0.0;
 
-            return $k['a'] * $suhuLarutan ** 2 + $k['b'] * $suhuLarutan + $k['c'];
+            return $k['a'] * $t ** 2 + $k['b'] * $t + $k['c'];
         }
 
-        return parent::nilaiAcuanStandar($standard, $suhuLarutan, $titikUkur);
+        return parent::nilaiAcuanStandar($standard, $suhuLarutan, $titikUkur, $varianMili);
     }
 
     /**

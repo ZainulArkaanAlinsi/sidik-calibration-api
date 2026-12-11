@@ -66,6 +66,108 @@ class WaktuCalculator
      */
     public const PARAMETER_TABEL_DRIFT_REAKSI = 'timer_stopwatch.tabel_drift_reaksi';
 
+    /**
+     * Saklar sel rusak master (keputusan pemilik 11 Des 2026: persis Excel termasuk sel rusak). `hitung_benar` (bawaan
+     * kode, sesi lama): titik hantu ditolak, tiap titik punya budget sendiri. `persis_master`: titik hantu (set point
+     * 0, pembacaan nol) dihitung seperti `PERHITUNGAN!G98:G158` (nominal 5 detik, koreksi 30 ms), dan Set Point 2
+     * dan seterusnya membawa penanda `#REF!` (`PERHITUNGAN U95%!AC31:AC94`) tanpa uc, v_eff, U.
+     */
+    public const PARAMETER_TITIK_RUSAK = 'timer_stopwatch.titik_rusak_master';
+
+    /**
+     * Sel `PERHITUNGAN U95%` yang `#REF!` per Set Point: komponen pengulangan (`Z`-kuadrat), uc, v_eff, k (hanya
+     * Set Point 3 yang memakai `TINV`; 2, 4, 5 mengetik k = 2) dan U. Set Point 6 dst tidak punya blok budget.
+     *
+     * @var array<int, array{ulang: string, jumlah: string, uc: string, veff: string, k: string|null, u: string}>
+     */
+    private const SEL_GALAT_MASTER = [
+        2 => ['ulang' => 'AC31', 'jumlah' => 'AC34', 'uc' => 'AC35', 'veff' => 'AC36', 'k' => null, 'u' => 'AC38'],
+        3 => ['ulang' => 'AC51', 'jumlah' => 'AC54', 'uc' => 'AC55', 'veff' => 'AC56', 'k' => 'AC57', 'u' => 'AC58'],
+        4 => ['ulang' => 'AC71', 'jumlah' => 'AC72', 'uc' => 'AC73', 'veff' => 'AC74', 'k' => null, 'u' => 'AC76'],
+        5 => ['ulang' => 'AC89', 'jumlah' => 'AC90', 'uc' => 'AC91', 'veff' => 'AC92', 'k' => null, 'u' => 'AC94'],
+    ];
+
+    private function persisMaster(): bool
+    {
+        return app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_TITIK_RUSAK) === 'persis_master';
+    }
+
+    /**
+     * Penanda galat Excel untuk Set Point `$titikKe` (>= 2) pada pilihan `persis_master`; `null` untuk Set Point 1.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function galatMaster(int $titikKe): ?array
+    {
+        if ($titikKe < 2) {
+            return null;
+        }
+
+        $sheet = 'PERHITUNGAN U95%';
+        $sel = self::SEL_GALAT_MASTER[$titikKe] ?? null;
+
+        if ($sel === null) {
+            return ['kode' => null, 'tanpa_blok_master' => true, 'sheet' => $sheet, 'k_diketik' => null, 'sel' => []];
+        }
+
+        return [
+            'kode' => '#REF!',
+            'tanpa_blok_master' => false,
+            'sheet' => $sheet,
+            // Master mengetik k = 2 (AC37/AC75/AC93) di Set Point 2, 4, 5; Set Point 3 `TINV(0.05, #REF!)` = `#REF!`.
+            'k_diketik' => $sel['k'] === null ? 2.0 : null,
+            'sel' => $sel,
+        ];
+    }
+
+    /**
+     * Titik hantu persis master: set point 0 dan pembacaan kosong/nol membaca nominal terendah (5 detik) dengan
+     * koreksi standar 30 ms, jadi Correction = 30 ms (`SERTIFIKAT!L24:W28`, `PERHITUNGAN!G98:G102`). Tanpa blok budget.
+     *
+     * @param  list<float>  $standar
+     * @param  list<float>  $uut
+     * @return array{hasil: array<string, mixed>|null, budget: list<array<string, mixed>>, alasan: string|null}
+     */
+    private function titikHantuMaster(array $titik, array $standar, array $uut): array
+    {
+        $pita = $this->tabel->sertifikat();
+        $nominal = (float) $pita[0]['nominal_detik'];
+        $koreksiStdMs = $this->tabel->koreksiMs($nominal);
+        $n = count($standar);
+        $rataStandar = $n === 0 ? 0.0 : array_sum($standar) / $n;
+        $rataUut = $n === 0 ? 0.0 : array_sum($uut) / $n;
+        $terkoreksiMs = $rataStandar + (float) $koreksiStdMs;
+        $koreksiMs = $terkoreksiMs - $rataUut;
+        $sd = $n < 2 ? 0.0 : max($this->standarDeviasi($standar, $rataStandar), $this->standarDeviasi($uut, $rataUut));
+
+        return [
+            'hasil' => [
+                'titik_ke' => (int) $titik['titik_ke'],
+                'titik_ukur' => (float) $titik['titik_ukur'],
+                'nominal_standar' => $nominal,
+                'koreksi_standar_ms' => $koreksiStdMs,
+                'rata_rata' => $rataUut / 1000.0,
+                'rata_rata_standar' => $rataStandar / 1000.0,
+                'nilai_terkoreksi' => $terkoreksiMs / 1000.0,
+                'koreksi' => $koreksiMs / 1000.0,
+                'error' => -$koreksiMs / 1000.0,
+                'standar_deviasi' => $sd / 1000.0,
+                'jumlah_pengulangan' => $n,
+                'type_a' => $n < 1 ? 0.0 : ($sd / 1000.0) / sqrt($n),
+                'ketidakpastian_gabungan' => null,
+                'derajat_kebebasan_efektif' => null,
+                'faktor_cakupan_k' => null,
+                'ketidakpastian_diperluas' => null,
+                'u95_sertifikat' => null,
+                'type_b' => 0.0,
+                'titik_hantu_master' => true,
+                'galat_excel' => $this->galatMaster(max((int) $titik['titik_ke'], 6)),
+            ],
+            'budget' => [],
+            'alasan' => null,
+        ];
+    }
+
     private function tabelLengkap(): bool
     {
         return app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_TABEL_DRIFT_REAKSI) !== 'master';
@@ -91,6 +193,10 @@ class WaktuCalculator
         $setPointDetik = (float) $titik['titik_ukur'];
         $standar = $this->bersihkan($titik['standar']);
         $uut = $this->bersihkan($titik['uut']);
+
+        if ($setPointDetik <= 0.0 && count($standar) === count($uut) && $this->persisMaster()) {
+            return $this->titikHantuMaster($titik, $standar, $uut);
+        }
 
         // Titik hantu — lihat docblock kelas. Set point nol, deret kosong, atau
         // sisi yang tidak seimbang semuanya diblokir dengan alasan yang kebaca.
@@ -167,6 +273,19 @@ class WaktuCalculator
             array_filter($budget, static fn (array $k): bool => $k['distribusi'] !== 't-student'),
         )));
 
+        $galat = $this->persisMaster() ? $this->galatMaster((int) $titik['titik_ke']) : null;
+
+        if ($galat !== null) {
+            // Set Point 2 dan seterusnya di master: uc, v_eff, U `#REF!`; k diketik 2 (Set Point 3 `#REF!`).
+            // Tidak ada angka karangan: kolom numerik dikosongkan, penandanya di `galat_excel`. U95 tercetak
+            // satu kotak (`SERTIFIKAT!X19 = AC20`, Set Point 1) diisi pemanggil dari titik pertama.
+            $agregat['ketidakpastian_gabungan'] = null;
+            $agregat['derajat_kebebasan_efektif'] = null;
+            $agregat['faktor_cakupan_k'] = $galat['k_diketik'];
+            $agregat['ketidakpastian_diperluas'] = null;
+            $u95 = null;
+        }
+
         return [
             'hasil' => [
                 'titik_ke' => (int) $titik['titik_ke'],
@@ -189,6 +308,7 @@ class WaktuCalculator
                 'ketidakpastian_diperluas' => $agregat['ketidakpastian_diperluas'],
                 'u95_sertifikat' => $u95,
                 'type_b' => $typeB,
+                'galat_excel' => $galat,
             ],
             'budget' => $budget,
             'alasan' => null,
