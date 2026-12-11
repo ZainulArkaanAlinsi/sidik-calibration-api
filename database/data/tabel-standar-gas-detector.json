@@ -1,0 +1,65 @@
+{
+  "_sumber": "Dulu konstanta GasDetectorProfile::GAS (master Gas Detector: nilai botol Rigas, resolusi, desimal cetak, rentang). Dipindah ke data acuan 11 Des 2026 dengan angka yang sama persis. `standar` sengaja hanya NAMA, tanpa serial (keempat botol Rigas ber-S/N sama).",
+  "gas": [
+    {
+      "kode": "CO",
+      "nilai": 101.0,
+      "label": "CO",
+      "satuan": "ppm",
+      "resolusi": 1.0,
+      "desimal": 0,
+      "desimal_sertifikat": 0,
+      "desimal_u95": 1,
+      "rentang": 1999.0,
+      "remark": "Carbon Monoxide (CO)",
+      "standar": [
+        "Standar Gas Mixture (CO)"
+      ]
+    },
+    {
+      "kode": "H2S",
+      "nilai": 25.0,
+      "label": "H2S",
+      "satuan": "ppm",
+      "resolusi": 1.0,
+      "desimal": 0,
+      "desimal_sertifikat": 0,
+      "desimal_u95": 1,
+      "rentang": 200.0,
+      "remark": "Hydrogen Sulfide (H₂S)",
+      "standar": [
+        "Standar Gas Mixture (H₂S)"
+      ]
+    },
+    {
+      "kode": "CH4",
+      "nilai": 50.0,
+      "label": "CH4",
+      "satuan": "%LEL",
+      "resolusi": 1.0,
+      "desimal": 0,
+      "desimal_sertifikat": 0,
+      "desimal_u95": 1,
+      "rentang": 100.0,
+      "remark": "Methane (CH4)",
+      "standar": [
+        "Standar Gas Mixture (CH4)"
+      ]
+    },
+    {
+      "kode": "O2",
+      "nilai": 17.9,
+      "label": "O2",
+      "satuan": "%",
+      "resolusi": 0.1,
+      "desimal": 1,
+      "desimal_sertifikat": 1,
+      "desimal_u95": 2,
+      "rentang": 30.0,
+      "remark": "Oxygen (O2)",
+      "standar": [
+        "Standar Gas Mixture (O2)"
+      ]
+    }
+  ]
+}

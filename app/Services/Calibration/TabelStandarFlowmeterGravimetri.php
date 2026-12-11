@@ -2,6 +2,7 @@
 
 namespace App\Services\Calibration;
 
+use App\Services\Acuan\SumberAcuan;
 use RuntimeException;
 
 /**
@@ -42,8 +43,10 @@ class TabelStandarFlowmeterGravimetri
      */
     public const AMBANG_JARAK_TABEL = 0.10;
 
-    /** @var array<string, mixed>|null */
-    private ?array $data = null;
+    /** Berkas mandiri = cadangan/seed; berkas paket = tempat bagian `gravimetri` hidup di Studio. */
+    public const BERKAS = 'tabel-standar-flowmeter-gravimetri.json';
+
+    public const BERKAS_PAKET = 'tabel-standar-flowmeter.json';
 
     /**
      * Satu timbangan menurut mode dan kodenya, atau `null` kalau tidak ada.
@@ -292,14 +295,33 @@ class TabelStandarFlowmeterGravimetri
         return $rapi;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * Isi tabel gravimetri — dari paket data acuan `flowmeter` (kunci `gravimetri`), cadangannya berkas JSON sendiri.
+     *
+     * Varian ini bukan paket terpisah: satu sesi hanya membuka lingkup satu paket, dan kedua varian dihitung oleh
+     * profil Flowmeter yang sama. Versi yang sah SEBELUM kunci `gravimetri` masuk ke paket tidak punya bagian ini;
+     * untuk versi seperti itu dipakai berkas `tabel-standar-flowmeter-gravimetri.json` — angka yang sama persis dengan
+     * sebelum bagian ini dipindah ke Studio, jadi hasil sesi lama tidak bergeser (pola `SumberAcuan::nilai`).
+     *
+     * Tidak disimpan di instance: lingkup versi berganti antar-sesi, cache ada di `SumberAcuan` (dikunci versi+sha).
+     *
+     * @return array<string, mixed>
+     */
     private function data(): array
     {
-        if ($this->data !== null) {
-            return $this->data;
+        $isi = app(SumberAcuan::class)->isi('flowmeter', database_path('data/'.self::BERKAS_PAKET));
+
+        if (isset($isi['gravimetri']) && is_array($isi['gravimetri'])) {
+            return $isi['gravimetri'];
         }
 
-        $berkas = database_path('data/tabel-standar-flowmeter-gravimetri.json');
+        return $this->dariBerkas();
+    }
+
+    /** @return array<string, mixed> */
+    private function dariBerkas(): array
+    {
+        $berkas = database_path('data/'.self::BERKAS);
 
         if (! is_file($berkas)) {
             throw new RuntimeException(
@@ -314,6 +336,120 @@ class TabelStandarFlowmeterGravimetri
             throw new RuntimeException("Tabel standar Flowmeter Gravimetri di {$berkas} bukan JSON yang sah.");
         }
 
-        return $this->data = $isi;
+        return $isi;
+    }
+
+    /**
+     * Lembar skema Studio untuk bagian `gravimetri` paket `flowmeter` (disambung ke `FlowmeterProfile::skemaAcuan()`).
+     * Alamat sel master (`asal`) hanya diisi bila tercatat di generator; selain itu null — tidak dikarang.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function lembarSkema(): array
+    {
+        $kolom = static fn (string $kode, string $label, string $tipe, ?string $satuan = null, bool $perlu = false): array => [
+            'kode' => $kode, 'label' => $label, 'tipe' => $tipe, 'satuan' => $satuan, 'asal' => null, 'perlu_konfirmasi' => $perlu,
+        ];
+        $identitas = static fn (): array => [
+            $kolom('nama', 'Nama', 'teks'),
+            $kolom('merk', 'Merk', 'teks'),
+            $kolom('tipe', 'Tipe', 'teks'),
+            $kolom('seri', 'Nomor seri', 'teks'),
+            $kolom('tertelusur', 'Ketertelusuran', 'teks'),
+            $kolom('tanggal_kalibrasi', 'Tanggal kalibrasi', 'tanggal'),
+            $kolom('tanggal_jatuh_tempo', 'Jatuh tempo', 'tanggal'),
+        ];
+        $objek = static fn (string $kode, string $label, string $jalur, array $kolomnya): array => [
+            'kode' => $kode, 'label' => $label, 'jalur' => $jalur, 'jenis' => 'objek', 'kunci' => null,
+            'kolom' => $kolomnya, 'boleh_tambah_baris' => false,
+        ];
+        $daftar = static fn (string $kode, string $label, string $jalur, string $kunci, array $kolomnya): array => [
+            'kode' => $kode, 'label' => $label, 'jalur' => $jalur, 'jenis' => 'daftar', 'kunci' => $kunci,
+            'kolom' => $kolomnya, 'boleh_tambah_baris' => true,
+        ];
+
+        $lembar = [];
+
+        foreach (['totalizer' => [1, 2, 3, 4], 'flowrate' => [1, 2, 3]] as $mode => $kodeKode) {
+            foreach ($kodeKode as $k) {
+                $dasar = "gravimetri/timbangan/{$mode}/{$k}";
+                $nama = "grav_timbangan_{$mode}_{$k}";
+                $label = 'Timbangan gravimetri '.ucfirst($mode)." #{$k}";
+
+                $lembar[] = $objek($nama, $label, $dasar, [
+                    $kolom('kode', 'Kode timbangan', 'bulat'),
+                    $kolom('nama', 'Nama', 'teks'),
+                    $kolom('nama_kertas', 'Nama di kertas', 'teks_kosong'),
+                    $kolom('merk', 'Merk', 'teks'),
+                    $kolom('tipe', 'Tipe', 'teks'),
+                    $kolom('seri', 'Nomor seri', 'teks'),
+                    $kolom('tertelusur', 'Ketertelusuran', 'teks'),
+                    $kolom('tanggal_kalibrasi', 'Tanggal kalibrasi', 'tanggal'),
+                    $kolom('tanggal_jatuh_tempo', 'Jatuh tempo', 'tanggal'),
+                    $kolom('u95_kg', 'U95', 'desimal', 'kg'),
+                    $kolom('resolusi_kg', 'Resolusi', 'desimal', 'kg'),
+                    $kolom('satuan_tabel_koreksi', 'Satuan titik tabel koreksi (g/kg)', 'teks', null, true),
+                    $kolom('kestabilan_kg', 'Kestabilan', 'desimal', 'kg'),
+                    $kolom('drift_kg', 'Drift', 'desimal', 'kg'),
+                ]);
+                $lembar[] = $daftar($nama.'_koreksi', $label.' — tabel koreksi', $dasar.'/koreksi', 'titik', [
+                    $kolom('titik', 'Titik (satuan sesuai tabel)', 'bulat'),
+                    $kolom('koreksi_kg', 'Koreksi', 'desimal', 'kg'),
+                ]);
+            }
+        }
+
+        $lembar[] = $objek('grav_densitas_air', 'Densitas air (piknometer)', 'gravimetri/densitas_air', [
+            $kolom('volume_piknometer_ml', 'Volume piknometer', 'desimal', 'mL'),
+            $kolom('tanggal_ukur', 'Tanggal ukur', 'tanggal'),
+            $kolom('pic', 'PIC', 'teks'),
+            $kolom('tertelusur', 'Ketertelusuran', 'teks'),
+            $kolom('interpolasi', 'Interpolasi', 'teks', null, true),
+        ]);
+        $lembar[] = $daftar('grav_densitas_air_titik', 'Densitas air — titik suhu', 'gravimetri/densitas_air/titik', 'suhu_c', [
+            $kolom('suhu_c', 'Suhu', 'desimal', '°C'),
+            $kolom('tertimbang_g', 'Air tertimbang', 'desimal', 'g'),
+            $kolom('densitas_kg_per_l', 'Densitas', 'desimal', 'kg/L'),
+        ]);
+        $lembar[] = $objek('grav_kalibrator_suhu', 'Kalibrator suhu (gravimetri)', 'gravimetri/kalibrator_suhu', [
+            ...$identitas(),
+            $kolom('drift_c', 'Drift', 'desimal', '°C'),
+        ]);
+        $lembar[] = $daftar('grav_kalibrator_suhu_titik', 'Kalibrator suhu — titik', 'gravimetri/kalibrator_suhu/titik', 'pembacaan_c', [
+            $kolom('pembacaan_c', 'Pembacaan UUT', 'desimal', '°C'),
+            $kolom('koreksi_c', 'Koreksi', 'desimal', '°C'),
+            $kolom('u95_c', 'U95', 'desimal', '°C'),
+        ]);
+        $lembar[] = $objek('grav_sensor_suhu', 'Sensor suhu (gravimetri)', 'gravimetri/sensor_suhu', [
+            // Sensor tidak punya merk di berkas (tipe Type K saja).
+            ...array_values(array_filter($identitas(), static fn (array $k): bool => $k['kode'] !== 'merk')),
+            $kolom('u95_c', 'U95', 'desimal', '°C'),
+        ]);
+        $lembar[] = $objek('grav_timer', 'Timer (gravimetri)', 'gravimetri/timer', [
+            ...$identitas(),
+            $kolom('u95_s', 'U95', 'desimal', 's'),
+            $kolom('u95_min', 'U95', 'desimal', 'menit'),
+            $kolom('drift_min', 'Drift', 'desimal', 'menit'),
+        ]);
+        $lembar[] = $daftar('grav_timer_titik', 'Timer — titik', 'gravimetri/timer/titik', 'titik_min', [
+            $kolom('titik_min', 'Titik', 'desimal', 'menit'),
+            $kolom('koreksi_min', 'Koreksi', 'desimal', 'menit'),
+        ]);
+        $lembar[] = $objek('grav_konstanta', 'Konstanta metode gravimetri', 'gravimetri/konstanta', [
+            $kolom('densitas_udara_kg_per_l', 'Densitas udara', 'desimal', 'kg/L'),
+            $kolom('densitas_anak_timbang_kg_per_l', 'Densitas anak timbang', 'desimal', 'kg/L'),
+            $kolom('u95_densitas_air_kg_per_l', 'U95 densitas air', 'desimal', 'kg/L'),
+            $kolom('koefisien_muai_air_per_c', 'Koefisien muai air', 'desimal', '/°C'),
+            $kolom('persen_bouyancy', 'Bouyancy', 'desimal', '%'),
+            $kolom('pembagi_rect', 'Pembagi rectangular', 'desimal'),
+            $kolom('pembagi_normal', 'Pembagi normal', 'desimal'),
+            $kolom('pembagi_drift', 'Pembagi drift', 'desimal'),
+            $kolom('pembagi_ut_water', 'Pembagi u_t water', 'desimal'),
+            $kolom('vi_type_b', 'Derajat kebebasan Type B', 'desimal'),
+            $kolom('vi_normal', 'Derajat kebebasan normal', 'desimal'),
+            $kolom('volume_pipa_l', 'Volume pipa', 'desimal', 'L'),
+        ]);
+
+        return $lembar;
     }
 }

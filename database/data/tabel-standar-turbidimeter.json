@@ -1,0 +1,20 @@
+{
+  "_sumber": "Master Olah Data Turbidimeter: DATABASE!S13:S15 (nilai larutan standar) dan INPUT DATA!E17:G17 (resolusi per titik). Dulu konstanta TurbidimeterProfile::TITIK; dipindah ke data acuan 11 Des 2026 dengan angka yang sama persis. `desimal` = jumlah angka di belakang koma saat dicetak/dikirim ke mobile.",
+  "titik": [
+    {
+      "nilai": 1.0,
+      "resolusi": 0.01,
+      "desimal": 2
+    },
+    {
+      "nilai": 100.0,
+      "resolusi": 0.1,
+      "desimal": 1
+    },
+    {
+      "nilai": 1000.0,
+      "resolusi": 1.0,
+      "desimal": 0
+    }
+  ]
+}

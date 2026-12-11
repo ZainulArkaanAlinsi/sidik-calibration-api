@@ -93,19 +93,25 @@ class StudioAcuanSuntingController extends Controller
                 $nomor = 1 + (int) $paket->versi()->where('jenis', PaketAcuanVersi::JENIS_DATA)->lockForUpdate()->max('nomor_versi');
                 $shaDasar = PenentuVersiAcuan::sha256($dasar);
 
+                // Salinan byte kanonik dasar; `isi_sha256` baru dikunci saat diajukan. Kunci tingkat atas yang
+                // baru masuk ke berkas seed SESUDAH dasar disahkan (mis. `gravimetri` paket flowmeter) tidak ada
+                // di dasar, jadi lembarnya tidak bisa disunting: dilengkapi dari berkas seed, nilainya = nilai
+                // cadangan yang sudah dipakai hitungan versi dasar, jadi angka sesi tidak bergeser.
+                [$isiDraf, $dilengkapi] = $this->lengkapiKunciBaru((string) $dasar->isi, (string) $skema['sumber_json']);
+
                 $versi = PaketAcuanVersi::create([
                     'paket_acuan_id' => $paket->id,
                     'organization_id' => $paket->organization_id,
                     'jenis' => PaketAcuanVersi::JENIS_DATA,
                     'nomor_versi' => $nomor,
                     'status' => PaketAcuanVersi::STATUS_DRAF,
-                    // Salinan byte kanonik dasar; `isi_sha256` baru dikunci saat diajukan.
-                    'isi' => (string) $dasar->isi,
+                    'isi' => $isiDraf,
                     'skema_versi' => $paket->skema_versi,
                     'dasar_versi_id' => $dasar->id,
                     'alasan' => $data['alasan'],
                     'rujukan' => [
-                        ['jenis' => 'dasar', 'nilai' => PenentuVersiAcuan::label($dasar), 'catatan' => 'isi disalin dari versi berlaku (sha256 '.$shaDasar.')'],
+                        ['jenis' => 'dasar', 'nilai' => PenentuVersiAcuan::label($dasar), 'catatan' => 'isi disalin dari versi berlaku (sha256 '.$shaDasar.')'
+                            .($dilengkapi === [] ? '' : '; dilengkapi dari berkas seed: '.implode(', ', $dilengkapi))],
                     ],
                     'dibuat_oleh' => $request->user()->id,
                 ]);
@@ -123,6 +129,37 @@ class StudioAcuanSuntingController extends Controller
                 'kode' => 'nomor_versi_bentrok',
             ], 409);
         }
+    }
+
+    /**
+     * Lengkapi isi dasar dengan kunci tingkat atas (bukan `_`) yang ada di berkas seed tapi belum di dasar.
+     *
+     * @return array{string, list<string>} [isi kanonik, kunci yang ditambahkan]
+     */
+    private function lengkapiKunciBaru(string $isiDasar, string $sumberJson): array
+    {
+        $berkas = database_path('data/'.$sumberJson);
+        $dasar = json_decode($isiDasar, true);
+        $seed = is_file($berkas) ? json_decode((string) file_get_contents($berkas), true) : null;
+
+        if (! is_array($dasar) || ! is_array($seed)) {
+            return [$isiDasar, []];
+        }
+
+        $baru = array_values(array_filter(
+            array_keys(array_diff_key($seed, $dasar)),
+            static fn (int|string $k): bool => ! str_starts_with((string) $k, '_'),
+        ));
+
+        if ($baru === []) {
+            return [$isiDasar, []];
+        }
+
+        foreach (array_keys(array_diff_key($seed, $dasar)) as $k) {
+            $dasar[$k] = $seed[$k];
+        }
+
+        return [JsonKanonik::serialisasi($dasar), array_map('strval', $baru)];
     }
 
     /** `PUT versi/{versi}/sel` — ubah SATU sel draf. */

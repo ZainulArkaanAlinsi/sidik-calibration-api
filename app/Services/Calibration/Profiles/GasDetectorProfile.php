@@ -7,6 +7,7 @@ use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\Formula;
 use App\Models\Standard;
+use App\Services\Calibration\TabelStandarGasDetector;
 use App\Support\TataLetakSertifikat;
 
 /**
@@ -335,6 +336,23 @@ class GasDetectorProfile extends CalibrationProfile
     }
 
     /**
+     * Empat gas uji dari data acuan (paket `gas_detector`, Studio Data Acuan); cadangannya berkas
+     * `tabel-standar-gas-detector.json` yang isinya sama persis dengan konstanta [GAS] (dijaga `AcuanGasDetectorTest`).
+     *
+     * @return list<array{kode: string, nilai: float, label: string, satuan: string, resolusi: float, desimal: int, desimal_sertifikat: int, desimal_u95: int, rentang: float, remark: string, standar: list<string>}>
+     */
+    private function gas(): array
+    {
+        return TabelStandarGasDetector::gas();
+    }
+
+    /** Lapis 1: tabel gas uji (`tabel-standar-gas-detector.json`). */
+    public function skemaAcuan(): ?array
+    {
+        return TabelStandarGasDetector::skemaAcuan();
+    }
+
+    /**
      * KAN belum mengakreditasi gas detector sama sekali — dia tidak punya baris
      * di lampiran LK-285-IDN, dan kolom CMC di `DATABASE!S5:S8` masternya
      * kosong seluruhnya.
@@ -565,7 +583,7 @@ class GasDetectorProfile extends CalibrationProfile
     {
         return array_map(
             fn (array $g): string => $this->barisKapasitas($g['rentang'], null, $g['resolusi'], $g['satuan'], $g['kode']),
-            self::GAS,
+            $this->gas(),
         );
     }
 
@@ -622,7 +640,7 @@ class GasDetectorProfile extends CalibrationProfile
     {
         return array_map(
             fn (array $g): array => ['titik' => $g['nilai'], 'standar' => $g['standar']],
-            self::GAS,
+            $this->gas(),
         );
     }
 
@@ -855,7 +873,7 @@ class GasDetectorProfile extends CalibrationProfile
         $pilih = null;
         $jarakTerdekat = null;
 
-        foreach (self::GAS as $gas) {
+        foreach ($this->gas() as $gas) {
             $jarak = abs($titikUkur - $gas['nilai']);
 
             if ($jarak > self::TOLERANSI_TITIK) {
@@ -880,7 +898,7 @@ class GasDetectorProfile extends CalibrationProfile
             'kode_dokumen' => self::KODE_DOKUMEN,
             'judul' => 'Calibration Worksheet - Multi Gas Detector',
             'jumlah_pengulangan' => self::JUMLAH_PENGULANGAN,
-            'larutan_standar' => array_map(fn (array $g): float => $g['nilai'], self::GAS),
+            'larutan_standar' => array_map(fn (array $g): float => $g['nilai'], $this->gas()),
             // Alat bersatuan campuran — tiap baris membawa satuannya sendiri
             // lewat `tabel.baris[].satuan`. Kunci ini sengaja null biar
             // frontend nggak menempelkan satu satuan ke semua kolom.
@@ -922,7 +940,7 @@ class GasDetectorProfile extends CalibrationProfile
                             'resolusi' => $g['resolusi'],
                             'satuan' => $g['satuan'],
                         ],
-                        self::GAS,
+                        $this->gas(),
                     ),
                 ],
                 [
@@ -1054,7 +1072,7 @@ class GasDetectorProfile extends CalibrationProfile
                     'desimal' => $g['desimal'],
                     'remark' => $g['remark'],
                 ],
-                self::GAS,
+                $this->gas(),
             ),
             'kolom' => [
                 ['kode' => 'pembacaan', 'label' => 'Reading', 'tipe' => 'angka', 'satuan' => null],
