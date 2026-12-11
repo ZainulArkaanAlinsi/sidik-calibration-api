@@ -3622,6 +3622,94 @@
           "rujukan": "Master Olda Tachometer.xlsm 'PERHITUNGAN U95%' blok 6; docs/paritas-batch4.md B4-3"
         }
       ]
+    },
+    {
+      "kunci": "timbangan.revisi_gram_29mei",
+      "profil": "timbangan",
+      "lingkup": "hitung",
+      "judul": "Master Timbangan gram: revisi 29 Mei 2026 (B11-TB2)",
+      "pertanyaan": "Varian gram memakai workbook gram lama, atau revisi 3 (29 Mei 2026: STDEV keterulangan atas deviasi bernilai nol, Sr budget koreksi dari STDEV Middle/Maximum, pembulatan resolusi/3,4641)?",
+      "butir_tm": [
+        "timbangan#B11-TB2",
+        "docs/paritas-batch11.md B11-TB2"
+      ],
+      "pilihan": [
+        {
+          "kode": "lama",
+          "label": "Workbook gram sebelum revisi 29 Mei 2026 (perilaku produksi sampai 10 Des 2026)",
+          "perilaku": "Sr budget koreksi = STDEV(m, m') titik itu; STDEV keterulangan atas pembacaan mentah; pembulatan tetap 0,0005/1,73; cabang \"cek\" memblokir titik.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/VarianMasterTimbangan.php GRAM @10aa329e; (New) Master Olda Timbangan gram.xlsm (sha256 ce1a3936a59d)",
+          "bukti_singkat": "kode: VarianMasterTimbangan::GRAM"
+        },
+        {
+          "kode": "revisi_29mei",
+          "label": "Revisi 3 workbook gram (29 Mei 2026), seperti master terbaru",
+          "perilaku": "Sr budget koreksi dari STDEV keterulangan Middle (titik <= nominal tengah) atau Maximum, dibandingkan dengan Sres tanpa pembulatan, Sr <= Sres jatuh ke Sres; STDEV keterulangan atas deviasi (pembacaan - nol - nominal); pembulatan = resolusi alat / 3,4641; lantai Sres pada STDEV nol tanpa syarat resolusi. U95 koreksi sampel turun dari 0,000573 ke 0,0000994 g sehingga lantai CMC 0,00057 g menang; LOP 0,00077 menjadi 0,00030 g.",
+          "setara_master": "ya",
+          "bukti": "(New) Master Olda Timbangan gram.xlsm2.xlsm (sha256 7b288cdbede9): FORM VALIDASI!E67; 'PERHITUNGAN U95% - Correction'!N8/N34/.../N242, J19/J45/.../J253, J20/K20; 'PERHITUNGAN FC'!E99:E109, H99:H109; tests/Fixtures/paritas/timbangan-gram-revisi-29mei.json",
+          "bukti_singkat": "workbook gram xlsm2: Correction!N8, J20/K20, FC!E109"
+        }
+      ],
+      "bawaan": "lama",
+      "bukti_bawaan": "Perilaku produksi sampai 10 Des 2026 (VarianMasterTimbangan::GRAM @79280fc2, tidak berubah sampai 10aa329e); penetapan pemilik 11 Des 2026 memilih revisi_29mei untuk sesi bertanggal >= 2026-12-11.",
+      "dampak": "Hanya Timbangan varian gram. U95 koreksi dan U95 weighing hitung turun (sampel 0,000573 -> 0,0000994 g dan 0,000600 -> 0,000162 g); cetak mengikuti lantai CMC 0,00057 g; LOP 0,00077 -> 0,00030 g; k 2,0049 -> 1,9794.",
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-11",
+          "dicatat_pada": "2026-12-11",
+          "tanggal_keputusan": "2026-12-11",
+          "nilai": "revisi_29mei",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 11 Des 2026: perhitungan harus sama persis dengan workbook master Excel; sertifikat sebelum 11 Des 2026 tidak berubah.",
+          "rujukan": "(New) Master Olda Timbangan gram.xlsm2.xlsm (sha256 7b288cdbede9) FORM VALIDASI!E67; 'PERHITUNGAN U95% - Correction'!N8:N242, J19:J253, J20:K20; 'PERHITUNGAN FC'!E99:E109, H99:H109; tests/Fixtures/paritas/timbangan-gram-revisi-29mei.json"
+        }
+      ]
+    },
+    {
+      "kunci": "viscometer.nilai_larutan",
+      "profil": "viscometer",
+      "lingkup": "hitung",
+      "judul": "Nilai larutan standar Viscometer: sertifikat atau ketikan master (V-2, V-4)",
+      "pertanyaan": "Nilai acuan larutan 3000 cP (25 C dan 37,78 C) dan U95 larutan 100 cP memakai nilai sertifikat larutan di data standar, atau nilai yang dipakai sel master (3437/1398 cP diketik di T33/T34; 0,13 % x 99,65 di N16)?",
+      "butir_tm": [
+        "viscometer#V-2",
+        "viscometer#V-4"
+      ],
+      "pilihan": [
+        {
+          "kode": "sertifikat",
+          "label": "Nilai sertifikat larutan di data standar (perilaku produksi sampai 10 Des 2026)",
+          "perilaku": "Acuan 3000 cP dari tabel 3987/1613 cP; U95 larutan 100 cP 0,17 % x 99,65 = 0,169405 cP.",
+          "setara_master": "tidak",
+          "bukti": "database/seeders/ViscometerSeeder.php @79280fc2; sertifikat CAL/2026/08/0047 hanya reproduksi dengan 0,17 %",
+          "bukti_singkat": "data standar: tabel sertifikat"
+        },
+        {
+          "kode": "ketikan_master",
+          "label": "Nilai yang dipakai master, persis Excel",
+          "perilaku": "Acuan 3000 cP dari 3437 (25 C) dan 1398 (37,78 C): Standard Value 2891,02 -> 2495,68 cP, koreksi +181,22 -> -214,12; U95 larutan 100 cP 0,13 % x 99,65 = 0,129545 cP (uc 0,09466 -> 0,07734; U cetak tetap lantai CMC 0,2). Data standar tidak diubah.",
+          "setara_master": "ya",
+          "bukti": "5. Viscometer ... terbaru .xlsm PERHITUNGAN!T33/T34 (diketik) dan PERHITUNGAN U95%!N16; tests/Fixtures/paritas/viscometer.json",
+          "bukti_singkat": "workbook: T33/T34 diketik, N16 = 0,13 %"
+        }
+      ],
+      "bawaan": "sertifikat",
+      "bukti_bawaan": "Perilaku produksi sampai 10 Des 2026 (ViscometerSeeder @79280fc2); penetapan pemilik 11 Des 2026 memilih ketikan_master untuk sesi bertanggal >= 2026-12-11.",
+      "dampak": "Hanya Viscometer: titik 3000 cP (nilai standar dan koreksi berbalik tanda) dan budget titik 100 cP (U cetak sama karena lantai CMC). Sertifikat terbit tidak berubah.",
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-11",
+          "dicatat_pada": "2026-12-11",
+          "tanggal_keputusan": "2026-12-11",
+          "nilai": "ketikan_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 11 Des 2026: persis Excel, termasuk nilai ketikan master; sertifikat sebelum 11 Des 2026 (mis. CAL/2026/08/0047) tidak berubah.",
+          "rujukan": "5. Viscometer ... terbaru .xlsm: PERHITUNGAN!T33/T34 (3437/1398 cP, diketik) dan PERHITUNGAN U95%!N16 (0,13 % x 99,65); tests/Fixtures/paritas/viscometer.json; docs/paritas-viscometer.md V-2, V-4"
+        }
+      ]
     }
   ]
 }

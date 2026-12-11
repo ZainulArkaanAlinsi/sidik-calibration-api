@@ -62,3 +62,14 @@ Catatan V-6 (hitungan tangan dari sel fixture, tidak ada tes yang mengunci U blo
 ## Paritas 48 profil (10 Des 2026): V-2 dan V-4 TIDAK diubah di repo; baris untuk Studio
 
 Tabel larutan standar viscometer adalah DATA (`standards.koefisien_suhu` = `{tabel: [...]}` per larutan, diisi `database/seeders/ViscometerSeeder.php`, diubah lewat Studio), dan angka bawaan seeder = sertifikat Paragon larutan itu. Nilai master `PERHITUNGAN!T33/T34` = 3437 / 1398 cP adalah ANGKA KETIKAN yang menimpa rumus ke `Tabel Pengaruh Temperature` (3987 / 1613) di workbook yang sama (`INPUT DATA!K34` dan budget U95 titik itu memakai 3987), jadi menyamakan seeder berarti memalsukan nilai sertifikat larutan dan memutus U95 budget dari nilai acuannya. Tidak ada penulisan ke DB produksi. Bila TM menetapkan ikut master, ubah lewat Studio (baris tabel suhu larutan `Viscosity Standard Solution 3000 cP`, S/N 2241502068): `suhu 25.0 nilai 3987 -> 3437`; `suhu 37.78 nilai 1613 -> 1398`; efek: Standard Value titik 3000 cP 2891,02 -> 2495,68 cP, koreksi +181,22 -> -214,12 (tercetak `2496` / `-214`). Untuk V-2: larutan 100 cP (S/N 1241202088) kolom `u_persen` pada suhu 25 C 0,17 -> 0,13 (U95 larutan 0,1694 -> 0,1295 cP, tertutup lantai CMC 0,2). Catatan: sertifikat CAL/2026/08/0047 hanya bisa direproduksi dengan 0,17 %.
+
+## V-2 dan V-4 ikut master lewat saklar (11 Des 2026, keputusan pemilik: persis Excel)
+
+`standards.koefisien_suhu` tidak punya versi per tanggal dan tidak ditulis dari kode, jadi nilai master dipasang lewat saklar bertanggal `viscometer.nilai_larutan` (`sertifikat` bawaan | `ketikan_master`), penetapan pemilik `berlaku_mulai` 2026-12-11. Data larutan di DB dan seeder tidak berubah; sesi bertanggal sebelum 11 Des (mis. sertifikat CAL/2026/08/0047) tetap memakai nilai sertifikat.
+
+| Larutan | Nilai master | Sel master |
+|---|---|---|
+| 3000 cP, S/N 2241502068 | acuan 25 C = 3437 (tabel: 3987), 37,78 C = 1398 (tabel: 1613) | `PERHITUNGAN!T33`/`T34` (diketik) |
+| 100 cP, S/N 1241202088 | U95 larutan = 0,13 % x 99,65 = 0,129545 (tabel: 0,169405) | `PERHITUNGAN U95%!N16` |
+
+Titik 3000 cP: Standard Value `K35` 2891,02 -> 2495,68 cP (cetak 2496), koreksi `SERTIFIKAT!O25` +181,22 -> -214,12 (cetak -214); cek independen `calibration_calc.py interpolate` (Decimal): 2495,6776212832551 (3437/1398) dan 2891,0219092331768 (3987/1613). Titik 100 cP: uc 0,09466 -> 0,07734, U cetak tetap 0,2 (lantai CMC). Tes `test_saklar_nilai_larutan_ketikan_master_sama_dengan_excel_dan_sesi_lama_tidak_bergeser`; tes V-2/V-4 lama tetap mengunci selisih untuk sesi tanpa tanggal (bawaan).

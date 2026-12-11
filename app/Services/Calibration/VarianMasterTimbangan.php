@@ -127,7 +127,42 @@ final class VarianMasterTimbangan
         public readonly bool $deviasiKurangiNominal,
         /** STDEV keterulangan dihitung atas kolom pembacaan mentah, bukan deviasi. */
         public readonly bool $stdevAtasPembacaan,
+        public readonly bool $lantaiSresTanpaSyaratResolusi = false,
     ) {}
+
+    /**
+     * Master gram REVISI 29 Mei 2026 (`(New) Master Olda Timbangan gram.xlsm2.xlsm`,
+     * `FORM VALIDASI!D67:E67`), dipilih lewat saklar
+     * [TimbanganCalculator::PARAMETER_REVISI_GRAM_29MEI]. `kode` tetap `gram`
+     * (tabel standar dan jejak audit sama); yang berganti hanya rumus:
+     *
+     *  - Sr budget koreksi dari STDEV blok keterulangan (Middle bila titik <= nominal
+     *    tengah, Maximum bila di atasnya), bukan STDEV(m, m') titik itu
+     *    (`Correction!N8` dst. = `FC!E109`/`H109`), dan "cek" jatuh ke Sres.
+     *  - STDEV keterulangan atas kolom DEVIASI (pembacaan - nol - nominal), `FC!E99:E108`.
+     *  - Pembulatan = resolusi alat / 3,4641 (`Correction!J20` = `INPUT DATA!E17`, `K20`).
+     *  - Lantai Sres pada STDEV nol tanpa syarat resolusi (`FC!E109`, `H109`).
+     */
+    public function revisiGram29Mei(): self
+    {
+        return new self(
+            kode: $this->kode,
+            label: $this->label.' — revisi 29 Mei 2026',
+            substitusi: $this->substitusi,
+            barisPerTitik: $this->barisPerTitik,
+            uPembulatanTetap: null,
+            pembagiPembulatan: 3.4641,
+            eksentrisitasDibagiDua: $this->eksentrisitasDibagiDua,
+            turunanUKoreksi: $this->turunanUKoreksi,
+            ciDriftPertama: $this->ciDriftPertama,
+            keterulanganDuaKomponen: $this->keterulanganDuaKomponen,
+            sumberSr: self::SR_PITA_REVISI_29MEI,
+            uStandarMrefSaja: $this->uStandarMrefSaja,
+            deviasiKurangiNominal: $this->deviasiKurangiNominal,
+            stdevAtasPembacaan: false,
+            lantaiSresTanpaSyaratResolusi: true,
+        );
+    }
 
     /** Cara ui komponen "Uncertainty of Correction" diturunkan di budget Weighing. */
     public const U_KOREKSI_MENTAH = 'mentah';   // ui = U   (KG)
@@ -152,6 +187,10 @@ final class VarianMasterTimbangan
     // SUBSTITUSI — dua komponen (MID & MAX), masing-masing dari pasangan
     // (Sr akurasi, lantai Sres) sendiri. Lihat catatan silang-kabel di bawah.
     public const SR_DUA_PITA = 'dua_pita';
+
+    // GRAM revisi 29 Mei 2026 — pita keterulangan seperti KG, tetapi Sr dan Sres
+    // dibandingkan TANPA pembulatan 4 desimal (`IF(N8>N9, ...)`).
+    public const SR_PITA_REVISI_29MEI = 'pita_keterulangan_revisi_29mei';
 
     public static function dari(string $kode): self
     {

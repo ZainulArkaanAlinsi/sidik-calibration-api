@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 #[Fillable([
     'organization_id', 'calibration_session_id', 'user_id',
-    'template_id', 'template_versi', 'pipeline_versi', 'aturan_versi',
+    'template_id', 'template_versi', 'formulir_versi_id', 'formulir_sha256', 'pipeline_versi', 'aturan_versi',
     'status', 'alasan_gagal', 'pesan',
     'total_sel', 'sel_hijau', 'sel_kuning', 'sel_merah', 'sel_kosong',
     'kualitas', 'geometri', 'perangkat', 'payload', 'hasil',

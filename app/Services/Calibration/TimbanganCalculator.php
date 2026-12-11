@@ -62,6 +62,13 @@ class TimbanganCalculator
      */
     public const PARAMETER_UI_KOREKSI_SUBSTITUSI = 'timbangan.ui_koreksi_substitusi';
 
+    /**
+     * Saklar master gram: `lama` (bawaan kode, workbook gram sebelum 29 Mei 2026) atau
+     * `revisi_29mei` (workbook `... gram.xlsm2.xlsm`, revisi 3 divalidasi Manajer Teknis).
+     * Hanya varian gram; berlaku menurut `berlaku_mulai` penetapan, jadi sesi lama tidak bergeser.
+     */
+    public const PARAMETER_REVISI_GRAM_29MEI = 'timbangan.revisi_gram_29mei';
+
     public function __construct(private readonly GumCalculator $gum = new GumCalculator) {}
 
     /**
@@ -98,6 +105,11 @@ class TimbanganCalculator
             )->kode,
         );
 
+        if ($varian->kode === VarianMasterTimbangan::GRAM
+            && app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_REVISI_GRAM_29MEI) === 'revisi_29mei') {
+            $varian = $varian->revisiGram29Mei();
+        }
+
         $resolusi = (float) $sesi['resolusi'];
         $satuan = (string) ($sesi['satuan'] ?? TabelStandarTimbangan::basis($varian->kode));
         $digital = strtolower((string) ($sesi['tipe_display'] ?? 'digital')) !== 'mekanik';
@@ -133,6 +145,7 @@ class TimbanganCalculator
             }
 
             $kumulatif = $satu['kumulatif'];
+            $satu['titik_ke'] = (int) $titik['titik_ke'];
             $siap[] = ['titik_ke' => (int) $titik['titik_ke'], 'hitung' => $satu];
         }
 
@@ -494,6 +507,26 @@ class TimbanganCalculator
             ];
         }
 
+        if ($varian->sumberSr === VarianMasterTimbangan::SR_PITA_REVISI_29MEI) {
+            // `Correction!N8` dst.: titik <= nominal tengah (`FC!C96`) -> STDEV Middle (`E109`), di atasnya
+            // STDEV Maximum (`H109`). Titik ke-10 (`N242`) memakai ROUNDDOWN(titik, 0) untuk pembanding batas.
+            // Sr dan Sres dibandingkan tanpa pembulatan; Sr <= Sres jatuh ke Sres (cabang "cek" lama dihapus).
+            $total = (float) $titik['total_cn'];
+            $pembanding = ((int) ($titik['titik_ke'] ?? 0)) === 10 ? floor($total) : $total;
+            $sr = (float) ($pembanding <= (float) $ket['nominal_mid'] && $ket['nominal_mid'] > 0.0
+                ? $ket['stdev_mid']
+                : $ket['stdev_maks']);
+
+            return [[
+                'sumber' => 'repeatability',
+                'keterangan' => 'Repeatability',
+                'distribusi' => 't-student',
+                'u' => $sr > $sres ? $sr / sqrt(2.0) : $sres,
+                'ci' => 1.0,
+                'vi' => $sr > $sres ? 9.0 : 1000.0,
+            ]];
+        }
+
         if ($varian->sumberSr === VarianMasterTimbangan::SR_TITIK_AKURASI) {
             $sr = (float) $titik['sr'];
 
@@ -670,7 +703,7 @@ class TimbanganCalculator
         // Lantai Sres cuma berlaku buat timbangan yang resolusinya kasar —
         // master menjaganya dengan `resolusi > 0,001`. Timbangan analitik
         // ber-STDEV nol memang ber-STDEV nol.
-        $lantai = static fn (float $s): float => ($s === 0.0 && $resolusi > 0.001) ? $sres : $s;
+        $lantai = static fn (float $s): float => ($s === 0.0 && ($resolusi > 0.001 || $varian->lantaiSresTanpaSyaratResolusi)) ? $sres : $s;
 
         // STDEV tabel keterulangan apa adanya (sesudah lantai "timbangan
         // kasar"). Ini yang dipakai pemilihan pita varian kg DAN `Maximun

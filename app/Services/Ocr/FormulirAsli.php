@@ -5,6 +5,7 @@ namespace App\Services\Ocr;
 use App\Models\Equipment;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\CalibrationProfile;
+use App\Services\Ocr\Formulir\SumberFormulir;
 
 /**
  * Template pindai untuk formulir ASLI lab (`kertas: "asli"`) — kertas
@@ -77,8 +78,9 @@ class FormulirAsli
         ?Equipment $alat = null,
         ?int $jumlahPengulangan = null,
         ?string $kodeDokumen = null,
+        ?int $formulirVersiId = null,
     ): ?array {
-        $hasil = $this->cari($kode, $alat, $jumlahPengulangan, $kodeDokumen);
+        $hasil = $this->cari($kode, $alat, $jumlahPengulangan, $kodeDokumen, $formulirVersiId);
 
         return is_array($hasil) ? $hasil : null;
     }
@@ -99,6 +101,7 @@ class FormulirAsli
         ?Equipment $alat = null,
         ?int $jumlahPengulangan = null,
         ?string $kodeDokumen = null,
+        ?int $formulirVersiId = null,
     ): array|string|null {
         // Profil dulu, baru glob. Kode dari URL masuk pola glob, jadi `*` atau
         // `ph_*` yang lolos ke sini akan menangkap berkas alat lain.
@@ -108,7 +111,7 @@ class FormulirAsli
             return null;
         }
 
-        return $this->cariDariProfil($profil, $alat, $jumlahPengulangan, $kodeDokumen);
+        return $this->cariDariProfil($profil, $alat, $jumlahPengulangan, $kodeDokumen, null, $formulirVersiId);
     }
 
     /**
@@ -170,15 +173,24 @@ class FormulirAsli
         ?int $jumlahPengulangan,
         ?string $kodeDokumen,
         ?array $cetakBawaan = null,
+        ?int $formulirVersiId = null,
     ): array|string|null {
-        $semuaPeta = $this->semuaPeta($profil->kode());
+        $organisasiId = $alat?->organization_id === null ? null : (int) $alat->organization_id;
+
+        // Stempel revisi (pindai/sesi lama): versi itu dibaca apa adanya, siapa pun yang berlaku sekarang.
+        // Versi yang tak ditemukan (organisasi lain, bukan formulir template ini) jatuh ke pemilihan biasa.
+        $peta = $formulirVersiId === null
+            ? null
+            : $this->sumber()->petaDariVersi($formulirVersiId, $organisasiId, $profil->kode());
+
+        $semuaPeta = $peta === null ? $this->semuaPeta($profil->kode(), $organisasiId) : [$peta];
 
         if ($semuaPeta === []) {
             return null;
         }
 
         $cetak = $cetakBawaan ?? $this->template->dariProfil($profil, $alat);
-        $peta = $this->pilihPeta($semuaPeta, $cetak['kode_dokumen'] ?? null, $kodeDokumen);
+        $peta ??= $this->pilihPeta($semuaPeta, $cetak['kode_dokumen'] ?? null, $kodeDokumen);
 
         if (is_string($peta)) {
             return self::batasiPesan($peta);
@@ -278,6 +290,10 @@ class FormulirAsli
             'kode_dokumen' => $draf['kode_dokumen'] ?? null,
             'revisi' => $this->revisi($draf, $peta),
             'sumber_sha256' => $peta['sumber_sha256'] ?? null,
+            // Stempel versi Studio Formulir yang membaca template ini (null = berkas repo). HP/pindai
+            // menyimpannya; dikirim balik, versi yang sama dibaca ulang walau formulirnya sudah direvisi.
+            'formulir_versi_id' => $peta[SumberFormulir::PENANDA]['versi_id'] ?? null,
+            'formulir_sha256' => $peta[SumberFormulir::PENANDA]['sha'] ?? null,
             'judul' => $cetak['judul'],
             'satuan' => $cetak['satuan'],
             'jumlah_pengulangan' => $cetak['jumlah_pengulangan'],
@@ -340,21 +356,14 @@ class FormulirAsli
      *
      * @return list<array<string, mixed>>
      */
-    private function semuaPeta(string $templateId): array
+    private function semuaPeta(string $templateId, ?int $organisasiId = null): array
     {
-        $berkas = glob(self::folder().'/'.$templateId.'-*.peta.json') ?: [];
-        sort($berkas, SORT_NATURAL);
-        $hasil = [];
+        return $this->sumber()->petaUntukTemplate($templateId, $organisasiId);
+    }
 
-        foreach ($berkas as $jalur) {
-            $peta = json_decode((string) file_get_contents($jalur), true);
-
-            if (is_array($peta) && ($peta['template_id'] ?? null) === $templateId && is_string($peta['draf'] ?? null)) {
-                $hasil[] = $peta;
-            }
-        }
-
-        return $hasil;
+    private function sumber(): SumberFormulir
+    {
+        return app(SumberFormulir::class);
     }
 
     /**
@@ -506,6 +515,13 @@ class FormulirAsli
         // `basename` — nama draf datang dari berkas, tapi tetap tidak boleh
         // menunjuk keluar folder `asli/`. Satu draf boleh dipakai banyak peta
         // (lima Enclosure di satu kertas 0504).
+        // Versi Studio membawa drafnya sendiri (satu versi = peta + draf).
+        $tertanam = $peta[SumberFormulir::PENANDA]['draf'] ?? null;
+
+        if (is_array($tertanam)) {
+            return $tertanam;
+        }
+
         $jalurDraf = self::folder().'/'.basename((string) $peta['draf']);
 
         if (! is_file($jalurDraf)) {
