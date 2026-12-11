@@ -129,8 +129,21 @@ class ViscometerProfile extends CalibrationProfile
 
     /** Saklar V-6: `nominal` (bawaan) | `nol_master` (master `X75`/`X94` merujuk sel kosong). */
     public const PARAMETER_CI_SUHU_BLOK_TINGGI = 'viscometer.ci_suhu_blok_tinggi';
+
     /** Saklar V-3: `tetap_2` (bawaan) | `pendekatan_t_master` (master `AC61`, blok 3000/60000/100000 cP). */
     public const PARAMETER_K_PENDEKATAN_T = 'viscometer.k_pendekatan_t';
+
+    /**
+     * V-4 dan V-2 (keputusan pemilik 11 Des 2026, persis Excel): `sertifikat` (bawaan kode, nilai sertifikat larutan
+     * di `standards`) atau `ketikan_master` (nilai yang dipakai sel master: `PERHITUNGAN!T33`/`T34` = 3437/1398 cP
+     * pada 25/37,78 C untuk larutan 3000 cP S/N 2241502068, dan `PERHITUNGAN U95%!N16` = 0,13 % x 99,65 untuk
+     * larutan 100 cP S/N 1241202088). Data `standards` tidak diubah; sesi bertanggal sebelum `berlaku_mulai` tak bergeser.
+     */
+    public const PARAMETER_NILAI_LARUTAN = 'viscometer.nilai_larutan';
+
+    private const SERIAL_LARUTAN_3000 = '2241502068';
+
+    private const SERIAL_LARUTAN_100 = '1241202088';
 
     public const SATUAN = 'cP';
 
@@ -586,6 +599,38 @@ class ViscometerProfile extends CalibrationProfile
      * pendekatan t master `PERHITUNGAN U95%!AC61` = ((2,35746 x 1,099) + (v_eff x 1,9599999)) / v_eff; blok 100 dan
      * 1000 cP tetap k = 2 (sel k diketik 2). Bawaan `tetap_2`: null, k = 2 di semua titik.
      */
+    public function nilaiAcuanStandar(Standard $standard, ?float $suhuLarutan, float $titikUkur): ?float
+    {
+        if ((string) $standard->no_sertifikat === self::SERIAL_LARUTAN_3000 && $this->nilaiLarutanMaster()) {
+            $tabel = $standard->koefisien_suhu['tabel'] ?? null;
+
+            if (is_array($tabel)) {
+                $ketikan = [[25.0, 3437.0], [37.78, 1398.0]];
+
+                foreach ($tabel as &$baris) {
+                    foreach ($ketikan as [$suhu, $nilai]) {
+                        if (isset($baris['suhu']) && abs((float) $baris['suhu'] - $suhu) < 1e-9) {
+                            $baris['nilai'] = $nilai;
+                        }
+                    }
+                }
+                unset($baris);
+
+                $salinan = $standard->replicate();
+                $salinan->koefisien_suhu = ['tabel' => $tabel];
+
+                return $salinan->nilaiPadaSuhu($suhuLarutan);
+            }
+        }
+
+        return parent::nilaiAcuanStandar($standard, $suhuLarutan, $titikUkur);
+    }
+
+    private function nilaiLarutanMaster(): bool
+    {
+        return app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_NILAI_LARUTAN) === 'ketikan_master';
+    }
+
     public function konstantaPendekatanTFaktorCakupan(float $titikUkur, Standard $standard): ?float
     {
         if (app(ParameterKeputusanMetode::class)->nilai(self::PARAMETER_K_PENDEKATAN_T) !== 'pendekatan_t_master') {
@@ -928,6 +973,11 @@ class ViscometerProfile extends CalibrationProfile
 
         if ($uStandar === null) {
             return null;
+        }
+
+        // V-2: master `PERHITUNGAN U95%!N16` = 0,13 % x 99,65 (`Tabel Pengaruh Temperature!D41`).
+        if ((string) $standard->no_sertifikat === self::SERIAL_LARUTAN_100 && $this->nilaiLarutanMaster()) {
+            $uStandar = 0.0013 * $nominal;
         }
 
         // Rumus rumah lab, sama persis kayak Turbidimeter & Chlorine —

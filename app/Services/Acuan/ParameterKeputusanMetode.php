@@ -287,6 +287,7 @@ final class ParameterKeputusanMetode
         'dispensett.mpe_nominal',
         'viscometer.k_pendekatan_t',
         'timbangan.revisi_gram_29mei',
+        'viscometer.nilai_larutan',
     ];
 
     /**

@@ -52,6 +52,7 @@ class PenetapanIkutMasterTest extends TestCase
      */
     private const BERLAKU_SUSULAN = [
         'timbangan.revisi_gram_29mei' => '2026-12-11',
+        'viscometer.nilai_larutan' => '2026-12-11',
     ];
 
     protected function setUp(): void

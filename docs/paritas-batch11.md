@@ -227,7 +227,7 @@ Workbook: `(New) Master Olda Timbangan gram.xlsm2.xlsm` (sha256 12 awal `7b288cd
 | 5 | Difference LP terhadap Center (dulu nominal `FC!F128`) | `FC!D133:D137` | tidak ada perubahan angka: range (maks - min) invarian terhadap geseran konstan, aplikasi sudah memakai Center |
 | 6 | Data standar: F1 100 g (koreksi 0,00028, U 0,000092), M2 20 kg x10 (`STANDAR_AT!E67:G92`, `Drift AT M2(20kg)!I15:I57`), tanggal kalibrasi `J60` 30 Sep 2026 | `STANDAR_AT!E41:G41`, `E67:G92` | DATA, bukan rumus: tidak disentuh (sampel gram tidak memakainya); lewat Studio |
 
-Gerbang tanggal: `parameter-keputusan-metode.json` kunci `timbangan.revisi_gram_29mei`, bawaan `lama`, penetapan nomor 1 `berlaku_mulai` 2026-12-11 (keputusan pemilik 11 Des 2026). Sesi bertanggal sebelum itu memakai gram lama, angkanya tidak bergeser (`test_sesi_sebelum_berlaku_mulai_sama_dengan_gram_lama`).
+Gerbang tanggal: `parameter-keputusan-metode.json` kunci `timbangan.revisi_gram_29mei`, bawaan kode `lama` (agar sesi lama tidak bergeser) tetapi pilihan EFEKTIF sejak 2026-12-11 = `revisi_29mei` (master), penetapan nomor 1 `berlaku_mulai` 2026-12-11 (keputusan pemilik 11 Des 2026). Sesi bertanggal sebelum itu memakai gram lama, angkanya tidak bergeser (`test_sesi_sebelum_berlaku_mulai_sama_dengan_gram_lama`).
 
 Sebelum/sesudah titik 1 (5,000032 g): U hitung koreksi `Correction!R25` 0,000573 -> 0,0000994 g (uc 2,920e-4 -> 5,067e-5; veff 1041,5 -> 1859,1; k 1,9622 -> 1,9612); U95 cetak 0,00057 g di kedua sisi (lantai CMC `R26` menang); U hitung weighing `R21` 0,000600 -> 0,000162 g; k weighing `Y54` 2,0049 -> 1,9794; LOP `SERTIFIKAT!M46` 0,00077 -> 0,00030 g. U cetak sama, jadi sertifikat sampel hanya berubah di LOP dan k (turun).
 
