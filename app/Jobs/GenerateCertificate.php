@@ -27,6 +27,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -65,6 +66,8 @@ class GenerateCertificate implements ShouldQueue
      */
     public int $tries = 3;
 
+    public int $maxExceptions = 0;
+
     /**
      * @param  string|null  $berlakuSampai  Masa berlaku pilihan admin (`Y-m-d`).
      *                                      Null → pakai default masa berlaku organisasi.
@@ -83,9 +86,30 @@ class GenerateCertificate implements ShouldQueue
     ) {
         // Sertifikat organisasi SIMULASI (uji beban, 5 Des 2026) diparkir di
         // antrean yang tidak dibaca worker produksi — tidak menyerobot PDF asli.
+        // Sejak 11 Des 2026 sertifikat simulasi dirender lewat antrean biasa
+        // (`simulasi.render_pdf`), dibatasi lajunya oleh `middleware()`.
         if (Simulasi::sesi($calibrationSessionId)) {
-            $this->onQueue(Simulasi::ANTREAN);
+            if (Simulasi::renderPdf($calibrationSessionId)) {
+                // Pelepasan oleh pembatas laju bukan kegagalan: jangan menghabiskan `tries`.
+                $this->tries = 60;
+                $this->maxExceptions = 3;
+            } else {
+                $this->onQueue(Simulasi::ANTREAN);
+            }
         }
+    }
+
+    /**
+     * Render PDF simulasi dibatasi `simulasi.render_per_menit` (limiter `simulasi-render`);
+     * sertifikat asli tidak dibatasi.
+     *
+     * @return array<int, object>
+     */
+    public function middleware(): array
+    {
+        return $this->queue === Simulasi::ANTREAN || ! Simulasi::sesi($this->calibrationSessionId)
+            ? []
+            : [new RateLimited('simulasi-render')];
     }
 
     public function handle(): void
@@ -96,7 +120,15 @@ class GenerateCertificate implements ShouldQueue
         // Kecuali uji alur penuh (`AlurUji`, tahap `alur`): di sana sertifikat SENGAJA dirender
         // sungguhan, satu per profil alat, supaya jalur PDF-nya terbukti.
         if (Simulasi::sesi($this->calibrationSessionId) && ! Simulasi::ujiAlurBerjalan()) {
-            Simulasi::parkirSertifikat($this->calibrationSessionId);
+            if (! Simulasi::renderPdf($this->calibrationSessionId)) {
+                Simulasi::parkirSertifikat($this->calibrationSessionId);
+
+                return;
+            }
+
+            // Dirender sungguhan, tetapi dalam pagar uji alur: tidak ada surel, push,
+            // maupun panggilan HTTP luar (termasuk ke akun lab sungguhan).
+            Simulasi::dalamUjiAlur(fn () => $this->handle());
 
             return;
         }

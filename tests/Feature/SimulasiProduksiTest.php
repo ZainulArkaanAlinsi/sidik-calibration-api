@@ -262,6 +262,9 @@ class SimulasiProduksiTest extends TestCase
 
     public function test_sesi_contoh_lewat_api_asli_dengan_status_beragam_dan_nomor_per_organisasi(): void
     {
+        // Mode parkir (saklar `simulasi.render_pdf` mati); mode render diuji di SimulasiRenderPdfTest.
+        config(['simulasi.render_pdf' => false]);
+
         $this->siapkanSemua();
         $simId = Simulasi::organisasi()->id;
 
@@ -388,6 +391,9 @@ class SimulasiProduksiTest extends TestCase
 
     public function test_job_sertifikat_simulasi_tidak_pernah_masuk_antrean_default(): void
     {
+        // Mode parkir (saklar `simulasi.render_pdf` mati); mode render diuji di SimulasiRenderPdfTest.
+        config(['simulasi.render_pdf' => false]);
+
         Queue::fake();
 
         $this->siapkanSemua();
@@ -402,6 +408,9 @@ class SimulasiProduksiTest extends TestCase
 
     public function test_bersihkan_409_selama_job_sertifikat_simulasi_masih_di_antrean_worker(): void
     {
+        // Mode parkir (saklar `simulasi.render_pdf` mati); mode render diuji di SimulasiRenderPdfTest.
+        config(['simulasi.render_pdf' => false]);
+
         // Antrean sungguhan (`database`, seperti produksi): job SIM diparkir di
         // antrean `simulasi`, tidak satu pun di `default`, sertifikat menunggu.
         config(['queue.default' => 'database']);
