@@ -9,10 +9,10 @@ use App\Models\Customer;
 use App\Models\Equipment;
 use App\Models\EquipmentCategory;
 use App\Models\Organization;
-use App\Models\Standard;
 use App\Models\User;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\CalibrationProfile;
+use App\Services\Standar\PenyediaStandarMaster;
 use App\Support\Simulasi;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +37,9 @@ use Throwable;
  * Bahan bacaan tiap profil: `database/uji-alur/<profil>.json`, dibuat
  * `simulasi:fixture-alur` dari sesi contoh master (angka master, jadi di dalam rentang dan
  * pita CMC alatnya). Standar & thermohygro dicari di organisasi sasaran menurut NAMA; yang
- * tidak ketemu → langkah `isi` gagal dengan pesan yang menyebut namanya (tidak dikarang).
+ * tidak ada dibuatkan dari nilai master (`PenyediaStandarMaster`: persis → normalisasi → master → buat otomatis,
+ * ditandai `perlu_dilengkapi`); hanya yang tanpa nilai master menahan langkah `isi`, dengan pesan yang menyebut
+ * namanya (tidak dikarang).
  *
  * Idempoten: sesi dikenali lewat `client_request_id` deterministik; panggilan ulang
  * melanjutkan dari langkah terakhir yang tercapai dan tidak pernah menggandakan apa pun.
@@ -546,16 +548,18 @@ class AlurUji
      */
     public function muatan(Organization $org, CalibrationProfile $profil, array $fx, Equipment $alat, Customer $pt): array|string
     {
-        $standar = Standard::query()->where('organization_id', $org->id)->get()->keyBy('nama');
+        $penyedia = app(PenyediaStandarMaster::class);
+        $diperoleh = [];
         $sesi = (array) ($fx['sesi'] ?? []);
         $hilang = [];
 
-        $cari = function (?string $nama) use ($standar, &$hilang): ?int {
+        $cari = function (?string $nama) use ($penyedia, $org, &$diperoleh, &$hilang): ?int {
             if ($nama === null || $nama === '') {
                 return null;
             }
 
-            $s = $standar->get($nama);
+            // Rantai nama persis → normalisasi → nilai master → buat otomatis (ditandai `perlu_dilengkapi`).
+            $s = $diperoleh[$nama] ??= $penyedia->cari($org->id, $nama);
 
             if ($s === null) {
                 $hilang[$nama] = true;
@@ -590,7 +594,7 @@ class AlurUji
         $thermohygro = $cari($sesi['thermohygro_nama'] ?? null);
 
         if ($hilang !== []) {
-            return 'Standar/thermohygro berikut tidak ada di organisasi ini (dicari menurut nama persis): '
+            return 'Standar/thermohygro berikut tidak ada di organisasi ini dan tidak punya nilai master untuk dibuatkan (tidak dikarang): '
                 .implode('; ', array_keys($hilang)).'.';
         }
 

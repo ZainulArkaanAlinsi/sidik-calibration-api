@@ -8,6 +8,7 @@ use App\Models\Certificate;
 use App\Models\Customer;
 use App\Models\Equipment;
 use App\Models\Organization;
+use App\Models\Standard;
 use App\Models\User;
 use App\Services\Simulasi\AlurUji;
 use App\Services\Simulasi\PenyiapSimulasi;
@@ -189,10 +190,11 @@ class UjiAlurPenuhTest extends TestCase
         $this->assertSame(1, $hasil['diproses']);
 
         $l = $hasil['laporan'][0];
-        // Organisasi SIMULASI tidak punya standar master: yang diuji berhenti di langkah isi dengan
-        // alasan yang menyebut standarnya — bukan sesi karangan, bukan galat diam.
-        $this->assertSame('isi', $l['langkah']);
-        $this->assertStringContainsString('tidak ada di organisasi ini', (string) $l['pesan']);
+        // Arahan pemilik 11 Des 2026: organisasi SIMULASI tidak punya standar terdaftar, tetapi data master yang kurang
+        // TIDAK menahan lembar kerja — standar dibuatkan dari master dan ditandai `perlu_dilengkapi`.
+        $this->assertSame('ok', $l['langkah'], (string) $l['pesan']);
+        $this->assertTrue(Standard::query()->where('organization_id', $sim->id)->where('perlu_dilengkapi', true)->where('sumber', 'master')->exists());
+        $this->assertSame(0, Standard::query()->where('organization_id', $this->labLain->id)->count());
 
         $this->assertSame($sebelum['lab_lain_pt'], Customer::query()->where('organization_id', $this->labLain->id)->count());
         $this->assertSame(0, CalibrationSession::withTrashed()->where('organization_id', '!=', $sim->id)->where('client_request_id', 'like', '51a1%')->count());

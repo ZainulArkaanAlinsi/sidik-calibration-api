@@ -72,7 +72,7 @@ class ThermohygroSeeder extends Seeder
      * @param  array<string, mixed>  $th
      * @return array<string, mixed>
      */
-    private function parameterKondisi(array $th): array
+    public function parameterKondisi(array $th): array
     {
         $titik = $th['titik_kalibrasi'] ?? null;
 

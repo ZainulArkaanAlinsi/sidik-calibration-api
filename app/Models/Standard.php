@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'organization_id', 'nama', 'merk', 'model', 'serial_number', 'no_sertifikat',
     'tertelusur_ke', 'berlaku_sampai', 'ketidakpastian', 'satuan_ketidakpastian',
     'faktor_cakupan', 'drift', 'koefisien_suhu', 'parameter_kondisi',
+    'perlu_dilengkapi', 'sumber',
 ])]
 class Standard extends Model
 {
@@ -32,7 +33,27 @@ class Standard extends Model
             'drift' => 'float',
             'koefisien_suhu' => 'array',
             'parameter_kondisi' => 'array',
+            'perlu_dilengkapi' => 'boolean',
         ];
+    }
+
+    /** Sumber baris yang dibuat otomatis dari data master (lihat PenyediaStandarMaster). */
+    public const SUMBER_MASTER = 'master';
+
+    /** Kolom isi data; menyunting salah satunya (pada baris `perlu_dilengkapi`) membersihkan tanda. */
+    private const KOLOM_ISI = [
+        'nama', 'merk', 'model', 'serial_number', 'no_sertifikat', 'tertelusur_ke', 'berlaku_sampai',
+        'ketidakpastian', 'satuan_ketidakpastian', 'faktor_cakupan', 'drift', 'koefisien_suhu', 'parameter_kondisi',
+    ];
+
+    protected static function booted(): void
+    {
+        // Standar dari master yang disunting manusia (Studio/API/panel) = sudah dilengkapi.
+        static::updating(function (self $standar): void {
+            if ($standar->getOriginal('perlu_dilengkapi') && ! $standar->isDirty('perlu_dilengkapi') && $standar->isDirty(self::KOLOM_ISI)) {
+                $standar->perlu_dilengkapi = false;
+            }
+        });
     }
 
     public const STATUS_VALID = 'valid';
