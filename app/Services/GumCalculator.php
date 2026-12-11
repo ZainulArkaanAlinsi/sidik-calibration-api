@@ -169,7 +169,7 @@ class GumCalculator
         // Lewat profil: bawaannya `Standard::nilaiPadaSuhu()` persis (null -> nominal), dan
         // cuma Conductivity yang bisa menggantinya: parameter keputusan metode
         // `conductivity.nilai_acuan_larutan_1412`.
-        $titikUkur = $profil->nilaiAcuanStandar($standard, $suhuLarutan, $titikUkur) ?? $titikUkur;
+        $titikUkur = $profil->nilaiAcuanStandar($standard, $suhuLarutan, $titikUkur, $kanonik !== 1.0) ?? $titikUkur;
 
         $n = count($pembacaan);
 

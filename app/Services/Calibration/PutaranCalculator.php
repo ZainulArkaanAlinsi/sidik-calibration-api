@@ -78,6 +78,94 @@ class PutaranCalculator
      */
     public const PARAMETER_PENGULANGAN_CENTRIFUGE_BLOK1 = 'centrifuge.pengulangan_blok1';
 
+    /**
+     * Saklar sel rusak master Tachometer (keputusan pemilik 11 Des 2026: persis Excel termasuk sel rusak).
+     * Bawaan kode = hitung benar; penetapan pemilik memilih pilihan master untuk sesi >= 2026-12-11.
+     */
+    public const PARAMETER_BLOK5_PITA = 'tachometer.blok5_pita_sertifikat';
+
+    public const PARAMETER_BLOK5_DRIFT = 'tachometer.blok5_drift_standar';
+
+    public const PARAMETER_BLOK5_PENGULANGAN = 'tachometer.blok5_pengulangan';
+
+    public const PARAMETER_BLOK5_DAYA_BACA = 'tachometer.blok5_daya_baca_standar';
+
+    public const PARAMETER_BLOK6_PENGULANGAN = 'tachometer.blok6_pengulangan_alamat';
+
+    /** Pita sertifikat yang dirujuk `N98 = 'SERTIFIKAT KALIBRATOR'!F15`. */
+    private const NOMINAL_PITA_F15 = 5000.0;
+
+    private function blok5Tachometer(array $konteks): bool
+    {
+        return ($konteks['alat'] ?? null) === 'tachometer' && (int) ($konteks['blok_ke'] ?? 0) === 5;
+    }
+
+    private function pilihan(string $kunci): ?string
+    {
+        return app(ParameterKeputusanMetode::class)->nilai($kunci);
+    }
+
+    private function pitaF15Master(array $konteks): bool
+    {
+        return $this->blok5Tachometer($konteks) && $this->pilihan(self::PARAMETER_BLOK5_PITA) === 'f15_master';
+    }
+
+    private function driftNolMaster(array $konteks): bool
+    {
+        return $this->blok5Tachometer($konteks) && $this->pilihan(self::PARAMETER_BLOK5_DRIFT) === 'tautan_luar_nol_master';
+    }
+
+    private function pengulanganNolMaster(array $konteks): bool
+    {
+        return $this->blok5Tachometer($konteks) && $this->pilihan(self::PARAMETER_BLOK5_PENGULANGAN) === 'baris_kosong_master';
+    }
+
+    private function dayaBacaDiketikMaster(array $konteks): bool
+    {
+        return $this->blok5Tachometer($konteks) && $this->pilihan(self::PARAMETER_BLOK5_DAYA_BACA) === 'diketik_0_1_master';
+    }
+
+    /** `MAX(PERHITUNGAN!G94:L94)` di blok 6: simpangan baku blok 5, bukan blok sendiri (B4-3). */
+    private function pengulanganBlok6DariBlok5(array $konteks): bool
+    {
+        return ($konteks['alat'] ?? null) === 'tachometer'
+            && (int) ($konteks['blok_ke'] ?? 0) === 6
+            && isset($konteks['pengulangan_blok_sebelumnya'])
+            && $this->pilihan(self::PARAMETER_BLOK6_PENGULANGAN) === 'baris_blok5_master';
+    }
+
+    /**
+     * Pengulangan terbesar (type A dan n) di antara titik sebuah blok: bahan `pengulangan_blok_sebelumnya`
+     * untuk blok 6 (alamat master menunjuk baris blok 5).
+     *
+     * @param  list<array{titik_ukur: float|int|string, pembacaan: array}>  $titik
+     * @return array{type_a: float, n: int}|null
+     */
+    public function pengulanganTerbesar(array $titik): ?array
+    {
+        $hasil = null;
+
+        foreach ($titik as $t) {
+            $p = array_map(
+                static fn ($v): float => (float) $v,
+                array_values(array_filter($t['pembacaan'], static fn ($v): bool => is_numeric($v))),
+            );
+
+            if ((float) $t['titik_ukur'] <= 0.0 || count($p) < 2) {
+                continue;
+            }
+
+            $n = count($p);
+            $typeA = $this->standarDeviasi($p, array_sum($p) / $n) / sqrt($n);
+
+            if ($hasil === null || $typeA >= $hasil['type_a']) {
+                $hasil = ['type_a' => $typeA, 'n' => $n];
+            }
+        }
+
+        return $hasil;
+    }
+
     private function pengulanganBlok1SelTunggal(array $konteks): bool
     {
         return ($konteks['alat'] ?? null) === 'centrifuge'
@@ -276,7 +364,8 @@ class PutaranCalculator
             $dihitung,
         ));
 
-        $uSertifikat = $this->tabel->u95Sertifikat($nominalTertinggi);
+        $nominalPita = $this->pitaF15Master($konteks) ? self::NOMINAL_PITA_F15 : $nominalTertinggi;
+        $uSertifikat = $this->tabel->u95Sertifikat($nominalPita);
 
         if ($uSertifikat === null) {
             foreach ($dihitung as $t) {
@@ -296,7 +385,7 @@ class PutaranCalculator
         $sqrt3 = sqrt(3);
         // Lewat [resolusiStandar] supaya ambangnya satu tempat — `nominal_standar`
         // memang sudah nominal sertifikat, jadi pemetaan ulangnya no-op di sini.
-        $resolusiStandar = $this->resolusiStandar($nominalTertinggi);
+        $resolusiStandar = $this->dayaBacaDiketikMaster($konteks) ? self::RESOLUSI_STANDAR_MASTER_BLOK5 : $this->resolusiStandar($nominalTertinggi);
         $resolusiUut = (float) $konteks['resolusi_uut'];
         $satuan = $konteks['satuan'];
 
@@ -321,12 +410,25 @@ class PutaranCalculator
             $nPengulangan = (int) $dihitung[0]['jumlah_pengulangan'];
         }
 
+        if ($this->pengulanganBlok6DariBlok5($konteks)) {
+            // Master blok 6: `=MAX(PERHITUNGAN!G94:L94)` membaca baris simpangan baku BLOK 5 (B4-3).
+            $typeA = (float) $konteks['pengulangan_blok_sebelumnya']['type_a'];
+            $nPengulangan = (int) $konteks['pengulangan_blok_sebelumnya']['n'];
+        }
+
+        if ($this->pengulanganNolMaster($konteks)) {
+            // Master blok 5: `=MAX(PERHITUNGAN!G113:L113)` baris kosong = 0. Derajat bebas tetap n - 1.
+            $typeA = 0.0;
+        }
+
+        $driftU = $this->driftNolMaster($konteks) ? 0.0 : $this->driftKalibrator() / sqrt(3);
+
         return [
             [
                 'sumber' => 'ketidakpastian_standar',
                 'keterangan' => sprintf(
                     'Sertifikat kalibrator %s (U95=%s %s pada pita %s %s, k=2)',
-                    $this->tabel->standar()['nama'], $uSertifikat, $satuan, $nominalTertinggi, $satuan,
+                    $this->tabel->standar()['nama'], $uSertifikat, $satuan, $nominalPita, $satuan,
                 ),
                 'distribusi' => 'normal',
                 'u' => $uSertifikat / 2.0,
@@ -351,18 +453,24 @@ class PutaranCalculator
             ],
             [
                 'sumber' => 'drift_standar',
-                'keterangan' => sprintf(
-                    'Drift tachometer standar (setengah-lebar %s %s dari %d sertifikat)',
-                    $this->driftKalibrator(), $satuan, $this->tabel->jumlahSnapshotDrift(),
-                ),
+                'keterangan' => $this->driftNolMaster($konteks)
+                    ? "Drift tachometer standar 0 {$satuan}: tautan luar kosong '[1]Drift Std Kalibrator'!K54, persis master (keputusan pemilik 11 Des 2026)"
+                    : sprintf(
+                        'Drift tachometer standar (setengah-lebar %s %s dari %d sertifikat)',
+                        $this->driftKalibrator(), $satuan, $this->tabel->jumlahSnapshotDrift(),
+                    ),
                 'distribusi' => 'persegi',
-                'u' => $this->driftKalibrator() / $sqrt3,
+                'u' => $driftU,
                 'ci' => 1.0,
                 'vi' => 1_000_000.0,
             ],
             [
                 'sumber' => 'pengulangan_pembacaan',
-                'keterangan' => sprintf('Pengulangan %d pembacaan, simpangan baku terbesar di blok', $nPengulangan),
+                'keterangan' => $this->pengulanganNolMaster($konteks)
+                    ? 'Pengulangan 0: baris kosong MAX(PERHITUNGAN!G113:L113), persis master (keputusan pemilik 11 Des 2026)'
+                    : ($this->pengulanganBlok6DariBlok5($konteks)
+                        ? sprintf('Pengulangan %d pembacaan dari baris simpangan baku BLOK 5 (MAX(PERHITUNGAN!G94:L94)), persis master (keputusan pemilik 11 Des 2026)', $nPengulangan)
+                        : sprintf('Pengulangan %d pembacaan, simpangan baku terbesar di blok', $nPengulangan)),
                 'distribusi' => 't-student',
                 'u' => $typeA,
                 'ci' => 1.0,
@@ -426,7 +534,7 @@ class PutaranCalculator
             $pitaMaster = $this->tabel->u95Sertifikat(self::NOMINAL_PITA_RUJUKAN_MASTER_BLOK5);
             $pitaApp = $this->tabel->u95Sertifikat($nominalTertinggi);
 
-            if ($pitaMaster !== null) {
+            if ($pitaMaster !== null && ! $this->pitaF15Master($konteks)) {
                 $beda[] = [
                     'kode' => 'putaran_pita_sertifikat_blok5_f15',
                     'sel' => "PERHITUNGAN U95% blok 5 (baris 98-109) -> 'SERTIFIKAT KALIBRATOR'!F15",
@@ -448,7 +556,7 @@ class PutaranCalculator
             // Tanpa baris ini U95 'versi master' tidak bisa direkonsiliasi ke 1,6949.
             $resolusiApp = $this->resolusiStandar($nominalTertinggi);
 
-            if (abs($resolusiApp - self::RESOLUSI_STANDAR_MASTER_BLOK5) > 1e-12) {
+            if (! $this->dayaBacaDiketikMaster($konteks) && abs($resolusiApp - self::RESOLUSI_STANDAR_MASTER_BLOK5) > 1e-12) {
                 $beda[] = [
                     'kode' => 'putaran_resolusi_standar_blok5_ambang',
                     'sel' => 'PERHITUNGAN U95% blok 5 -> komponen daya baca tachometer standar (ter-cache u = 0,028868 = 0,1/2/sqrt(3))',
@@ -466,31 +574,36 @@ class PutaranCalculator
                 ];
             }
 
-            $beda[] = [
-                'kode' => 'putaran_drift_blok5_tautan_luar_k54',
-                'sel' => "PERHITUNGAN U95% blok 5 -> '[1]Drift Std Kalibrator'!K54",
-                'sumber' => 'drift_standar',
-                'u_master' => 0.0,
-                'vi_master' => $viApp('drift_standar'),
-                'uraian' => sprintf(
-                    'Drift standar: master 0 %s (tautan ke workbook LAIN, sel K54 kosong, nilai tinggal cache); aplikasi setengah-lebar %s %s.',
-                    $satuan, self::angka($this->tabel->driftSetengahLebar()), $satuan,
-                ),
-                'dasar' => 'Kerusakan salin-tempel (tautan luar [1]); blok lain memakai K35 (docs/pertanyaan-lab-waktu-frekuensi.md §2).',
-            ];
+            if (! $this->driftNolMaster($konteks)) {
+                $beda[] = [
+                    'kode' => 'putaran_drift_blok5_tautan_luar_k54',
+                    'sel' => "PERHITUNGAN U95% blok 5 -> '[1]Drift Std Kalibrator'!K54",
+                    'sumber' => 'drift_standar',
+                    'u_master' => 0.0,
+                    'vi_master' => $viApp('drift_standar'),
+                    'uraian' => sprintf(
+                        'Drift standar: master 0 %s (tautan ke workbook LAIN, sel K54 kosong, nilai tinggal cache); aplikasi setengah-lebar %s %s.',
+                        $satuan, self::angka($this->tabel->driftSetengahLebar()), $satuan,
+                    ),
+                    'dasar' => 'Kerusakan salin-tempel (tautan luar [1]); blok lain memakai K35 (docs/pertanyaan-lab-waktu-frekuensi.md §2).',
+                ];
+            }
 
-            $beda[] = [
-                'kode' => 'putaran_pengulangan_blok5_baris_kosong',
-                'sel' => 'PERHITUNGAN U95% blok 5 -> MAX(PERHITUNGAN!G113:L113)',
-                'sumber' => 'pengulangan_pembacaan',
-                'u_master' => 0.0,
-                'vi_master' => $viApp('pengulangan_pembacaan'),
-                'uraian' => sprintf(
-                    'Pengulangan: master 0 %s (baris 113 kosong); aplikasi simpangan baku terbesar blok / sqrt(n) = %s %s.',
-                    $satuan, self::angka($uApp('pengulangan_pembacaan')), $satuan,
-                ),
-                'dasar' => 'Kerusakan salin-tempel; lima blok lain memakai baris 34/49/64/79/94 (docs/pertanyaan-lab-waktu-frekuensi.md §2).',
-            ];
+            if (! $this->pengulanganNolMaster($konteks)) {
+
+                $beda[] = [
+                    'kode' => 'putaran_pengulangan_blok5_baris_kosong',
+                    'sel' => 'PERHITUNGAN U95% blok 5 -> MAX(PERHITUNGAN!G113:L113)',
+                    'sumber' => 'pengulangan_pembacaan',
+                    'u_master' => 0.0,
+                    'vi_master' => $viApp('pengulangan_pembacaan'),
+                    'uraian' => sprintf(
+                        'Pengulangan: master 0 %s (baris 113 kosong); aplikasi simpangan baku terbesar blok / sqrt(n) = %s %s.',
+                        $satuan, self::angka($uApp('pengulangan_pembacaan')), $satuan,
+                    ),
+                    'dasar' => 'Kerusakan salin-tempel; lima blok lain memakai baris 34/49/64/79/94 (docs/pertanyaan-lab-waktu-frekuensi.md §2).',
+                ];
+            }
         } elseif ($alat === 'centrifuge' || $alat === 'tachometer') {
             // Drift kalibrator: berlaku di SEMUA blok selain blok 5 Tachometer
             // (di blok itu master malah memakai 0, lihat atas).

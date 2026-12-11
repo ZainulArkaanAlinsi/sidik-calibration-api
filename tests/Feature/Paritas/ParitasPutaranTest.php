@@ -108,7 +108,32 @@ class ParitasPutaranTest extends TestCase
             'satuan' => 'rpm',
             'alat' => self::profil($alat)->kode(),
             'blok_ke' => $indeks + 1,
+            'pengulangan_blok_sebelumnya' => $indeks >= 1 ? (new PutaranCalculator)->pengulanganTerbesar($this->titikMentah($w, $w['blok'][$indeks - 1])) : null,
         ]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $w
+     * @param  array<string, mixed>  $blok
+     * @return list<array<string, mixed>>
+     */
+    private function titikMentah(array $w, array $blok): array
+    {
+        return array_map(static fn (array $t): array => [
+            'titik_ke' => $t['titik_ke'],
+            'titik_ukur' => self::nilai($t['set_point']),
+            'pembacaan' => array_map('floatval', $t['pembacaan']['nilai']),
+        ], self::titikBlok($w, $blok));
+    }
+
+    private function pilihBlok5MasterPersis(): void
+    {
+        $this->pakaiPenetapanBanyak([
+            PutaranCalculator::PARAMETER_BLOK5_PITA => 'f15_master',
+            PutaranCalculator::PARAMETER_BLOK5_DRIFT => 'tautan_luar_nol_master',
+            PutaranCalculator::PARAMETER_BLOK5_PENGULANGAN => 'baris_kosong_master',
+            PutaranCalculator::PARAMETER_BLOK5_DAYA_BACA => 'diketik_0_1_master',
+        ], '2000-01-01');
     }
 
     /**
@@ -621,6 +646,66 @@ class ParitasPutaranTest extends TestCase
         }
 
         $this->assertGreaterThan(0, $dicek);
+    }
+
+    /**
+     * Keputusan pemilik 11 Des 2026 (persis Excel termasuk sel rusak), Tachometer blok 5 (T-9 + B4-2): dengan empat
+     * saklar `tachometer.blok5_*` pada pilihan master, kelima komponen, uc, v_eff, k, U sebelum lantai, dan U95 cetak
+     * SAMA dengan sel Excel (U 1,69487, bukan 4,44807); jejak audit tidak mencatat selisih lagi. Bawaan tak berubah
+     * (tes SELISIH di atas).
+     */
+    public function test_saklar_tachometer_blok5_persis_master_u_sama_dengan_excel_termasuk_sel_rusak(): void
+    {
+        $w = self::w('tachometer');
+        $blok = $w['blok'][4];
+        $bawaan = $this->hitungBlok('tachometer', 4, versiMaster: true);
+
+        $this->pilihBlok5MasterPersis();
+        $h = $this->hitungBlok('tachometer', 4, versiMaster: true);
+        $a = $blok['agregat'];
+
+        $this->assertKomponenSamaExcel($blok, $h, 'tachometer blok 5 persis master');
+        $this->assertSamaExcel($a['uc'], $h['ketidakpastian_gabungan'], 'uc');
+        $this->assertSamaExcel($a['veff'], (float) $h['derajat_kebebasan_efektif'], 'v_eff');
+        $this->assertKSamaExcel($a['k'], $h['faktor_cakupan_k'], 'k');
+        $this->assertUSamaExcel($a['u_hitung'], $h['ketidakpastian_diperluas'], 'U sebelum lantai CMC = 1,69487');
+        $this->assertUSamaExcel($a['u_cetak'], $h['u95_sertifikat'], 'U sesudah lantai CMC');
+        $this->assertSame($blok['cetak_u95']['teks'], self::keTitik(TataLetakSertifikat::formatAngka($h['u95_sertifikat'], '0.0')), 'U95 cetak');
+        $this->assertSame([], $h['catatan_audit'], 'tidak ada selisih dari master yang tersisa');
+        $this->assertLessThan((float) $bawaan['ketidakpastian_diperluas'], (float) $h['ketidakpastian_diperluas'], 'bawaan lebih besar (4,44807)');
+
+        // Blok lain tidak tersentuh saklar blok 5.
+        foreach ([0, 1, 2, 3] as $i) {
+            $this->assertKomponenSamaExcel($w['blok'][$i], $this->hitungBlok('tachometer', $i, versiMaster: true), 'tachometer blok '.($i + 1));
+        }
+    }
+
+    /**
+     * B4-3 persis master (keputusan pemilik 11 Des 2026): blok 6 membaca baris simpangan baku BLOK 5
+     * (`=MAX(PERHITUNGAN!G94:L94)`). Sampel sama dengan Excel; dengan pembacaan blok 6 yang diubah, ui pengulangan
+     * tetap milik blok 5 (seperti sel Excel), sedangkan bawaan memakai titik blok sendiri.
+     */
+    public function test_saklar_tachometer_blok6_pengulangan_membaca_baris_blok5(): void
+    {
+        $w = self::w('tachometer');
+        $blok = $w['blok'][5];
+
+        $this->pakaiPenetapan(PutaranCalculator::PARAMETER_BLOK6_PENGULANGAN, 'baris_blok5_master', '2000-01-01');
+        $h = $this->hitungBlok('tachometer', 5, versiMaster: true);
+        $this->assertKomponenSamaExcel($blok, $h, 'tachometer blok 6 persis master');
+        $this->assertUSamaExcel($blok['agregat']['u_hitung'], $h['ketidakpastian_diperluas'], 'U blok 6');
+
+        $titik6 = $this->titikMentah($w, $blok);
+        $titik6[0]['pembacaan'] = [$titik6[0]['titik_ukur'] - 40.0, $titik6[0]['titik_ukur'] + 40.0, $titik6[0]['titik_ukur']];
+        $rujukan = (new PutaranCalculator)->pengulanganTerbesar($this->titikMentah($w, $w['blok'][4]));
+        $konteks = [
+            'resolusi_uut' => 2 * self::nilai($blok['komponen']['resolusi_alat']['u_mentah']),
+            'cmc' => self::nilai($blok['agregat']['cmc']),
+            'satuan' => 'rpm', 'alat' => 'tachometer', 'blok_ke' => 6,
+            'pengulangan_blok_sebelumnya' => $rujukan,
+        ];
+        $ubah = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-11', fn (): array => (new PutaranCalculator(new TabelStandarPutaranVersiMasterParitas))->hitungBlok($titik6, $konteks));
+        $this->assertSamaExcel($blok['komponen']['pengulangan_pembacaan']['ui'], (float) self::komponen($ubah)['pengulangan_pembacaan']['u'], 'ui pengulangan tetap milik baris blok 5');
     }
 
     /**

@@ -145,3 +145,10 @@ Bawaan = perilaku produksi sekarang, pilihan lain = ikut master, `penetapan` kos
 Aturan pemilik 9 Des 2026: ikut master, KECUALI sel master rusak, maka perilaku sekarang dipertahankan dan alasannya dicatat.
 - **timer_stopwatch** (B11-T2/T3/T5, `docs/paritas-batch11.md`): 5 titik hantu `30` ms dari sel kosong, `#REF!` pada Set Point 2-10, cetak 0.8 di bawah CMC 0,81. Tidak ditiru; aplikasi menghitung benar dan mencatatnya.
 - **tachometer blok 5** (T-9, B4-2, B4-3): pita sertifikat `F15` (seharusnya `F18`), drift menunjuk tautan luar kosong `[1]Drift Std Kalibrator!K54`, pengulangan `=MAX(PERHITUNGAN!G113:L113)` (baris kosong), daya baca `K94` diketik 0,1. Meniru ketiganya memulihkan U Excel 1,69487 (aplikasi 4,44807) yaitu sel salin-tempel yang rusak; U cetak sama (5,0, lantai CMC). Tanpa saklar sampai TM menjawab.
+
+## Persis Excel termasuk sel rusak (11 Des 2026): Tachometer blok 5 dan 6
+
+Keputusan pemilik 11 Des 2026. Lima saklar baru (bawaan kode = hitung benar untuk sesi lama; penetapan pemilik = pilihan master, berlaku sesi >= 2026-12-11): `tachometer.blok5_pita_sertifikat` (`f15_master`: U95 pita 5000 rpm 1,6 bukan 3,1), `tachometer.blok5_drift_standar` (`tautan_luar_nol_master`: 0), `tachometer.blok5_pengulangan` (`baris_kosong_master`: 0), `tachometer.blok5_daya_baca_standar` (`diketik_0_1_master`: 0,1 rpm, B4-2) dan `tachometer.blok6_pengulangan_alamat` (`baris_blok5_master`: blok 6 membaca baris simpangan baku blok 5, B4-3).
+- Hasil blok 5: U sebelum lantai CMC 4,44807 menjadi 1,69487 = Excel (uc, v_eff, k, kelima komponen sama); U95 cetak tetap 5,0 (lantai CMC). Jejak audit tidak lagi mencatat selisih blok 5 untuk saklar yang master.
+- Tes: `ParitasPutaranTest::test_saklar_tachometer_blok5_persis_master_*` dan `test_saklar_tachometer_blok6_*`.
+- Master di sini TIDAK menampilkan kode galat (sel menghitung angka dari sel kosong/tautan luar ter-cache 0), jadi tidak ada penanda galat; nilainya yang ditiru.

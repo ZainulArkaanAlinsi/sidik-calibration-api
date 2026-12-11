@@ -521,6 +521,14 @@ abstract class ProfilPutaran extends CalibrationProfile
                     // (`type_b_components`); tidak memengaruhi angka apa pun.
                     'alat' => $this->kode(),
                     'blok_ke' => $indeksBlok + 1,
+                    // Master Tachometer blok 6 membaca baris simpangan baku BLOK 5 (B4-3); dipakai hanya bila
+                    // saklar `tachometer.blok6_pengulangan_alamat` = `baris_blok5_master`.
+                    'pengulangan_blok_sebelumnya' => $indeksBlok >= 1
+                        ? $kalk->pengulanganTerbesar(array_map(static fn (array $t): array => [
+                            'titik_ukur' => (float) $t['titik_ukur'],
+                            'pembacaan' => $t['pembacaan'],
+                        ], $blok[$indeksBlok - 1]))
+                        : null,
                 ],
             );
 
