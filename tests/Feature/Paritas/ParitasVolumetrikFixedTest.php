@@ -130,7 +130,7 @@ class ParitasVolumetrikFixedTest extends TestCase
     private function hitungSesi(string $kunci): array
     {
         $s = self::s($kunci);
-        $hasil = (new V)->hitungSesi('fixed', $this->masukanTitik($s), $this->blokSesi($s), null, V::parameterRev7());
+        $hasil = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => (new V)->hitungSesi('fixed', $this->masukanTitik($s), $this->blokSesi($s), null, V::parameterRev7()));
 
         $this->assertTrue($hasil['boleh_terbit'], "{$kunci}: sesi harus bisa terbit");
         $this->assertSame([], $hasil['ditolak'], "{$kunci}: tidak ada titik ditolak");
@@ -153,7 +153,7 @@ class ParitasVolumetrikFixedTest extends TestCase
         $profil = app(CalibrationProfileRegistry::class)->untukAlat($alat);
 
         $blok = $this->blokSesi($s);
-        $hasil = $profil->hitungPerGrup([[
+        $hasil = app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): ?array => $profil->hitungPerGrup([[
             'titik_ke' => 1,
             'titik_ukur' => self::nilai($s['alat']['titik_ukur']),
             'pembacaan' => [],
@@ -172,7 +172,7 @@ class ParitasVolumetrikFixedTest extends TestCase
                 'vol_isi' => $m['isi_g']['nilai'],
                 'vol_suhu' => $m['suhu_air_awal_akhir_c']['nilai'],
             ],
-        ]], $alat);
+        ]], $alat));
 
         $this->assertNotNull($hasil, "{$kunci}: profil harus menghitung");
         $this->assertSame([], $hasil['belum_dihitung'], "{$kunci}: tidak ada titik ditahan");
@@ -638,5 +638,59 @@ class ParitasVolumetrikFixedTest extends TestCase
 
         $this->assertSame('=MAX(H39:L39)', $s['hitung']['rumus_o35'], "{$kunci}: rumus O35 master");
         $this->assertSamaExcel($s['budget']['suhu']['rentang_c'], $t['rentang_suhu'], "{$kunci}: rentang suhu master (H21) = aplikasi");
+    }
+
+    // ------------------------------------------------------------------ saklar rumus V20 (paritas 48 profil, 10 Des 2026)
+
+    /**
+     * Saklar `volumetrik.rumus_v20`. Bawaan `master_h60` = `PERHITUNGAN!H60` (suku muai kaca bersarang di suku daya apung).
+     * `iso_4787` = suku muai kaca sebagai pengali terpisah. Audit 10 Des: Labu 200 mL (LU-200-1, 25,56 C) bedanya
+     * 0,0111 mL (199,85125 lawan 199,84014), bukan "~0,0001 mL" seperti docblock lama.
+     */
+    public function test_saklar_rumus_v20_master_h60_bawaan_dan_iso_4787_labu_200ml(): void
+    {
+        $h = self::s('LU-200-1')['hitung'];
+        $m = self::nilai($h['massa_rata_rata_g']);
+        $rhoAir = self::nilai($h['rho_air_rata_rata']);
+        $rhoUdara = self::nilai($h['rho_udara']);
+        $gamma = self::nilai($h['gamma']);
+        $suhu = self::nilai($h['suhu_rata_rata_c']);
+        $rhoAt = self::nilai($h['rho_anak_timbangan']);
+
+        // Bawaan = sel H60 master.
+        $master = V::v20($m, $rhoAir, $rhoUdara, $gamma, $suhu, $rhoAt);
+        $this->assertSamaExcel($h['v20'], $master, 'V20 bawaan = H60');
+        $this->assertSame($master, V::v20($m, $rhoAir, $rhoUdara, $gamma, $suhu, $rhoAt, V::RUMUS_V20_MASTER));
+
+        // ISO 4787 dihitung ulang mandiri: m/(rho_w - rho_a) x (1 - rho_a/rho_b) x [1 - gamma (t - 20)].
+        $iso = V::v20($m, $rhoAir, $rhoUdara, $gamma, $suhu, $rhoAt, V::RUMUS_V20_ISO);
+        $mandiri = $m / ($rhoAir - $rhoUdara) * (1 - $rhoUdara / $rhoAt) * (1 - $gamma * ($suhu - 20.0));
+        $this->assertEqualsWithDelta($mandiri, $iso, 1e-12);
+
+        $this->assertEqualsWithDelta(199.85125, $master, 5e-6);
+        $this->assertEqualsWithDelta(199.84014, $iso, 5e-6);
+        $this->assertEqualsWithDelta(0.0111, $master - $iso, 5e-5, 'selisih master - ISO pada Labu 200 mL');
+        $this->assertGreaterThan(0.01, $master - $iso);
+    }
+
+    public function test_rumus_v20_tidak_dikenal_gagal_keras(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        V::v20(199.0, 0.9969, 0.0012, 1e-5, 25.5, 8.0, 'ngarang');
+    }
+
+    /** Lewat jalur hitungSesi: bawaan tak berubah (= Excel H60), saklar `iso_4787` menggeser V20 persis rumus ISO. */
+    public function test_saklar_rumus_v20_lewat_hitung_sesi_bawaan_sama_excel_dan_iso_berbeda(): void
+    {
+        $s = self::s('LU-200-1');
+        ['titik' => $bawaan] = $this->hitungSesi('LU-200-1');
+        $this->assertSamaExcel($s['hitung']['v20'], $bawaan['v20'], 'V20 bawaan lewat hitungSesi = H60');
+
+        $this->pakaiPenetapan(V::PARAMETER_RUMUS_V20, 'iso_4787', '2000-01-01');
+        ['titik' => $iso] = $this->hitungSesi('LU-200-1');
+
+        $harap = V::v20($bawaan['massa_rata_rata'], $bawaan['rho_air_rata_rata'], self::nilai($s['hitung']['rho_udara']), self::nilai($s['hitung']['gamma']), $bawaan['suhu_rata_rata'], self::nilai($s['hitung']['rho_anak_timbangan']), V::RUMUS_V20_ISO);
+        $this->assertEqualsWithDelta($harap, $iso['v20'], 1e-9, 'V20 iso lewat hitungSesi = rumus ISO');
+        $this->assertEqualsWithDelta(0.0111, $bawaan['v20'] - $iso['v20'], 5e-5);
     }
 }

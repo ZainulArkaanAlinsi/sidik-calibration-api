@@ -217,8 +217,14 @@ class ParameterMetodeSpektroDanKonduktivitasTest extends TestCase
             $this->assertSame($std111->nilaiPadaSuhu(25.0), $profil->nilaiAcuanStandar($std111, 25.0, 111.0));
         });
 
-        // Sesi lama atau tanpa lingkup: tetap konstanta 1412.
+        // Sesi lama: tetap konstanta 1412. Tanpa lingkup tanggal = galat (audit paritas 10 Des 2026), bukan bawaan diam-diam.
         $this->assertSame(1412.0, $gerbang->untukTanggal('2026-11-30', fn (): ?float => $profil->nilaiAcuanStandar($this->standar1412(), 25.0, 1412.0)));
-        $this->assertSame(1412.0, $profil->nilaiAcuanStandar($this->standar1412(), 25.0, 1412.0));
+        ParameterKeputusanMetode::wajibkanTanggal();
+        $this->expectException(\RuntimeException::class);
+        try {
+            $profil->nilaiAcuanStandar($this->standar1412(), 25.0, 1412.0);
+        } finally {
+            ParameterKeputusanMetode::wajibkanTanggal(false);
+        }
     }
 }

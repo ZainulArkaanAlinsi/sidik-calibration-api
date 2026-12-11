@@ -4,6 +4,8 @@ namespace Tests\Unit;
 
 use App\Services\Acuan\ParameterKeputusanMetode;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
@@ -105,11 +107,15 @@ class ParameterKeputusanMetodeTest extends TestCase
         'autoclave.komponen_ekstrapolasi_tekanan',
         'dispensett.mpe_nominal',
         'viscometer.k_pendekatan_t',
+        // Paritas 48 profil (10 Des 2026): lantai CMC Jangka Sorong (P-13) dan rumus V20 volumetrik jadi saklar.
+        'jangka_sorong.lantai_cmc',
+        'volumetrik.rumus_v20',
     ];
 
     protected function tearDown(): void
     {
         ParameterKeputusanMetode::lupakan();
+        ParameterKeputusanMetode::wajibkanTanggal(false);
         parent::tearDown();
     }
 
@@ -183,18 +189,91 @@ class ParameterKeputusanMetodeTest extends TestCase
         $this->assertSame(self::KUNCI_WAJIB, array_keys($terperiksa['parameter']));
     }
 
-    public function test_tanpa_lingkup_jawabannya_selalu_bawaan_kode(): void
+    /**
+     * Audit paritas 10 Des 2026: pembaca tanpa tanggal dan tanpa lingkup TIDAK boleh diam-diam
+     * jatuh ke bawaan lama. Mode ketat (opt-in): gagal keras untuk SETIAP parameter registri.
+     */
+    public function test_mode_ketat_tanpa_tanggal_dan_tanpa_lingkup_gagal_keras(): void
     {
+        ParameterKeputusanMetode::wajibkanTanggal();
         $gerbang = $this->gerbang();
 
         foreach ($this->berkas()['parameter'] as $p) {
-            $putusan = $gerbang->putusan($p['kunci']);
-
-            $this->assertSame($p['bawaan'], $putusan->nilai, $p['kunci']);
-            $this->assertTrue($putusan->bawaan, $p['kunci']);
-            $this->assertSame(0, $putusan->nomorPenetapan, $p['kunci']);
-            $this->assertNull($putusan->tanggalAcuan, $p['kunci']);
+            try {
+                $gerbang->putusan($p['kunci']);
+                $this->fail("{$p['kunci']}: dibaca tanpa tanggal dan tanpa lingkup seharusnya galat.");
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('tanpa tanggal dan tanpa lingkup', $e->getMessage(), $p['kunci']);
+            }
         }
+    }
+
+    /**
+     * Di produksi tanpa lingkup = HARI INI (penetapan yang berlaku sekarang), bukan bawaan kode, dan
+     * dicatat di log; tidak ada 500 di tengah cetak sertifikat.
+     */
+    public function test_tanpa_tanggal_dan_tanpa_lingkup_memakai_hari_ini_bukan_bawaan_dan_dicatat(): void
+    {
+        ParameterKeputusanMetode::tanggalTanpaLingkupUntukUji(null);
+        Carbon::setTestNow('2026-12-11 09:00:00');
+        Log::spy();
+
+        try {
+            $gerbang = $this->gerbang($this->fiktif([$this->entri(1, '2026-12-01')]));
+            $putusan = $gerbang->putusan('uji.pilihan');
+
+            $this->assertSame('b', $putusan->nilai, 'penetapan yang berlaku hari ini, bukan bawaan `a`');
+            $this->assertFalse($putusan->bawaan);
+            $this->assertSame('2026-12-11', $putusan->tanggalAcuan);
+            Log::shouldHaveReceived('warning')->withArgs(
+                static fn (string $pesan): bool => str_contains($pesan, 'tanpa tanggal dan tanpa lingkup'),
+            )->once();
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_registri_nyata_tanpa_lingkup_mengikuti_penetapan_pemilik_hari_ini(): void
+    {
+        ParameterKeputusanMetode::tanggalTanpaLingkupUntukUji(null);
+        Carbon::setTestNow('2026-12-11 09:00:00');
+        Log::spy();
+
+        try {
+            $gerbang = $this->gerbang();
+
+            // Dulu bawaan `dipasang`, `konstanta_1412`, `pita_akreditasi` (angka lama); sekarang master.
+            $this->assertSame('master', $gerbang->nilai('flowmeter_totalizer.lantai_cmc'));
+            $this->assertSame('master', $gerbang->nilai('flowmeter_flowrate.lantai_cmc'));
+            $this->assertSame('master', $gerbang->nilai('jangka_sorong.lantai_cmc'));
+            $this->assertSame('polinomial_suhu', $gerbang->nilai('conductivity.nilai_acuan_larutan_1412'));
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_penetapan_ikut_master_9_des_berlaku_untuk_sesi_10_des_dan_tidak_menggeser_sesi_lama(): void
+    {
+        $gerbang = $this->gerbang();
+
+        foreach ([
+            'flowmeter_totalizer.lantai_cmc' => ['dipasang', 'master'],
+            'flowmeter_flowrate.lantai_cmc' => ['dipasang', 'master'],
+            'jangka_sorong.lantai_cmc' => ['pita_akreditasi', 'master'],
+            'conductivity.nilai_acuan_larutan_1412' => ['konstanta_1412', 'polinomial_suhu'],
+        ] as $kunci => [$lama, $baru]) {
+            $this->assertSame($lama, $gerbang->nilai($kunci, '2026-12-09'), "{$kunci}: sesi lama tidak boleh bergeser");
+            $this->assertSame($baru, $gerbang->nilai($kunci, '2026-12-10'), "{$kunci}: sesi >= 2026-12-10 ikut master");
+
+            $entri = collect($this->berkas()['parameter'])->firstWhere('kunci', $kunci)['penetapan'][0];
+            $this->assertSame('Zainul Arkaan (Pemilik PT SIDIK)', $entri['diputuskan_oleh']);
+            $this->assertSame('keputusan pemilik 9 Des: ikut master', $entri['alasan']);
+            $this->assertSame('2026-12-09', $entri['tanggal_keputusan']);
+            $this->assertSame('2026-12-10', $entri['berlaku_mulai']);
+        }
+
+        // V20 bukan penetapan pemilik: bawaan = master (H60), ISO hanya pilihan Studio.
+        $this->assertSame('master_h60', $gerbang->nilai('volumetrik.rumus_v20', '2026-12-10'));
     }
 
     public function test_tiap_pilihan_menyebut_sumber_bukti_dan_apakah_sama_dengan_master(): void
@@ -217,7 +296,7 @@ class ParameterKeputusanMetodeTest extends TestCase
         foreach ($this->berkas()['parameter'] as $p) {
             $this->assertSame(
                 $p['penetapan'] === [] ? 'menunggu_tm' : 'diputuskan',
-                $gerbang->putusan($p['kunci'])->status,
+                $gerbang->putusan($p['kunci'], '2026-12-09')->status,
                 $p['kunci'],
             );
         }
@@ -295,10 +374,10 @@ class ParameterKeputusanMetodeTest extends TestCase
 
     public function test_lingkup_tanggal_menentukan_jawaban_dan_dilepas_walau_galat(): void
     {
+        ParameterKeputusanMetode::tanggalTanpaLingkupUntukUji(null);
         $gerbang = $this->gerbang($this->fiktif([$this->entri(1, '2026-12-01')]));
 
         $this->assertNull($gerbang->tanggalLingkup());
-        $this->assertSame('a', $gerbang->nilai('uji.pilihan'));
 
         $dalam = $gerbang->untukTanggal('2026-12-05', fn (): string => $gerbang->nilai('uji.pilihan'));
         $this->assertSame('b', $dalam);
@@ -312,8 +391,12 @@ class ParameterKeputusanMetodeTest extends TestCase
         // Argumen eksplisit menang atas lingkup.
         $this->assertSame('a', $gerbang->untukTanggal('2026-12-05', fn (): string => $gerbang->nilai('uji.pilihan', '2026-11-01')));
 
-        // Lingkup tanpa tanggal = bawaan.
+        // Lingkup tanpa tanggal = HARI INI (bukan bawaan lama): sebelum 2026-12-01 `a`, sesudahnya `b`.
+        Carbon::setTestNow('2026-11-15 09:00:00');
         $this->assertSame('a', $gerbang->untukTanggal(null, fn (): string => $gerbang->nilai('uji.pilihan')));
+        Carbon::setTestNow('2026-12-15 09:00:00');
+        $this->assertSame('b', $gerbang->untukTanggal(null, fn (): string => $gerbang->nilai('uji.pilihan')));
+        Carbon::setTestNow();
 
         try {
             $gerbang->untukTanggal('2026-12-05', function (): void {
@@ -325,7 +408,15 @@ class ParameterKeputusanMetodeTest extends TestCase
         }
 
         $this->assertNull($gerbang->tanggalLingkup());
-        $this->assertSame('a', $gerbang->nilai('uji.pilihan'));
+
+        ParameterKeputusanMetode::wajibkanTanggal();
+
+        try {
+            $gerbang->nilai('uji.pilihan');
+            $this->fail('lingkup yang sudah dilepas = tanpa lingkup, seharusnya galat (mode ketat)');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('tanpa lingkup', $e->getMessage());
+        }
     }
 
     public function test_tanggal_boleh_carbon_dan_datetime(): void
@@ -356,14 +447,16 @@ class ParameterKeputusanMetodeTest extends TestCase
     public function test_baris_jejak_hanya_untuk_parameter_hitung_milik_profil_itu(): void
     {
         $gerbang = $this->gerbang();
-        $kunci = static fn (string $profil): array => array_column($gerbang->barisJejakProfil($profil), 'parameter');
+        // Tanggal sesi lama (sebelum penetapan ikut master 10 Des): jejak bawaan senyap seperti sebelumnya.
+        $baris = static fn (string $profil): array => $gerbang->untukTanggal('2026-12-09', fn (): array => $gerbang->barisJejakProfil($profil));
+        $kunci = static fn (string $profil): array => array_column($baris($profil), 'parameter');
 
         $this->assertSame(
             ['refractometer.sumber_deviasi_suhu', 'refractometer.vonis_pass_fail', 'refractometer.sumber_resolusi'],
             $kunci('refractometer'),
         );
-        $this->assertCount(1, $gerbang->barisJejakProfil('spectrophotometer'));
-        $this->assertCount(1, $gerbang->barisJejakProfil('conductivity_meter'));
+        $this->assertCount(1, $baris('spectrophotometer'));
+        $this->assertCount(1, $baris('conductivity_meter'));
         $this->assertSame(['ph_meter.vonis_pass_fail'], $kunci('ph_meter'));
         $this->assertSame(['chlorine_meter.vonis_pass_fail'], $kunci('chlorine_meter'));
         // `timbangan.ui_koreksi_substitusi` senyap selama bawaan (SENYAP_BAWAAN): keluaran lama tetap identik.
@@ -371,7 +464,7 @@ class ParameterKeputusanMetodeTest extends TestCase
         $this->assertSame(['proving_ring.pita_cmc'], $kunci('proving_ring'));
         // Parameter `cetak` (tanggal terbit, tanda minus nol) tidak ikut: nilainya beku di snapshot.
         $this->assertSame(['turbidimeter.vonis_pass_fail'], $kunci('turbidimeter'));
-        $this->assertSame([], $gerbang->barisJejakProfil('micrometer'));
+        $this->assertSame([], $baris('micrometer'));
     }
 
     public function test_baris_jejak_memuat_nilai_versi_dan_kalimat_master(): void

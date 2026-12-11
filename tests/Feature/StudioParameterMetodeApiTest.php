@@ -59,7 +59,7 @@ class StudioParameterMetodeApiTest extends TestCase
 
         Carbon::setTestNow(self::HARI_INI.' 09:30:00');
         ParameterKeputusanMetode::lupakan();
-        $this->registriTanpaPenetapan('spectrophotometer.max_stdev_holmium');
+        $this->registriTanpaPenetapan('spectrophotometer.max_stdev_holmium', 'conductivity.nilai_acuan_larutan_1412');
 
         $this->lab = Organization::factory()->create();
         $this->pemilik = $this->akun(User::ROLE_SUPER_ADMIN, 'pemilik@sidik.test');
@@ -206,8 +206,9 @@ class StudioParameterMetodeApiTest extends TestCase
         $respons = $this->studio('GET', '/api/studio/parameter-metode')->assertOk();
 
         $data = collect($respons->json('data'));
-        // 73 sejak sapu paritas suhu (8 Des 2026): +15 saklar Suhu.
-        $this->assertCount(73, $data);
+        // 73 sejak sapu paritas suhu (8 Des 2026): +15 saklar Suhu. 75 sejak paritas 48 profil (10 Des 2026):
+        // +`jangka_sorong.lantai_cmc` dan +`volumetrik.rumus_v20`.
+        $this->assertCount(75, $data);
 
         $spektro = $data->firstWhere('kunci', self::KUNCI);
         $this->assertSame('semua_titik', $spektro['bawaan']);
@@ -219,6 +220,34 @@ class StudioParameterMetodeApiTest extends TestCase
         foreach (['kunci', 'alat', 'nama', 'keterangan', 'lingkup', 'butir_tm', 'dampak', 'pilihan', 'bawaan', 'aktif_sekarang', 'penetapan'] as $kolom) {
             $this->assertArrayHasKey($kolom, $spektro);
         }
+    }
+
+    /**
+     * Paritas 48 profil (10 Des 2026): saklar baru muncul di Studio lewat API saklar yang sama (tanpa kode Studio baru),
+     * bisa dicatat, disetujui, dan memberi jejak audit; V20 juga mengubah angka hitung setelah disetujui.
+     */
+    public function test_saklar_baru_paritas_48_terlihat_dan_bisa_diubah_lewat_api_studio(): void
+    {
+        $data = collect($this->studio('GET', '/api/studio/parameter-metode')->assertOk()->json('data'));
+
+        $v20 = $data->firstWhere('kunci', 'volumetrik.rumus_v20');
+        $this->assertSame(['master_h60', 'iso_4787'], array_column($v20['pilihan'], 'kode'));
+        $this->assertSame('master_h60', $v20['bawaan']);
+        $this->assertSame('master_h60', $v20['aktif_sekarang']);
+
+        $lantai = $data->firstWhere('kunci', 'jangka_sorong.lantai_cmc');
+        $this->assertSame(['pita_akreditasi', 'master'], array_column($lantai['pilihan'], 'kode'));
+        $this->assertSame('pita_akreditasi', $lantai['bawaan']);
+        $this->assertSame('pita_akreditasi', $lantai['aktif_sekarang'], 'tanggal tes 1 Des: sebelum penetapan 10 Des');
+
+        $id = $this->catat(['nilai' => 'iso_4787', 'catatan' => 'TM memilih ISO 4787 untuk glassware volumetrik.'], 'volumetrik.rumus_v20');
+        $this->setujui($id)->assertOk();
+
+        $sesudah = collect($this->studio('GET', '/api/studio/parameter-metode')->json('data'))->firstWhere('kunci', 'volumetrik.rumus_v20');
+        $this->assertSame('iso_4787', $sesudah['aktif_sekarang']);
+        $this->assertSame('disetujui', $sesudah['penetapan'][0]['status']);
+        $this->assertNotEmpty($sesudah['penetapan'][0]['jejak'], 'jejak audit penetapan tercatat');
+        $this->assertSame('iso_4787', app(ParameterKeputusanMetode::class)->nilai('volumetrik.rumus_v20', self::HARI_INI));
     }
 
     public function test_daftar_menampilkan_semua_status_dan_jejak_tapi_hanya_disetujui_mengubah_aktif_sekarang(): void

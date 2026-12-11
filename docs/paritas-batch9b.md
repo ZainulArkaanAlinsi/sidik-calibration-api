@@ -174,3 +174,7 @@ B9B-1 dan B9B-3 sekarang saklar `parameter_metode` per profil (`flowmeter_totali
 **B9B-3 `*.lantai_cmc`.** Pertanyaan TM: U95 diberi lantai CMC dari pita `DATABASE!S5:S6` (`dipasang`, bawaan) atau tanpa lantai seperti master yang sel CMC-nya kosong/teks (`master`)? Pilihan `master` MENURUNKAN U95 di bawah CMC terakreditasi (Flowrate titik 2: `1.0` lawan `1.2`), jadi jangan dipilih tanpa jawaban TM.
 
 **Pembagi `cross_sectional_area` (2 Totalizer lawan 1,73 Flowrate).** Tiap profil sudah sama dengan masternya sendiri; tidak ada selisih app-lawan-Excel untuk disaklarkan. Pertanyaan TM tetap: apakah dua master metode yang sama memang berbeda pembagi? Tidak ada perubahan kode.
+
+## Paritas 48 profil (10 Des 2026): B9B-3 ikut master
+
+Keputusan pemilik 9 Des 2026 (ikut master walau U95 turun): `flowmeter_totalizer.lantai_cmc` dan `flowmeter_flowrate.lantai_cmc` ditetapkan `master` (penetapan nomor 1, berlaku sesi >= 2026-12-10; sesi sebelumnya tetap `dipasang`). Sampel Flowrate titik 2: U95 3,7277107 Lpm (1,2000 %OR, lantai dipakai) menjadi 3,2512393 Lpm (1,0466 %OR, cetak 1.0). Totalizer sampel tidak berubah (U di atas lantai). PERINGATAN: U95 tercetak dapat berada di bawah CMC terakreditasi (pita `DATABASE!S5:S6`), yang dapat bertentangan dengan lingkup akreditasi; TM dapat membalik saklar ini di Studio (penetapan baru `dipasang`). Tes: `test_penetapan_pemilik_9_des_lantai_cmc_ikut_master_sesi_lama_tidak_bergeser` (kedua profil).

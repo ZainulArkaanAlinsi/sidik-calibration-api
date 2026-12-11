@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\VolumetricGlasswareCalculator as V;
 use Tests\TestCase;
 
@@ -17,6 +18,16 @@ use Tests\TestCase;
  */
 class VolumetricGlasswareSesiTest extends TestCase
 {
+    /**
+     * Tanggal sesi dipatok 2026-12-08: pembaca saklar tanpa lingkup tanggal gagal keras (audit paritas 10 Des 2026).
+     *
+     * @return array<string, mixed>
+     */
+    private function hitungSesi(string $keluarga, array $titik, array $blok, ...$lain): array
+    {
+        return app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): array => (new V)->hitungSesi($keluarga, $titik, $blok, ...$lain));
+    }
+
     private function lingkungan(float $suhuAwal, float $suhuAkhir, float $rhAwal, float $rhAkhir): array
     {
         return [
@@ -29,7 +40,7 @@ class VolumetricGlasswareSesiTest extends TestCase
     /** Fixed, Pipet Volume 1 mL, Class B ± 0,008 — `Fixed_…/INPUT_DATA`. */
     private function sesiFixed(array $timpa = []): array
     {
-        return (new V)->hitungSesi(V::KELUARGA_FIXED, [[
+        return $this->hitungSesi(V::KELUARGA_FIXED, [[
             'titik_ke' => 1,
             'nominal' => 1.0,
             'kosong' => [0.0, 0.0, 0.0],
@@ -95,7 +106,7 @@ class VolumetricGlasswareSesiTest extends TestCase
 
     public function test_graduated_dari_mentah_cocok_dengan_master(): void
     {
-        $hasil = (new V)->hitungSesi(V::KELUARGA_GRADUATED, $this->titikGraduated(), $this->blokGraduated());
+        $hasil = $this->hitungSesi(V::KELUARGA_GRADUATED, $this->titikGraduated(), $this->blokGraduated());
 
         $this->assertTrue($hasil['boleh_terbit']);
         $this->assertEqualsWithDelta(0.0011008519333332652, $hasil['praolah']['rho_udara'], 1e-15);
@@ -153,7 +164,7 @@ class VolumetricGlasswareSesiTest extends TestCase
         $titik = $this->titikGraduated();
         $titik[1]['suhu'] = [25.4, 25.3];
 
-        $hasil = (new V)->hitungSesi(V::KELUARGA_GRADUATED, $titik, $this->blokGraduated());
+        $hasil = $this->hitungSesi(V::KELUARGA_GRADUATED, $titik, $this->blokGraduated());
 
         $this->assertFalse($hasil['boleh_terbit']);
         $this->assertSame([1, 2, 3], array_column($hasil['ditolak'], 'titik_ke'));
@@ -163,7 +174,7 @@ class VolumetricGlasswareSesiTest extends TestCase
 
     public function test_graduated_satu_titik_ditolak_karena_keterulangan_tak_terdefinisi(): void
     {
-        $hasil = (new V)->hitungSesi(V::KELUARGA_GRADUATED, [$this->titikGraduated()[0]], $this->blokGraduated());
+        $hasil = $this->hitungSesi(V::KELUARGA_GRADUATED, [$this->titikGraduated()[0]], $this->blokGraduated());
 
         $this->assertFalse($hasil['boleh_terbit']);
         $this->assertStringContainsString('minimal dua', $hasil['ditolak'][0]['alasan']);
@@ -171,7 +182,7 @@ class VolumetricGlasswareSesiTest extends TestCase
 
     public function test_deret_tertukar_dan_titik_berlebih_ditolak(): void
     {
-        $hasil = (new V)->hitungSesi(V::KELUARGA_FIXED, [
+        $hasil = $this->hitungSesi(V::KELUARGA_FIXED, [
             ['titik_ke' => 1, 'nominal' => 1.0, 'kosong' => [1.0, 1.0, 1.0], 'isi' => [0.5, 0.5, 0.5], 'suhu' => [27.0, 27.0, 27.0]],
             ['titik_ke' => 2, 'nominal' => 1.0, 'kosong' => [0.0, 0.0, 0.0], 'isi' => [1.0, 1.0, 1.0], 'suhu' => [27.0, 27.0, 27.0]],
         ], ['kelas' => 'B', 'toleransi_ml' => 0.008, 'neraca' => 'Analytical Balance'] + $this->lingkungan(21.0, 20.5, 48.0, 47.0));

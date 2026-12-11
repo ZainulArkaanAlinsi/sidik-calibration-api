@@ -342,7 +342,7 @@ class ParitasTurbidimeterTest extends TestCase
             $ctx = ['spesifikasi_alat' => ['resolusi_titik_'.($i + 1) => $halus]];
 
             // Sesi sebelum berlaku_mulai (tanpa lingkup tanggal) = bawaan, tak berubah.
-            $this->assertSamaHitungUlang($master, $profil->resolusiDipakai($titik, $alat, $ctx), "{$t['nama']}: bawaan max(master, ketikan)");
+            $this->assertSamaHitungUlang($master, app(ParameterKeputusanMetode::class)->untukTanggal('2026-11-30', fn (): float => $profil->resolusiDipakai($titik, $alat, $ctx)), "{$t['nama']}: bawaan max(master, ketikan)");
             // Pilihan master: ketikan dipakai apa adanya (Excel M = L*0,5).
             $this->assertSamaHitungUlang($halus, $lingkup(fn (): float => $profil->resolusiDipakai($titik, $alat, $ctx)), "{$t['nama']}: pilihan diketik = Excel {$t['rumus_resolusi']['sel_ui']}");
             // Ketikan = master: sama di keduanya.

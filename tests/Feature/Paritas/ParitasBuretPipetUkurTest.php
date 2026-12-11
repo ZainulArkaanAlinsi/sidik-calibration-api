@@ -170,7 +170,7 @@ class ParitasBuretPipetUkurTest extends TestCase
             ],
         ], $s['titik']);
 
-        return $profil->hitungPerGrup($titik, $alat);
+        return app(ParameterKeputusanMetode::class)->untukTanggal('2026-12-08', fn (): ?array => $profil->hitungPerGrup($titik, $alat));
     }
 
     /** @return array{cmc: float, u_hitung: float} dari baris `perbandingan_cmc` jejak */
