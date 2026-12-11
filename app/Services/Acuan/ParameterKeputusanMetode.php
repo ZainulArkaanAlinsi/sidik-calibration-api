@@ -294,6 +294,7 @@ final class ParameterKeputusanMetode
         'tachometer.blok6_pengulangan_alamat',
         'timbangan.revisi_gram_29mei',
         'viscometer.nilai_larutan',
+        'standar.tahan_kedaluwarsa',
     ];
 
     /**

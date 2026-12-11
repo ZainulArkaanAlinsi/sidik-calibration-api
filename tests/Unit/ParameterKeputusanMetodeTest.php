@@ -120,6 +120,7 @@ class ParameterKeputusanMetodeTest extends TestCase
         // Paritas Timbangan gram revisi 29 Mei 2026 (B11-TB2, 11 Des 2026).
         'timbangan.revisi_gram_29mei',
         'viscometer.nilai_larutan',
+        'standar.tahan_kedaluwarsa',
     ];
 
     protected function tearDown(): void

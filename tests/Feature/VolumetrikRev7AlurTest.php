@@ -11,15 +11,18 @@ use App\Models\EquipmentCategory;
 use App\Models\Organization;
 use App\Models\Standard;
 use App\Models\User;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\CalibrationValidator;
 use App\Services\DataTampilanSertifikat;
 use App\Support\Angka;
+use App\Support\StandarKedaluwarsa;
 use App\Support\VolumetricGlasswareMentah as M;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\PetaJsonTanpaUrutan;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -39,6 +42,7 @@ use Tests\TestCase;
  */
 class VolumetrikRev7AlurTest extends TestCase
 {
+    use PenetapanParameterUji;
     use PetaJsonTanpaUrutan;
     use RefreshDatabase;
 
@@ -364,6 +368,8 @@ class VolumetrikRev7AlurTest extends TestCase
 
     public function test_termometer_kedaluwarsa_pada_tanggal_kalibrasi_jadi_error(): void
     {
+        $this->nyalakanTahanStandarKedaluwarsa();
+
         // Workbook: `DATABASE!Z22` 12 Agt 2026, dikalibrasi 6 Okt 2026.
         $this->standar['termometer']->update(['berlaku_sampai' => '2026-08-12']);
         $sesi = $this->simpan($this->payloadLabu($this->alat('Labu Ukur', 200)));
@@ -382,6 +388,8 @@ class VolumetrikRev7AlurTest extends TestCase
 
     public function test_thermohygro_dan_neraca_kedaluwarsa_pada_tanggal_kalibrasi_jadi_error(): void
     {
+        $this->nyalakanTahanStandarKedaluwarsa();
+
         $this->standar['lutron']->update(['berlaku_sampai' => '2026-06-26']);
         $this->standar['fujitsu']->update(['berlaku_sampai' => '2026-10-05']);
         $sesi = $this->simpan($this->payloadLabu($this->alat('Labu Ukur', 200)));
@@ -400,12 +408,33 @@ class VolumetrikRev7AlurTest extends TestCase
     /** Aturan lama TIDAK dilonggarkan: sah saat kalibrasi tapi lewat hari ini tetap error. */
     public function test_standar_yang_lewat_hari_ini_tetap_error(): void
     {
+        $this->nyalakanTahanStandarKedaluwarsa();
+
         $this->standar['prt']->update(['berlaku_sampai' => '2026-10-07']);
         $sesi = $this->simpan($this->payloadLabu($this->alat('Labu Ukur', 200)));
 
         $temuan = $this->temuanBerkode($sesi, 'standar_kadaluarsa');
         $this->assertCount(1, $temuan);
         $this->assertStringContainsString('udah lewat masa berlaku', $temuan[0]['pesan']);
+    }
+
+    /**
+     * Bawaan sejak 11 Des 2026 (saklar `standar.tahan_kedaluwarsa` mati): standar kedaluwarsa TIDAK menahan.
+     * Temuannya turun jadi PERINGATAN `standar_kedaluwarsa` (nama + tanggal berlaku), `boleh_terbit` tidak
+     * ikut padam karenanya, dan kode ERROR lama tidak muncul.
+     */
+    public function test_termometer_kedaluwarsa_hanya_peringatan_bila_saklar_mati(): void
+    {
+        $this->standar['termometer']->update(['berlaku_sampai' => '2026-08-12']);
+        $sesi = $this->simpan($this->payloadLabu($this->alat('Labu Ukur', 200)));
+
+        $this->assertSame([], $this->temuanBerkode($sesi, 'standar_kadaluarsa'));
+
+        $temuan = $this->temuanBerkode($sesi, 'standar_kedaluwarsa');
+        $this->assertCount(1, $temuan);
+        $this->assertSame('peringatan', $temuan[0]['tingkat']);
+        $this->assertStringContainsString($this->standar['termometer']->nama, $temuan[0]['pesan']);
+        $this->assertStringContainsString('12/08/2026', $temuan[0]['pesan']);
     }
 
     public function test_dikalibrasi_tepat_di_hari_terakhir_masa_berlaku_masih_sah(): void
@@ -665,5 +694,18 @@ class VolumetrikRev7AlurTest extends TestCase
         // Rev.7 lain (`standarTambahanSesi`, validator) tidak berlaku.
         $this->assertSame(['Analytical Balance', 'Termometer & Sensor Std.'], array_column($snapshot['standar_digunakan'], 'name'));
         $this->assertTrue($snapshot['hasil'][0]['standar_ringkas']);
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+
+        parent::tearDown();
+    }
+
+    /** Saklar `standar.tahan_kedaluwarsa` NYALA (perilaku lama); bawaan sejak 11 Des 2026 = mati. */
+    private function nyalakanTahanStandarKedaluwarsa(): void
+    {
+        $this->pakaiPenetapan(StandarKedaluwarsa::KUNCI, 'tahan', '2000-01-01');
     }
 }

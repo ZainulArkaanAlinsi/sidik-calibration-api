@@ -10,11 +10,14 @@ use App\Models\Organization;
 use App\Models\RawMeasurement;
 use App\Models\Standard;
 use App\Models\User;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\HydrometerProfile;
 use App\Services\CalibrationValidator;
 use App\Support\HydrometerMentah;
+use App\Support\StandarKedaluwarsa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -38,6 +41,7 @@ use Tests\TestCase;
  */
 class HydrometerSesiTest extends TestCase
 {
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     /**
@@ -1415,6 +1419,7 @@ class HydrometerSesiTest extends TestCase
      */
     public function test_standar_kedaluwarsa_ditolak_di_pintu_masuk(): void
     {
+        $this->nyalakanTahanStandarKedaluwarsa();
         [$alat, $teknisi] = $this->siapkan();
 
         Standard::query()->update(['berlaku_sampai' => now()->subMonth()]);
@@ -1429,5 +1434,30 @@ class HydrometerSesiTest extends TestCase
             CalibrationSession::query()->count(),
             'sesi berstandar kedaluwarsa mestinya tidak tersimpan sama sekali',
         );
+    }
+
+    /** Bawaan (saklar mati, 11 Des 2026): standar kedaluwarsa TIDAK menolak di pintu masuk; sesi tersimpan. */
+    public function test_standar_kedaluwarsa_tidak_menolak_bila_saklar_mati(): void
+    {
+        [$alat, $teknisi] = $this->siapkan();
+
+        Standard::query()->update(['berlaku_sampai' => now()->subMonth()]);
+
+        $this->actingAs($teknisi)
+            ->postJson('/api/calibrations', $this->payload($alat))
+            ->assertStatus(201);
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+
+        parent::tearDown();
+    }
+
+    /** Saklar `standar.tahan_kedaluwarsa` NYALA (perilaku lama); bawaan sejak 11 Des 2026 = mati. */
+    private function nyalakanTahanStandarKedaluwarsa(): void
+    {
+        $this->pakaiPenetapan(StandarKedaluwarsa::KUNCI, 'tahan', '2000-01-01');
     }
 }

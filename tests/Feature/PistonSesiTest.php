@@ -8,9 +8,13 @@ use App\Models\RawMeasurement;
 use App\Models\Standard;
 use App\Models\UncertaintyCalculation;
 use App\Models\User;
+use App\Services\Acuan\ParameterKeputusanMetode;
+use App\Services\CalibrationValidator;
 use App\Support\PistonVolumeMentah as M;
+use App\Support\StandarKedaluwarsa;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -19,6 +23,7 @@ use Tests\TestCase;
  */
 class PistonSesiTest extends TestCase
 {
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     /** @return array{0: Equipment, 1: User, 2: array<string, mixed>} */
@@ -326,5 +331,70 @@ class PistonSesiTest extends TestCase
         $this->assertNull($baris[1]->type_b_components['kesesuaian']['mpe']);
         $this->assertStringContainsString('MPE tidak tersedia', $baris[1]->type_b_components['kesesuaian']['alasan_tanpa_vonis']);
         $this->assertNotNull($baris[2]->type_b_components['kesesuaian']['vonis_usulan_guarded']);
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+
+        parent::tearDown();
+    }
+
+    /**
+     * Saklar `standar.tahan_kedaluwarsa` (11 Des 2026). Termometer tabel acuan jatuh tempo 2026-08-12
+     * (Yokogawa/CA 150 Handy Cal); sesi dikalibrasi 2026-09-01 = sesudahnya.
+     */
+    public function test_termometer_kedaluwarsa_menahan_hanya_bila_saklar_tahan_nyala(): void
+    {
+        [$alat, $teknisi, $sesi] = $this->siapkan();
+        $this->pakaiPenetapan(StandarKedaluwarsa::KUNCI, 'tahan', '2000-01-01');
+
+        $belum = $this->actingAs($teknisi)
+            ->postJson('/api/calibrations/preview', $this->payload($alat, $sesi, ganti: ['tanggal_kalibrasi' => '2026-09-01']))
+            ->assertOk()
+            ->json('data.belum_dihitung');
+
+        $this->assertNotEmpty($belum);
+        $this->assertStringContainsString('jatuh tempo 2026-08-12', $belum[0]['alasan']);
+    }
+
+    public function test_termometer_kedaluwarsa_tidak_menahan_dan_diperingatkan_bila_saklar_mati(): void
+    {
+        [$alat, $teknisi, $sesi] = $this->siapkan();
+
+        $this->actingAs($teknisi)
+            ->postJson('/api/calibrations/preview', $this->payload($alat, $sesi, ganti: ['tanggal_kalibrasi' => '2026-09-01']))
+            ->assertOk()
+            ->assertJsonPath('data.belum_dihitung', []);
+
+        $id = $this->actingAs($teknisi)
+            ->postJson('/api/calibrations', $this->payload($alat, $sesi, ganti: ['tanggal_kalibrasi' => '2026-09-01']))
+            ->assertCreated()
+            ->json('data.id');
+
+        $temuan = collect(app(CalibrationValidator::class)->periksa(CalibrationSession::findOrFail($id))['temuan'])
+            ->where('kode', 'standar_kedaluwarsa')->values();
+
+        $this->assertCount(1, $temuan);
+        $this->assertSame('peringatan', $temuan[0]['tingkat']);
+        $this->assertStringContainsString('2026-08-12', $temuan[0]['pesan']);
+        $this->assertStringContainsString('Termometer', $temuan[0]['pesan']);
+    }
+
+    public function test_standar_berlaku_tidak_menghasilkan_peringatan_dan_hasil_sama_dua_saklar(): void
+    {
+        [$alat, $teknisi, $sesi] = $this->siapkan();
+
+        $hitung = fn () => $this->actingAs($teknisi)
+            ->postJson('/api/calibrations/preview', $this->payload($alat, $sesi))
+            ->assertOk()
+            ->json('data');
+
+        $mati = $hitung();
+        $this->pakaiPenetapan(StandarKedaluwarsa::KUNCI, 'tahan', '2000-01-01');
+        $nyala = $hitung();
+
+        $this->assertSame([], $mati['belum_dihitung']);
+        $this->assertSame(json_encode($nyala), json_encode($mati));
     }
 }

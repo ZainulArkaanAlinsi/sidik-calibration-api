@@ -3710,6 +3710,38 @@
           "rujukan": "5. Viscometer ... terbaru .xlsm: PERHITUNGAN!T33/T34 (3437/1398 cP, diketik) dan PERHITUNGAN U95%!N16 (0,13 % x 99,65); tests/Fixtures/paritas/viscometer.json; docs/paritas-viscometer.md V-2, V-4"
         }
       ]
+    },
+    {
+      "kunci": "standar.tahan_kedaluwarsa",
+      "profil": "standar",
+      "lingkup": "hitung",
+      "judul": "Tahan standar kedaluwarsa",
+      "pertanyaan": "Standar (alat standar/timbangan/termometer/caliper) yang sertifikatnya sudah lewat tanggal berlaku pada tanggal kalibrasi: menahan perhitungan dan sertifikat, atau dilanjutkan dengan peringatan `standar_kedaluwarsa` sampai lab memperpanjang tanggalnya di Studio?",
+      "butir_tm": [
+        "keputusan pemilik 11 Des 2026: standar kedaluwarsa tidak menahan"
+      ],
+      "pilihan": [
+        {
+          "kode": "lanjut_peringatan",
+          "label": "Lanjutkan dengan peringatan (BAWAAN)",
+          "perilaku": "Perhitungan dan sertifikat jalan; tiap standar kedaluwarsa muncul sebagai peringatan `standar_kedaluwarsa` (nama standar + tanggal berlaku) di temuan sesi/tinjauan sertifikat. Lab memperpanjang/mengoreksi tanggalnya di Studio (Data Acuan atau Standar), lalu standar dipakai normal.",
+          "setara_master": "sebagian",
+          "bukti": "Master Olah Data_Sieve Mesh.xlsm DATABASE!Z13 hanya status berbasis NOW() (docs TabelStandarSieve::standarBerlaku), bukan penahan hitung; Master Hydrometer .xlsm 'INPUT DATA'!K3 hanya label \"ONE OR MORE STANDARD EXPIRED\" (docs/pertanyaan-lab-hydrometer.md §10); belum diperiksa untuk workbook lain. Dasar utama: keputusan pemilik 11 Des 2026.",
+          "bukti_singkat": "Sieve DATABASE!Z13 status saja; keputusan pemilik 11 Des"
+        },
+        {
+          "kode": "tahan",
+          "label": "Tahan (perilaku sebelum 11 Des 2026)",
+          "perilaku": "Standar yang kedaluwarsa pada tanggal kalibrasi (atau hari ini untuk standar terdaftar) menahan: error `standar_kadaluarsa` di validator, 422 di POST /calibrations, dan sesi Sieve/Piston Volume/Dispensett/Buret Digital/Piston Pipette tidak dihitung.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/CalibrationValidator.php standar_kadaluarsa; app/Http/Requests/CalibrationRequest.php; SieveCalculator::hitungSesi; PistonVolumeProfile::penghalangSesi (origin/main 29f15f62, sebelum 11 Des 2026); pembanding master: Master Olah Data_Sieve Mesh.xlsm DATABASE!Z13 hanya status, tidak menahan",
+          "bukti_singkat": "kode: penjaga kedaluwarsa lama"
+        }
+      ],
+      "bawaan": "lanjut_peringatan",
+      "bukti_bawaan": "Keputusan pemilik 11 Des 2026 (eksplisit): standar kedaluwarsa tidak boleh menahan perhitungan atau sertifikat; lanjut dengan peringatan, lab memperpanjang tanggal di Studio. Pola 'jangan tahan, pakai saklar'. Perilaku kode lama @79280fc2 (menahan: CalibrationValidator standar_kadaluarsa, SieveCalculator, PistonVolumeProfile) tersedia sebagai pilihan `tahan`.",
+      "dampak": "Semua alat yang memakai standar terdaftar atau tabel acuan bertanggal berlaku. Standar yang masih berlaku: hasil identik satu byte. Standar kedaluwarsa: sesi yang dulu tertahan kini dihitung dan diberi peringatan `standar_kedaluwarsa`.",
+      "penetapan": []
     }
   ]
 }

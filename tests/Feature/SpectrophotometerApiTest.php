@@ -12,13 +12,16 @@ use App\Models\Organization;
 use App\Models\Standard;
 use App\Models\UncertaintyCalculation;
 use App\Models\User;
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\Profiles\SpectrophotometerProfile;
 use App\Services\Calibration\SpectrophotometerCalculator;
 use App\Services\CalibrationValidator;
 use App\Support\Angka;
+use App\Support\StandarKedaluwarsa;
 use Database\Seeders\CalibrationCapabilitySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -41,6 +44,7 @@ use Tests\TestCase;
  */
 class SpectrophotometerApiTest extends TestCase
 {
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     /**
@@ -978,12 +982,23 @@ class SpectrophotometerApiTest extends TestCase
 
     public function test_standar_kadaluarsa_ditolak(): void
     {
+        $this->nyalakanTahanStandarKedaluwarsa();
         $this->standar[SpectrophotometerCalculator::GRUP_DIDYNIUM]
             ->update(['berlaku_sampai' => now()->subDay()]);
 
         $this->actingAs($this->teknisi)
             ->postJson('/api/calibrations', $this->payload())
             ->assertStatus(422);
+    }
+
+    public function test_standar_kadaluarsa_tidak_ditolak_bila_saklar_mati(): void
+    {
+        $this->standar[SpectrophotometerCalculator::GRUP_DIDYNIUM]
+            ->update(['berlaku_sampai' => now()->subDay()]);
+
+        $this->actingAs($this->teknisi)
+            ->postJson('/api/calibrations', $this->payload())
+            ->assertStatus(201);
     }
 
     /**
@@ -1117,5 +1132,18 @@ class SpectrophotometerApiTest extends TestCase
         $this->assertCount(1, $belum);
         $this->assertSame(10, $belum[0]['titik_ke']);
         $this->assertStringContainsString('600', $belum[0]['alasan']);
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+
+        parent::tearDown();
+    }
+
+    /** Saklar `standar.tahan_kedaluwarsa` NYALA (perilaku lama); bawaan sejak 11 Des 2026 = mati. */
+    private function nyalakanTahanStandarKedaluwarsa(): void
+    {
+        $this->pakaiPenetapan(StandarKedaluwarsa::KUNCI, 'tahan', '2000-01-01');
     }
 }

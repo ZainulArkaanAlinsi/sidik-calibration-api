@@ -629,6 +629,11 @@ class SieveProfile extends CalibrationProfile
 
         $temuan = [];
 
+        // Standar kedaluwarsa tanpa menahan (saklar `standar.tahan_kedaluwarsa` mati): kode `standar_kedaluwarsa`.
+        foreach ($hasil['peringatan_standar'] ?? [] as $p) {
+            $temuan[] = $p;
+        }
+
         foreach ($hasil['catatan'] as $i => $c) {
             $temuan[] = ['kode' => 'sieve_catatan_'.($i + 1), 'pesan' => $c];
         }
