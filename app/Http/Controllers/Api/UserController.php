@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\BuatAkunAdminRequest;
+use App\Http\Requests\Admin\BuatAkunStudioRequest;
 use App\Http\Resources\UserResource;
 use App\Models\AuditLog;
 use App\Models\User;
@@ -226,6 +227,24 @@ class UserController extends Controller
      */
     public function store(BuatAkunAdminRequest $request): JsonResponse
     {
+        return $this->buatAkun($request, User::ROLE_ADMIN, 'Akun admin dibuat.');
+    }
+
+    /**
+     * `POST /api/studio/users` — sama dengan [store], tapi peran akun baru boleh
+     * semua peran lab (`BuatAkunStudioRequest`: `User::roles()`). Gerbangnya
+     * `studio` + `role:super_admin` di rute; `super_admin`/`pelanggan` tetap tak
+     * bisa dicetak.
+     */
+    public function storeStudio(BuatAkunStudioRequest $request): JsonResponse
+    {
+        $peran = $request->validated('role');
+
+        return $this->buatAkun($request, $peran, "Akun {$peran} dibuat.");
+    }
+
+    private function buatAkun(BuatAkunAdminRequest $request, string $peran, string $pesan): JsonResponse
+    {
         $data = $request->validated();
 
         $akun = User::create([
@@ -235,12 +254,12 @@ class UserController extends Controller
             'email' => $data['email'],
             'department' => $data['department'] ?? null,
             'password' => $data['password'],
-            'role' => User::ROLE_ADMIN,
+            'role' => $peran,
             'status' => User::STATUS_AKTIF,
         ]);
 
         return response()->json([
-            'message' => 'Akun admin dibuat.',
+            'message' => $pesan,
             'data' => new UserResource($akun),
         ], 201);
     }
