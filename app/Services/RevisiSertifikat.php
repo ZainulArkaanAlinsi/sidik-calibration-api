@@ -98,11 +98,13 @@ class RevisiSertifikat
         string $alasan,
         ?string $catatanPelanggan,
         User $oleh,
+        ?string $nomorDasarBaru = null,
+        bool $bolehHanyaCatatan = false,
     ): Certificate {
         $this->tolakKunciAsing($perubahan);
         $this->tolakBilaDitahan($asal, $oleh);
 
-        $revisi = DB::transaction(function () use ($asal, $perubahan, $alasan, $catatanPelanggan, $oleh): Certificate {
+        $revisi = DB::transaction(function () use ($asal, $perubahan, $alasan, $catatanPelanggan, $oleh, $nomorDasarBaru, $bolehHanyaCatatan): Certificate {
             // Dikunci & dibaca ulang: dua admin yang menekan Revisi bersamaan
             // tidak boleh melahirkan dua `-R1`.
             /** @var Certificate $asal */
@@ -122,7 +124,24 @@ class RevisiSertifikat
 
             $berubah = self::yangBerubah($cetak, $perubahan);
 
-            if ($berubah === []) {
+            // Nomor dasar baru (Studio "Edit sertifikat"): nomor revisi jadi `<dasar baru>-R<n>`. Aturannya
+            // `NomorSertifikat::periksa()` yang sama dengan approve (unik per lab, tanpa akhiran -R<n>).
+            $nomorDasarBaru = $nomorDasarBaru === null ? null : trim($nomorDasarBaru);
+            $nomorDasarBaru = $nomorDasarBaru === '' || $nomorDasarBaru === Certificate::nomorDasar((string) $asal->nomor)
+                ? null
+                : $nomorDasarBaru;
+
+            if ($nomorDasarBaru !== null) {
+                $galatNomor = NomorSertifikat::periksa((int) $asal->organization_id, $nomorDasarBaru);
+
+                if ($galatNomor !== null) {
+                    throw ValidationException::withMessages(['nomor' => $galatNomor['pesan']]);
+                }
+            }
+
+            $hanyaCatatan = $bolehHanyaCatatan && filled($catatanPelanggan);
+
+            if ($berubah === [] && $nomorDasarBaru === null && ! $hanyaCatatan) {
                 throw ValidationException::withMessages([
                     'perubahan' => 'Tidak ada yang berubah dari yang tercetak di sertifikat.',
                 ]);
@@ -139,7 +158,7 @@ class RevisiSertifikat
             }
 
             $ke = (int) $asal->revisi_ke + 1;
-            $nomor = Certificate::nomorDasar((string) $asal->nomor).'-R'.$ke;
+            $nomor = ($nomorDasarBaru ?? Certificate::nomorDasar((string) $asal->nomor)).'-R'.$ke;
             $token = $this->tokenUnik();
             $payload = rtrim((string) config('app.url'), '/')."/verify/{$token}";
 
@@ -152,7 +171,7 @@ class RevisiSertifikat
                 'nomor' => $nomor,
                 'qr_token' => $token,
                 'qr_payload' => $payload,
-                'snapshot' => $this->snapshotRevisi($asal, $berubah, $nomor, $ke, $token, $payload),
+                'snapshot' => $this->snapshotRevisi($asal, $berubah, $nomor, $ke, $token, $payload, $nomorDasarBaru !== null),
                 // Hasil pemeriksaan hitung ulang milik pengukurannya, dan
                 // pengukurannya tidak berubah — disalin, bukan diperiksa ulang.
                 'validasi' => $asal->validasi,
@@ -250,6 +269,7 @@ class RevisiSertifikat
         int $ke,
         string $token,
         string $payload,
+        bool $nomorBerubah = false,
     ): array {
         $snapshot = (array) $asal->snapshot;
 
@@ -267,7 +287,7 @@ class RevisiSertifikat
         $snapshot['meta']['revisi'] = [
             'ke' => $ke,
             'menggantikan' => $asal->nomor,
-            'kunci_berubah' => array_keys($berubah),
+            'kunci_berubah' => $nomorBerubah ? ['nomor', ...array_keys($berubah)] : array_keys($berubah),
         ];
 
         $snapshot['footer']['issuance_date'] = now()->toDateString();
