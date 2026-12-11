@@ -142,10 +142,14 @@ Body (semua opsional kecuali `alasan`; yang tidak dikirim tidak berubah):
   sekarang ia mencetak `PERINGATAN: sesi ini sudah punya sertifikat ...`. PDF/snapshot sertifikat tidak
   ikut berubah sampai `sertifikat:bangun-ulang` (keputusan mutu terpisah). Jangan menjalankan hitung-ulang
   pada sesi terbit sesudah mengubah CMC kecuali memang itu maksudnya.
-- **Tidak semua profil membaca CMC dari tabel ini.** Profil yang lantai CMC-nya dari tabel data acuan/JSON
-  (mis. Dial Indicator, Micrometer, Jangka Sorong, Proving Ring) tidak berubah hitungannya oleh sunting di sini
-  (`DATA_ACUAN_SUMBER=json`); `dampak` menghitung sesi per nama alat tanpa membedakan itu, jadi anggap sebagai
-  batas atas.
+- **Tidak semua profil membaca CMC dari tabel ini.** Setiap baris membawa `sumber_cmc` (GET daftar/detail, POST, PUT):
+  `kemampuan` (dibaca dari tabel ini), `acuan` (lantai dari Data Acuan: sunting di sini TIDAK mengubah hitungan; mis.
+  Timbangan, Micrometer, Jangka Sorong, Dial Indicator, Flowmeter, Sieve, Autoklaf, Piston Pipette/Dispensette/Buret
+  Digital) atau `tidak_ada` (Height Gauge, Anak Timbangan: di luar lampiran, tanpa lantai CMC). Untuk `acuan` ada juga
+  `paket_acuan` (kode paket di Data Acuan). POST/PUT tetap tersimpan, tetapi untuk `acuan`/`tidak_ada` responsnya memuat
+  `peringatan` (teks pendek) yang wajib ditampilkan; untuk `kemampuan` nilainya `null`. Sumber diklasifikasi di
+  `App\Services\Calibration\SumberCmc::PETA` dan dijaga `SumberCmcProfilTest`. `dampak` menghitung sesi per nama alat
+  tanpa membedakan itu, jadi anggap sebagai batas atas.
 
 ### DELETE
 

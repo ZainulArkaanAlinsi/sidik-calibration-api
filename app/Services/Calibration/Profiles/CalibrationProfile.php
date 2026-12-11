@@ -10,6 +10,7 @@ use App\Models\Standard;
 use App\Services\Acuan\FormatSertifikatAcuan;
 use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\StandarProfilTertaut;
+use App\Services\Calibration\SumberCmc;
 use App\Services\Calibration\TitikUkurSesi;
 use App\Services\GumCalculator;
 use App\Services\PenahananProfil;
@@ -154,6 +155,16 @@ abstract class CalibrationProfile
 
     /** Nama besaran buat metadata Formula (`ph`, `turbidity`, ...). */
     abstract public function besaran(): string;
+
+    /**
+     * Dari mana lantai CMC profil ini dibaca: `kemampuan` | `acuan` | `tidak_ada`
+     * (lihat [SumberCmc]). Studio memakainya supaya sunting CMC yang tidak
+     * berpengaruh tidak lewat diam-diam.
+     */
+    public function sumberCmc(): string
+    {
+        return SumberCmc::untuk($this);
+    }
 
     /**
      * Resolusi alat buat satu titik ukur, kalau alatnya beda resolusi per titik

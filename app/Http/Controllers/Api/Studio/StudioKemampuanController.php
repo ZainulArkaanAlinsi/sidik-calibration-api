@@ -12,6 +12,7 @@ use App\Models\Equipment;
 use App\Models\EquipmentCategory;
 use App\Models\User;
 use App\Services\Calibration\CalibrationProfileRegistry;
+use App\Services\Calibration\SumberCmc;
 use App\Services\Pencarian\PolaLike;
 use App\Services\PenjagaOrganisasi;
 use App\Support\AlasanAksi;
@@ -175,6 +176,7 @@ class StudioKemampuanController extends Controller
         return response()->json([
             'message' => 'Kemampuan ditambahkan.',
             'data' => $this->bentuk($kemampuan->fresh()),
+            'peringatan' => $this->peringatan($kemampuan),
         ], 201);
     }
 
@@ -309,6 +311,9 @@ class StudioKemampuanController extends Controller
             'message' => 'Kemampuan diperbarui.',
             'data' => $this->bentuk($capability->fresh()),
             'dampak' => $this->dampak($capability),
+            // Bukan galat, dan simpan tidak ditolak: hanya memberi tahu bahwa angka ini
+            // tidak dibaca hitungan (lantai CMC alat ini dari Data Acuan / tidak ada).
+            'peringatan' => $this->peringatan($capability),
             // Jumlah alat lab yang nama kemampuannya ikut diganti (0 bila nama tidak berubah).
             'alat_ikut_diganti' => $namaBerubah ? $alatIkut : 0,
         ]);
@@ -559,6 +564,31 @@ class StudioKemampuanController extends Controller
         ]);
     }
 
+    /**
+     * Sumber lantai CMC baris ini + kode paket Data Acuan profilnya (untuk tautan di Studio).
+     *
+     * @return array{sumber_cmc: string, paket_acuan: string|null}
+     */
+    private function sumberCmc(CalibrationCapability $k): array
+    {
+        $profil = app(CalibrationProfileRegistry::class)->untukNamaAlat((string) $k->nama_alat);
+        $sumber = $profil->sumberCmc();
+
+        return [
+            'sumber_cmc' => $sumber,
+            'paket_acuan' => $sumber === SumberCmc::KEMAMPUAN || $profil->skemaAcuan() === null
+                ? null
+                : $profil->kodePaketAcuan(),
+        ];
+    }
+
+    private function peringatan(CalibrationCapability $k): ?string
+    {
+        $s = $this->sumberCmc($k);
+
+        return SumberCmc::peringatan($s['sumber_cmc'], $s['paket_acuan']);
+    }
+
     /** @return array<string, mixed> */
     private function bentuk(CalibrationCapability $k): array
     {
@@ -582,6 +612,7 @@ class StudioKemampuanController extends Controller
             'sumber' => $k->sumber,
             'tanpa_cmc' => $k->tanpaCmc(),
             'dari_akreditasi' => $k->dariAkreditasi(),
+            ...$this->sumberCmc($k),
         ];
     }
 }
