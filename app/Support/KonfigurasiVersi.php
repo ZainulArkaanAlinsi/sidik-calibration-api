@@ -52,6 +52,16 @@ final class KonfigurasiVersi
             $bagian[$tabel] = self::ringkas($q, $tabel !== 'paket_acuan_versi');
         }
 
+        // Tautan standar ↔ alat (`standar_profil`, Studio "Standar per alat" + "Ganti standar"):
+        // tanpa ini PUT daftar standar sebuah alat tidak mengubah versi dan HP/Windows baru
+        // menyusul di tarikan berkala. Tabelnya tanpa soft-delete (baris dibuang sungguhan saat
+        // daftar diganti), jadi MAX(id) ikut dibaca: baris yang dibuat ulang selalu ber-id baru.
+        $bagian['standar_profil'] = self::ringkas(
+            DB::table('standar_profil')->where('organization_id', $user->organization_id),
+            false,
+            true,
+        );
+
         $bagian['parameter_metode'] = self::ringkas(
             DB::table('parameter_metode_penetapan')
                 ->where('status', ParameterMetodePenetapan::STATUS_DISETUJUI),
@@ -61,12 +71,14 @@ final class KonfigurasiVersi
         return substr(hash('sha256', json_encode($bagian)), 0, 24);
     }
 
-    /** @return array{0: int, 1: ?string, 2: ?string} */
-    private static function ringkas($query, bool $softDelete): array
+    /** @return array{0: int, 1: ?string, 2: ?string}|array{0: int, 1: ?string, 2: ?string, 3: ?int} */
+    private static function ringkas($query, bool $softDelete, bool $denganId = false): array
     {
-        $r = $query->selectRaw('count(*) as n, max(updated_at) as u'.($softDelete ? ', max(deleted_at) as d' : ''))->first();
+        $r = $query->selectRaw('count(*) as n, max(updated_at) as u'.($softDelete ? ', max(deleted_at) as d' : '').($denganId ? ', max(id) as i' : ''))->first();
 
-        return [(int) $r->n, $r->u, $r->d ?? null];
+        return $denganId
+            ? [(int) $r->n, $r->u, $r->d ?? null, $r->i === null ? null : (int) $r->i]
+            : [(int) $r->n, $r->u, $r->d ?? null];
     }
 
     private static function waktu($t): ?string

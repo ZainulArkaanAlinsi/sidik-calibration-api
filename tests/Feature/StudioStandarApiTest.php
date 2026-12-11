@@ -154,7 +154,7 @@ class StudioStandarApiTest extends TestCase
             );
         }
 
-        // GET, POST, GET{id}, PUT, DELETE, pulihkan.
-        $this->assertSame(6, $ditemukan);
+        // GET, POST, GET{id}, PUT, DELETE, ganti, pulihkan.
+        $this->assertSame(7, $ditemukan);
     }
 }
