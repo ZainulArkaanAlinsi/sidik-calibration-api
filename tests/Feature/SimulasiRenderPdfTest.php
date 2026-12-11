@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\JalurPelanggan;
 use Tests\TestCase;
 
 /**
@@ -25,7 +26,7 @@ use Tests\TestCase;
  */
 class SimulasiRenderPdfTest extends TestCase
 {
-    use RefreshDatabase;
+    use JalurPelanggan, RefreshDatabase;
 
     private const TOKEN = 'token-uji-simulasi-yang-cukup-panjang';
 
@@ -35,6 +36,7 @@ class SimulasiRenderPdfTest extends TestCase
     {
         parent::setUp();
 
+        $this->siapkanJalurPelanggan();
         Storage::fake('local');
         Storage::fake('arsip');
         Simulasi::lupakan();
@@ -111,6 +113,22 @@ class SimulasiRenderPdfTest extends TestCase
         $admin = User::query()->where('organization_id', $s->organization_id)->where('role', User::ROLE_ADMIN)->firstOrFail();
 
         $this->actingAs($admin)->get("/api/certificates/{$s->id}/download")->assertOk();
+    }
+
+    public function test_pelanggan_simulasi_mengunduh_pdf_lewat_api_pelanggan(): void
+    {
+        $this->siapkan();
+        $s = $this->sertifikatSim()->where('status', Certificate::STATUS_TERBIT)->firstOrFail();
+        $customerId = $s->session->equipment->customer_id;
+        $userId = DB::table('customer_members')->where('customer_id', $customerId)->value('user_id');
+        $pelanggan = User::query()->findOrFail($userId);
+        $this->assertTrue(Simulasi::adalahPengguna($pelanggan));
+
+        $this->permintaanBaru();
+        $respons = $this->withHeaders($this->bearer($pelanggan) + ['X-Perusahaan-Id' => (string) $customerId])
+            ->getJson("/api/pelanggan/v1/sertifikat/{$s->id}/unduh")->assertOk();
+
+        $this->assertStringStartsWith('%PDF', $respons->streamedContent());
     }
 
     public function test_subset_render_maks_membatasi_sisanya_diparkir(): void
