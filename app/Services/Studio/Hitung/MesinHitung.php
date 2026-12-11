@@ -109,6 +109,24 @@ final class MesinHitung
             $kotor = $graf->kotor($selDiedit, $rumusDiedit);
         }
 
+        // Rumus bernama-hilang yang tidak tersentuh edit: Excel tidak menghitung ulangnya — nilai cache lama
+        // (bukan #NAME?) tetap tampil. Disentuh edit → dihitung (#NAME?). Mode penuh & kotor sama.
+        $basi = [];
+
+        if ($graf->namaHilang !== []) {
+            $nyata = array_fill_keys($graf->kotor($selDiedit, $rumusDiedit), true);
+
+            foreach ($graf->namaHilang as $k) {
+                if (! isset($nyata[$k]) && ($cache[$k] ?? null) !== null && ! in_array($k, $selDiedit, true)) {
+                    $basi[$k] = true;
+                }
+            }
+
+            if ($basi !== []) {
+                $kotor = array_values(array_filter($kotor, static fn (string $k): bool => ! isset($basi[$k])));
+            }
+        }
+
         $calc = Calculation::getInstance($ss);
         $calc->setCalculationCacheEnabled(true);
         $calc->clearCalculationCache();
@@ -128,9 +146,17 @@ final class MesinHitung
         }
 
         $hasil = [];
+
+        if ($penuh) {
+            foreach (array_keys($basi) as $k) {
+                $hasil[$k] = $cache[$k];
+            }
+        }
+
         $galat = [];
         $gagal = [];
         // Serial waktu acuan datang dalam sistem 1900; workbook kalender 1904 bergeser 1462 hari.
+        FungsiExcel::setPemisahDesimal($model->pemisahDesimal());
         FungsiExcel::pasang($model->kalender === '1904' ? $waktu - 1462.0 : $waktu, $tenggat);
 
         try {

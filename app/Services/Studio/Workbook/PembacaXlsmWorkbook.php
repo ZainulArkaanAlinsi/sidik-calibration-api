@@ -153,7 +153,7 @@ class PembacaXlsmWorkbook
             }
 
             try {
-                return ModelHitung::dariSpreadsheet($ss);
+                return ModelHitung::dariSpreadsheet($ss, ModelHitung::luarDariZip($zip));
             } finally {
                 $ss->disconnectWorksheets();
             }
@@ -399,7 +399,7 @@ class PembacaXlsmWorkbook
         }
 
         try {
-            return $this->ekstrak($ss);
+            return $this->ekstrak($ss, ModelHitung::luarDariZip($zip));
         } finally {
             $ss->disconnectWorksheets();
             $this->cacheGaya = [];
@@ -410,7 +410,7 @@ class PembacaXlsmWorkbook
     }
 
     /** @return array{lembar: list<array<string, mixed>>, model_hitung: ModelHitung, gambar: array<string, array{jenis: string, byte: string}>} */
-    private function ekstrak(Spreadsheet $ss): array
+    private function ekstrak(Spreadsheet $ss, array $luar = []): array
     {
         $fontBawaan = $ss->getDefaultStyle()->getFont();
         $this->fontBawaan = $fontBawaan->getName();
@@ -430,7 +430,7 @@ class PembacaXlsmWorkbook
             $lembar[] = $this->lembar($ss, $sheet, $i + 1, $tersembunyi, $gambar, $proteksi);
         }
 
-        return ['lembar' => $lembar, 'model_hitung' => ModelHitung::dariSpreadsheet($ss), 'gambar' => $gambar];
+        return ['lembar' => $lembar, 'model_hitung' => ModelHitung::dariSpreadsheet($ss, $luar), 'gambar' => $gambar];
     }
 
     /**

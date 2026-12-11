@@ -5,6 +5,7 @@ namespace App\Services\Studio\Hitung;
 use PhpOffice\PhpSpreadsheet\Calculation\Calculation;
 use PhpOffice\PhpSpreadsheet\Calculation\Functions;
 use PhpOffice\PhpSpreadsheet\Calculation\Information\ExcelError;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
 
 /**
  * Fungsi lembar yang HARUS sama dengan Excel tetapi berbeda di PhpSpreadsheet
@@ -35,6 +36,14 @@ use PhpOffice\PhpSpreadsheet\Calculation\Information\ExcelError;
  */
 final class FungsiExcel
 {
+    /** Pemisah desimal angka-jadi-teks; mengikuti lokal mesin yang terakhir menghitung master (lihat `ModelHitung::pemisahDesimal`). */
+    private static string $pemisahDesimal = ',';
+
+    public static function setPemisahDesimal(string $p): void
+    {
+        self::$pemisahDesimal = $p === '.' ? '.' : ',';
+    }
+
     /** Serial Excel untuk NOW(); TODAY() = floor. Null = belum dipasang. */
     private static ?float $waktuAcuan = null;
 
@@ -51,8 +60,19 @@ final class FungsiExcel
         'POWER' => 'pangkat',
         'MATCH' => 'cocok',
         'VLOOKUP' => 'vlookup',
+        'FORECAST' => 'forecast',
+        'FORECAST.LINEAR' => 'forecast',
+        'CONCATENATE' => 'sambung',
+        'CONCAT' => 'sambung',
     ];
 
+    /**
+     * Fungsi statistik yang di Excel MEMULANGKAN galat bila ada sel galat di argumen
+     * larik/rentang-nya (nilai di kode galat pertama yang ditemukan), padahal
+     * PhpSpreadsheet 5.10 melewati galat itu diam-diam (AVERAGE({1,#VALUE!,3}) = 2,
+     * Excel #VALUE!; SLOPE/INTERCEPT/CORREL/LARGE/SUMPRODUCT sama). Uji probe Excel
+     * ada di `StudioGalatPersisExcelTest`. SUM/MIN/MAX/STDEV sudah benar.
+     */
     private function __construct() {}
 
     /** @param  float  $tenggat  `microtime(true)` batas akhir hitung, diperiksa pagar `BatasFungsiExcel` */
@@ -76,12 +96,22 @@ final class FungsiExcel
             }
         }
 
+        foreach (RambatGalatExcel::PETA as $nama => $metode) {
+            if (isset($tabel[$nama])) {
+                self::$asli[$nama] = $tabel[$nama];
+                $tabel[$nama]['functionCall'] = [RambatGalatExcel::class, $metode];
+            }
+        }
+
         // Operator `^` yang ditulis ulang `PenulisUlangPangkat`.
         Calculation::addFunction(PenulisUlangPangkat::FUNGSI, [
             'category' => 'Sidik', 'functionCall' => [self::class, 'pangkat'], 'argumentCount' => '2',
         ]);
         Calculation::addFunction(PenulisUlangPangkat::FUNGSI_BANDING, [
             'category' => 'Sidik', 'functionCall' => [self::class, 'banding'], 'argumentCount' => '3',
+        ]);
+        Calculation::addFunction(PenulisUlangPangkat::FUNGSI_GABUNG, [
+            'category' => 'Sidik', 'functionCall' => [self::class, 'gabung'], 'argumentCount' => '2',
         ]);
         Calculation::addFunction(PenulisUlangPangkat::FUNGSI_KURANG, [
             'category' => 'Sidik', 'functionCall' => [self::class, 'kurang'], 'argumentCount' => '2',
@@ -103,6 +133,7 @@ final class FungsiExcel
         }
 
         Calculation::removeFunction(PenulisUlangPangkat::FUNGSI);
+        Calculation::removeFunction(PenulisUlangPangkat::FUNGSI_GABUNG);
         Calculation::removeFunction(PenulisUlangPangkat::FUNGSI_KURANG);
         Calculation::removeFunction(PenulisUlangPangkat::FUNGSI_BANDING);
         self::$asli = null;
@@ -266,6 +297,10 @@ final class FungsiExcel
             return $kunci;
         }
 
+        if (is_string($larik) && in_array($larik, ExcelError::ERROR_CODES, true)) {
+            return $larik;
+        }
+
         if ($kunci === '' && self::persis($jenis)) {
             foreach (array_values(Functions::flattenArray($larik)) as $i => $v) {
                 if ($v === '') {
@@ -276,7 +311,109 @@ final class FungsiExcel
             return ExcelError::NA();
         }
 
+        // Nilai-cari berupa sel KOSONG: Excel mencarinya sebagai 0 (cocok dengan angka 0, tidak dengan sel kosong).
+        if ($kunci === null && self::persis($jenis)) {
+            foreach (array_values(Functions::flattenArray($larik)) as $i => $v) {
+                if ((is_int($v) || is_float($v)) && (float) $v === 0.0) {
+                    return $i + 1;
+                }
+            }
+
+            return ExcelError::NA();
+        }
+
+        // MATCH tipe 1 Excel = PENCARIAN BINER (bukan pindai linier): pada data TAK terurut hasilnya mengikuti
+        // algoritme biner — mis. MATCH(50,{0,100,200,25},1) = 1 di Excel, 4 di PhpSpreadsheet.
+        $tipe = Functions::flattenSingleValue($jenis);
+
+        if ((is_int($kunci) || is_float($kunci)) && (is_numeric($tipe) || $tipe === null || $tipe === true) && (float) ($tipe ?? 1) > 0) {
+            $daftar = array_values(Functions::flattenArray($larik));
+            $semuaAngka = $daftar !== [];
+
+            foreach ($daftar as $v) {
+                if (! is_int($v) && ! is_float($v)) {
+                    $semuaAngka = false;
+                    break;
+                }
+            }
+
+            if ($semuaAngka) {
+                $bawah = 0;
+                $atas = count($daftar) - 1;
+                $calon = null;
+
+                while ($bawah <= $atas) {
+                    $tengah = intdiv($bawah + $atas, 2);
+
+                    if ((float) $daftar[$tengah] <= (float) $kunci) {
+                        $calon = $tengah;
+                        $bawah = $tengah + 1;
+                    } else {
+                        $atas = $tengah - 1;
+                    }
+                }
+
+                return $calon === null ? ExcelError::NA() : $calon + 1;
+            }
+        }
+
         return (self::asli('MATCH'))($nilai, $larik, $jenis);
+    }
+
+    /** Galat pertama di antara argumen (skalar, larik, rentang), urutan argumen lalu urutan baris; null bila tak ada. */
+    public static function galatPertama(array $args): ?string
+    {
+        foreach ($args as $a) {
+            foreach (is_array($a) ? Functions::flattenArray($a) : [$a] as $v) {
+                if (is_string($v) && in_array($v, ExcelError::ERROR_CODES, true)) {
+                    return $v;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** @param  array<int, mixed>  $args */
+    public static function rambatGalat(string $nama, array $args): mixed
+    {
+        return self::galatPertama($args) ?? (self::asli($nama))(...$args);
+    }
+
+    /**
+     * FORECAST: galat di argumen mana pun → galat itu (urutan x, known_y, known_x);
+     * tidak ada pasangan angka sama sekali → #DIV/0! (PhpSpreadsheet #N/A); jumlah
+     * unsur known_y ≠ known_x → #N/A.
+     */
+    public static function forecast(mixed $x, mixed $y, mixed $xs): mixed
+    {
+        $galat = self::galatPertama([$x, $y, $xs]);
+
+        if ($galat !== null) {
+            return $galat;
+        }
+
+        $ly = is_array($y) ? array_values(Functions::flattenArray($y)) : [$y];
+        $lx = is_array($xs) ? array_values(Functions::flattenArray($xs)) : [$xs];
+
+        if (count($ly) !== count($lx) || $ly === []) {
+            return ExcelError::NA();
+        }
+
+        $ada = false;
+
+        foreach ($ly as $i => $v) {
+            if ((is_int($v) || is_float($v)) && (is_int($lx[$i]) || is_float($lx[$i]))) {
+                $ada = true;
+                break;
+            }
+        }
+
+        if (! $ada) {
+            return ExcelError::DIV0();
+        }
+
+        return (self::asli('FORECAST'))($x, $y, $xs);
     }
 
     /** VLOOKUP dengan dua aturan yang sama seperti `cocok()`. */
@@ -286,6 +423,69 @@ final class FungsiExcel
 
         if (is_string($kunci) && in_array($kunci, ExcelError::ERROR_CODES, true)) {
             return $kunci;
+        }
+
+        // Tabel galat (mis. nama tak terdefinisi → #NAME?, tautan rusak → #REF!): galat itu sendiri, bukan #REF!.
+        if (is_string($tabel) && in_array($tabel, ExcelError::ERROR_CODES, true)) {
+            return $tabel;
+        }
+
+        // Nilai-cari angka, pencocokan persis: bandingkan sebagai double. PhpSpreadsheet 5.10 membandingkan teks
+        // (nilai-cari lewat convertToString penuh, sel lewat (string) berpresisi 14) — angka dengan >14 digit
+        // bermakna (hasil hitung) tidak pernah cocok dengan sel yang sama persis.
+        if ((is_int($kunci) || is_float($kunci)) && self::persis($rentang, true) && is_array($tabel)) {
+            $kolom = Functions::flattenSingleValue($indeks);
+
+            if (! is_numeric($kolom) || (int) $kolom < 1) {
+                return ExcelError::VALUE();
+            }
+
+            foreach ($tabel as $baris) {
+                $sel = array_values((array) $baris);
+
+                if ((is_int($sel[0] ?? null) || is_float($sel[0] ?? null)) && (float) $sel[0] === (float) $kunci) {
+                    return count($sel) >= (int) $kolom ? ($sel[(int) $kolom - 1] ?? null) : ExcelError::REF();
+                }
+            }
+
+            return ExcelError::NA();
+        }
+
+        // Nilai-cari boolean: hanya cocok dengan boolean yang sama (PhpSpreadsheet mencocokkannya dengan teks kosong).
+        if (is_bool($kunci) && self::persis($rentang, true) && is_array($tabel)) {
+            $kolom = Functions::flattenSingleValue($indeks);
+
+            if (! is_numeric($kolom) || (int) $kolom < 1) {
+                return ExcelError::VALUE();
+            }
+
+            foreach ($tabel as $baris) {
+                $sel = array_values((array) $baris);
+
+                if (($sel[0] ?? null) === $kunci) {
+                    return count($sel) >= (int) $kolom ? ($sel[(int) $kolom - 1] ?? null) : ExcelError::REF();
+                }
+            }
+
+            return ExcelError::NA();
+        }
+
+        if ($kunci === null && self::persis($rentang, true) && is_array($tabel)) {
+            $kolom = Functions::flattenSingleValue($indeks);
+
+            if (! is_numeric($kolom) || (int) $kolom < 1) {
+                return ExcelError::VALUE();
+            }
+
+            foreach ($tabel as $baris) {
+                $sel = array_values((array) $baris);
+
+                if ((is_int($sel[0] ?? null) || is_float($sel[0] ?? null)) && (float) $sel[0] === 0.0) {
+                    return count($sel) >= (int) $kolom ? ($sel[(int) $kolom - 1] ?? 0) : ExcelError::REF();
+                }
+            }
+
+            return ExcelError::NA();
         }
 
         if ($kunci === '' && self::persis($rentang, true) && is_array($tabel)) {
@@ -304,6 +504,16 @@ final class FungsiExcel
             }
 
             return ExcelError::NA();
+        }
+
+        // Indeks kolom di luar tabel: Excel mencari DULU — tak ketemu → #N/A; ketemu → #REF!.
+        if (is_array($tabel) && self::persis($rentang, true)) {
+            $kolom = Functions::flattenSingleValue($indeks);
+            $pertama = reset($tabel);
+
+            if (is_numeric($kolom) && is_array($pertama) && (int) $kolom > count($pertama)) {
+                return (self::asli('VLOOKUP'))($nilai, $tabel, 1, $rentang) === ExcelError::NA() ? ExcelError::NA() : ExcelError::REF();
+            }
         }
 
         return (self::asli('VLOOKUP'))($nilai, $tabel, $indeks, $rentang);
@@ -465,6 +675,110 @@ final class FungsiExcel
         $hasil = $y === 0.5 ? sqrt($x) : exp($y * log($x));
 
         return is_finite($hasil) ? $hasil : ExcelError::NAN();
+    }
+
+    /**
+     * Angka → teks seperti Excel berlokal Indonesia (bukti: cache master `B/±0,5` dari 0.5): angka bermakna
+     * 15 digit, nol buntut dibuang, koma desimal, ilmiah `1E+15` / `1E-07` di luar 1E-06 … < 1E+15.
+     */
+    public static function angkaKeTeks(float|int $v): string
+    {
+        $koma = self::$pemisahDesimal;
+
+        if (is_int($v)) {
+            return (string) $v;
+        }
+
+        if ($v === 0.0) {
+            return '0';
+        }
+
+        [$mantisa, $eksp] = explode('E', sprintf('%.14E', $v));
+        $e = (int) $eksp;
+        $negatif = $mantisa[0] === '-';
+        $digit = rtrim(str_replace(['-', '.'], '', $mantisa), '0');
+        $digit = $digit === '' ? '0' : $digit;
+
+        if ($e < -6 || $e >= 15) {
+            $isi = $digit[0].(strlen($digit) > 1 ? $koma.substr($digit, 1) : '');
+
+            return ($negatif ? '-' : '').$isi.'E'.($e < 0 ? '-' : '+').str_pad((string) abs($e), 2, '0', STR_PAD_LEFT);
+        }
+
+        if ($e >= 0) {
+            $bulat = str_pad(substr($digit, 0, $e + 1), $e + 1, '0');
+            $pecahan = strlen($digit) > $e + 1 ? substr($digit, $e + 1) : '';
+        } else {
+            $bulat = '0';
+            $pecahan = str_repeat('0', -$e - 1).$digit;
+        }
+
+        return ($negatif ? '-' : '').$bulat.($pecahan !== '' ? $koma.$pecahan : '');
+    }
+
+    /** Satu operan penyambungan teks: galat/teks apa adanya, angka lewat `angkaKeTeks`, boolean TRUE/FALSE, kosong "". */
+    private static function keTeks(mixed $v): string
+    {
+        return match (true) {
+            $v === null => '',
+            is_bool($v) => $v ? 'TRUE' : 'FALSE',
+            is_int($v), is_float($v) => self::angkaKeTeks($v),
+            default => (string) $v,
+        };
+    }
+
+    /** Operator `&` (ditulis ulang jadi `SIDIK.GABUNG`): galat → galat itu; larik per unsur. */
+    public static function gabung(mixed $x, mixed $y): mixed
+    {
+        $x = self::satuAtauLarik($x);
+        $y = self::satuAtauLarik($y);
+
+        if (is_array($x) || is_array($y)) {
+            $bentuk = is_array($x) ? $x : $y;
+            $hasil = [];
+
+            foreach ($bentuk as $b => $baris) {
+                foreach ((array) $baris as $k => $_) {
+                    $hasil[$b][$k] = self::gabung(
+                        is_array($x) ? (array_key_exists($k, (array) ($x[$b] ?? [])) ? $x[$b][$k] : ExcelError::NA()) : $x,
+                        is_array($y) ? (array_key_exists($k, (array) ($y[$b] ?? [])) ? $y[$b][$k] : ExcelError::NA()) : $y,
+                    );
+                }
+            }
+
+            return $hasil;
+        }
+
+        foreach ([$x, $y] as $v) {
+            if (is_string($v) && in_array($v, ExcelError::ERROR_CODES, true)) {
+                return $v;
+            }
+        }
+
+        return self::keTeks($x).self::keTeks($y);
+    }
+
+    /** CONCATENATE / CONCAT: argumen (larik diratakan) disambung; galat pertama menang. */
+    public static function sambung(mixed ...$args): string
+    {
+        $hasil = '';
+
+        foreach ($args as $a) {
+            // CONCATENATE bawaan meminta sel pemanggil (passCellReference) sebagai argumen terakhir — bukan data.
+            if ($a instanceof Cell) {
+                continue;
+            }
+
+            foreach (is_array($a) ? Functions::flattenArray($a) : [$a] as $v) {
+                if (is_string($v) && in_array($v, ExcelError::ERROR_CODES, true)) {
+                    return $v;
+                }
+
+                $hasil .= self::keTeks($v);
+            }
+        }
+
+        return $hasil;
     }
 
     private static function satuAtauLarik(mixed $v): mixed
