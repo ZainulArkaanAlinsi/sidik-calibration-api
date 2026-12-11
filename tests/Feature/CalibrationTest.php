@@ -11,14 +11,19 @@ use App\Models\FolderFile;
 use App\Models\Organization;
 use App\Models\Standard;
 use App\Models\User;
+use App\Services\Acuan\ParameterKeputusanMetode;
+use App\Services\CalibrationValidator;
 use App\Services\FolderOrganizer;
+use App\Support\StandarKedaluwarsa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 class CalibrationTest extends TestCase
 {
+    use PenetapanParameterUji;
     use RefreshDatabase;
 
     private User $admin;
@@ -231,12 +236,33 @@ class CalibrationTest extends TestCase
 
     public function test_standar_yang_sertifikatnya_kadaluarsa_ditolak(): void
     {
+        // Saklar `standar.tahan_kedaluwarsa` NYALA (perilaku lama); bawaan sejak 11 Des 2026 = mati.
+        $this->pakaiPenetapan(StandarKedaluwarsa::KUNCI, 'tahan', '2000-01-01');
+
         $kadaluarsa = Standard::factory()->kadaluarsa()->create();
 
         $this->actingAs($this->teknisi)
             ->postJson('/api/calibrations', $this->payload(['standard_id' => $kadaluarsa->id]))
             ->assertStatus(422)
             ->assertJsonValidationErrors('standard_id');
+    }
+
+    /** Bawaan (saklar mati): standar kedaluwarsa tidak menolak, sesi tersimpan dengan peringatan `standar_kedaluwarsa`. */
+    public function test_standar_kadaluarsa_tidak_ditolak_tapi_diperingatkan_bila_saklar_mati(): void
+    {
+        $kadaluarsa = Standard::factory()->kadaluarsa()->create();
+
+        $id = $this->actingAs($this->teknisi)
+            ->postJson('/api/calibrations', $this->payload(['standard_id' => $kadaluarsa->id]))
+            ->assertCreated()
+            ->json('data.id');
+
+        $temuan = collect(app(CalibrationValidator::class)->periksa(CalibrationSession::findOrFail($id))['temuan'])
+            ->where('kode', StandarKedaluwarsa::KODE_PERINGATAN)->values();
+
+        $this->assertCount(1, $temuan);
+        $this->assertSame('peringatan', $temuan[0]['tingkat']);
+        $this->assertStringContainsString($kadaluarsa->nama, $temuan[0]['pesan']);
     }
 
     public function test_alat_tanpa_toleransi_nggak_dihitung_dan_sertifikatnya_ketahan(): void
@@ -681,5 +707,12 @@ class CalibrationTest extends TestCase
             $this->standar->id,
             $sesi->uncertaintyCalculations()->first()->standard_id,
         );
+    }
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+
+        parent::tearDown();
     }
 }

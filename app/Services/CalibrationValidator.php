@@ -28,6 +28,7 @@ use App\Support\MicrometerMentah;
 use App\Support\PasanganStandarUutMentah;
 use App\Support\PistonVolumeMentah;
 use App\Support\SieveMentah;
+use App\Support\StandarKedaluwarsa;
 use App\Support\TekananMentah;
 use App\Support\TimbanganMentah;
 use App\Support\VolumetricGlasswareMentah;
@@ -315,7 +316,38 @@ class CalibrationValidator
         //    hari ini sudah tidak berlaku tetap ditahan.
         $tanggalKalibrasi = $sesi->tanggal_kalibrasi;
 
+        // Saklar `standar.tahan_kedaluwarsa` (keputusan pemilik 11 Des 2026): bawaan MATI = standar
+        // kedaluwarsa tidak menahan, cuma PERINGATAN `standar_kedaluwarsa` (nama + tanggal berlaku).
+        // Nyala = dua cabang ERROR di bawah, persis perilaku lama.
+        $tahan = StandarKedaluwarsa::menahan($tanggalKalibrasi);
+
         foreach ($this->standarTerpakai($sesi) as $standar) {
+            if (! $tahan) {
+                $lewatDiTanggal = $tanggalKalibrasi !== null && ! $standar->berlakuPada($tanggalKalibrasi);
+
+                if ($lewatDiTanggal || ! $standar->masihBerlaku()) {
+                    $acuan = ($lewatDiTanggal ? $tanggalKalibrasi : now())->copy();
+                    $p = StandarKedaluwarsa::peringatan(
+                        (string) $standar->nama,
+                        (string) $standar->berlaku_sampai?->format('d/m/Y'),
+                        $acuan->format('d/m/Y'),
+                    );
+                    $temuan[] = $this->temuan(
+                        self::PERINGATAN,
+                        $p['kode'],
+                        $p['pesan'],
+                        [
+                            'standard_id' => $standar->id,
+                            'nama' => $standar->nama,
+                            'berlaku_sampai' => $standar->berlaku_sampai?->toDateString(),
+                            'tanggal_kalibrasi' => $tanggalKalibrasi?->toDateString(),
+                        ],
+                    );
+                }
+
+                continue;
+            }
+
             if ($tanggalKalibrasi !== null && ! $standar->berlakuPada($tanggalKalibrasi)) {
                 $temuan[] = $this->temuan(
                     self::ERROR,

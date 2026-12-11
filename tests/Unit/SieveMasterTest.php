@@ -2,9 +2,12 @@
 
 namespace Tests\Unit;
 
+use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Calibration\SieveCalculator;
 use App\Services\Calibration\TabelStandarSieve;
+use App\Support\StandarKedaluwarsa;
 use DateTimeImmutable;
+use Tests\Support\PenetapanParameterUji;
 use Tests\TestCase;
 
 /**
@@ -24,6 +27,15 @@ use Tests\TestCase;
  */
 class SieveMasterTest extends TestCase
 {
+    use PenetapanParameterUji;
+
+    protected function tearDown(): void
+    {
+        ParameterKeputusanMetode::lupakan();
+
+        parent::tearDown();
+    }
+
     private const TOLERANSI = 5e-6;
 
     /** @return array<string, mixed> */
@@ -259,12 +271,39 @@ class SieveMasterTest extends TestCase
         $this->assertStringContainsString('nomor 1..6', implode(' ', array_column($h['ditolak'], 'alasan')));
     }
 
-    public function test_standar_kedaluwarsa_diblokir(): void
+    /** Saklar `standar.tahan_kedaluwarsa` NYALA = perilaku lama: standar kedaluwarsa menahan sesi. */
+    public function test_standar_kedaluwarsa_diblokir_bila_saklar_tahan_nyala(): void
     {
+        $this->pakaiPenetapan(StandarKedaluwarsa::KUNCI, 'tahan', '2026-01-01');
+
         $h = $this->hitung(['tanggal_kalibrasi' => new DateTimeImmutable('2026-08-01')]);
 
         $this->assertFalse($h['boleh_terbit']);
         $this->assertStringContainsString('kedaluwarsa', implode(' ', array_column($h['ditolak'], 'alasan')));
+        $this->assertArrayNotHasKey('peringatan_standar', $h);
+    }
+
+    /** Bawaan (saklar mati, keputusan pemilik 11 Des 2026): standar kedaluwarsa tidak menahan, hanya peringatan. */
+    public function test_standar_kedaluwarsa_tidak_menahan_dan_diperingatkan_bila_saklar_mati(): void
+    {
+        $h = $this->hitung(['tanggal_kalibrasi' => new DateTimeImmutable('2026-08-01')]);
+
+        $this->assertSame([], array_filter($h['ditolak'], static fn (array $d): bool => str_contains($d['alasan'], 'kedaluwarsa')));
+        $this->assertCount(1, $h['peringatan_standar']);
+        $this->assertSame('standar_kedaluwarsa', $h['peringatan_standar'][0]['kode']);
+        $this->assertStringContainsString('Digital Caliper', $h['peringatan_standar'][0]['pesan']);
+        $this->assertStringContainsString('2026-07-25', $h['peringatan_standar'][0]['pesan']);
+    }
+
+    /** Standar yang masih berlaku: hasil identik, tanpa kunci peringatan baru, dengan saklar mati MAUPUN nyala. */
+    public function test_standar_berlaku_hasilnya_sama_apa_pun_saklarnya(): void
+    {
+        $mati = $this->hitung();
+        $this->pakaiPenetapan(StandarKedaluwarsa::KUNCI, 'tahan', '2026-01-01');
+        $nyala = $this->hitung();
+
+        $this->assertSame(serialize($nyala), serialize($mati));
+        $this->assertArrayNotHasKey('peringatan_standar', $mati);
     }
 
     public function test_mikroskop_di_atas_dua_mm_tanpa_lantai_diblokir(): void

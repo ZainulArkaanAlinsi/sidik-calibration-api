@@ -13,6 +13,7 @@ use App\Support\Angka;
 use App\Support\LogMetodeTekananPiston as LogMetode;
 use App\Support\PenandaMetode;
 use App\Support\PistonVolumeMentah as M;
+use App\Support\StandarKedaluwarsa;
 use App\Support\TataLetakSertifikat;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
@@ -634,25 +635,73 @@ abstract class PistonVolumeProfile extends CalibrationProfile
             }
         }
 
-        if ($tanggal !== null) {
-            $standar = [
-                'Timbangan '.$blok['timbangan'] => Tabel::timbangan($blok['timbangan'])['jatuh_tempo'] ?? null,
-                'Termometer '.(Tabel::termometer()['merk_tipe'] ?? '') => Tabel::termometer()['jatuh_tempo'] ?? null,
-            ];
+        // Saklar `standar.tahan_kedaluwarsa` (11 Des 2026): bawaan mati = tidak menahan; peringatannya
+        // keluar dari [peringatanSesi].
+        if ($tanggal !== null && StandarKedaluwarsa::menahan($tanggal)) {
+            $lewat = $this->standarKedaluwarsa($blok, $tanggal)[0] ?? null;
 
-            foreach ($standar as $nama => $jatuhTempo) {
-                if ($jatuhTempo !== null && $tanggal->gt(Carbon::parse($jatuhTempo))) {
-                    return sprintf(
-                        'Standar %s jatuh tempo %s, sebelum tanggal kalibrasi %s. Perbarui data sertifikat standarnya '
-                        .'di tabel referensi dulu — memakai standar yang lewat masa berlakunya menerbitkan sertifikat '
-                        .'yang ketelusurannya putus.',
-                        $nama, $jatuhTempo, $tanggal->toDateString(),
-                    );
-                }
+            if ($lewat !== null) {
+                return sprintf(
+                    'Standar %s jatuh tempo %s, sebelum tanggal kalibrasi %s. Perbarui data sertifikat standarnya '
+                    .'di tabel referensi dulu — memakai standar yang lewat masa berlakunya menerbitkan sertifikat '
+                    .'yang ketelusurannya putus.',
+                    $lewat['nama'], $lewat['jatuh_tempo'], $tanggal->toDateString(),
+                );
             }
         }
 
         return null;
+    }
+
+    /**
+     * Standar tabel acuan (timbangan terpilih + termometer) yang jatuh tempo SEBELUM `$tanggal`, urut seperti
+     * penjaga lama (timbangan dulu).
+     *
+     * @param  array<string, mixed>  $blok
+     * @return list<array{nama: string, jatuh_tempo: string}>
+     */
+    protected function standarKedaluwarsa(array $blok, Carbon $tanggal): array
+    {
+        $standar = [
+            'Timbangan '.$blok['timbangan'] => Tabel::timbangan($blok['timbangan'])['jatuh_tempo'] ?? null,
+            'Termometer '.(Tabel::termometer()['merk_tipe'] ?? '') => Tabel::termometer()['jatuh_tempo'] ?? null,
+        ];
+
+        $lewat = [];
+
+        foreach ($standar as $nama => $jatuhTempo) {
+            if ($jatuhTempo !== null && $tanggal->gt(Carbon::parse($jatuhTempo))) {
+                $lewat[] = ['nama' => (string) $nama, 'jatuh_tempo' => (string) $jatuhTempo];
+            }
+        }
+
+        return $lewat;
+    }
+
+    /**
+     * Standar tabel acuan yang kedaluwarsa pada tanggal kalibrasi, saat saklar `standar.tahan_kedaluwarsa` MATI
+     * (bawaan): sesi tetap dihitung, penyetuju melihat peringatan `standar_kedaluwarsa`.
+     *
+     * @return list<array{kode: string, pesan: string}>
+     */
+    public function peringatanSesi(CalibrationSession $sesi): array
+    {
+        $blok = M::blokSesi($sesi->spesifikasi_alat);
+
+        if ($blok === null || $sesi->tanggal_kalibrasi === null || ($blok['timbangan'] ?? null) === null) {
+            return [];
+        }
+
+        $tanggal = Carbon::parse($sesi->tanggal_kalibrasi)->startOfDay();
+
+        if (StandarKedaluwarsa::menahan($tanggal)) {
+            return [];
+        }
+
+        return array_map(
+            static fn (array $s): array => StandarKedaluwarsa::peringatan($s['nama'], $s['jatuh_tempo'], $tanggal->toDateString()),
+            $this->standarKedaluwarsa($blok, $tanggal),
+        );
     }
 
     /**

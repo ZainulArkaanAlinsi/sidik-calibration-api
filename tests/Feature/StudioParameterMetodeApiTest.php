@@ -209,7 +209,8 @@ class StudioParameterMetodeApiTest extends TestCase
         // 73 sejak sapu paritas suhu (8 Des 2026): +15 saklar Suhu. 75 sejak paritas 48 profil (10 Des 2026):
         // +`jangka_sorong.lantai_cmc` dan +`volumetrik.rumus_v20`. 83 sejak persis Excel dan saklar Timbangan/Viscometer (11 Des 2026):
         // +`timer_stopwatch.titik_rusak_master` dan +5 saklar `tachometer.blok5_*`/`blok6_*`.
-        $this->assertCount(83, $data);
+        // 84 sejak saklar `standar.tahan_kedaluwarsa` (11 Des 2026).
+        $this->assertCount(84, $data);
 
         $spektro = $data->firstWhere('kunci', self::KUNCI);
         $this->assertSame('semua_titik', $spektro['bawaan']);

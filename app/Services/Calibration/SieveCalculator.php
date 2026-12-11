@@ -4,6 +4,7 @@ namespace App\Services\Calibration;
 
 use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\GumCalculator;
+use App\Support\StandarKedaluwarsa;
 use DateTimeInterface;
 
 /**
@@ -193,13 +194,25 @@ class SieveCalculator
 
         $tanggal = $konteks['tanggal_kalibrasi'];
 
+        $peringatanStandar = [];
+
         if (! $this->tabel()->standarBerlaku($standar, $tanggal)) {
-            $tolakSesi(sprintf(
-                'Standar %s berlaku sampai %s, sesi dikalibrasi %s — kedaluwarsa pada tanggal kalibrasi.',
-                $this->tabel()->standar($standar)['nama'],
-                $this->tabel()->standar($standar)['berlaku_sampai'],
-                $tanggal->format('Y-m-d'),
-            ));
+            // Saklar `standar.tahan_kedaluwarsa` (11 Des 2026): bawaan mati = tidak menahan, hanya peringatan
+            // `standar_kedaluwarsa` (dibaca SieveProfile::peringatanSesi). Nyala = tertahan seperti dulu.
+            if (! StandarKedaluwarsa::menahan($tanggal)) {
+                $peringatanStandar[] = StandarKedaluwarsa::peringatan(
+                    $this->tabel()->standar($standar)['nama'],
+                    $this->tabel()->standar($standar)['berlaku_sampai'],
+                    $tanggal->format('Y-m-d'),
+                );
+            } else {
+                $tolakSesi(sprintf(
+                    'Standar %s berlaku sampai %s, sesi dikalibrasi %s — kedaluwarsa pada tanggal kalibrasi.',
+                    $this->tabel()->standar($standar)['nama'],
+                    $this->tabel()->standar($standar)['berlaku_sampai'],
+                    $tanggal->format('Y-m-d'),
+                ));
+            }
         }
 
         $lantai = $this->tabel()->lantaiCmc($nominalMm, $standar);
@@ -316,6 +329,7 @@ class SieveCalculator
             'boleh_terbit' => ! $tahan && count($hasilParameter) === count(self::PARAMETER),
             'ditolak' => $ditolak,
             'catatan' => $catatan,
+            ...($peringatanStandar === [] ? [] : ['peringatan_standar' => $peringatanStandar]),
         ];
     }
 

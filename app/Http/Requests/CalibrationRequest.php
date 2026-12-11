@@ -29,6 +29,7 @@ use App\Support\HydrometerMentah;
 use App\Support\MicrometerMentah;
 use App\Support\PistonVolumeMentah;
 use App\Support\StandarDicentang;
+use App\Support\StandarKedaluwarsa;
 use App\Support\TekananMentah;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Http\FormRequest;
@@ -2382,7 +2383,11 @@ class CalibrationRequest extends FormRequest
 
             // Standar yang sertifikatnya udah lewat masa berlaku nggak boleh
             // jadi acuan — ketertelusurannya putus, dan itu temuan asesor.
-            if ($standar && ! $standar->masihBerlaku()) {
+            // Saklar `standar.tahan_kedaluwarsa` (11 Des 2026): bawaan mati = standar kedaluwarsa tidak
+            // menahan; peringatannya keluar dari CalibrationValidator saat sesi diperiksa.
+            $tahanKedaluwarsa = StandarKedaluwarsa::menahan($this->input('tanggal_kalibrasi'));
+
+            if ($tahanKedaluwarsa && $standar && ! $standar->masihBerlaku()) {
                 $validator->errors()->add(
                     'standard_id',
                     'Sertifikat standar acuan ini udah kadaluarsa, jadi nggak boleh dipakai kalibrasi.',
@@ -2399,7 +2404,7 @@ class CalibrationRequest extends FormRequest
 
                 $standarTitik = $standarById->get($standardIdTitik);
 
-                if ($standarTitik && ! $standarTitik->masihBerlaku()) {
+                if ($tahanKedaluwarsa && $standarTitik && ! $standarTitik->masihBerlaku()) {
                     $validator->errors()->add(
                         "measurements.$i.standard_id",
                         'Sertifikat standar acuan titik ini udah kadaluarsa, jadi nggak boleh dipakai kalibrasi.',
