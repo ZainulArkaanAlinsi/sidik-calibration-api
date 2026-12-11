@@ -39,6 +39,14 @@ final class ModelHitung
     public const VERSI = 2;
 
     /**
+     * Revisi ATURAN bangun cache (bukan bentuk larik, jadi VERSI tidak naik): cache lama tetap terbaca,
+     * tapi yang `rev`-nya lebih kecil dianggap usang dan dibangun ulang `studio:siapkan-hitung --hanya-usang`.
+     * 1 (PR #396): cache tautan luar (`luar`). Naikkan bila aturan bangun berubah lagi; JANGAN naikkan VERSI
+     * (cache workbook bersandi pemilik tidak bisa dibangun ulang tanpa sandi — Render tanpa shell).
+     */
+    public const REVISI_BANGUN = 1;
+
+    /**
      * @param  list<array{judul: string, status: string, sel: array<string, array{0: string, 1: mixed, 2: mixed, 3: array<string, string>|null}>}>  $lembar
      * @param  list<array{nama: string, lembar: string|null, nilai: string, lokal: bool, cakupan: string|null}>  $nama
      * @param  array{peta?: array<string, string>, sel?: array<string, array<string, array{0: string, 1: mixed}>>}  $luar
@@ -393,7 +401,13 @@ final class ModelHitung
     /** @return array<string, mixed> */
     public function keLarik(): array
     {
-        return ['versi' => self::VERSI, 'lembar' => $this->lembar, 'nama' => $this->nama, 'kalender' => $this->kalender] + ($this->luar === [] ? [] : ['luar' => $this->luar]);
+        return ['versi' => self::VERSI, 'rev' => self::REVISI_BANGUN, 'lembar' => $this->lembar, 'nama' => $this->nama, 'kalender' => $this->kalender] + ($this->luar === [] ? [] : ['luar' => $this->luar]);
+    }
+
+    /** Larik cache ini dibangun dengan aturan lebih lama dari `REVISI_BANGUN` (tanpa `rev` = sebelum penanda ada)? */
+    public static function usang(array $larik): bool
+    {
+        return (int) ($larik['rev'] ?? 0) < self::REVISI_BANGUN;
     }
 
     /** @param  array<string, mixed>  $larik */
