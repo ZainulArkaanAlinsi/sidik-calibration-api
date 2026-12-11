@@ -2,9 +2,9 @@
 
 namespace App\Services\Simulasi;
 
+use App\Jobs\GenerateCertificate;
 use App\Models\AuditLog;
 use App\Models\CalibrationSession;
-use App\Jobs\GenerateCertificate;
 use App\Models\Certificate;
 use App\Models\Customer;
 use App\Models\Equipment;
@@ -314,12 +314,45 @@ class AlurUji
         if ($sesi->status === CalibrationSession::STATUS_DRAFT) {
             $jumlahHitung = $autoklaf ? (int) (! empty($sesi->hasil_autoclave)) : $sesi->uncertaintyCalculations()->count();
             $jumlahTitik = $autoklaf ? $jumlahHitung : $sesi->rawMeasurements()->distinct()->count('titik_ke');
+            $alasanServer = '';
+
+            // Draf yang tersimpan tanpa satu hitungan pun (mis. CMC/standar belum lengkap waktu pertama
+            // dikirim) tidak boleh macet selamanya: datanya sekarang bisa sudah lengkap, jadi lembarnya
+            // dikirim ulang dan dihitung dari data yang berlaku SEKARANG. Pembacaan teknisi tidak diubah
+            // (muatannya bahan uji yang sama); yang berubah hanya hitungannya.
+            if (! $autoklaf && $jumlahHitung === 0 && $jumlahTitik > 0) {
+                $muatan = $this->muatan($org, $profil, $fx, $alat, $pt);
+
+                if (is_string($muatan)) {
+                    $laporan['langkah'] = 'hitung';
+                    $laporan['pesan'] = $muatan;
+
+                    return $laporan;
+                }
+
+                [$kode, $isi] = $this->kirim($org, $pengisi, 'PUT', "/api/calibrations/{$sesi->id}", [
+                    ...$muatan, 'status' => CalibrationSession::STATUS_DRAFT,
+                ]);
+
+                if ($kode !== 200) {
+                    $laporan['langkah'] = 'hitung';
+                    $laporan['pesan'] = 'Hitung ulang draf: '.$this->pesanGalat($kode, $isi);
+
+                    return $laporan;
+                }
+
+                $alasanServer = $this->alasanDariMeta($isi);
+                $sesi->refresh();
+                $jumlahHitung = $sesi->uncertaintyCalculations()->count();
+                $jumlahTitik = $sesi->rawMeasurements()->distinct()->count('titik_ke');
+            }
 
             if ($jumlahHitung === 0 || (! $autoklaf && $sesi->rawMeasurements()->count() === 0)) {
                 $laporan['langkah'] = $jumlahTitik === 0 ? 'isi' : 'hitung';
                 $laporan['pesan'] = $jumlahTitik === 0
                     ? 'Tidak satu pun pembacaan tersimpan dari lembar yang dikirim.'
-                    : 'Pembacaan tersimpan tetapi tidak satu pun titik terhitung. '.$this->alasanBelumDihitung($org, $profil, $fx, $alat, $pt, $pengisi);
+                    : 'Pembacaan tersimpan tetapi tidak satu pun titik terhitung. '
+                        .($alasanServer !== '' ? $alasanServer : $this->alasanBelumDihitung($org, $profil, $fx, $alat, $pt, $pengisi));
 
                 return $laporan;
             }
@@ -675,7 +708,15 @@ class AlurUji
 
         $alasan = collect((array) ($isi['data']['belum_dihitung'] ?? []))->pluck('alasan')->unique()->implode(' | ');
 
-        return Str::limit($alasan !== '' ? $alasan : 'Server tidak menyebut alasan.', 380);
+        return Str::limit($alasan !== '' ? $alasan : 'Pratinjau tidak menahan titik mana pun (hasil hitung draf tersimpan tidak sinkron dengan data sekarang).', 380);
+    }
+
+    /** @param array<string, mixed> $isi */
+    private function alasanDariMeta(array $isi): string
+    {
+        $alasan = collect((array) ($isi['meta']['belum_dihitung'] ?? []))->pluck('alasan')->filter()->unique()->implode(' | ');
+
+        return Str::limit($alasan, 380);
     }
 
     private function lembarPunyaKolomSuhu(CalibrationProfile $profil, Equipment $alat): bool

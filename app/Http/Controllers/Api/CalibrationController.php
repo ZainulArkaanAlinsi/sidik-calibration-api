@@ -53,6 +53,7 @@ use App\Services\PerhitunganBuilder;
 use App\Services\PraPeriksaSatuHalaman;
 use App\Services\RumusKalibrasi;
 use App\Services\TarikSertifikat;
+use App\Support\AlasanHitunganKosong;
 use App\Support\AnakTimbanganMentah;
 use App\Support\BandingkanLembar;
 use App\Support\DialIndicatorMentah;
@@ -2142,7 +2143,11 @@ class CalibrationController extends Controller
      */
     private function susunDiLingkupAcuan(CalibrationSession $sesi, CalibrationRequest $request): array
     {
-        return app(PenentuVersiAcuan::class)->jalankan($sesi, fn (): array => $this->susunPengukuran($request));
+        $hasil = app(PenentuVersiAcuan::class)->jalankan($sesi, fn (): array => $this->susunPengukuran($request));
+        // Nol hitungan tanpa satu alasan pun tidak boleh sampai ke klien (kegagalan senyap).
+        $hasil['hasil'] = AlasanHitunganKosong::lengkapi($hasil['hasil']);
+
+        return $hasil;
     }
 
     /**
