@@ -69,7 +69,7 @@ class StudioDataController extends Controller
 
         return response()->json([
             'data' => collect($hal->items())->map(fn (Model $m) => $this->baris($m, $c))->all(),
-            'meta' => ['halaman' => $hal->currentPage(), 'total' => $hal->total(), 'per_halaman' => $hal->perPage()],
+            'meta' => ['current_page' => $hal->currentPage(), 'last_page' => $hal->lastPage(), 'total' => $hal->total(), 'per_page' => $hal->perPage()],
         ]);
     }
 
@@ -125,7 +125,7 @@ class StudioDataController extends Controller
         $baris->delete();
         $this->catatAlasan($request, $baris, 'dihapus_studio', null, null, $alasan);
 
-        return response()->json(['data' => ['id' => $barisData, 'dihapus' => true]]);
+        return response()->json(['message' => 'Data dihapus.', 'data' => ['id' => $barisData, 'dihapus' => true]]);
     }
 
     /** @return array<string, mixed> */
