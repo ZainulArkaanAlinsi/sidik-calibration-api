@@ -3,6 +3,7 @@
 namespace App\Services\Visual;
 
 use App\Services\Calibration\Profiles\CalibrationProfile;
+use App\Support\PengamanCitra;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Pool;
@@ -39,7 +40,7 @@ use Throwable;
  *
  * Berpikir disetel `minimal` (token berpikir ditagih sebagai keluaran) dan batas token
  * keluaran sendiri (`services.gemini.pindai_maks_token`), terpisah dari jalur Gemini lain.
- * Kuota harian seluruh server: `services.gemini.kuota_harian` ([ambilJatahHarian]).
+ * Kuota seluruh server: `services.gemini.kuota_bulanan` (utama) dan `kuota_harian` (penjaga lonjakan) ([ambilJatah]).
  *
  * ## Aturan yang dijaga di PHP, BUKAN hanya di prompt
  *
@@ -109,36 +110,72 @@ class PembacaLembarGemini
      * hanya untuk hitungan harian per jenis ([hitunganHarian]). Lewat batas = jatah dikembalikan dan false.
      * Percobaan ulang HTTP 429/5xx di dalam satu panggilan tidak dihitung terpisah.
      *
+     * Dua hitungan: `kuota_bulanan` (kolam per Y-m, TTL 40 hari) dan `kuota_harian`. Bila kuota_bulanan > 0,
+     * kolam bulanan adalah batas utama dan kuota_harian hanya penjaga lonjakan OPSIONAL (0 = tanpa batas harian).
+     * Bila kuota_bulanan 0/tidak disetel: harian saja, gagal tertutup (harian 0 = semua ditolak). Salah satu
+     * menolak = kedua hitungan dikembalikan.
+     *
      * @param  array<string, int>  $rincian
      */
     public function ambilJatah(int $n, array $rincian): bool
     {
-        $kuota = max(0, (int) config('services.gemini.kuota_harian', 0));
-        if ($kuota === 0 || $n < 1) {
+        $harian = max(0, (int) config('services.gemini.kuota_harian', 0));
+        $bulanan = $this->kuotaBulanan();
+        if ($n < 1 || ($bulanan === 0 && $harian === 0)) {
             return false;
         }
 
-        $kunci = 'pindai-lembar-gemini:kuota:'.now()->format('Y-m-d');
-        Cache::add($kunci, 0, now()->addDays(2));
-
-        $terpakai = Cache::increment($kunci, $n);
-        if (! is_int($terpakai) || $terpakai < 1) {
-            return false;
+        $hari = now()->format('Y-m-d');
+        // [kunci, batas (0 = tanpa batas, hanya dihitung), TTL]. Kolam bulanan hanya ikut bila kuota_bulanan > 0;
+        // tanpa itu perilaku lama persis: harian saja, gagal tertutup.
+        $hitungan = [['pindai-lembar-gemini:kuota:'.$hari, $harian, now()->addDays(2)]];
+        if ($bulanan > 0) {
+            $hitungan[] = [$this->kunciBulan(), $bulanan, now()->addDays(40)];
         }
-        if ($terpakai > $kuota) {
-            // Ditolak: yang tidak jadi dipanggil tidak boleh menghabiskan jatah orang lain.
-            Cache::decrement($kunci, $n);
 
-            return false;
+        $diambil = [];
+        foreach ($hitungan as [$kunci, $batas, $ttl]) {
+            Cache::add($kunci, 0, $ttl);
+            $terpakai = Cache::increment($kunci, $n);
+            if (! is_int($terpakai) || $terpakai < 1) {
+                $this->kembalikan($diambil, $n);
+
+                return false;
+            }
+            $diambil[] = $kunci;
+            if ($batas > 0 && $terpakai > $batas) {
+                // Ditolak: yang tidak jadi dipanggil tidak boleh menghabiskan jatah orang lain (kedua hitungan dikembalikan).
+                $this->kembalikan($diambil, $n);
+
+                return false;
+            }
         }
 
         foreach ($rincian as $jenis => $jumlah) {
-            $perJenis = 'pindai-lembar-gemini:kuota:'.now()->format('Y-m-d').':'.$jenis;
+            $perJenis = 'pindai-lembar-gemini:kuota:'.$hari.':'.$jenis;
             Cache::add($perJenis, 0, now()->addDays(2));
             Cache::increment($perJenis, $jumlah);
         }
 
         return true;
+    }
+
+    /** @param  list<string>  $kunci */
+    private function kembalikan(array $kunci, int $n): void
+    {
+        foreach ($kunci as $k) {
+            Cache::decrement($k, $n);
+        }
+    }
+
+    private function kuotaBulanan(): int
+    {
+        return max(0, (int) config('services.gemini.kuota_bulanan', 0));
+    }
+
+    private function kunciBulan(): string
+    {
+        return 'pindai-lembar-gemini:kuota-bulan:'.now()->format('Y-m');
     }
 
     /**
@@ -150,18 +187,29 @@ class PembacaLembarGemini
      */
     public function reservasiUtama(bool $inginSemantik): ?array
     {
+        $this->paksaTunggal = false;
         if ($inginSemantik && $this->semantikAktif() && $this->ambilJatah(2, ['utama' => 1, 'semantik' => 1])) {
             return ['semantik' => true];
         }
         $ganda = $this->bacaGanda() ? 2 : 1;
+        if ($this->ambilJatah($ganda, ['utama' => $ganda])) {
+            return ['semantik' => false];
+        }
+        // Kolam bulanan hampir habis (sisa 1): baca tunggal lebih baik daripada gagal. Hanya bila kuota
+        // bulanan disetel; mode harian saja tetap perilaku lama.
+        if ($ganda === 2 && $this->kuotaBulanan() > 0 && $this->ambilJatah(1, ['utama' => 1])) {
+            $this->paksaTunggal = true;
 
-        return $this->ambilJatah($ganda, ['utama' => $ganda]) ? ['semantik' => false] : null;
+            return ['semantik' => false];
+        }
+
+        return null;
     }
 
     /**
      * Hitungan hari ini (hanya angka, tanpa isi): panggilan Gemini per jenis, total, dan batas.
      *
-     * @return array{panggilan_hari: int, panggilan_utama_hari: int, panggilan_semantik_hari: int, panggilan_baca_ulang_hari: int, kuota_harian: int}
+     * @return array{panggilan_hari: int, panggilan_utama_hari: int, panggilan_semantik_hari: int, panggilan_baca_ulang_hari: int, kuota_harian: int, panggilan_bulan: int, kuota_bulanan: int}
      */
     public function hitunganHarian(): array
     {
@@ -174,11 +222,20 @@ class PembacaLembarGemini
             'panggilan_semantik_hari' => $ambil($dasar.':semantik'),
             'panggilan_baca_ulang_hari' => $ambil($dasar.':baca_ulang'),
             'kuota_harian' => max(0, (int) config('services.gemini.kuota_harian', 0)),
+            'panggilan_bulan' => $ambil($this->kunciBulan()),
+            'kuota_bulanan' => $this->kuotaBulanan(),
         ];
     }
 
+    /** Diset [reservasiUtama] bila jatah hanya cukup satu panggilan: [baca] memakai baca tunggal. */
+    private bool $paksaTunggal = false;
+
     private function bacaGanda(): bool
     {
+        if ($this->paksaTunggal) {
+            return false;
+        }
+
         return filter_var(config('services.gemini.baca_ganda', true), FILTER_VALIDATE_BOOLEAN);
     }
 
@@ -859,7 +916,7 @@ class PembacaLembarGemini
         }
 
         $bagian = [];
-        $citra = \App\Support\PengamanCitra::dekode($isiGambar);
+        $citra = PengamanCitra::dekode($isiGambar);
         foreach ($citra === null ? [] : array_slice($daftar, 0, BacaUlangNilai::MAKS_POTONGAN) as $butir) {
             $potongan = BacaUlangNilai::potong($citra, $butir['bbox']);
             if ($potongan !== null) {

@@ -167,6 +167,11 @@ return [
          * - `kuota_harian`: panggilan per hari untuk SELURUH server (cache per tanggal,
          *   zona waktu aplikasi). Lewat = 503 `pembaca_awan_tidak_aktif`, HP kembali ke
          *   ML Kit. Bawaan 0 = MATI; hidup hanya bila env diset angka > 0.
+         * - `kuota_bulanan` (env GEMINI_KUOTA_BULANAN): kolam panggilan per BULAN (kunci cache per Y-m,
+         *   TTL ~40 hari), dihitung per panggilan HTTP seperti harian. Bila > 0 kolam ini adalah batas
+         *   utama dan `kuota_harian` hanya penjaga lonjakan OPSIONAL (0 = tanpa batas harian). Bila 0 /
+         *   tidak disetel: perilaku lama, harian saja, gagal tertutup. Salah satu menolak = keduanya
+         *   dikembalikan. Sisa kolam < 2 saat baca ganda hidup = baca tunggal, bukan gagal.
          * - `pindai_thinking`: `thinkingLevel`. `minimal` didukung gemini-3.6-flash dan
          *   Flash-Lite; gemini-3.8-flash / Gemini 4 menolaknya (400) -> setel `low` atau
          *   kosongkan (bawaan model) bila ganti ke sana. Token berpikir ditagih sebagai keluaran.
@@ -178,6 +183,7 @@ return [
         // MATI. Pemilik baru menyalakan fitur berbayar ini (angka > 0) setelah billing berbayar aktif;
         // server baru atau env yang terhapus tidak boleh diam-diam mulai menagih.
         'kuota_harian' => is_numeric(env('GEMINI_KUOTA_HARIAN')) ? (int) env('GEMINI_KUOTA_HARIAN') : 0,
+        'kuota_bulanan' => is_numeric(env('GEMINI_KUOTA_BULANAN')) ? (int) env('GEMINI_KUOTA_BULANAN') : 0,
         'pindai_thinking' => (string) env('GEMINI_PINDAI_THINKING', 'minimal'),
         // Batas waktu per panggilan pindai: env `GEMINI_TIMEOUT` yang SAMA, tetapi bawaan 30 s (bukan 60 s
         // jalur lain, yang tidak diubah). Dijepit 5..30 s di `PembacaLembarGemini` supaya dua percobaan +

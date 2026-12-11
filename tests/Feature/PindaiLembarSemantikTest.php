@@ -350,7 +350,7 @@ class PindaiLembarSemantikTest extends TestCase
 
         $this->assertSame([
             'panggilan_hari' => 3, 'panggilan_utama_hari' => 1, 'panggilan_semantik_hari' => 1,
-            'panggilan_baca_ulang_hari' => 1, 'kuota_harian' => 10,
+            'panggilan_baca_ulang_hari' => 1, 'kuota_harian' => 10, 'panggilan_bulan' => 0, 'kuota_bulanan' => 0,
         ], app(PembacaLembarGemini::class)->hitunganHarian());
     }
 
