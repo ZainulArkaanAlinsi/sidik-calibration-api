@@ -10,8 +10,11 @@ use App\Models\PaketAcuanVersi;
 use App\Models\SimulasiAcuan;
 use App\Models\User;
 use App\Models\WorkbookMaster;
+use App\Services\Acuan\AlurVersiAcuan;
+use App\Services\Acuan\PenentuVersiAcuan;
 use App\Services\Acuan\SimulasiVersiAcuan;
 use App\Services\Acuan\SumberAcuan;
+use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Studio\Workbook\ImporWorkbook;
 use App\Support\JsonKanonik;
 use App\Support\TriggerAppendOnlyAcuan;
@@ -535,5 +538,58 @@ class AlurVersiAcuanTest extends TestCase
         }
 
         $this->assertSame('json', config('acuan.sumber'));
+    }
+
+    public function test_sesi_kosong_dilaporkan_terpisah_dan_tidak_dihitung_gagal(): void
+    {
+        $v2 = $this->drafV2();
+        $kosong = CalibrationSession::factory()->create([
+            'organization_id' => $this->org->id,
+            'equipment_id' => $this->micrometer->id,
+            'status' => CalibrationSession::STATUS_DRAFT,
+        ]);
+
+        $hasil = app(SimulasiVersiAcuan::class)->jalankan($v2);
+
+        $this->assertSame(1, $hasil['ringkasan']['sesi_kosong']);
+        $this->assertSame(0, $hasil['ringkasan']['sesi_gagal']);
+
+        $baris = collect($hasil['sesi'])->firstWhere('sesi_id', $kosong->id);
+        $this->assertTrue($baris['kosong']);
+        $this->assertNotNull($baris['galat'], 'tetap dilaporkan jujur per sesi');
+        $this->assertNull($baris['versi_pembanding'], 'gagal sebelum versi apa pun diterapkan');
+    }
+
+    public function test_sesi_gagal_hanya_pada_versi_baru_tetap_menghentikan(): void
+    {
+        $this->simpanSesi($this->payloadMicrometer());
+        CalibrationSession::factory()->create([
+            'organization_id' => $this->org->id,
+            'equipment_id' => $this->micrometer->id,
+            'status' => CalibrationSession::STATUS_DRAFT,
+        ]);
+        $v2 = $this->drafV2();
+
+        $this->app->bind(PenentuVersiAcuan::class, fn () => new class(app(CalibrationProfileRegistry::class), app(SumberAcuan::class)) extends PenentuVersiAcuan
+        {
+            public function jalankanDengan(?PaketAcuanVersi $versi, callable $hitung, ?CalibrationSession $sesi = null): array
+            {
+                if ($versi !== null && $versi->status === PaketAcuanVersi::STATUS_DRAF) {
+                    throw new RuntimeException('gagal hanya di versi baru');
+                }
+
+                return parent::jalankanDengan($versi, $hitung, $sesi);
+            }
+        });
+
+        $hasil = app(SimulasiVersiAcuan::class)->jalankan($v2);
+
+        // Semua sesi berpembacaan (seeder + yang disimpan) gagal di versi baru saja; hanya yang kosong dikecualikan.
+        $this->assertGreaterThanOrEqual(1, $hasil['ringkasan']['sesi_gagal']);
+        $this->assertSame(1, $hasil['ringkasan']['sesi_kosong']);
+        $this->assertSame($hasil['ringkasan']['sesi_total'] - 1, $hasil['ringkasan']['sesi_gagal']);
+
+        $sim = new SimulasiAcuan(['ringkasan' => $hasil['ringkasan']]);
+        $this->assertContains(AlurVersiAcuan::AKUI_SESI_GAGAL, AlurVersiAcuan::butirWajibDiakui($sim));
     }
 }

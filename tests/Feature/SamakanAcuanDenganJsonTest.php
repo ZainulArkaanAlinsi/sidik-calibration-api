@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Console\Commands\DrafAcuanSuhu;
 use App\Console\Commands\SamakanAcuanDenganJson;
+use App\Models\CalibrationSession;
+use App\Models\Equipment;
 use App\Models\Organization;
 use App\Models\PaketAcuan;
 use App\Models\PaketAcuanLog;
@@ -124,6 +126,27 @@ class SamakanAcuanDenganJsonTest extends TestCase
         // Idempoten: jalan kedua tidak menulis apa pun.
         $this->artisan('acuan:samakan-dengan-json')->assertSuccessful();
         $this->assertSame($jumlahVersiSebelum + 3, PaketAcuanVersi::query()->count());
+    }
+
+    public function test_sesi_draf_kosong_tidak_menghalangi_pengaktifan_dan_tetap_idempoten(): void
+    {
+        $this->jadikanV1Lama('suhu_3alat', self::BERGESER['suhu_3alat']);
+        $alat = Equipment::factory()->create(['organization_id' => $this->org->id, 'nama_alat' => 'Thermocouple']);
+        $this->assertSame('suhu_3alat', app(CalibrationProfileRegistry::class)->untukAlat($alat)->kodePaketAcuan());
+        CalibrationSession::factory()->create([
+            'organization_id' => $this->org->id,
+            'equipment_id' => $alat->id,
+            'status' => CalibrationSession::STATUS_DRAFT,
+        ]);
+
+        $this->artisan('acuan:samakan-dengan-json')->assertSuccessful();
+
+        $paket = PaketAcuan::query()->where('organization_id', $this->org->id)->where('kode_profil', 'suhu_3alat')->sole();
+        $this->assertSame(PaketAcuanVersi::STATUS_AKTIF, $paket->versi()->where('nomor_versi', 2)->sole()->status);
+        $jumlah = PaketAcuanVersi::query()->count();
+
+        $this->artisan('acuan:samakan-dengan-json')->assertSuccessful();
+        $this->assertSame($jumlah, PaketAcuanVersi::query()->count());
     }
 
     public function test_tanpa_pergeseran_tidak_menulis_apa_pun(): void
