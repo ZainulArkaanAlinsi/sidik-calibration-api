@@ -882,7 +882,7 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
         Route::prefix('rumus')->group(function () {
             Route::get('/', [StudioRumusController::class, 'index'])->middleware('throttle:studio-baca');
             Route::get('/{formula}/versi', [StudioRumusController::class, 'versions'])->middleware('throttle:studio-baca');
-            Route::middleware('throttle:studio-kelola-tulis')->group(function () {
+            Route::middleware('throttle:studio-rumus-tulis')->group(function () {
                 Route::post('/{formula}/versi', [StudioRumusController::class, 'store']);
                 Route::patch('/versi/{formulaVersion}', [StudioRumusController::class, 'update']);
                 Route::post('/versi/{formulaVersion}/simulasi', [StudioRumusController::class, 'simulasi']);
@@ -894,7 +894,7 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
         // Setelan seluruh-server + teks notifikasi (11 Des 2026). Lihat `StudioSetelanController`.
         Route::prefix('setelan')->group(function () {
             Route::get('/', [StudioSetelanController::class, 'show'])->middleware('throttle:studio-baca');
-            Route::middleware('throttle:studio-kelola-tulis')->group(function () {
+            Route::middleware('throttle:studio-rumus-tulis')->group(function () {
                 Route::put('/gemini', [StudioSetelanController::class, 'gemini']);
                 Route::put('/versi', [StudioSetelanController::class, 'versi']);
                 Route::put('/notifikasi', [StudioSetelanController::class, 'notifikasi']);
