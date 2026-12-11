@@ -1381,6 +1381,16 @@ Rules (all mandatory):
    (good/bad "baik/tidak baik", yes/no "ya/tidak", pass/fail, Inlab/Insitu, TH-1..n, used/not used): ONE pair per
    option, [group label + option as printed, mark], "v" for the option that is ticked, crossed, circled or filled,
    "" for options that are clearly not selected, "~" if you cannot tell. Never leave a printed option out.
+6d. ENVIRONMENT block: the small boxed table "Environment Condition" (also "Env. Condition", "Kondisi
+   Lingkungan", "Suhu/Kelembaban"; columns Temperature °C and Humidity %RH, rows First/awal and End/akhir, or one
+   line "Suhu ... awal/akhir"). It is not a data table: never put it in "tb". Always report it in "i" as EXACTLY
+   four pairs, in this order, with exactly these labels: ["Temperature First", v], ["Temperature End", v],
+   ["Humidity First", v], ["Humidity End", v]. v = only the handwritten number as written ("24.8"): never the unit
+   (°C, %RH) and never a printed word (Time, First, End). "" when the cell is blank, "~" when something is written
+   but unreadable. Never label a pair only "First" or "End".
+6e. Equipment identity and customer data are SMALL handwriting on closely spaced lines. The ink may sit a little
+   above, below or past the end of its printed line. Read every line of both blocks to the end: use "~" (not "")
+   whenever ink is present but unreadable, and "" only when that line is clearly blank.
 7. "a" = instrument name as written on the sheet, "t" = sheet title or form code; "" when absent.
 8. Rows: transcribe EVERY row that has any handwriting, even when the sheet has more rows than the printed
    template and even when the numbering goes beyond what you expect. Keep rows that are printed but empty as

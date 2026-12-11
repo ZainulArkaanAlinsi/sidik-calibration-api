@@ -1291,6 +1291,19 @@ class PindaiLembarGeminiTest extends TestCase
         $this->assertStringContainsString('check box AND every printed choice option', json_encode(PembacaLembarGemini::skema()));
     }
 
+    public function test_prompt_memaksa_blok_lingkungan_berlabel_tetap_dan_header_kecil_dibaca_penuh(): void
+    {
+        $rf = new \ReflectionMethod(PembacaLembarGemini::class, 'instruksiSistem');
+        $teks = (string) $rf->invoke(app(PembacaLembarGemini::class));
+        // Label tetap: pemeta mobile mengenali suhu/kelembaban + awal/akhir dari label ini. Label polos
+        // "First"/"End" dan satuan sebagai nilai pernah membuat blok lingkungan tidak terbaca (11 Des 2026).
+        foreach (['Temperature First', 'Temperature End', 'Humidity First', 'Humidity End'] as $label) {
+            $this->assertStringContainsString('["'.$label.'", v]', $teks);
+        }
+        $this->assertStringContainsString('never the unit', $teks);
+        $this->assertStringContainsString('SMALL handwriting', $teks);
+    }
+
     public function test_centang_dari_respons_nyata_dan_tanda_ceklis_simbol(): void
     {
         $nyata = json_decode((string) file_get_contents(base_path('tests/Fixtures/pindai-waterbath-11des-tabel.json')), true);
