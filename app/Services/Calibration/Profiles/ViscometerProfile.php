@@ -599,7 +599,7 @@ class ViscometerProfile extends CalibrationProfile
      * pendekatan t master `PERHITUNGAN U95%!AC61` = ((2,35746 x 1,099) + (v_eff x 1,9599999)) / v_eff; blok 100 dan
      * 1000 cP tetap k = 2 (sel k diketik 2). Bawaan `tetap_2`: null, k = 2 di semua titik.
      */
-    public function nilaiAcuanStandar(Standard $standard, ?float $suhuLarutan, float $titikUkur): ?float
+    public function nilaiAcuanStandar(Standard $standard, ?float $suhuLarutan, float $titikUkur, bool $varianMili = false): ?float
     {
         if ((string) $standard->no_sertifikat === self::SERIAL_LARUTAN_3000 && $this->nilaiLarutanMaster()) {
             $tabel = $standard->koefisien_suhu['tabel'] ?? null;
@@ -623,7 +623,7 @@ class ViscometerProfile extends CalibrationProfile
             }
         }
 
-        return parent::nilaiAcuanStandar($standard, $suhuLarutan, $titikUkur);
+        return parent::nilaiAcuanStandar($standard, $suhuLarutan, $titikUkur, $varianMili);
     }
 
     private function nilaiLarutanMaster(): bool
