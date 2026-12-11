@@ -5,6 +5,7 @@ namespace App\Services\Acuan;
 use App\Models\PaketAcuan;
 use App\Models\PaketAcuanVersi;
 use App\Support\JsonKanonik;
+use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
 use RuntimeException;
 use UnexpectedValueException;
@@ -126,9 +127,30 @@ class SumberAcuan
             ? $this->versiDalamLingkup($kodeProfil)
             : null;
 
+        if ($versi === null && config('acuan.sumber') === 'db') {
+            $this->catatJatuhKeBerkas($kodeProfil);
+        }
+
         return $versi !== null
             ? $this->isiVersi($versi)
             : $this->isiBerkas($berkasJson);
+    }
+
+    /** @var array<string, true> profil yang sudah dilaporkan jatuh ke berkas di proses ini */
+    private static array $dilaporkanJatuh = [];
+
+    /**
+     * Mode `db` tanpa versi berlaku untuk profil ini: dihitung dari berkas JSON per paket (bukan galat).
+     * Dicatat sekali per profil per proses supaya paket yang belum ber-versi terlihat di log.
+     */
+    private function catatJatuhKeBerkas(string $kodeProfil): void
+    {
+        if (isset(self::$dilaporkanJatuh[$kodeProfil])) {
+            return;
+        }
+
+        self::$dilaporkanJatuh[$kodeProfil] = true;
+        Log::warning("Data acuan '{$kodeProfil}': sumber db tanpa versi berlaku dalam lingkup — jatuh ke berkas JSON.");
     }
 
     /**
@@ -162,6 +184,7 @@ class SumberAcuan
     public static function lupakanCache(): void
     {
         self::$cache = [];
+        self::$dilaporkanJatuh = [];
     }
 
     /** @return array<array-key, mixed> */
