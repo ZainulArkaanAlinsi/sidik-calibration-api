@@ -6,6 +6,7 @@ use App\Models\WorkbookMaster;
 use App\Models\WorkbookMasterLembar;
 use App\Services\Studio\Workbook\JenisWorkbook;
 use App\Services\Studio\Workbook\ProteksiLembar;
+use App\Services\Studio\Workbook\UtamaWorkbook;
 use App\Services\Studio\Workbook\VersiXlsmWorkbook;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -23,6 +24,9 @@ use Illuminate\Support\Collection;
  * Jenis master (K-49-13): `kunci_jenis`, `aktif`, `status` (`aktif` |
  * `riwayat`), `versi` (urutan impor dalam jenis), `digantikan_oleh_id`, dan
  * `jumlah_riwayat` (versi lama di jenis yang sama, tanpa arsip).
+ *
+ * `utama` + `grup` (11 Des 2026): workbook utama jenis alatnya dan nama jenis itu
+ * (`UtamaWorkbook`); yang bukan utama = "versi lain" di grup yang sama.
  *
  * @property WorkbookMaster $resource
  */
@@ -55,6 +59,9 @@ class WorkbookMasterResource extends JsonResource
             'versi_xlsm_id' => $this->versiXlsmId,
             'kunci_jenis' => $w->kunci_jenis,
             'aktif' => $w->aktif,
+            // 11 Des 2026: satu jenis alat = satu workbook utama; `grup` = jenis alatnya.
+            'utama' => $w->utama,
+            'grup' => UtamaWorkbook::grup($w->kunci_jenis, $w->kode_profil),
             'status' => JenisWorkbook::status($w),
             'versi' => $w->versi,
             'digantikan_oleh_id' => $w->digantikan_oleh_id,

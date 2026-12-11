@@ -84,7 +84,7 @@ class StudioWorkbookApiTest extends TestCase
             $daftar = $this->sebagaiStudio($user)->getJson('/api/studio/workbook')->assertOk()->json('data');
             $this->assertSame(['Fixed_Volumetric_Glassware_2026', 'Master_Olah_Data_Micrometer_0-25mm'], array_column($daftar, 'nama'), $role);
             $this->assertSame(
-                ['id', 'nama', 'kode_profil', 'keluarga', 'sumber', 'sha256', 'ukuran', 'jumlah_lembar', 'berkas_asli_tersimpan', 'berkas_asli_terenkripsi', 'ada_versi_xlsm', 'versi_xlsm_id', 'kunci_jenis', 'aktif', 'status', 'versi', 'digantikan_oleh_id', 'jumlah_riwayat', 'diimpor_pada'],
+                ['id', 'nama', 'kode_profil', 'keluarga', 'sumber', 'sha256', 'ukuran', 'jumlah_lembar', 'berkas_asli_tersimpan', 'berkas_asli_terenkripsi', 'ada_versi_xlsm', 'versi_xlsm_id', 'kunci_jenis', 'aktif', 'utama', 'grup', 'status', 'versi', 'digantikan_oleh_id', 'jumlah_riwayat', 'diimpor_pada'],
                 array_keys($daftar[0]),
                 $role,
             );

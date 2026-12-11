@@ -552,6 +552,11 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
         Route::get('/{workbook}/gambar/{gambar}', [WorkbookController::class, 'gambar']);
     });
 
+    // Satu jenis alat = satu workbook UTAMA (11 Des 2026). Tulis: ember jatah
+    // `studio-kelola-tulis`, `alasan` wajib, jejak audit lewat model.
+    Route::post('/workbook/{workbook}/utama', [WorkbookController::class, 'jadikanUtama'])
+        ->middleware('throttle:studio-kelola-tulis');
+
     // Berkas Excel ASLI master (byte-persis) untuk penambal sel di Studio. Berkasnya
     // berat → ember `studio-impor`, bukan `studio-baca`. Didaftarkan di luar grup
     // `workbook` di atas supaya tidak ikut jatah baca.

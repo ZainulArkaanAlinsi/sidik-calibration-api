@@ -309,6 +309,7 @@ final class ImporWorkbook
                     $jenis = [
                         'kunci_jenis' => $lama->kunci_jenis,
                         'aktif' => $lama->aktif,
+                        'utama' => $lama->utama,
                         'versi' => $lama->versi,
                         'digantikan_oleh_id' => $lama->digantikan_oleh_id,
                         'diarsipkan_pada' => $lama->diarsipkan_pada,
@@ -319,6 +320,7 @@ final class ImporWorkbook
                     // dan unik sha hidup supaya pengganti bisa ditulis; lewat
                     // model supaya Diaudit mencatat `diubah` (sebelum → sesudah).
                     $lama->aktif = null;
+                    $lama->utama = false;
                     $lama->sha256_hidup = null;
                     $lama->save();
                 } else {
@@ -357,6 +359,12 @@ final class ImporWorkbook
                 if ($impor !== null && $impor['lama'] !== null) {
                     $this->jenis->catatPengganti($impor['lama'], $workbook, $impor['aktif']);
                     $menggantikan = $impor['aktif'] ? $impor['lama']->id : null;
+                }
+
+                // 11 Des 2026: impor aktif terbaru jadi utama jenis alatnya
+                // (`--ganti` mewarisi status utama dari baris lama, di atas).
+                if ($impor !== null) {
+                    app(UtamaWorkbook::class)->dariImpor($workbook);
                 }
 
                 foreach ($lembar as $l) {
