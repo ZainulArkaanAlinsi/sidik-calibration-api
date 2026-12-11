@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Certificate;
 use App\Models\User;
 use App\Services\Pencarian\CariDokumenLab;
+use App\Services\Pencarian\NormalisasiNomor;
+use App\Services\Pencarian\PolaLike;
 use App\Services\TahapPaket;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -41,7 +43,23 @@ class TelusuriSertifikatController extends Controller
         // `%` dari input diperlakukan sebagai huruf biasa di dalam
         // `CariDokumenLab`, dan `_` sebagai pemisah nomor (bukan wildcard);
         // peringkat (persis dulu) mendahului urutan di bawah.
-        $this->cari->sertifikat($kueri, $user->organization_id, $data['q']);
+        // Jalur cepat (indeks `organization_id, nomor_norm`): kata cari yang berupa nomor sertifikat
+        // lengkap (memuat angka, >= 8 karakter ternormalisasi) dicari awalan/persis dulu. Bila ada
+        // yang cocok, itulah hasilnya (nomor dasar ikut menemukan revisi `-R<n>`); bila tidak,
+        // jatuh ke pencarian lengkap lama (LIKE/REPLACE, O(N)).
+        $kunci = NormalisasiNomor::kunci($data['q']);
+        $cepat = strlen($kunci) >= 8 && preg_match('/\d/', $kunci) === 1
+            && (clone $kueri)->whereRaw(PolaLike::sql('certificates.nomor_norm'), [PolaLike::awalan($kunci)])
+                ->when(
+                    $user->role === User::ROLE_TEKNISI,
+                    fn (Builder $q) => $q->whereHas('session', fn (Builder $s) => $s->where('teknisi_id', $user->id)),
+                )->exists();
+
+        if ($cepat) {
+            $kueri->whereRaw(PolaLike::sql('certificates.nomor_norm'), [PolaLike::awalan($kunci)]);
+        } else {
+            $this->cari->sertifikat($kueri, $user->organization_id, $data['q']);
+        }
 
         $hasil = $kueri
             ->when(

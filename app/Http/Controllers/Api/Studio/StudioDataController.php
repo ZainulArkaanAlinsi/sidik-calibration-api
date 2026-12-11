@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Services\PenjagaOrganisasi;
 use App\Support\AlasanAksi;
+use App\Support\KonkurensiOptimistik;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -106,7 +107,8 @@ class StudioDataController extends Controller
         $alasan = AlasanAksi::baca($request);
 
         $lama = array_intersect_key($baris->getAttributes(), $isi);
-        $this->simpan($c, function () use ($baris, $isi) {
+        $this->simpan($c, function () use ($request, $baris, $isi, $tabelData) {
+            KonkurensiOptimistik::periksa($request, $baris, 'studio_data.'.$tabelData);
             $baris->forceFill($isi)->save();
 
             return $baris;
@@ -161,7 +163,7 @@ class StudioDataController extends Controller
     /** @return array<string, mixed> */
     private function validasi(Request $request, array $c, bool $buat): array
     {
-        $dikirim = $request->except(['alasan']);
+        $dikirim = $request->except(['alasan', 'diubah_pada']);
         $asing = array_diff(array_map('strval', array_keys($dikirim)), array_keys($c['kolom']));
         if ($asing !== []) {
             $tolak = array_values(array_intersect($asing, self::DILINDUNGI)) ?: array_values($asing);

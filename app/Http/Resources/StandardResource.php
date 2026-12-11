@@ -19,6 +19,7 @@ class StandardResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'diubah_pada' => $this->updated_at?->toIso8601String(),
             'nama' => $this->nama,
             'merk' => $this->merk,
             'model' => $this->model,

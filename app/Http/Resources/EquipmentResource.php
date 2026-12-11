@@ -21,6 +21,7 @@ class EquipmentResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'diubah_pada' => $this->updated_at?->toIso8601String(),
             'nama_alat' => $this->nama_alat,
             'serial_number' => $this->serial_number,
             'kategori' => $this->category?->kode,
