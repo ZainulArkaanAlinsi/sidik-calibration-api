@@ -24,7 +24,7 @@
 | Metode | Path | Catatan |
 |---|---|---|
 | GET | `/studio/users` | Filter `role`, `status`, `search` **atau `q`** (alias `search`), `per_page`, `page`. Hanya akun internal (admin/teknisi/viewer) lab sendiri; super admin & pelanggan tidak muncul. |
-| POST | `/studio/users` | Buat akun **admin** saja. Body: `role` (wajib, harus `admin`), `nama`, `email`, `employee_id`, `department?`, `password` (min 8). `201` + `data`. |
+| POST | `/studio/users` | Buat akun lab. Body: `role` (wajib: `admin`, `teknisi`, atau `viewer`; `super_admin`/`pelanggan` `422`), `nama`, `email`, `employee_id`, `department?`, `password` (min 8). `201` + `data`. |
 | PUT | `/studio/users/{id}` | Body (semua opsional): `nama`, `email`, `employee_id`, `department`, `role` (`admin`/`teknisi`), `status`. Menonaktifkan diri sendiri / admin aktif terakhir: `422` `tidak_boleh_nonaktifkan_diri_sendiri` / `admin_terakhir_aktif`. |
 | POST | `/studio/users/{id}/nonaktifkan` | Body `alasan` (wajib, 3–500). Sesi akun dicabut. `422 sudah_nonaktif`. |
 | POST | `/studio/users/{id}/aktifkan` | Body `alasan?`. `422 sudah_aktif`, `422 perlu_persetujuan` (akun pending: setujui dulu). |

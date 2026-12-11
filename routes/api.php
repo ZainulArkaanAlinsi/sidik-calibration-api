@@ -637,12 +637,13 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
     // sudah punya jatah di Lab memakai jatah yang sama itu juga.
     // Kontrak: docs/perintah-frontend-studio-pengguna.md.
     Route::middleware('role:super_admin')->group(function () {
-        // Pengguna lab. `store` membuat akun ADMIN saja (aturan Lab, tak diperluas).
+        // Pengguna lab. `storeStudio` membuat akun semua peran lab (admin/teknisi/viewer; keputusan 9 Des).
+        // Aturan Lab (`POST /api/users`) tetap admin saja.
         Route::prefix('users')->group(function () {
             Route::get('/', [UserController::class, 'index'])
                 ->middleware('throttle:studio-baca');
 
-            Route::post('/', [UserController::class, 'store'])
+            Route::post('/', [UserController::class, 'storeStudio'])
                 ->middleware(['throttle:akun-lab-buat', 'throttle:studio-kelola-tulis']);
             Route::put('/{user}', [UserController::class, 'update'])
                 ->middleware('throttle:studio-kelola-tulis');

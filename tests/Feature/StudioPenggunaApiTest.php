@@ -190,6 +190,29 @@ class StudioPenggunaApiTest extends TestCase
         $this->assertSame('teknisi@sidik.test', $teknisi->fresh()->email);
     }
 
+    public function test_studio_buat_akun_semua_peran_lab_dan_tolak_super_admin_pelanggan(): void
+    {
+        foreach (User::roles() as $i => $peran) {
+            $this->studio($this->pemilik, 'POST', '/api/studio/users', [
+                'role' => $peran, 'nama' => "Baru {$peran}", 'email' => "baru.{$peran}@sidik.test",
+                'employee_id' => "EMP-80{$i}", 'password' => 'sandi-panjang-1',
+            ])->assertCreated()->assertJsonPath('data.role', $peran);
+
+            $akun = User::where('email', "baru.{$peran}@sidik.test")->firstOrFail();
+            $this->assertSame($peran, $akun->role);
+            $this->assertSame(User::STATUS_AKTIF, $akun->status);
+            $this->assertSame($this->pemilik->organization_id, $akun->organization_id);
+        }
+
+        foreach ([User::ROLE_SUPER_ADMIN, User::ROLE_PELANGGAN, 'ngawur'] as $i => $peran) {
+            $this->studio($this->pemilik, 'POST', '/api/studio/users', [
+                'role' => $peran, 'nama' => 'Tolak', 'email' => "tolak{$i}@sidik.test",
+                'employee_id' => "EMP-70{$i}", 'password' => 'sandi-panjang-1',
+            ])->assertStatus(422)->assertJsonValidationErrors('role');
+            $this->assertDatabaseMissing('users', ['email' => "tolak{$i}@sidik.test"]);
+        }
+    }
+
     public function test_tanpa_token_dijawab_401(): void
     {
         $this->getJson('/api/studio/users')->assertUnauthorized();
