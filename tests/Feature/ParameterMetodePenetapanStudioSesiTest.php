@@ -301,6 +301,31 @@ class ParameterMetodePenetapanStudioSesiTest extends TestCase
     }
 
     /**
+     * 11 Des 2026 - delta tangan untuk saklar `spectrophotometer.max_stdev_holmium` lewat jalur Studio penuh.
+     *
+     * Hanya komponen keterulangan yang berubah antar pilihan: STDEV maks kelompok Holmium 2,0 (titik 279,6, bawaan
+     * `semua_titik`) -> 0,15588 (titik 637,9; `tanpa_titik_pertama`). Komponen lain identik, jadi invarian
+     * uc_bawaan^2 - 2,0^2/sqrt3 = uc_baru^2 - s^2/sqrt3, dan uc_baru = J17 workbook. Pembagi komponen keterulangan di
+     * master = 3^(1/4) (kuadratnya sqrt3), bukan sqrt3: ditemukan dari selisih uc bawaan/baru, lalu dikunci di sini.
+     */
+    public function test_delta_uc_saklar_stdev_holmium_sama_dengan_hitung_tangan_komponen_keterulangan(): void
+    {
+        $bawaan = $this->ucTersimpan($this->simpan($this->hariIni(3)));
+        $this->setujui($this->catat($this->hariIni()));
+        $baru = $this->ucTersimpan($this->simpan($this->hariIni()));
+
+        $s = sqrt(((637.45 - (637.45 + 637.18 + 637.18) / 3) ** 2 + 2 * (637.18 - (637.45 + 637.18 + 637.18) / 3) ** 2) / 2);
+        $this->assertEqualsWithDelta(0.1558845726811, $s, 1e-10, 'STDEV sampel titik 637,9');
+
+        foreach ($bawaan as $i => $ucBawaan) {
+            $this->assertEqualsWithDelta(self::UC_EXCEL, $baru[$i], self::TOLERANSI_SIMPAN);
+            $sisaBawaan = $ucBawaan ** 2 - (2.0 ** 2) / sqrt(3);
+            $sisaBaru = $baru[$i] ** 2 - ($s ** 2) / sqrt(3);
+            $this->assertEqualsWithDelta($sisaBaru, $sisaBawaan, 1e-8, "titik {$i}: komponen selain keterulangan harus sama");
+        }
+    }
+
+    /**
      * KARAKTERISASI, bukan keputusan desain (tinjauan PR #304, temuan 3): batas
      * "tidak berlaku surut" D3 hanya melarang `berlaku_mulai` SEBELUM hari ini. Sesi
      * bertanggal HARI INI yang sudah tersimpan sebelum penetapan `berlaku_mulai =
