@@ -2,9 +2,9 @@
 
 namespace App\Services\Simulasi;
 
-use App\Jobs\GenerateCertificate;
 use App\Models\AuditLog;
 use App\Models\CalibrationSession;
+use App\Jobs\GenerateCertificate;
 use App\Models\Certificate;
 use App\Models\Customer;
 use App\Models\Equipment;
