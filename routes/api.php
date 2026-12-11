@@ -58,6 +58,7 @@ use App\Http\Controllers\Api\Studio\StudioAlatStandarController;
 use App\Http\Controllers\Api\Studio\StudioDataController;
 use App\Http\Controllers\Api\Studio\StudioFormulirController;
 use App\Http\Controllers\Api\Studio\StudioKemampuanController;
+use App\Http\Controllers\Api\Studio\StudioSertifikatController;
 use App\Http\Controllers\Api\Studio\StudioSesiController;
 use App\Http\Controllers\Api\Studio\StudioStandarGantiController;
 use App\Http\Controllers\Api\Studio\StudioUjiAlurController;
@@ -827,6 +828,54 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 ->middleware('throttle:studio-uji-alur');
             Route::delete('/alur', [StudioUjiAlurController::class, 'bersihkan'])
                 ->middleware('throttle:studio-uji-alur');
+        });
+
+        // Sesi & sertifikat dari Studio (11 Des 2026, keputusan pemilik: semua bisa disunting dari
+        // Studio). Rute BARU yang memakai ulang controller + request + service Lab (`CalibrationController`,
+        // `CertificateController`), jadi koreksi pembacaan (alasan_koreksi wajib, lama -> baru di
+        // `audit_logs`, `input_asli`), hitung ulang, approve (pemisahan wewenang, Order Number, nomor
+        // sertifikat, validator), revisi, batalkan, tarik (alasan + sandi) dan terbit ulang sama persis.
+        // Satu-satunya beda dengan Lab: gerbangnya `studio` + `role:super_admin`, dan token Studio tetap
+        // ditolak di rute Lab. Tidak ada rumus yang disentuh. Penjaga organisasi (404 lintas lab) ada di
+        // controller yang sama. `{calibration}`/`{certificate}` memakai nama parameter controller Lab.
+        Route::prefix('sesi')->group(function () {
+            Route::get('/', [CalibrationController::class, 'index'])
+                ->middleware('throttle:studio-baca');
+
+            // Dua segmen sesudah `sesi/`, jadi tidak pernah tertangkap `{calibration}`.
+            Route::put('/autoclave/{calibration}', [CalibrationController::class, 'perbaruiAutoclave'])
+                ->middleware('throttle:studio-kelola-tulis');
+
+            Route::middleware('throttle:studio-baca')->group(function () {
+                Route::get('/{calibration}', [CalibrationController::class, 'show']);
+                Route::get('/{calibration}/validasi', [CalibrationController::class, 'validasi']);
+                Route::get('/{calibration}/bandingkan', [CalibrationController::class, 'bandingkan']);
+                Route::get('/{calibration}/riwayat-persetujuan', [CalibrationController::class, 'riwayatPersetujuan']);
+                Route::get('/{calibration}/perhitungan', [CalibrationController::class, 'perhitungan']);
+            });
+
+            Route::middleware('throttle:studio-kelola-tulis')->group(function () {
+                Route::put('/{calibration}', [CalibrationController::class, 'update']);
+                Route::patch('/{calibration}/admin', [CalibrationController::class, 'updateAdminFields']);
+                Route::post('/{calibration}/measurements/verify', [CalibrationController::class, 'verifyMeasurements']);
+                Route::post('/{calibration}/approve', [CalibrationController::class, 'approve']);
+            });
+        });
+
+        Route::prefix('sertifikat')->group(function () {
+            Route::get('/', [CertificateController::class, 'index'])
+                ->middleware('throttle:studio-baca');
+            Route::get('/{certificate}', [CertificateController::class, 'show'])
+                ->middleware('throttle:studio-baca');
+
+            Route::middleware('throttle:studio-kelola-tulis')->group(function () {
+                Route::post('/{certificate}/revisi', [CertificateController::class, 'revisi']);
+                Route::post('/{certificate}/batalkan', [CertificateController::class, 'batalkan']);
+                Route::post('/{certificate}/tarik', [CertificateController::class, 'tarik']);
+                Route::post('/{certificate}/retry', [CertificateController::class, 'retry']);
+                Route::post('/{certificate}/nomor', [StudioSertifikatController::class, 'ubahNomor']);
+                Route::post('/{certificate}/cetak-ulang', [StudioSertifikatController::class, 'cetakUlang']);
+            });
         });
 
         // Editor data generik (11 Des 2026): tabel di `config/studio_data.php` saja, kolom
