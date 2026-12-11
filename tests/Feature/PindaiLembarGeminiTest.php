@@ -991,7 +991,7 @@ class PindaiLembarGeminiTest extends TestCase
         $this->assertSame(
             ['status', 'model', 'sebab', 'durasi_ms', 'token_masuk', 'token_keluar', 'jumlah_sel', 'jumlah_sel_ragu',
                 // Hitungan harian panggilan Gemini per jenis (angka saja).
-                'panggilan_hari', 'panggilan_utama_hari', 'panggilan_semantik_hari', 'panggilan_baca_ulang_hari', 'kuota_harian',
+                'panggilan_hari', 'panggilan_utama_hari', 'panggilan_semantik_hari', 'panggilan_baca_ulang_hari', 'kuota_harian', 'panggilan_bulan', 'kuota_bulanan',
                 'user_id'],
             array_keys($rekaman->context),
         );
@@ -1242,6 +1242,121 @@ class PindaiLembarGeminiTest extends TestCase
         Http::assertNothingSent();
         // Middleware juga mencatat dua 422.
         $this->assertSame(['422' => 2], $this->getJson('/api/health')->json('pindai.hari_ini.http'));
+    }
+
+    // ---- kuota BULANAN (kolam utama) + kuota harian sebagai penjaga lonjakan
+
+    public function test_kuota_bulanan_habis_503_sama_seperti_harian_tanpa_memanggil_gemini(): void
+    {
+        config(['services.gemini.kuota_bulanan' => 2, 'services.gemini.kuota_harian' => 0]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+
+        $this->kirim()->assertOk();
+        $this->kirim()->assertOk();
+        $this->kirim()->assertStatus(503)->assertJsonPath('kode', 'pembaca_awan_tidak_aktif');
+        Http::assertSentCount(2);
+        $this->assertSame('kuota_habis', WorksheetExtractionLog::query()->latest('id')->value('status'));
+        $h = app(PembacaLembarGemini::class)->hitunganHarian();
+        $this->assertSame(2, $h['panggilan_bulan']);
+        $this->assertSame(2, $h['kuota_bulanan']);
+    }
+
+    public function test_bulanan_aktif_harian_nol_berarti_tanpa_batas_harian(): void
+    {
+        config(['services.gemini.kuota_bulanan' => 5, 'services.gemini.kuota_harian' => 0]);
+        $pembaca = app(PembacaLembarGemini::class);
+
+        $this->assertTrue($pembaca->ambilJatah(5, ['utama' => 5]));
+        $this->assertFalse($pembaca->ambilJatah(1, ['utama' => 1]));
+        $this->assertSame(5, $pembaca->hitunganHarian()['panggilan_bulan']);
+        $this->assertSame(5, $pembaca->hitunganHarian()['panggilan_hari']);
+    }
+
+    public function test_penjaga_lonjakan_harian_menolak_walau_bulanan_longgar_dan_mengembalikan_bulanan(): void
+    {
+        config(['services.gemini.kuota_bulanan' => 100, 'services.gemini.kuota_harian' => 2]);
+        $pembaca = app(PembacaLembarGemini::class);
+        $this->travelTo(now()->setDay(10)->setTime(10, 0));
+
+        $this->assertTrue($pembaca->ambilJatah(2, ['utama' => 2]));
+        $this->assertFalse($pembaca->ambilJatah(1, ['utama' => 1]));
+        $h = $pembaca->hitunganHarian();
+        $this->assertSame(2, $h['panggilan_hari']);
+        $this->assertSame(2, $h['panggilan_bulan'], 'Penolakan harian harus mengembalikan jatah bulanan.');
+
+        // Hari berikutnya (bulan sama): harian pulih, bulanan terus berjalan.
+        $this->travel(1)->days();
+        $this->assertTrue($pembaca->ambilJatah(2, ['utama' => 2]));
+        $this->assertSame(4, $pembaca->hitunganHarian()['panggilan_bulan']);
+    }
+
+    public function test_bulanan_menolak_mengembalikan_hitungan_harian(): void
+    {
+        config(['services.gemini.kuota_bulanan' => 3, 'services.gemini.kuota_harian' => 50]);
+        $pembaca = app(PembacaLembarGemini::class);
+
+        $this->assertTrue($pembaca->ambilJatah(2, ['utama' => 2]));
+        $this->assertFalse($pembaca->ambilJatah(2, ['utama' => 2]));
+        $h = $pembaca->hitunganHarian();
+        $this->assertSame(2, $h['panggilan_bulan']);
+        $this->assertSame(2, $h['panggilan_hari']);
+        $this->assertSame(2, $h['panggilan_utama_hari']);
+    }
+
+    public function test_ganti_bulan_membuka_kolam_baru(): void
+    {
+        config(['services.gemini.kuota_bulanan' => 2, 'services.gemini.kuota_harian' => 0]);
+        $pembaca = app(PembacaLembarGemini::class);
+        $this->travelTo(now()->setDate(2026, 12, 30)->setTime(10, 0));
+
+        $this->assertTrue($pembaca->ambilJatah(2, ['utama' => 2]));
+        $this->assertFalse($pembaca->ambilJatah(1, ['utama' => 1]));
+
+        $this->travelTo(now()->setDate(2027, 1, 2)->setTime(10, 0));
+        $this->assertSame(0, $pembaca->hitunganHarian()['panggilan_bulan']);
+        $this->assertTrue($pembaca->ambilJatah(2, ['utama' => 2]));
+    }
+
+    public function test_bulanan_dan_harian_nol_semuanya_mati(): void
+    {
+        config(['services.gemini.kuota_bulanan' => 0, 'services.gemini.kuota_harian' => 0]);
+        Http::fake();
+
+        $this->assertFalse(app(PembacaLembarGemini::class)->ambilJatah(1, ['utama' => 1]));
+        $this->kirim()->assertStatus(503)->assertJsonPath('kode', 'pembaca_awan_tidak_aktif');
+        Http::assertNothingSent();
+    }
+
+    public function test_bulanan_nol_perilaku_lama_harian_saja(): void
+    {
+        config(['services.gemini.kuota_bulanan' => 0, 'services.gemini.kuota_harian' => 1]);
+        $pembaca = app(PembacaLembarGemini::class);
+
+        $this->assertTrue($pembaca->ambilJatah(1, ['utama' => 1]));
+        $this->assertFalse($pembaca->ambilJatah(1, ['utama' => 1]));
+        $this->assertSame(0, $pembaca->hitunganHarian()['panggilan_bulan']);
+    }
+
+    public function test_baca_ganda_turun_ke_baca_tunggal_saat_sisa_kolam_bulanan_satu(): void
+    {
+        config(['services.gemini.kuota_bulanan' => 3, 'services.gemini.kuota_harian' => 0, 'services.gemini.baca_ganda' => true]);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->balasanGemini())]);
+
+        $this->kirim()->assertOk();   // ganda: 2 panggilan
+        $this->kirim()->assertOk();   // sisa 1: baca tunggal, bukan 503
+        Http::assertSentCount(3);
+        $this->assertSame(3, app(PembacaLembarGemini::class)->hitunganHarian()['panggilan_bulan']);
+        $this->kirim()->assertStatus(503);
+        Http::assertSentCount(3);
+    }
+
+    public function test_baca_ganda_tanpa_bulanan_tetap_gagal_bila_sisa_satu(): void
+    {
+        config(['services.gemini.kuota_bulanan' => 0, 'services.gemini.kuota_harian' => 1, 'services.gemini.baca_ganda' => true]);
+        Http::fake();
+
+        $this->assertNull(app(PembacaLembarGemini::class)->reservasiUtama(false));
+        $this->assertSame(0, app(PembacaLembarGemini::class)->hitunganHarian()['panggilan_hari']);
     }
 
     /**
