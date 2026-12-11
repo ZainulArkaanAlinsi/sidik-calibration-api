@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\SiapkanHitungStudio;
 use App\Models\Organization;
 use App\Models\WorkbookMaster;
 use App\Services\Studio\Hitung\ModelHitung;
@@ -215,6 +216,13 @@ class StudioSiapkanHitungUsangTest extends TestCase
             ->assertJsonPath('studio_hitung.gagal', 1)
             ->assertJsonPath('studio_hitung.selesai', true);
         $this->assertSame(['ada', 'usang', 'siap', 'gagal', 'selesai', 'diperbarui'], array_keys($res->json('studio_hitung')));
+    }
+
+    public function test_batas_memori_mode_boot_di_bawah_jatah_container(): void
+    {
+        $byte = (int) SiapkanHitungStudio::BATAS_MEMORI_BOOT * 1024 * 1024;
+        $this->assertGreaterThan(0, $byte);
+        $this->assertLessThanOrEqual(256 * 1024 * 1024, $byte);
     }
 
     /** @return array{ada: bool, usang: int|null, siap: int|null, gagal: int|null} */

@@ -42,11 +42,18 @@ class SiapkanHitungStudio extends Command
 
     public const MAKS_COBA = 2;
 
+    public const BATAS_MEMORI_BOOT = '84M';
+
     public function handle(SumberModelHitung $sumber): int
     {
-        // Mode boot: batas PHP di bawah jatah container (512 MB), supaya kehabisan memori jadi galat PHP
-        // (penghitung percobaan jalan), bukan OOM kill yang me-restart container.
-        ini_set('memory_limit', $this->option('hanya-usang') || $this->option('proses-satu') ? '400M' : '1500M');
+        // Mode boot: batas PHP jauh di bawah jatah container (512 MB, dibagi FrankenPHP + queue worker), supaya
+        // kehabisan memori jadi galat PHP (penghitung percobaan jalan), bukan OOM kill yang me-restart container.
+        // Terukur 11 Des 2026: 3 master terbesar puncaknya 67-68 MB (model + graf + serialize + enkripsi);
+        // 84M = puncak +20%. Yang butuh lebih gagal bersih dan dilewati sesudah 2 percobaan.
+        // (Test berjalan di proses PHPUnit yang sudah memakai >84 MB; batas tidak dipasang di sana.)
+        if (! $this->laravel->runningUnitTests()) {
+            ini_set('memory_limit', $this->option('hanya-usang') || $this->option('proses-satu') ? self::BATAS_MEMORI_BOOT : '1500M');
+        }
 
         if ($this->option('proses-satu')) {
             return $this->prosesSatu($sumber);
