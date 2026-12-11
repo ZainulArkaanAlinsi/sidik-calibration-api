@@ -1091,6 +1091,8 @@ class PembacaLembarGemini
     public static function tandaiBentukAneh(array $data): array
     {
         $angka = '/^[+-]?\d+(?:[.,](\d+))?$/';
+        // Notasi ilmiah (1.5E-3) sah: angka, tidak pernah dinilai anehnya.
+        $ilmiah = '/^[+-]?\d+(?:[.,]\d+)?[eE][+-]?\d+$/';
         foreach ($data['tabel'] ?? [] as $i => $t) {
             $lebar = 0;
             foreach ($t['baris'] ?? [] as $b) {
@@ -1099,6 +1101,8 @@ class PembacaLembarGemini
             for ($k = 0; $k < $lebar; $k++) {
                 $desimal = [];
                 $berisi = 0;
+                $ilmiahN = 0;
+                $lain = 0;
                 foreach ($t['baris'] as $b) {
                     $sel = $b[$k] ?? null;
                     if ($sel === null || $sel['kosong'] || $sel['teks'] === null) {
@@ -1107,10 +1111,14 @@ class PembacaLembarGemini
                     $berisi++;
                     if (preg_match($angka, $sel['teks'], $m) === 1) {
                         $desimal[] = strlen($m[1] ?? '');
+                    } elseif (preg_match($ilmiah, $sel['teks']) === 1) {
+                        $ilmiahN++;
+                    } elseif (! self::campurAngkaHuruf($sel['teks'])) {
+                        $lain++;
                     }
                 }
-                // Kolom angka: sedikitnya 5 sel berisi dan >= 70% berbentuk angka murni.
-                if ($berisi < 5 || count($desimal) < 0.7 * $berisi) {
+                // Kolom angka: sedikitnya 5 sel berisi dan >= 70% berbentuk angka murni (ilmiah ikut angka).
+                if ($berisi < 5 || count($desimal) + $ilmiahN < 0.7 * $berisi || $desimal === []) {
                     continue;
                 }
                 $hitung = array_count_values($desimal);
@@ -1123,8 +1131,10 @@ class PembacaLembarGemini
                         continue;
                     }
                     $murni = preg_match($angka, $sel['teks'], $m) === 1;
-                    $campur = ! $murni && preg_match('/\d/', $sel['teks']) === 1 && preg_match('/[A-Za-z]/', $sel['teks']) === 1
-                        && preg_match('/[A-Za-z]{3,}/', $sel['teks']) !== 1;
+                    // Huruf menempel pada angka ("5O.1", "50.1C") hanya aneh di kolom yang HANYA berisi angka;
+                    // kolom yang juga memuat teks lain (label, "n/a") tidak dinilai.
+                    $campur = ! $murni && preg_match($ilmiah, $sel['teks']) !== 1 && $lain === 0
+                        && self::campurAngkaHuruf($sel['teks']);
                     $beda = $murni && $mayoritas && strlen($m[1] ?? '') !== $modus;
                     if ($campur || $beda) {
                         $data['tabel'][$i]['baris'][$j][$k]['ragu'] = true;
@@ -1134,6 +1144,12 @@ class PembacaLembarGemini
         }
 
         return $data;
+    }
+
+    private static function campurAngkaHuruf(string $teks): bool
+    {
+        return preg_match('/\d/', $teks) === 1 && preg_match('/[A-Za-z]/', $teks) === 1
+            && preg_match('/[A-Za-z]{3,}/', $teks) !== 1;
     }
 
     /**

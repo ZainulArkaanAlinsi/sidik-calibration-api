@@ -1307,4 +1307,28 @@ class PindaiLembarGeminiTest extends TestCase
         $this->assertSame(['label' => 'Kondisi alat: Baik', 'dicentang' => true, 'ragu' => false], $hasil[8]);
         $this->assertFalse($hasil[9]['dicentang']);
     }
+
+    public function test_notasi_ilmiah_tidak_ditandai_dan_satuan_menempel_hanya_di_kolom_angka_murni(): void
+    {
+        $sel = fn (string $t): array => ['teks' => $t, 'kosong' => false, 'dicoret' => false, 'ragu' => false];
+        $kolom = fn (array $nilai): array => ['tabel' => [['judul' => null, 'kolom' => ['v'], 'baris' => array_map(fn (string $t): array => [$sel($t)], $nilai)]]];
+        $ragu = fn (array $d): array => array_map(fn (array $b): bool => $b[0]['ragu'], $d['tabel'][0]['baris']);
+
+        // Notasi ilmiah di kolom bermantissa beda-beda: tidak ada tanda.
+        $d = PembacaLembarGemini::tandaiBentukAneh($kolom(['1.5E-3', '2e-4', '3.25E-3', '4.0E-3', '5E-3', '6.1e-3']));
+        $this->assertSame([false, false, false, false, false, false], $ragu($d));
+
+        // Dicampur dengan angka biasa 1 desimal: ilmiah tetap tidak ditandai.
+        $d = PembacaLembarGemini::tandaiBentukAneh($kolom(['1.1', '2.2', '3.3', '4.4', '1.5E-3', '5.5']));
+        $this->assertFalse($d['tabel'][0]['baris'][4][0]['ragu']);
+
+        // Satuan menempel di kolom angka murni: ditandai, teks tidak berubah.
+        $d = PembacaLembarGemini::tandaiBentukAneh($kolom(['50.1', '50.2', '50.1C', '50.3', '50.0', '50.1']));
+        $this->assertTrue($d['tabel'][0]['baris'][2][0]['ragu']);
+        $this->assertSame('50.1C', $d['tabel'][0]['baris'][2][0]['teks']);
+
+        // Kolom yang juga memuat teks lain (label): tidak dinilai.
+        $d = PembacaLembarGemini::tandaiBentukAneh($kolom(['50.1', '50.2', '50.1C', 'n/a', '50.0', '50.1', 'Indikator']));
+        $this->assertSame([false, false, false, false, false, false, false], $ragu($d));
+    }
 }
