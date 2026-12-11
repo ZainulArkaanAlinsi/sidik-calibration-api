@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\GenerateCertificate;
 use App\Models\AuditLog;
 use App\Models\CalibrationSession;
 use App\Models\Certificate;
@@ -243,6 +244,49 @@ class UjiAlurPenuhTest extends TestCase
         $r->assertOk();
         $this->assertSame('ok', $r->json('data.laporan.0.hasil'), (string) $r->json('data.laporan.0.pesan'));
         $this->assertSame(1, Certificate::query()->where('nomor', 'UJI/centrifuge/001')->count());
+    }
+
+    public function test_resume_mendorong_ulang_render_sertifikat_yang_tersangkut_menunggu_generate(): void
+    {
+        $sa = $this->superAdmin();
+        $this->akunLab($this->lab, User::ROLE_ADMIN, 'admin-kedua@lab.test');
+
+        $this->studio($sa, 'POST', '/api/studio/uji/alur', ['profil' => 'centrifuge'])->assertOk();
+
+        // Meniru render yang mati di tengah (timeout PHP): sesi `disetujui`, barisnya tersangkut tanpa PDF.
+        $sertifikat = Certificate::query()->where('nomor', 'UJI/centrifuge/001')->firstOrFail();
+        Storage::disk('arsip')->delete((string) $sertifikat->pdf_path);
+        $sertifikat->forceFill(['status' => Certificate::STATUS_MENUNGGU_GENERATE, 'pdf_path' => null])->save();
+        $this->assertSame(CalibrationSession::STATUS_DISETUJUI, $sertifikat->session()->first()->status);
+
+        $r = $this->studio($sa, 'POST', '/api/studio/uji/alur', ['profil' => 'centrifuge', 'ulangi_gagal' => true]);
+        $r->assertOk();
+        $this->assertSame('ok', $r->json('data.laporan.0.hasil'), (string) $r->json('data.laporan.0.pesan'));
+
+        $sertifikat->refresh();
+        $this->assertSame(Certificate::STATUS_TERBIT, $sertifikat->status);
+        $this->assertNotNull($sertifikat->pdf_path);
+        $this->assertSame('UJI/centrifuge/001', $sertifikat->nomor);
+        $this->assertSame(1, Certificate::query()->where('nomor', 'UJI/centrifuge/001')->count());
+    }
+
+    public function test_render_yang_mati_karena_fatal_dicatat_gagal_bukan_menggantung(): void
+    {
+        $sa = $this->superAdmin();
+        $this->akunLab($this->lab, User::ROLE_ADMIN, 'admin-kedua@lab.test');
+        $this->studio($sa, 'POST', '/api/studio/uji/alur', ['profil' => 'centrifuge'])->assertOk();
+
+        $sertifikat = Certificate::query()->where('nomor', 'UJI/centrifuge/001')->firstOrFail();
+        $sertifikat->forceFill(['status' => Certificate::STATUS_MENUNGGU_GENERATE, 'pdf_path' => null])->save();
+
+        // Galat biasa (bukan fatal) tidak mengubah apa pun.
+        GenerateCertificate::tandaiGagalBilaMati($sertifikat->id, ['type' => E_WARNING, 'message' => 'x']);
+        $this->assertSame(Certificate::STATUS_MENUNGGU_GENERATE, $sertifikat->fresh()->status);
+
+        GenerateCertificate::tandaiGagalBilaMati($sertifikat->id, [
+            'type' => E_ERROR, 'message' => 'Maximum execution time of 30 seconds exceeded', 'file' => 'Cpdf.php', 'line' => 1,
+        ]);
+        $this->assertSame(Certificate::STATUS_GAGAL, $sertifikat->fresh()->status);
     }
 
     public function test_tidak_ada_notifikasi_dalam_aplikasi_dan_satu_render_pdf(): void

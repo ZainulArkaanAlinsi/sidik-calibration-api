@@ -303,6 +303,13 @@ class GenerateCertificate implements ShouldQueue
             return;
         }
 
+        // Uji alur: render sinkron di request. Timeout PHP (fatal) melewati `catch` di bawah dan
+        // meninggalkan barisnya `menunggu_generate` tanpa jejak; shutdown function tetap jalan.
+        if (Simulasi::ujiAlurBerjalan()) {
+            $idSertifikat = $sertifikat->id;
+            register_shutdown_function(static fn () => self::tandaiGagalBilaMati($idSertifikat));
+        }
+
         try {
             // Hasil pemeriksaan disimpan APA ADANYA, termasuk kalau ada temuan.
             // Approve udah nahan yang fatal; yang nyampe sini paling banter
@@ -507,6 +514,38 @@ class GenerateCertificate implements ShouldQueue
         // Belum ada barisnya: beri baris `gagal` (tanpa nomor baru) supaya sesi
         // yang disetujui tidak tanpa tombol pemulihan; sekalian mengabari admin.
         $this->tinggalkanJalanPulih($penyebab);
+    }
+
+    /**
+     * Dipanggil saat proses berakhir: kalau berakhir karena fatal error (mis. "Maximum execution time"
+     * di dompdf) dan barisnya masih `menunggu_generate`, catat `gagal` supaya tidak menggantung.
+     *
+     * @param  array{type: int, message: string, file?: string, line?: int}|null  $galat  `error_get_last()`
+     */
+    public static function tandaiGagalBilaMati(int $sertifikatId, ?array $galat = null): void
+    {
+        $galat ??= error_get_last();
+
+        if ($galat === null || ! in_array($galat['type'], [E_ERROR, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true)) {
+            return;
+        }
+
+        try {
+            $diubah = Certificate::query()
+                ->whereKey($sertifikatId)
+                ->where('status', Certificate::STATUS_MENUNGGU_GENERATE)
+                ->update(['status' => Certificate::STATUS_GAGAL]);
+
+            if ($diubah > 0) {
+                Log::error('Render sertifikat mati di tengah jalan; ditandai gagal.', [
+                    'certificate_id' => $sertifikatId,
+                    'galat' => substr((string) $galat['message'], 0, 300),
+                    'di' => ($galat['file'] ?? '?').':'.($galat['line'] ?? '?'),
+                ]);
+            }
+        } catch (\Throwable) {
+            // DB tak terjangkau saat shutdown: penyapu/resume yang menyelesaikan.
+        }
     }
 
     /**
