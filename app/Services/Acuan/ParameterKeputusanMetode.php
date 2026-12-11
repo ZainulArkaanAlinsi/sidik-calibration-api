@@ -286,6 +286,7 @@ final class ParameterKeputusanMetode
         'autoclave.komponen_ekstrapolasi_tekanan',
         'dispensett.mpe_nominal',
         'viscometer.k_pendekatan_t',
+        'timbangan.revisi_gram_29mei',
     ];
 
     /**

@@ -110,6 +110,8 @@ class ParameterKeputusanMetodeTest extends TestCase
         // Paritas 48 profil (10 Des 2026): lantai CMC Jangka Sorong (P-13) dan rumus V20 volumetrik jadi saklar.
         'jangka_sorong.lantai_cmc',
         'volumetrik.rumus_v20',
+        // Paritas Timbangan gram revisi 29 Mei 2026 (B11-TB2, 11 Des 2026).
+        'timbangan.revisi_gram_29mei',
     ];
 
     protected function tearDown(): void

@@ -213,3 +213,24 @@ workbook = Pipet Volume 1 mL; data sampel dipakai sebagai Picnometer adalah SKEN
 ## Paritas 48 profil (10 Des 2026): B11-TB2 (revisi gram 29 Mei 2026) BELUM bisa dikerjakan
 
 Aplikasi mengikuti master gram LAMA (`ce1a3936a59d`); revisi (`7b288cdbede9`, `...gram.xlsm2.xlsm`) beda di 24 sel cetak: U95 Correction (`SERTIFIKAT!U28:U37`) dan U95 Weighing (`H49:H53`, `W49:W53`) menjadi 0,00057 PERSIS di semua titik (lama 0,000573 sampai 0,000576 dan 0,000600), LOP `M46` 0,00077 menjadi 0,00030, k `Y54` 2,0049 menjadi 1,9794. Fixture hanya menyimpan nilai cache dan alamat sel; RUMUS sel budget revisi (`PERHITUNGAN U95% - Correction!R27/R53/R79...`, `PERHITUNGAN U95%-Weighing!R20`, sel LOP) tidak ada di repo, dan nilai-nilai itu tidak bisa diturunkan dari cache (k berubah, jadi derajat bebas ikut berubah). Per aturan "rumus dibuktikan sebelum ditulis": tidak ada kode. Yang dibutuhkan: dump rumus (sheet!sel + nilai hitung ulang) workbook revisi dari mesin yang bisa membuka master (sandi lewat `SIDIK_MASTER_SANDI`; openpyxl/msoffcrypto tidak terpasang di mesin audit). Setelah ada: bila aplikasi cuma ketinggalan revisi = bug aplikasi (ikut master, tambah fixture `gram_29mei` yang sudah ada di `timbangan.json`); bila beda metode = saklar dengan bawaan master. Tes `test_b11_tb2_gram_revisi_29_mei_beda_dari_aplikasi` tetap mengunci selisihnya.
+
+## B11-TB2 SELESAI (11 Des 2026): gram revisi 29 Mei 2026 = saklar `timbangan.revisi_gram_29mei`
+
+Workbook: `(New) Master Olda Timbangan gram.xlsm2.xlsm` (sha256 12 awal `7b288cdbede9`), dibuka dengan `SIDIK_MASTER_SANDI` dari env, dibandingkan sel demi sel (rumus dan nilai) dengan gram lama `ce1a3936a59d`. Catatan revisi `FORM VALIDASI!E67` (NS, 29 Mei 2026) dan rumus yang berubah:
+
+| # | Perubahan master | Sel | Aplikasi (`TimbanganCalculator`, varian gram, saklar `revisi_29mei`) |
+|---|---|---|---|
+| 1 | STDEV keterulangan atas deviasi bernilai nol (pembacaan - nol - nominal), tanpa `IF(ISERROR)` | `PERHITUNGAN FC!E99:E108`, `H99:H108`, `E109`, `H109` | `stdevAtasPembacaan` false; lantai Sres pada STDEV nol tanpa syarat resolusi (`E109`/`H109` tidak punya syarat itu) |
+| 2 | Sr budget koreksi = STDEV keterulangan Middle (titik <= `FC!C96`) atau Maximum (`FC!F96`), bukan STDEV(m, m') titik itu; titik ke-10 memakai `ROUNDDOWN(titik,0)` | `PERHITUNGAN U95% - Correction!N8`, `N34`, ... `N242` | `SR_PITA_REVISI_29MEI` |
+| 3 | Cabang `"cek"` diganti `N9` (Sres): `0 < Sr < Sres` jatuh ke Sres, vi 1000 | `Correction!J19`, `J45`, ... `J253`, `M19` | tidak lagi menolak titik |
+| 4 | Pembulatan = resolusi alat / 3,4641 (dulu 0,5/1000 tetap dibagi 1,73) | `Correction!J20:K20` (`='INPUT DATA'!$E$17`, 3,4641) dan 9 blok lain | `uPembulatanTetap` null, pembagi 3,4641 |
+| 5 | Difference LP terhadap Center (dulu nominal `FC!F128`) | `FC!D133:D137` | tidak ada perubahan angka: range (maks - min) invarian terhadap geseran konstan, aplikasi sudah memakai Center |
+| 6 | Data standar: F1 100 g (koreksi 0,00028, U 0,000092), M2 20 kg x10 (`STANDAR_AT!E67:G92`, `Drift AT M2(20kg)!I15:I57`), tanggal kalibrasi `J60` 30 Sep 2026 | `STANDAR_AT!E41:G41`, `E67:G92` | DATA, bukan rumus: tidak disentuh (sampel gram tidak memakainya); lewat Studio |
+
+Gerbang tanggal: `parameter-keputusan-metode.json` kunci `timbangan.revisi_gram_29mei`, bawaan `lama`, penetapan nomor 1 `berlaku_mulai` 2026-12-11 (keputusan pemilik 11 Des 2026). Sesi bertanggal sebelum itu memakai gram lama, angkanya tidak bergeser (`test_sesi_sebelum_berlaku_mulai_sama_dengan_gram_lama`).
+
+Sebelum/sesudah titik 1 (5,000032 g): U hitung koreksi `Correction!R25` 0,000573 -> 0,0000994 g (uc 2,920e-4 -> 5,067e-5; veff 1041,5 -> 1859,1; k 1,9622 -> 1,9612); U95 cetak 0,00057 g di kedua sisi (lantai CMC `R26` menang); U hitung weighing `R21` 0,000600 -> 0,000162 g; k weighing `Y54` 2,0049 -> 1,9794; LOP `SERTIFIKAT!M46` 0,00077 -> 0,00030 g. U cetak sama, jadi sertifikat sampel hanya berubah di LOP dan k (turun).
+
+Titik 9 sampel: master (lama dan revisi) masih memuat T6 (`Correction!B214 = 'PERHITUNGAN FC'!B76`, drift keping 20 g untuk titik 45 g); aplikasi menghitung benar (uc 5,57e-5 lawan 5,52e-5, tidak lebih kecil). Tes: `tests/Feature/Paritas/ParitasTimbanganGramRevisiTest.php`, fixture `tests/Fixtures/paritas/timbangan-gram-revisi-29mei.json` (bangkit: `docs/skrip/gen-fixture-timbangan-gram-revisi-29mei.py`, hanya sel angka). `test_b11_tb2_gram_revisi_29_mei_beda_dari_aplikasi` tetap menguji tanpa tanggal (bawaan `lama`).
+
+Di luar tugas, dicatat: jalur gram LAMA hanya memberi lantai Sres pada STDEV nol bila resolusi > 0,001 g, padahal `FC!E109` lama tidak punya syarat itu (hanya relevan bila ke-10 pembacaan identik pada timbangan analitik); revisi menutupnya, jalur lama tidak diubah supaya sesi terbit tidak bergeser.

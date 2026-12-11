@@ -43,6 +43,17 @@ class PenetapanIkutMasterTest extends TestCase
         'conductivity.nilai_acuan_larutan_1412' => 'polinomial_suhu',
     ];
 
+    /**
+     * Penetapan pemilik SESUDAH paket 9 Des: pilihan master baru berlaku pada tanggal ini (bukan 10 Des), supaya sesi
+     * bertanggal 10 Des yang sudah terbit tidak bergeser. Bawaan tetap sampai tanggal itu; sesudahnya pilihan master.
+     * Timbangan gram revisi 29 Mei 2026 (B11-TB2): keputusan pemilik 11 Des 2026.
+     *
+     * @var array<string, string>
+     */
+    private const BERLAKU_SUSULAN = [
+        'timbangan.revisi_gram_29mei' => '2026-12-11',
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -74,6 +85,14 @@ class PenetapanIkutMasterTest extends TestCase
             if ($kunci !== 'sertifikat.tambah_hari.ph_meter') {
                 $this->assertSame($p['bawaan'], $gerbang->putusan($kunci, '2026-12-09')->nilai, "{$kunci}: sesi 9 Des harus tetap bawaan");
                 $this->assertTrue($gerbang->putusan($kunci, '2026-12-09')->bawaan, "{$kunci}: sesi 9 Des tanpa penetapan");
+            }
+
+            if (isset(self::BERLAKU_SUSULAN[$kunci])) {
+                $this->assertSame($p['bawaan'], $gerbang->putusan($kunci, self::BERLAKU)->nilai, "{$kunci}: sesi 10 Des tetap bawaan");
+                $this->assertSame($master[0]['kode'], $gerbang->putusan($kunci, self::BERLAKU_SUSULAN[$kunci])->nilai, "{$kunci}: pilihan master mulai tanggal susulan");
+                $this->assertSame($master[0]['kode'], $gerbang->putusan($kunci, '2027-03-01')->nilai, "{$kunci}: tetap master sesudahnya");
+
+                continue;
             }
 
             if (in_array($kunci, self::DILEWATI, true) || $master === []) {

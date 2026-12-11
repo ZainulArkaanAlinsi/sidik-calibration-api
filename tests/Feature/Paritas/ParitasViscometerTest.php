@@ -623,6 +623,52 @@ class ParitasViscometerTest extends TestCase
     }
 
     /**
+     * V-4 dan V-2 sebagai DATA Studio: baris yang disiapkan di `docs/paritas-viscometer.md` ("Baris untuk Studio")
+     * diterapkan pada larutan seeder (yang dilakukan Super Admin lewat Studio, bukan kode), lalu aplikasi wajib sama
+     * dengan master. Membuktikan daftar baris itu tepat; seeder dan produksi TIDAK diubah oleh PR ini.
+     *
+     *  - 3000 cP, S/N 2241502068: suhu 25,0 nilai 3987 -> 3437 (`PERHITUNGAN!T33`), suhu 37,78 nilai 1613 -> 1398 (`T34`)
+     *    => Standard Value `K35` 2495,6776 dan koreksi `SERTIFIKAT!O25` -214,12.
+     *  - 100 cP, S/N 1241202088: U95 larutan 0,13 % x 99,65 = 0,129545 (`PERHITUNGAN U95%!N16`)
+     *    => uc `AC21` 0,07733775.
+     */
+    public function test_baris_studio_v4_dan_v2_membuat_aplikasi_sama_dengan_master(): void
+    {
+        $std3000 = $this->standarSeeder(self::STANDAR['3000 cP']);
+        $tabel = $std3000->koefisien_suhu['tabel'];
+        $ubah = [];
+
+        foreach ($tabel as $baris) {
+            if (abs($baris['suhu'] - 25.0) < 1e-9) {
+                $this->assertEqualsWithDelta(3987.0, $baris['nilai'], 1e-9, 'sebelum: 3987 @ 25 C');
+                $baris['nilai'] = 3437.0;
+            } elseif (abs($baris['suhu'] - 37.78) < 1e-9) {
+                $this->assertEqualsWithDelta(1613.0, $baris['nilai'], 1e-9, 'sebelum: 1613 @ 37,78 C');
+                $baris['nilai'] = 1398.0;
+            }
+            $ubah[] = $baris;
+        }
+
+        $std3000->koefisien_suhu = ['tabel' => $ubah];
+
+        $t = self::w()['titik'][2];
+        $h = $this->hitungTitikAnalitik(3, $t, $this->alat(), $std3000, null, $this->konteks(2));
+
+        $this->assertSamaExcel($t['standar']['nilai_standar'], (float) $h['titik_ukur'], 'Standard Value K35 dengan baris Studio');
+        $this->assertSamaExcel($t['cetak']['koreksi'], (float) $h['koreksi'], 'Correction SERTIFIKAT!O25 dengan baris Studio');
+
+        $std100 = $this->standarSeeder(self::STANDAR['100 cP']);
+        $this->assertEqualsWithDelta(0.169405, (float) $std100->ketidakpastian, 1e-9, 'sebelum: 0,17 % x 99,65');
+        $std100->ketidakpastian = 0.0013 * 99.65;
+
+        $t100 = self::w()['titik'][0];
+        $h100 = $this->hitungTitikAnalitik(1, $t100, $this->alat(), $std100, null, $this->konteks(0));
+
+        $this->assertSamaHitungUlang(self::nilai($t100['agregat']['uc']), (float) $h100['ketidakpastian_gabungan'], 'uc AC21 dengan baris Studio', rel: self::TOL_SIMPAN_UC_VISCOMETER);
+        $this->assertSamaExcel($t100['agregat']['u_cetak'], (float) $h100['ketidakpastian_diperluas'], 'U cetak tetap lantai CMC 0,2');
+    }
+
+    /**
      * V-5 — titik 3000 cP tanpa spindle/RPM. Excel: `SERTIFIKAT!AD44`/`AD45` = `#DIV/0!` (RPM kosong),
      * tanpa vonis; sel CMC titik ini kosong (`PERHITUNGAN U95%!AC63`), jadi U tidak ada lantai. Aplikasi: toleransi
      * null, keputusan null (bukan PASS diam-diam), CMC titik ini 0 (tanpa klaim). Setara, bukan selisih

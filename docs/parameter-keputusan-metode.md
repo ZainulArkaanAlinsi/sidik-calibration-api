@@ -66,6 +66,7 @@ bawaan tujuh parameter pertama dibuktikan identik dengan sebelum perubahan lewat
 | `refractometer.vonis_pass_fail` | refractometer#31 | `dengan_toleransi` | `tanpa_vonis` | sama |
 | `turbidimeter.vonis_pass_fail` | turbidimeter#27 | `dengan_toleransi` | `tanpa_vonis` | sama |
 | `timbangan.sumber_ui_koreksi_kg` | timbangan B1 | `bagi_k` (`ui = U/k`, keputusan 16 Sep 2026) | `master` (`ui = U` mentah, hanya varian kg; `_budget.penimbangan` master kg) | budget Weighing (uc, veff, k, U penimbangan) varian kg; koreksi dan U koreksi tidak berubah. Penahanan sertifikat timbangan (`profil_ditahan`) TIDAK dilepas |
+| `timbangan.revisi_gram_29mei` | timbangan#B11-TB2 | `lama` (gram sebelum 29 Mei 2026; bawaan kode) | `revisi_29mei` (Sr dari STDEV keterulangan Middle/Maximum, STDEV atas deviasi bernilai nol, pembulatan resolusi/3,4641; penetapan pemilik berlaku 11 Des 2026) | hanya varian gram: uc, veff, k, U koreksi dan weighing, LOP; U95 cetak sampel tetap lantai CMC 0,00057 g |
 | `refractometer.sumber_resolusi` | refractometer#15 | `konstanta` (`resolusiTitik()` = 0,0001) | `isian_teknisi` (`equipments.resolusi`; kosong/nol jatuh ke konstanta), `lebih_besar` (maks konstanta dan isian) | komponen Daya baca dan `ci` komponen suhu |
 
 Bukti per pilihan (sel workbook + `path:baris @79280fc2`) ada di registri

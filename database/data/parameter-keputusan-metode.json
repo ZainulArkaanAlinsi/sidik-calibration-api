@@ -3362,6 +3362,50 @@
       "bukti_bawaan": "Keputusan pemilik 9 Des 2026 (ikut master) dan perilaku produksi; VolumetricGlasswareCalculator::v20 menyalin PERHITUNGAN!H60 @79280fc2. Master tampak menyimpang dari ISO 4787 pada letak suku muai kaca (audit 10 Des, bagian C): pilihan ISO tersedia di Studio bila TM memutuskan.",
       "dampak": "Berlaku bagi Labu Ukur, Pipet Volume, Picnometer (Fixed) dan Gelas Ukur, Buret, Pipet Ukur (Graduated). Pilihan iso_4787 menggeser V20 sekitar -5,6e-5 relatif pada 25,56 C (Labu 200 mL: 0,0111 mL, 25 persen dari U cetak 0,044 mL; Labu 500 mL: 0,028 mL); koreksi dan U95 tercetak ikut bergeser.",
       "penetapan": []
+    },
+    {
+      "kunci": "timbangan.revisi_gram_29mei",
+      "profil": "timbangan",
+      "lingkup": "hitung",
+      "judul": "Master Timbangan gram: revisi 29 Mei 2026 (B11-TB2)",
+      "pertanyaan": "Varian gram memakai workbook gram lama, atau revisi 3 (29 Mei 2026: STDEV keterulangan atas deviasi bernilai nol, Sr budget koreksi dari STDEV Middle/Maximum, pembulatan resolusi/3,4641)?",
+      "butir_tm": [
+        "timbangan#B11-TB2",
+        "docs/paritas-batch11.md B11-TB2"
+      ],
+      "pilihan": [
+        {
+          "kode": "lama",
+          "label": "Workbook gram sebelum revisi 29 Mei 2026 (perilaku produksi sampai 10 Des 2026)",
+          "perilaku": "Sr budget koreksi = STDEV(m, m') titik itu; STDEV keterulangan atas pembacaan mentah; pembulatan tetap 0,0005/1,73; cabang \"cek\" memblokir titik.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/VarianMasterTimbangan.php GRAM @10aa329e; (New) Master Olda Timbangan gram.xlsm (sha256 ce1a3936a59d)",
+          "bukti_singkat": "kode: VarianMasterTimbangan::GRAM"
+        },
+        {
+          "kode": "revisi_29mei",
+          "label": "Revisi 3 workbook gram (29 Mei 2026), seperti master terbaru",
+          "perilaku": "Sr budget koreksi dari STDEV keterulangan Middle (titik <= nominal tengah) atau Maximum, dibandingkan dengan Sres tanpa pembulatan, Sr <= Sres jatuh ke Sres; STDEV keterulangan atas deviasi (pembacaan - nol - nominal); pembulatan = resolusi alat / 3,4641; lantai Sres pada STDEV nol tanpa syarat resolusi. U95 koreksi sampel turun dari 0,000573 ke 0,0000994 g sehingga lantai CMC 0,00057 g menang; LOP 0,00077 menjadi 0,00030 g.",
+          "setara_master": "ya",
+          "bukti": "(New) Master Olda Timbangan gram.xlsm2.xlsm (sha256 7b288cdbede9): FORM VALIDASI!E67; 'PERHITUNGAN U95% - Correction'!N8/N34/.../N242, J19/J45/.../J253, J20/K20; 'PERHITUNGAN FC'!E99:E109, H99:H109; tests/Fixtures/paritas/timbangan-gram-revisi-29mei.json",
+          "bukti_singkat": "workbook gram xlsm2: Correction!N8, J20/K20, FC!E109"
+        }
+      ],
+      "bawaan": "lama",
+      "bukti_bawaan": "Perilaku produksi sampai 10 Des 2026 (VarianMasterTimbangan::GRAM @79280fc2, tidak berubah sampai 10aa329e); penetapan pemilik 11 Des 2026 memilih revisi_29mei untuk sesi bertanggal >= 2026-12-11.",
+      "dampak": "Hanya Timbangan varian gram. U95 koreksi dan U95 weighing hitung turun (sampel 0,000573 -> 0,0000994 g dan 0,000600 -> 0,000162 g); cetak mengikuti lantai CMC 0,00057 g; LOP 0,00077 -> 0,00030 g; k 2,0049 -> 1,9794.",
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-11",
+          "dicatat_pada": "2026-12-11",
+          "tanggal_keputusan": "2026-12-11",
+          "nilai": "revisi_29mei",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "Keputusan pemilik 11 Des 2026: perhitungan harus sama persis dengan workbook master Excel; sertifikat sebelum 11 Des 2026 tidak berubah.",
+          "rujukan": "(New) Master Olda Timbangan gram.xlsm2.xlsm (sha256 7b288cdbede9) FORM VALIDASI!E67; 'PERHITUNGAN U95% - Correction'!N8:N242, J19:J253, J20:K20; 'PERHITUNGAN FC'!E99:E109, H99:H109; tests/Fixtures/paritas/timbangan-gram-revisi-29mei.json"
+        }
+      ]
     }
   ]
 }
