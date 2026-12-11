@@ -29,12 +29,29 @@ class CalibrationCapability extends Model
 {
     use Diaudit, HasFactory, SoftDeletes;
 
+    protected static function booted(): void
+    {
+        static::updating(function (self $k): void {
+            if ($k->getOriginal('sumber') === self::SUMBER_MASTER && ! $k->isDirty('sumber')
+                && $k->isDirty(['range_min', 'range_max', 'range_note', 'satuan', 'ketidakpastian_terbaik', 'satuan_ketidakpastian',
+                    'faktor_cakupan', 'metode', 'keterangan', 'u_temperature', 'ci_suhu', 'u_perbedaan_suhu', 'ci_perbedaan_suhu'])) {
+                $k->sumber = self::SUMBER_ADMIN;
+            }
+        });
+    }
+
     /**
      * Baris salinan lampiran akreditasi KAN LK-285-IDN. Angkanya bukan milik
      * aplikasi ini — dia datang dari dokumen akreditasi lab, dan yang boleh
      * ngubahnya cuma revisi dokumen itu (lewat seeder).
      */
     public const SUMBER_AKREDITASI = 'akreditasi';
+
+    /**
+     * Disalin otomatis dari organisasi master saat lab belum punya baris ini (arahan pemilik 11 Des 2026).
+     * Tanda "lengkapi" di Studio; disunting manusia → jadi `admin`. Bukan bagian dari [SUMBER] (bukan pilihan input).
+     */
+    public const SUMBER_MASTER = 'master';
 
     /** Ditambah admin dari panel. Boleh punya CMC, boleh juga belum. */
     public const SUMBER_ADMIN = 'admin';

@@ -53,6 +53,7 @@ use App\Services\Calibration\Profiles\TurbidimeterProfile;
 use App\Services\Calibration\Profiles\UtmProfile;
 use App\Services\Calibration\Profiles\VacuumGaugeProfile;
 use App\Services\Calibration\Profiles\ViscometerProfile;
+use App\Services\Standar\PenyediaKemampuanMaster;
 use LogicException;
 
 /**
@@ -306,9 +307,14 @@ class CalibrationProfileRegistry
      */
     public function untukAlat(Equipment $equipment): CalibrationProfile
     {
-        return $this->untukNamaAlat(
+        $profil = $this->untukNamaAlat(
             $equipment->nama_alat_kemampuan ?? $equipment->nama_alat ?? '',
         );
+
+        // CMC yang belum ada di lab disalin dari master (profil suhu/spektro) — tidak boleh menahan hitung.
+        app(PenyediaKemampuanMaster::class)->pastikan($equipment, $profil);
+
+        return $profil;
     }
 
     /**
