@@ -190,9 +190,9 @@ class StudioPenggunaApiTest extends TestCase
         $this->assertSame('teknisi@sidik.test', $teknisi->fresh()->email);
     }
 
-    public function test_studio_buat_akun_semua_peran_lab_dan_tolak_super_admin_pelanggan(): void
+    public function test_studio_buat_akun_admin_dan_teknisi_tolak_viewer_super_admin_pelanggan(): void
     {
-        foreach (User::roles() as $i => $peran) {
+        foreach (User::rolesAkunBaru() as $i => $peran) {
             $this->studio($this->pemilik, 'POST', '/api/studio/users', [
                 'role' => $peran, 'nama' => "Baru {$peran}", 'email' => "baru.{$peran}@sidik.test",
                 'employee_id' => "EMP-80{$i}", 'password' => 'sandi-panjang-1',
@@ -204,7 +204,7 @@ class StudioPenggunaApiTest extends TestCase
             $this->assertSame($this->pemilik->organization_id, $akun->organization_id);
         }
 
-        foreach ([User::ROLE_SUPER_ADMIN, User::ROLE_PELANGGAN, 'ngawur'] as $i => $peran) {
+        foreach ([User::ROLE_VIEWER, User::ROLE_SUPER_ADMIN, User::ROLE_PELANGGAN, 'ngawur'] as $i => $peran) {
             $this->studio($this->pemilik, 'POST', '/api/studio/users', [
                 'role' => $peran, 'nama' => 'Tolak', 'email' => "tolak{$i}@sidik.test",
                 'employee_id' => "EMP-70{$i}", 'password' => 'sandi-panjang-1',
