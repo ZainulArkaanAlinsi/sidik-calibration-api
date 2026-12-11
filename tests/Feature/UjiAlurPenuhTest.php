@@ -218,6 +218,33 @@ class UjiAlurPenuhTest extends TestCase
         $kunci->release();
     }
 
+    public function test_kunci_dilepas_dan_punya_ttl_setelah_alur_melempar_galat(): void
+    {
+        $sa = $this->superAdmin();
+        $this->mock(AlurUji::class, fn ($m) => $m->shouldReceive('jalankan')->andThrow(new \LogicException('render gagal')));
+
+        $this->studio($sa, 'POST', '/api/studio/uji/alur', ['profil' => 'centrifuge'])
+            ->assertStatus(500)->assertJsonPath('kode', 'uji_alur_galat');
+
+        $kunci = Cache::lock('uji-alur:'.$this->lab->id, 5);
+        $this->assertTrue($kunci->get(), 'kunci harus sudah dilepas setelah galat');
+        $kunci->release();
+
+        $this->studio($sa, 'POST', '/api/studio/uji/alur', ['profil' => 'centrifuge'])->assertStatus(500);
+
+    }
+
+    public function test_alur_profil_centrifuge_terbit_sampai_pdf(): void
+    {
+        $sa = $this->superAdmin();
+        $this->akunLab($this->lab, User::ROLE_ADMIN, 'admin-kedua@lab.test');
+
+        $r = $this->studio($sa, 'POST', '/api/studio/uji/alur', ['profil' => 'centrifuge']);
+        $r->assertOk();
+        $this->assertSame('ok', $r->json('data.laporan.0.hasil'), (string) $r->json('data.laporan.0.pesan'));
+        $this->assertSame(1, Certificate::query()->where('nomor', 'UJI/centrifuge/001')->count());
+    }
+
     public function test_tidak_ada_notifikasi_dalam_aplikasi_dan_satu_render_pdf(): void
     {
         $sa = $this->superAdmin();
