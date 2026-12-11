@@ -206,7 +206,7 @@ class StudioStandarSegeraTest extends TestCase
     {
         $s = Standard::factory()->create(['organization_id' => $this->lab->id, 'nama' => 'Unit A']);
 
-        $r = $this->studio($this->pemilik, 'POST', "/api/studio/standards/{$s->id}/ganti", ['nama' => 'Unit B', 'alasan' => 'unit cadangan masuk', 'pensiunkan_lama' => false])->assertCreated();
+        $r = $this->studio($this->pemilik, 'POST', "/api/studio/standards/{$s->id}/ganti", ['nama' => 'Unit B', 'serial_number' => 'UNIT-B-1', 'alasan' => 'unit cadangan masuk', 'pensiunkan_lama' => false])->assertCreated();
 
         $this->assertFalse($r->json('data.lama_dipensiunkan'));
         $this->assertNotSoftDeleted('standards', ['id' => $s->id]);
@@ -222,6 +222,23 @@ class StudioStandarSegeraTest extends TestCase
         $lain = Standard::factory()->create(['organization_id' => $this->lab->id, 'serial_number' => 'SER-002']);
         $this->studio($this->pemilik, 'POST', "/api/studio/standards/{$s->id}/ganti", ['nama' => 'Lagi', 'serial_number' => 'SER-002', 'alasan' => 'bentrok serial lain'])->assertNotFound();
         $this->assertNotSoftDeleted('standards', ['id' => $lain->id]);
+    }
+
+    public function test_tanpa_pensiun_serial_sama_dengan_standar_aktif_ditolak(): void
+    {
+        $s = Standard::factory()->create(['organization_id' => $this->lab->id, 'serial_number' => 'SER-9']);
+        $url = "/api/studio/standards/{$s->id}/ganti";
+
+        // Serial disalin dari yang lama (tidak dikirim) maupun dikirim sama: ditolak, tak ada yang tersimpan.
+        $this->studio($this->pemilik, 'POST', $url, ['nama' => 'B', 'alasan' => 'unit cadangan masuk', 'pensiunkan_lama' => false])
+            ->assertUnprocessable()->assertJsonPath('kode', 'serial_bentrok');
+        $this->studio($this->pemilik, 'POST', $url, ['nama' => 'B', 'serial_number' => 'SER-9', 'alasan' => 'unit cadangan masuk', 'pensiunkan_lama' => false])
+            ->assertUnprocessable();
+        $this->assertSame(1, Standard::query()->where('organization_id', $this->lab->id)->count());
+
+        // Serial berbeda: boleh.
+        $this->studio($this->pemilik, 'POST', $url, ['nama' => 'B', 'serial_number' => 'SER-10', 'alasan' => 'unit cadangan masuk', 'pensiunkan_lama' => false])
+            ->assertCreated();
     }
 
     public function test_thermohygro_baru_ditolak_bila_standar_lama_tertaut_ke_alat(): void

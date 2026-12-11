@@ -60,6 +60,18 @@ class StudioStandarGantiController extends Controller
             $isi->fill($request->validated());
             $thermohygroBaru = $isi->parameter_kondisi !== null;
 
+            // Yang lama tetap aktif: serial yang sama (termasuk yang disalin dari yang lama)
+            // akan membuat dua standar aktif ber-serial sama. Yang dipensiunkan tidak bentrok.
+            if (! $pensiun && $isi->serial_number !== null && Standard::query()
+                ->where('organization_id', $org)
+                ->where('serial_number', $isi->serial_number)
+                ->exists()) {
+                abort(response()->json([
+                    'message' => 'Nomor seri sudah dipakai standar aktif lain; ganti nomor seri atau pensiunkan standar lama.',
+                    'kode' => 'serial_bentrok',
+                ], 422));
+            }
+
             // Profil yang memuat standar lama, dihitung SEBELUM yang lama dipensiunkan.
             $profil = [];
             foreach ($this->registry->semua() as $p) {
