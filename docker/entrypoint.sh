@@ -452,5 +452,22 @@ php artisan view:cache
     done
 ) &
 
+# Bangun ulang cache model hitung Studio yang usang (PR #396 menambah cache tautan luar tanpa menaikkan
+# ModelHitung::VERSI, jadi cache lama harus dibangun ulang — Render free tanpa shell).
+#
+# Latar belakang, SETELAH aplikasi nyala: nice, log di /tmp, tidak pernah menggagalkan atau menunda boot
+# (`|| true`). Idempoten: hanya workbook yang cache-nya tidak ada/usang yang dikerjakan, dan tiap workbook di
+# proses php terpisah dengan penghitung percobaan di disk awet (maks 2) — tidak bisa menjadi loop crash. Sandi
+# workbook bersandi pemilik hanya dari env SIDIK_MASTER_SANDI (tidak pernah dicetak); tanpa itu workbook
+# bersandi dilewati. Status: GET /api/health -> studio_hitung. Matikan: STUDIO_SIAPKAN_HITUNG_ON_BOOT=false.
+if [ "${STUDIO_SIAPKAN_HITUNG_ON_BOOT:-true}" != "false" ]; then
+    (
+        sleep 60
+        NICE=""
+        command -v nice >/dev/null 2>&1 && NICE="nice -n 19"
+        ${NICE} php artisan studio:siapkan-hitung --hanya-usang >/tmp/studio-siapkan-hitung.log 2>&1 || true
+    ) &
+fi
+
 tahap "server jalan di port ${PORT} — jendela health check mulai kepakai"
 exec frankenphp run --config /etc/caddy/Caddyfile

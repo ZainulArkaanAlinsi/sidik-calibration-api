@@ -73,6 +73,72 @@ final class SumberModelHitung
         return self::FOLDER.'/'.$sha256.'-m'.ModelHitung::VERSI.'.bin';
     }
 
+    /** Penanda kecil di samping cache: revisi bangun (`ModelHitung::REVISI_BANGUN`) — cek usang tanpa membuka cache. */
+    public static function jalurRev(string $sha256): string
+    {
+        return self::FOLDER.'/'.$sha256.'-m'.ModelHitung::VERSI.'.rev';
+    }
+
+    /** Penghitung percobaan bangun (penjaga loop crash): `studio-hitung/.coba-{sha256}`. */
+    public static function jalurCoba(string $sha256): string
+    {
+        return self::FOLDER.'/.coba-'.$sha256;
+    }
+
+    public const CACHE_TIDAK_ADA = 'tidak_ada';
+
+    public const CACHE_USANG = 'usang';
+
+    public const CACHE_TERKINI = 'terkini';
+
+    /** Cache lama tanpa penanda `.rev` dan isinya belum dibuka. */
+    public const CACHE_BELUM_PASTI = 'belum_pasti';
+
+    /**
+     * Keadaan cache satu sha256: tidak ada / usang (tanpa `rev` atau `rev` < REVISI_BANGUN) / terkini.
+     * Tanpa `$periksaIsi` cukup membaca penanda `.rev` (murah); cache tanpa penanda → BELUM_PASTI. Dengan
+     * `$periksaIsi` cache dibuka (memori sebesar cache) dan penanda ditulis bila ternyata terkini.
+     */
+    public function statusCache(string $sha256, bool $periksaIsi = false): string
+    {
+        $disk = Storage::disk(self::disk());
+
+        if (! $disk->exists(self::jalur($sha256))) {
+            return self::CACHE_TIDAK_ADA;
+        }
+
+        if ($disk->exists(self::jalurRev($sha256))) {
+            return (int) trim((string) $disk->get(self::jalurRev($sha256))) >= ModelHitung::REVISI_BANGUN ? self::CACHE_TERKINI : self::CACHE_USANG;
+        }
+
+        if (! $periksaIsi) {
+            return self::CACHE_BELUM_PASTI;
+        }
+
+        try {
+            $muatan = gzinflate(Crypt::decryptString((string) $disk->get(self::jalur($sha256))));
+            $larik = is_string($muatan) ? unserialize($muatan, ['allowed_classes' => false]) : null;
+        } catch (\Throwable) {
+            $larik = null;
+        }
+
+        $model = is_array($larik) && is_array($larik['model'] ?? null) ? $larik['model'] : null;
+
+        if ($model === null || ModelHitung::usang($model)) {
+            return self::CACHE_USANG;
+        }
+
+        $disk->put(self::jalurRev($sha256), (string) ModelHitung::REVISI_BANGUN);
+
+        return self::CACHE_TERKINI;
+    }
+
+    /** Cache workbook ini belum ada atau usang (perlu dibangun ulang)? `$periksaIsi` seperti `statusCache`. */
+    public function perluDibangun(WorkbookMaster $wb, bool $periksaIsi = false): bool
+    {
+        return $this->statusCache($wb->sha256, $periksaIsi) !== self::CACHE_TERKINI;
+    }
+
     /**
      * @return array{0: ModelHitung, 1: GrafDependensi}
      *
@@ -114,6 +180,7 @@ final class SumberModelHitung
         $graf = GrafDependensi::bangun($model);
         $muatan = serialize(['model' => $model->keLarik(), 'graf' => $graf->keLarik()]);
         Storage::disk(self::disk())->put(self::jalur($sha256), Crypt::encryptString((string) gzdeflate($muatan, 6)));
+        Storage::disk(self::disk())->put(self::jalurRev($sha256), (string) ModelHitung::REVISI_BANGUN);
 
         return self::$memo[$sha256] = [$model, $graf];
     }

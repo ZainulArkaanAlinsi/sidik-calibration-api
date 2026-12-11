@@ -76,6 +76,7 @@ use App\Support\JejakPindaiLembar;
 use App\Support\KesehatanLayanan;
 use App\Support\PenjagaAppendOnlyApp;
 use App\Support\RingkasanAcuanDryRun;
+use App\Support\RingkasanSiapkanHitung;
 use App\Support\StatusSurel;
 use App\Support\TriggerAppendOnlyAcuan;
 use Illuminate\Http\Request;
@@ -230,6 +231,10 @@ Route::get('/health', fn (DirektoriPerusahaan $direktori, KesehatanLayanan $kese
     // kecil — nol query database. Isinya status per paket, bukan data; berkas
     // hilang/rusak → `ada: false`. Lihat App\Support\RingkasanAcuanDryRun.
     'acuan_dry_run' => RingkasanAcuanDryRun::untukHealth(),
+
+    // Cacah cache model hitung Studio (`studio:siapkan-hitung --hanya-usang` di boot): usang / siap / gagal.
+    // Hanya angka, dari satu berkas kecil — tanpa nama workbook atau rahasia.
+    'studio_hitung' => RingkasanSiapkanHitung::untukHealth(),
 
     // Cadangan database harian (`db:cadangkan`): status terakhir saja. Tidak
     // memengaruhi `status` di atas (cadangan telat tidak boleh membuat pemantau
