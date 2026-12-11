@@ -53,11 +53,12 @@ use App\Http\Controllers\Api\StandardController;
 use App\Http\Controllers\Api\Studio\HitungWorkbookController;
 use App\Http\Controllers\Api\Studio\ImporWorkbookController;
 use App\Http\Controllers\Api\Studio\ParameterMetodeController;
-use App\Http\Controllers\Api\Studio\StudioUjiAlurController;
 use App\Http\Controllers\Api\Studio\StudioAcuanSuntingController;
 use App\Http\Controllers\Api\Studio\StudioAlatStandarController;
 use App\Http\Controllers\Api\Studio\StudioKemampuanController;
 use App\Http\Controllers\Api\Studio\StudioSesiController;
+use App\Http\Controllers\Api\Studio\StudioStandarGantiController;
+use App\Http\Controllers\Api\Studio\StudioUjiAlurController;
 use App\Http\Controllers\Api\Studio\WorkbookController;
 use App\Http\Controllers\Api\TechnicianController;
 use App\Http\Controllers\Api\TelusuriSertifikatController;
@@ -699,6 +700,9 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 Route::post('/', [StandardController::class, 'store']);
                 Route::put('/{standard}', [StandardController::class, 'update']);
                 Route::delete('/{standard}', [StandardController::class, 'destroy']);
+                // Ganti standar (11 Des 2026): baris baru + semua tautan alat pindah + yang lama
+                // dipensiunkan; riwayat sesi/sertifikat tetap menunjuk yang lama.
+                Route::post('/{standard}/ganti', [StudioStandarGantiController::class, 'ganti']);
                 // `{id}` bukan model binding: binding tidak melihat baris terhapus.
                 Route::post('/{id}/pulihkan', [PemulihanDataController::class, 'pulihkan'])
                     ->whereNumber('id')
