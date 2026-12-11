@@ -39,6 +39,9 @@ final class PenulisUlangPangkat
      */
     public const FUNGSI_BANDING = 'SIDIK.BANDING';
 
+    /** Operator `&` → `SIDIK.GABUNG(a,b)`: angka jadi teks seperti Excel (koma desimal, 15 digit), bukan cast PHP. */
+    public const FUNGSI_GABUNG = 'SIDIK.GABUNG';
+
     private const OPERATOR_BINER = ['+', '-', '*', '/', '&', '=', '<>', '<', '>', '<=', '>='];
 
     private function __construct() {}
@@ -52,7 +55,12 @@ final class PenulisUlangPangkat
 
         $ubahBanding = preg_match('/<(?![>])|(?<![<])>/', $polos) === 1;
 
-        if (! str_contains($polos, '^') && ! $ubahKurang && ! $ubahBanding) {
+        // Minus unar (`=-A1`, `=2*-B3`): PhpSpreadsheet #VALUE! untuk sel KOSONG, Excel 0 → lewat SIDIK.KURANG(0,x).
+        $ubahNegasi = preg_match('/(?:^=|[(,+\-*\/^&=<>])\s*-/', preg_replace("/'[^']*'/", "''", $polos) ?? $polos) === 1;
+
+        $ubahGabung = str_contains($polos, '&');
+
+        if (! str_contains($polos, '^') && ! $ubahKurang && ! $ubahBanding && ! $ubahNegasi && ! $ubahGabung) {
             return null;
         }
 
@@ -100,7 +108,7 @@ final class PenulisUlangPangkat
                     }
 
                     $tumpuk[] = match ((string) $nilai) {
-                        '~' => ['ops', '(-'.$a[1].')'],
+                        '~' => ['ops', self::FUNGSI_KURANG.'(0,'.$a[1].')'],
                         '%' => ['ops', '('.$a[1].'%)'],
                         default => null,
                     };
@@ -123,6 +131,7 @@ final class PenulisUlangPangkat
                     $hasil = match (true) {
                         $op === '^' => ['ops', self::FUNGSI.'('.$a[1].','.$b[1].')'],
                         $ubahBanding && in_array($op, ['<', '<=', '>', '>='], true) => ['ops', self::FUNGSI_BANDING.'('.$a[1].','.$b[1].',"'.$op.'")'],
+                        $op === '&' => ['ops', self::FUNGSI_GABUNG.'('.$a[1].','.$b[1].')'],
                         $op === '-' && $ubahKurang => ['ops', self::FUNGSI_KURANG.'('.$a[1].','.$b[1].')'],
                         $op === ':' && $a[0] === 'ref' && $b[0] === 'ref' => ['ref', $a[1].':'.self::tanpaLembarSama($a[1], $b[1])],
                         $op === '∪' => ['ref', '('.$a[1].','.$b[1].')'],

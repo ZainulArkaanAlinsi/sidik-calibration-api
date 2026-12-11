@@ -272,7 +272,7 @@ class StudioPagarHitungTest extends TestCase
             ->assertJsonStructure(['errors' => ['edit.1.isi']]);
 
         // Wajar tetap jalan: `&` skalar sebanyak apa pun, larik 2.000 dengan satu operasi teks.
-        $this->assertSame('Judul uji|2|20.4', $this->sel($this->hitung([['H1', '=A1&"|"&B2&"|"&B3']])->assertOk(), 'H1')['s']);
+        $this->assertSame('Judul uji|2|20,4', $this->sel($this->hitung([['H1', '=A1&"|"&B2&"|"&B3']])->assertOk(), 'H1')['s']);
         // "Judul uji" & "x" = 10 huruf + 1.999 sel kosong & "x" = 1 huruf.
         $this->assertSame(2009.0, $this->sel($this->hitung([['H1', '=SUMPRODUCT(LEN(A1:A2000&"x"))']])->assertOk(), 'H1')['n']);
 
