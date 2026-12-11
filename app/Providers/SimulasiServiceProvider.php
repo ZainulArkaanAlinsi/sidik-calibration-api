@@ -118,6 +118,8 @@ class SimulasiServiceProvider extends ServiceProvider
             }
         });
 
+        RateLimiter::for('simulasi-render', fn () => Limit::perMinute(max(1, (int) config('simulasi.render_per_menit', 6))));
+
         RateLimiter::for('simulasi', fn (Request $request) => Limit::perMinute(30)->by('simulasi|'.$request->ip()));
     }
 }

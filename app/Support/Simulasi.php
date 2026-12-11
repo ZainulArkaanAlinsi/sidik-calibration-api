@@ -95,6 +95,30 @@ final class Simulasi
             ->update(['status' => 'menunggu_generate', 'updated_at' => now()]);
     }
 
+    /**
+     * Sertifikat sesi simulasi ini dirender jadi PDF? Saklar `simulasi.render_pdf`
+     * (bawaan nyala) dan batas subset `simulasi.render_maks` (0 = semua; PDF yang
+     * sudah ada dihitung, jadi percobaan ulang sertifikat yang sama tetap boleh).
+     */
+    public static function renderPdf(int $calibrationSessionId): bool
+    {
+        if (! config('simulasi.render_pdf', true)) {
+            return false;
+        }
+
+        $maks = (int) config('simulasi.render_maks', 0);
+
+        if ($maks <= 0) {
+            return true;
+        }
+
+        $id = self::organisasiId();
+        $sudah = DB::table('certificates')->where('organization_id', $id)->whereNotNull('pdf_path')->count();
+        $miliknya = DB::table('certificates')->where('calibration_session_id', $calibrationSessionId)->whereNotNull('pdf_path')->exists();
+
+        return $miliknya || $sudah < $maks;
+    }
+
     /** Sesi kalibrasi ini milik organisasi simulasi? */
     public static function sesi(int $calibrationSessionId): bool
     {
