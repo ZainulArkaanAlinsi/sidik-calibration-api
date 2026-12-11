@@ -43,7 +43,7 @@ Paket gratis Render tidak punya shell ("Shell is not supported for free compute 
    termasuk dry-run baca-saja (`acuan:impor-awal --dry-run`) dan kalimat izin:
    `docs/runbook-impor-acuan-produksi.md`.
 2. Tahap 1 (migrasi) sudah live dan `/api/health` memulangkan `deploy.versi` yang cocok.
-3. `DATA_ACUAN_SUMBER` masih `json` — tahap 2 tidak mengubah angka siapa pun.
+3. `DATA_ACUAN_SUMBER` masih `json` pada saat tahap 2 — tahap 2 tidak mengubah angka siapa pun. (Pemindahan ke `db` = §2b.)
 
 **Langkah:**
 
@@ -89,11 +89,26 @@ ketimpa diam-diam seperti kejadian `ARSIP_DRIVER` 1 Sep.
 - Hasil hitung lama (bila sudah ada saat rilis): distempel v1 hanya bila sha256 JSON pada commit
   yang menghitungnya = sha256 v1. Selain itu dibiarkan `null` dan masuk laporan.
 
+## 2b. Pemindahan sumber ke `db` (produksi, 11 Des 2026)
+
+`render.yaml` mematok `DATA_ACUAN_SUMBER=db` dan `ACUAN_SAMAKAN_JSON_ON_BOOT="true"`.
+
+- **Sebab galat:** PR #336 menambah kunci ke berkas JSON `kalibrator_suhu`, `tids`, dan `suhu_3alat`
+  SESUDAH v1 diimpor, jadi v1 di DB ketinggalan dari JSON.
+- **Mekanisme:** `php artisan acuan:samakan-dengan-json [--oleh=] [--dry-run]` (dijalankan entrypoint sesudah
+  `migrate` dan impor awal) membuat versi 2 yang sama dengan JSON saat ini untuk paket yang satu-satunya
+  versinya v1 impor, lalu mengesahkannya. Append-only: tidak menimpa suntingan Studio, paket yang sudah punya
+  versi Studio dilewati, dan perintah berhenti bila simulasi menunjukkan ada sesi yang berubah.
+  Kegagalannya tidak menahan boot (`|| true`).
+- **Risiko:** `berlaku_mulai` v2 = hari deploy; sesi bertanggal lebih lama tetap memakai v1 ditambah cadangan
+  berkas JSON per kunci. Paket tanpa versi berlaku jatuh ke berkas JSON dan dicatat di log (warning).
+- **Terlihat:** `GET /api/health` -> `data_acuan.sumber`.
+
 ## 4. Rollback
 
 | Masalah | Langkah |
 |---|---|
-| Angka beda sesudah tahap 3 | `DATA_ACUAN_SUMBER=json`, redeploy; selidiki `TabelAcuanSetaraJsonTest` |
+| Angka beda sesudah pindah ke `db` | `DATA_ACUAN_SUMBER=json` di render.yaml, redeploy; selidiki `TabelAcuanSetaraJsonTest` |
 | Versi baru salah sesudah disahkan | `tarik` (bukan hapus). Sesi yang belum terbit ditahan & dihitung ulang dengan versi sebelumnya; sertifikat terbit tidak berubah (BR-11) — bila terbukti salah, jalur revisi sertifikat §38 |
 | Migrasi gagal di tengah | migrasi additive per tabel; rollback langkah terakhir; tidak ada tabel lama yang diubah |
 | Studio desktop bermasalah | cabut izin `data-acuan.sunting`; server tetap jalan dengan versi aktif |

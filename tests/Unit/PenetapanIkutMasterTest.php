@@ -44,15 +44,20 @@ class PenetapanIkutMasterTest extends TestCase
     ];
 
     /**
-     * Penetapan pemilik SESUDAH paket 9 Des: pilihan master baru berlaku pada tanggal ini (bukan 10 Des), supaya sesi
-     * bertanggal 10 Des yang sudah terbit tidak bergeser. Bawaan tetap sampai tanggal itu; sesudahnya pilihan master.
-     * Timbangan gram revisi 29 Mei 2026 (B11-TB2): keputusan pemilik 11 Des 2026.
+     * Keputusan pemilik 11 Des 2026 (persis Excel termasuk sel rusak), berlaku mulai 11 Des: sesi 10 Des tetap bawaan.
+     * Diuji terpisah di `ParameterKeputusanMetodeTest::test_penetapan_persis_master_11_des_*`.
      *
-     * @var array<string, string>
+     * @var list<string>
      */
-    private const BERLAKU_SUSULAN = [
-        'timbangan.revisi_gram_29mei' => '2026-12-11',
-        'viscometer.nilai_larutan' => '2026-12-11',
+    private const DIPUTUSKAN_11_DES = [
+        'timer_stopwatch.titik_rusak_master',
+        'tachometer.blok5_pita_sertifikat',
+        'tachometer.blok5_drift_standar',
+        'tachometer.blok5_pengulangan',
+        'tachometer.blok5_daya_baca_standar',
+        'tachometer.blok6_pengulangan_alamat',
+        'timbangan.revisi_gram_29mei',
+        'viscometer.nilai_larutan',
     ];
 
     protected function setUp(): void
@@ -82,18 +87,16 @@ class PenetapanIkutMasterTest extends TestCase
             $master = array_values(array_filter($p['pilihan'], fn (array $o): bool => $o['setara_master'] === 'ya'));
             $kunci = $p['kunci'];
 
+            if (in_array($kunci, self::DIPUTUSKAN_11_DES, true)) {
+                $this->assertSame($p['bawaan'], $gerbang->putusan($kunci, self::BERLAKU)->nilai, "{$kunci}: sesi 10 Des tetap bawaan");
+
+                continue;
+            }
+
             // Bawaan tidak pernah diubah oleh keputusan ini (ph_meter tanggal terbit punya penetapan sendiri sejak 3 Des).
             if ($kunci !== 'sertifikat.tambah_hari.ph_meter') {
                 $this->assertSame($p['bawaan'], $gerbang->putusan($kunci, '2026-12-09')->nilai, "{$kunci}: sesi 9 Des harus tetap bawaan");
                 $this->assertTrue($gerbang->putusan($kunci, '2026-12-09')->bawaan, "{$kunci}: sesi 9 Des tanpa penetapan");
-            }
-
-            if (isset(self::BERLAKU_SUSULAN[$kunci])) {
-                $this->assertSame($p['bawaan'], $gerbang->putusan($kunci, self::BERLAKU)->nilai, "{$kunci}: sesi 10 Des tetap bawaan");
-                $this->assertSame($master[0]['kode'], $gerbang->putusan($kunci, self::BERLAKU_SUSULAN[$kunci])->nilai, "{$kunci}: pilihan master mulai tanggal susulan");
-                $this->assertSame($master[0]['kode'], $gerbang->putusan($kunci, '2027-03-01')->nilai, "{$kunci}: tetap master sesudahnya");
-
-                continue;
             }
 
             if (in_array($kunci, self::DILEWATI, true) || $master === []) {

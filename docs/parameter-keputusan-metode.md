@@ -55,7 +55,7 @@ bawaan tujuh parameter pertama dibuktikan identik dengan sebelum perubahan lewat
 |---|---|---|---|---|
 | `refractometer.sumber_deviasi_suhu` | refractometer#24 | `suhu_ruang` | `baris_tetap_21c`: sel tetap `'Tab Konversi Temperatur'!H24/E24` (B24 = 21,0 C) | U cetak sampai ~3 kali pada suhu ruang 23 C |
 | `spectrophotometer.max_stdev_holmium` | spectrophotometer#15 (ikat #12) | `semua_titik` | `tanpa_titik_pertama`: `PERHITUNGAN!M36 =MAX(M27:M35)` | hanya bila STDEV 279,6 nm yang terbesar |
-| `conductivity.nilai_acuan_larutan_1412` | conductivity_meter#18 | `konstanta_1412` | `polinomial_suhu`: `PERHITUNGAN!J26`, 1413,0 pada 25 C | nilai acuan titik tengah, Correction, U95 |
+| `conductivity.nilai_acuan_larutan_1412` | conductivity_meter#18 | `konstanta_1412` | `polinomial_suhu`: varian mS/cm saja, `PERHITUNGAN!J26` (1413,0 pada 25 C; K33 kosong = 0,738 mS/cm); varian uS/cm tetap 1412 (`H26` diketik) | nilai acuan titik tengah, Correction, U95 |
 | `sertifikat.tambah_hari.ph_meter` | ph_meter#28 | `terbit_sistem` | `tambah_3`, `tambah_4` | tanggal tercetak saja |
 | `sertifikat.tambah_hari.conductivity_meter` | conductivity_meter#36 | `terbit_sistem` | `tambah_2`, `tambah_4` | tanggal tercetak saja |
 | `sertifikat.tambah_hari.spectrophotometer` | spectrophotometer#4 | `tambah_1` | `tambah_4`, `terbit_sistem` | tanggal tercetak saja |

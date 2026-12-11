@@ -87,7 +87,10 @@ final class SimulasiVersiAcuan
                 'cetak_berubah' => count($cetak),
                 'terbit_cetak_berubah' => count(array_filter($cetak, static fn (array $s): bool => $s['sudah_terbit'])),
                 'vonis_berubah' => count(array_filter($laporan, static fn (array $s): bool => $s['vonis_berubah'])),
-                'sesi_gagal' => count(array_filter($laporan, static fn (array $s): bool => $s['galat'] !== null)),
+                // Sesi kosong (tanpa titik terhitung dari pembacaan mentah) gagal sama persis di versi mana pun:
+                // dilaporkan terpisah, tidak dihitung gagal dan tidak menghalangi pengaktifan.
+                'sesi_gagal' => count(array_filter($laporan, static fn (array $s): bool => $s['galat'] !== null && ! $s['kosong'])),
+                'sesi_kosong' => count(array_filter($laporan, static fn (array $s): bool => $s['kosong'])),
                 'sumber_acuan_aktif' => $sumberAsli,
                 'catatan_sumber' => $sumberAsli === 'db'
                     ? null
@@ -189,6 +192,9 @@ final class SimulasiVersiAcuan
             'selisih' => [],
             'cetak' => [],
             'titik_tidak_terhitung' => [],
+            // true = tak ada titik terhitung dari pembacaan mentah; kegagalan ini terjadi SEBELUM versi apa pun
+            // diterapkan, jadi tidak bergantung pada versi (bukan pergeseran data).
+            'kosong' => false,
             'galat' => null,
         ];
 
@@ -199,6 +205,7 @@ final class SimulasiVersiAcuan
 
             if ($siap === []) {
                 $baris['galat'] = 'tidak ada titik yang bisa dihitung dari pembacaan mentah';
+                $baris['kosong'] = true;
 
                 return $baris;
             }

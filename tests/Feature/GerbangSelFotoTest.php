@@ -36,7 +36,9 @@ class GerbangSelFotoTest extends TestCase
         Organization::factory()->create();
 
         $this->teknisi = User::factory()->create();
-        $kategori = EquipmentCategory::factory()->create(['kode' => 'panjang', 'nama' => 'Panjang']);
+        // Shard-order safe: another test in the same shard may leave a 'panjang' category behind.
+        $kategori = EquipmentCategory::query()->where('kode', 'panjang')->first()
+            ?? EquipmentCategory::factory()->create(['kode' => 'panjang', 'nama' => 'Panjang']);
         $this->alat = Equipment::factory()->create([
             'nama_alat' => 'Mistar Baja Mitutoyo',
             'customer_id' => Customer::factory()->create()->id,

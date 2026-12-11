@@ -43,6 +43,8 @@ final class GrafDependensi
      * @param  list<string>  $dinamis
      * @param  list<string>  $volatil
      * @param  array<string, list<string>>  $terlarang  rumus → fungsi di luar daftar putih
+     * @param  list<string>  $namaHilang  rumus yang memakai nama terdefinisi yang TIDAK ada (Excel: #NAME? bila dihitung ulang,
+     *                                    nilai cache lama bila tidak disentuh)
      */
     public function __construct(
         public readonly array $rumus,
@@ -52,6 +54,7 @@ final class GrafDependensi
         public readonly array $dinamis,
         public readonly array $volatil,
         public readonly array $terlarang,
+        public readonly array $namaHilang = [],
     ) {}
 
     public static function bangun(ModelHitung $model): self
@@ -74,6 +77,7 @@ final class GrafDependensi
         $dinamis = [];
         $volatil = [];
         $terlarang = [];
+        $namaHilang = [];
         $rumusPerLembar = [];
 
         foreach ($model->lembar as $l) {
@@ -107,6 +111,10 @@ final class GrafDependensi
 
                 if ($baca['terlarang'] !== []) {
                     $terlarang[$kunci] = $baca['terlarang'];
+                }
+
+                if ($baca['hilang']) {
+                    $namaHilang[] = $kunci;
                 }
             }
         }
@@ -147,7 +155,7 @@ final class GrafDependensi
             $turunan[$k] = array_values(array_unique($daftar));
         }
 
-        return new self(self::topologis($rumus, $turunan), $tunggal, $rentang, $turunan, $dinamis, $volatil, $terlarang);
+        return new self(self::topologis($rumus, $turunan), $tunggal, $rentang, $turunan, $dinamis, $volatil, $terlarang, $namaHilang);
     }
 
     /**
@@ -276,14 +284,14 @@ final class GrafDependensi
     {
         return [
             'rumus' => $this->rumus, 'tunggal' => $this->tunggal, 'rentang' => $this->rentang, 'turunan' => $this->turunan,
-            'dinamis' => $this->dinamis, 'volatil' => $this->volatil, 'terlarang' => $this->terlarang,
+            'dinamis' => $this->dinamis, 'volatil' => $this->volatil, 'terlarang' => $this->terlarang, 'nama_hilang' => $this->namaHilang,
         ];
     }
 
     /** @param  array<string, mixed>  $l */
     public static function dariLarik(array $l): self
     {
-        return new self($l['rumus'], $l['tunggal'], $l['rentang'], $l['turunan'], $l['dinamis'], $l['volatil'], $l['terlarang']);
+        return new self($l['rumus'], $l['tunggal'], $l['rentang'], $l['turunan'], $l['dinamis'], $l['volatil'], $l['terlarang'], is_array($l['nama_hilang'] ?? null) ? $l['nama_hilang'] : []);
     }
 
     /**
@@ -291,11 +299,11 @@ final class GrafDependensi
      *
      * @param  array<string, list<array{nama: string, lembar: string|null, nilai: string, lokal: bool, cakupan: string|null}>>  $namaPeta
      * @param  array<string, string>  $judulAda  JUDUL BESAR → judul asli
-     * @return array{tunggal: list<string>, rentang: list<array{0: string, 1: int, 2: int, 3: int, 4: int}>, dinamis: bool, volatil: bool, terlarang: list<string>}
+     * @return array{tunggal: list<string>, rentang: list<array{0: string, 1: int, 2: int, 3: int, 4: int}>, dinamis: bool, volatil: bool, terlarang: list<string>, hilang: bool}
      */
     private static function rujukan(string $rumus, string $judul, array $namaPeta, array $judulAda, int $kedalaman): array
     {
-        $hasil = ['tunggal' => [], 'rentang' => [], 'dinamis' => false, 'volatil' => false, 'terlarang' => []];
+        $hasil = ['tunggal' => [], 'rentang' => [], 'dinamis' => false, 'volatil' => false, 'terlarang' => [], 'hilang' => false];
         $rumus = str_starts_with($rumus, '{=') && str_ends_with($rumus, '}') ? substr($rumus, 1, -1) : $rumus;
         $token = DaftarPutihFungsi::token(str_starts_with($rumus, '=') ? $rumus : '='.$rumus);
 
@@ -363,6 +371,7 @@ final class GrafDependensi
                     $hasil['dinamis'] = $hasil['dinamis'] || $baca['dinamis'];
                     $hasil['volatil'] = $hasil['volatil'] || $baca['volatil'];
                     array_push($hasil['terlarang'], ...$baca['terlarang']);
+                    $hasil['hilang'] = $hasil['hilang'] || ($baca['hilang'] ?? false);
                 }
             }
         }
@@ -393,7 +402,7 @@ final class GrafDependensi
     }
 
     /**
-     * @return array{tunggal: list<string>, rentang: list<array{0: string, 1: int, 2: int, 3: int, 4: int}>, dinamis: bool, volatil: bool, terlarang: list<string>}|null
+     * @return array{tunggal: list<string>, rentang: list<array{0: string, 1: int, 2: int, 3: int, 4: int}>, dinamis: bool, volatil: bool, terlarang: list<string>, hilang: bool}|null
      */
     private static function nama(string $token, string $judul, array $namaPeta, array $judulAda, int $kedalaman): ?array
     {
@@ -429,8 +438,9 @@ final class GrafDependensi
         }
 
         if ($pilih === null) {
-            // Bukan nama terdaftar (mis. TRUE/FALSE terbaca sebagai nama) → tanpa pendahulu.
-            return ['tunggal' => [], 'rentang' => [], 'dinamis' => false, 'volatil' => false, 'terlarang' => []];
+            // Bukan nama terdaftar (mis. TRUE/FALSE terbaca sebagai nama) → tanpa pendahulu. Nama yang tak ada
+            // untuk lembar ini (tak terdefinisi, atau hanya terdefinisi lokal di lembar lain) → Excel #NAME?.
+            return ['tunggal' => [], 'rentang' => [], 'dinamis' => false, 'volatil' => false, 'terlarang' => [], 'hilang' => ! in_array(strtoupper($nama), ['TRUE', 'FALSE'], true)];
         }
 
         $nilai = ltrim($pilih['nilai'], '=');

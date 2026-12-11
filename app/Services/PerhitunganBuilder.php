@@ -291,13 +291,14 @@ class PerhitunganBuilder
             // (`GumCalculator::hitungTitik`): lembar perhitungan tidak boleh menampilkan
             // nilai acuan yang berbeda dari yang dipakai menghitung. Bawaannya
             // `Standard::nilaiPadaSuhu()` persis seperti sebelum parameter keputusan metode.
-            $kanonik = $nominal !== null && $sesi->equipment !== null
-                ? $nominal * $profil->faktorKanonik($nominal, $sesi->equipment)
-                : (float) $nominal;
+            $faktor = $nominal !== null && $sesi->equipment !== null
+                ? $profil->faktorKanonik($nominal, $sesi->equipment)
+                : 1.0;
+            $kanonik = $nominal !== null ? $nominal * $faktor : 0.0;
 
             $dariKurva = app(ParameterKeputusanMetode::class)->untukTanggal(
                 $sesi->tanggal_kalibrasi,
-                fn (): ?float => $profil->nilaiAcuanStandar($standar, $rataSuhu, $kanonik),
+                fn (): ?float => $profil->nilaiAcuanStandar($standar, $rataSuhu, $kanonik, $faktor !== 1.0),
             );
         }
 

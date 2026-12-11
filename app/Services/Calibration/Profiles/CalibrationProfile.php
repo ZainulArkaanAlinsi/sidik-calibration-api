@@ -2231,9 +2231,10 @@ abstract class CalibrationProfile
      * larutan tak dicatat: pemanggil jatuh ke nilai nominal yang diketik.
      *
      * Titik masuk bagi parameter keputusan metode yang mengubah NILAI ACUAN
-     * (Conductivity 1412 uS/cm). Profil lain tidak meng-override.
+     * (Conductivity 1412 uS/cm). Profil lain tidak meng-override. `$varianMili` = titik dibaca dalam satuan
+     * 1000x lebih besar dan sudah dinaikkan ke kanonik ([faktorKanonik] != 1).
      */
-    public function nilaiAcuanStandar(Standard $standard, ?float $suhuLarutan, float $titikUkur): ?float
+    public function nilaiAcuanStandar(Standard $standard, ?float $suhuLarutan, float $titikUkur, bool $varianMili = false): ?float
     {
         return $standard->nilaiPadaSuhu($suhuLarutan);
     }

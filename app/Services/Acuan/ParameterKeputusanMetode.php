@@ -286,6 +286,12 @@ final class ParameterKeputusanMetode
         'autoclave.komponen_ekstrapolasi_tekanan',
         'dispensett.mpe_nominal',
         'viscometer.k_pendekatan_t',
+        'timer_stopwatch.titik_rusak_master',
+        'tachometer.blok5_pita_sertifikat',
+        'tachometer.blok5_drift_standar',
+        'tachometer.blok5_pengulangan',
+        'tachometer.blok5_daya_baca_standar',
+        'tachometer.blok6_pengulangan_alamat',
         'timbangan.revisi_gram_29mei',
         'viscometer.nilai_larutan',
     ];

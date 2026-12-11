@@ -205,6 +205,24 @@
     "jangka_sorong.lantai_cmc": {
       "1": "8e84e68845f17856cf679445427004b12e5b1dc88b004dbf291d93ab4d2a7f96"
     },
+    "timer_stopwatch.titik_rusak_master": {
+      "1": "57f2b96b8c003bb821c77bd7d420233784950f8847928853a82db5f3462ff2ed"
+    },
+    "tachometer.blok5_pita_sertifikat": {
+      "1": "362a654e6f1f0407dbc5ce8ce135de490da65f872894ae1d3ea931ed3091dac1"
+    },
+    "tachometer.blok5_drift_standar": {
+      "1": "5ee12537d590f465e995b27b74c6413fa13f8da6d5012036f3aa7a297b914b8b"
+    },
+    "tachometer.blok5_pengulangan": {
+      "1": "09eeef45e5aab536e024c31cc0a780b5550f1dde7e8f6581fc92160bd4329dbe"
+    },
+    "tachometer.blok5_daya_baca_standar": {
+      "1": "646221b36148e5cbd999cb89125259cac4acb832dcbbcd6c969a2b1bcb3f4816"
+    },
+    "tachometer.blok6_pengulangan_alamat": {
+      "1": "a36c06fbf6b1a5f3956fb53e3e2abd9304da61c436c65662bf3f0c832b84198a"
+    },
     "timbangan.revisi_gram_29mei": {
       "1": "ff7348f48accfa7ff50d9512a5af4b4d4222ddf9cb50ae0e7695d594a3142e83"
     },

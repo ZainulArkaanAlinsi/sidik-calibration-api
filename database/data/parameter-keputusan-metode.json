@@ -3364,6 +3364,266 @@
       "penetapan": []
     },
     {
+      "kunci": "timer_stopwatch.titik_rusak_master",
+      "profil": "timer_stopwatch",
+      "lingkup": "hitung",
+      "judul": "Titik hantu dan budget #REF! Set Point 2 sampai 10 Timer/Stopwatch",
+      "pertanyaan": "Sel master rusak ditiru persis (titik hantu set point 0 tercetak Correction 30 ms; budget Set Point 2-5 `#REF!`), atau dihitung benar dan ditolak (BAWAAN)?",
+      "butir_tm": [
+        "timer_stopwatch#B11-T2",
+        "timer_stopwatch#B11-T3",
+        "docs/paritas-batch11.md"
+      ],
+      "pilihan": [
+        {
+          "kode": "hitung_benar",
+          "label": "Hitung benar, titik hantu ditolak, budget tiap titik dihitung (BAWAAN)",
+          "perilaku": "Set point 0 atau tanpa pembacaan ditolak dengan alasan; Set Point 2 dan seterusnya dihitung budget sendiri.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/WaktuCalculator.php hitungTitik @79280fc2; docs/paritas-batch11.md B11-T2/T3",
+          "bukti_singkat": "kode: hitungTitik menolak titik hantu"
+        },
+        {
+          "kode": "persis_master",
+          "label": "Persis Excel termasuk sel rusak",
+          "perilaku": "Set point 0 dengan pembacaan nol: nominal 5 detik, koreksi standar 30 ms, Correction 30 ms (SERTIFIKAT!L24:W28). Set Point 2-5: uc, v_eff, U ditandai `#REF!` (PERHITUNGAN U95%!AC31:AC94), k = 2 diketik kecuali Set Point 3 `#REF!`, tanpa angka karangan; U95 tercetak titik 2 dan seterusnya = U95 Set Point 1 (`SERTIFIKAT!X19 = AC20`).",
+          "setara_master": "ya",
+          "bukti": "Master Olda_Timer dan Stopwatch.xlsm 'PERHITUNGAN'!G98:G158, 'PERHITUNGAN U95%'!AC31:AC94, 'SERTIFIKAT'!L24:W28, X19; tests/Fixtures/paritas/timer-stopwatch.json",
+          "bukti_singkat": "workbook: titik hantu 30 ms dan AC31:AC94 `#REF!`"
+        }
+      ],
+      "bawaan": "hitung_benar",
+      "bukti_bawaan": "Keputusan pemilik 10 Des 2026 (sel master rusak tidak ditiru) dan perilaku produksi; WaktuCalculator::hitungTitik @79280fc2",
+      "dampak": "Hanya Timer/Stopwatch. Pilihan master: titik hantu mendapat Correction 30 ms; Set Point 2 dan seterusnya membawa penanda `#REF!` dan tanpa uc/v_eff/U; angka cetak (U95 0.8, k) tetap seperti Excel.",
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-11",
+          "dicatat_pada": "2026-12-11",
+          "tanggal_keputusan": "2026-12-11",
+          "nilai": "persis_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "keputusan pemilik 11 Des: persis Excel termasuk sel rusak",
+          "rujukan": "Master Olda_Timer dan Stopwatch.xlsm 'PERHITUNGAN'!G98:G158; 'PERHITUNGAN U95%'!AC31:AC94; tests/Fixtures/paritas/timer-stopwatch.json; docs/paritas-batch11.md B11-T2/T3"
+        }
+      ]
+    },
+    {
+      "kunci": "tachometer.blok5_pita_sertifikat",
+      "profil": "tachometer",
+      "lingkup": "hitung",
+      "judul": "Pita U95 sertifikat kalibrator blok 5 Tachometer",
+      "pertanyaan": "Blok 5 memakai pita U95 sertifikat kalibrator nominal tertinggi blok (15000 rpm, F18; BAWAAN) atau pita 5000 rpm seperti sel master `='SERTIFIKAT KALIBRATOR'!F15`?",
+      "butir_tm": [
+        "tachometer#T-9"
+      ],
+      "pilihan": [
+        {
+          "kode": "nominal_tertinggi",
+          "label": "Pita nominal tertinggi blok, F18 (BAWAAN)",
+          "perilaku": "U95 sertifikat 3,1 rpm (pita 15000 rpm).",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/PutaranCalculator.php budget() @79280fc2",
+          "bukti_singkat": "kode: pita nominal tertinggi"
+        },
+        {
+          "kode": "f15_master",
+          "label": "Pita 5000 rpm, F15, seperti workbook",
+          "perilaku": "U95 sertifikat 1,6 rpm (pita 5000 rpm); komponen sertifikat blok 5 = Excel.",
+          "setara_master": "ya",
+          "bukti": "Master Olda Tachometer.xlsm 'PERHITUNGAN U95%'!N98 = 'SERTIFIKAT KALIBRATOR'!F15; tests/Fixtures/paritas/tachometer.json",
+          "bukti_singkat": "workbook: `N98` = F15"
+        }
+      ],
+      "bawaan": "nominal_tertinggi",
+      "bukti_bawaan": "Keputusan pemilik 10 Des 2026 (sel master rusak tidak ditiru) dan perilaku produksi; PutaranCalculator::budget @79280fc2",
+      "dampak": "Hanya blok 5 Tachometer. U95 blok sebelum lantai CMC turun; cetak tetap 5,0 (lantai CMC).",
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-11",
+          "dicatat_pada": "2026-12-11",
+          "tanggal_keputusan": "2026-12-11",
+          "nilai": "f15_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "keputusan pemilik 11 Des: persis Excel termasuk sel rusak",
+          "rujukan": "Master Olda Tachometer.xlsm 'PERHITUNGAN U95%'!N98; docs/paritas-batch4.md T-9"
+        }
+      ]
+    },
+    {
+      "kunci": "tachometer.blok5_drift_standar",
+      "profil": "tachometer",
+      "lingkup": "hitung",
+      "judul": "Drift standar kalibrator blok 5 Tachometer",
+      "pertanyaan": "Blok 5 memakai drift tabel (BAWAAN) atau 0 dari tautan luar kosong `='[1]Drift Std Kalibrator'!K54` seperti workbook?",
+      "butir_tm": [
+        "tachometer#T-9"
+      ],
+      "pilihan": [
+        {
+          "kode": "tabel_sertifikat",
+          "label": "Drift dari tabel kalibrator (BAWAAN)",
+          "perilaku": "Drift setengah-lebar sesuai saklar `putaran.drift_standar_kalibrator`.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/PutaranCalculator.php driftKalibrator() @79280fc2",
+          "bukti_singkat": "kode: driftKalibrator"
+        },
+        {
+          "kode": "tautan_luar_nol_master",
+          "label": "0, tautan luar kosong, seperti workbook",
+          "perilaku": "u drift blok 5 = 0 (nilai cache sel tautan luar).",
+          "setara_master": "ya",
+          "bukti": "Master Olda Tachometer.xlsm 'PERHITUNGAN U95%' blok 5 drift = '[1]Drift Std Kalibrator'!K54, cache 0; tests/Fixtures/paritas/tachometer.json",
+          "bukti_singkat": "workbook: drift blok 5 = 0"
+        }
+      ],
+      "bawaan": "tabel_sertifikat",
+      "bukti_bawaan": "Keputusan pemilik 10 Des 2026 (sel master rusak tidak ditiru) dan perilaku produksi; PutaranCalculator::driftKalibrator @79280fc2",
+      "dampak": "Hanya blok 5 Tachometer.",
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-11",
+          "dicatat_pada": "2026-12-11",
+          "tanggal_keputusan": "2026-12-11",
+          "nilai": "tautan_luar_nol_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "keputusan pemilik 11 Des: persis Excel termasuk sel rusak",
+          "rujukan": "Master Olda Tachometer.xlsm 'PERHITUNGAN U95%' blok 5; docs/paritas-batch4.md T-9"
+        }
+      ]
+    },
+    {
+      "kunci": "tachometer.blok5_pengulangan",
+      "profil": "tachometer",
+      "lingkup": "hitung",
+      "judul": "Pengulangan blok 5 Tachometer",
+      "pertanyaan": "Blok 5 memakai simpangan baku terbesar blok (BAWAAN) atau 0 dari baris kosong `=MAX(PERHITUNGAN!G113:L113)` seperti workbook?",
+      "butir_tm": [
+        "tachometer#T-9"
+      ],
+      "pilihan": [
+        {
+          "kode": "max_blok",
+          "label": "Simpangan baku terbesar blok (BAWAAN)",
+          "perilaku": "u pengulangan = s terbesar / akar n.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/PutaranCalculator.php budget() @79280fc2",
+          "bukti_singkat": "kode: type_a terbesar"
+        },
+        {
+          "kode": "baris_kosong_master",
+          "label": "0, baris kosong, seperti workbook",
+          "perilaku": "u pengulangan blok 5 = 0.",
+          "setara_master": "ya",
+          "bukti": "Master Olda Tachometer.xlsm 'PERHITUNGAN U95%' blok 5 pengulangan =MAX(PERHITUNGAN!G113:L113); tests/Fixtures/paritas/tachometer.json",
+          "bukti_singkat": "workbook: pengulangan blok 5 = 0"
+        }
+      ],
+      "bawaan": "max_blok",
+      "bukti_bawaan": "Keputusan pemilik 10 Des 2026 (sel master rusak tidak ditiru) dan perilaku produksi; PutaranCalculator::budget @79280fc2",
+      "dampak": "Hanya blok 5 Tachometer.",
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-11",
+          "dicatat_pada": "2026-12-11",
+          "tanggal_keputusan": "2026-12-11",
+          "nilai": "baris_kosong_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "keputusan pemilik 11 Des: persis Excel termasuk sel rusak",
+          "rujukan": "Master Olda Tachometer.xlsm 'PERHITUNGAN U95%' blok 5; docs/paritas-batch4.md T-9"
+        }
+      ]
+    },
+    {
+      "kunci": "tachometer.blok5_daya_baca_standar",
+      "profil": "tachometer",
+      "lingkup": "hitung",
+      "judul": "Daya baca tachometer standar blok 5",
+      "pertanyaan": "Blok 5 memakai daya baca standar menurut ambang 10000 rpm (1 rpm; BAWAAN) atau 0,1 rpm yang diketik di `PERHITUNGAN U95%!K94`?",
+      "butir_tm": [
+        "tachometer#B4-2"
+      ],
+      "pilihan": [
+        {
+          "kode": "ambang_10000",
+          "label": "Aturan ambang 10000 rpm (BAWAAN)",
+          "perilaku": "Nominal tertinggi 15000 rpm: daya baca standar 1 rpm.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/PutaranCalculator.php resolusiStandar() @79280fc2",
+          "bukti_singkat": "kode: resolusiStandar"
+        },
+        {
+          "kode": "diketik_0_1_master",
+          "label": "0,1 rpm diketik, seperti workbook",
+          "perilaku": "Daya baca standar blok 5 = 0,1 rpm (`K94`, ui 0,028868).",
+          "setara_master": "ya",
+          "bukti": "Master Olda Tachometer.xlsm 'PERHITUNGAN U95%'!K94 = 0.1, N99 = K94*0.5; tests/Fixtures/paritas/tachometer.json",
+          "bukti_singkat": "workbook: `K94` = 0,1"
+        }
+      ],
+      "bawaan": "ambang_10000",
+      "bukti_bawaan": "Keputusan pemilik 10 Des 2026 (sel master rusak tidak ditiru) dan perilaku produksi; PutaranCalculator::resolusiStandar @79280fc2",
+      "dampak": "Hanya blok 5 Tachometer.",
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-11",
+          "dicatat_pada": "2026-12-11",
+          "tanggal_keputusan": "2026-12-11",
+          "nilai": "diketik_0_1_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "keputusan pemilik 11 Des: persis Excel termasuk sel rusak",
+          "rujukan": "Master Olda Tachometer.xlsm 'PERHITUNGAN U95%'!K94; docs/paritas-batch4.md B4-2"
+        }
+      ]
+    },
+    {
+      "kunci": "tachometer.blok6_pengulangan_alamat",
+      "profil": "tachometer",
+      "lingkup": "hitung",
+      "judul": "Alamat pengulangan blok 6 Tachometer",
+      "pertanyaan": "Blok 6 memakai simpangan baku titik blok sendiri (BAWAAN) atau baris blok 5 seperti sel master `=MAX(PERHITUNGAN!G94:L94)`?",
+      "butir_tm": [
+        "tachometer#B4-3"
+      ],
+      "pilihan": [
+        {
+          "kode": "blok_sendiri",
+          "label": "Titik blok sendiri (BAWAAN)",
+          "perilaku": "u pengulangan dari titik 16-18.",
+          "setara_master": "tidak",
+          "bukti": "app/Services/Calibration/PutaranCalculator.php budget() @79280fc2",
+          "bukti_singkat": "kode: type_a blok sendiri"
+        },
+        {
+          "kode": "baris_blok5_master",
+          "label": "Baris simpangan baku blok 5, seperti workbook",
+          "perilaku": "u pengulangan blok 6 dari simpangan baku terbesar titik 13-15 (G94:L94).",
+          "setara_master": "ya",
+          "bukti": "Master Olda Tachometer.xlsm 'PERHITUNGAN U95%' blok 6 pengulangan =MAX(PERHITUNGAN!G94:L94); tests/Fixtures/paritas/tachometer.json",
+          "bukti_singkat": "workbook: blok 6 membaca baris 94"
+        }
+      ],
+      "bawaan": "blok_sendiri",
+      "bukti_bawaan": "Keputusan pemilik 10 Des 2026 (sel master rusak tidak ditiru) dan perilaku produksi; PutaranCalculator::budget @79280fc2",
+      "dampak": "Hanya blok 6 Tachometer (titik 16-18).",
+      "penetapan": [
+        {
+          "nomor": 1,
+          "berlaku_mulai": "2026-12-11",
+          "dicatat_pada": "2026-12-11",
+          "tanggal_keputusan": "2026-12-11",
+          "nilai": "baris_blok5_master",
+          "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
+          "alasan": "keputusan pemilik 11 Des: persis Excel termasuk sel rusak",
+          "rujukan": "Master Olda Tachometer.xlsm 'PERHITUNGAN U95%' blok 6; docs/paritas-batch4.md B4-3"
+        }
+      ]
+    },
+    {
       "kunci": "timbangan.revisi_gram_29mei",
       "profil": "timbangan",
       "lingkup": "hitung",

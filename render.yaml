@@ -318,14 +318,20 @@ services:
         sync: false
 
       # Sumber tabel data acuan (Studio Data Acuan): `json` = berkas
-      # database/data/*.json seperti hari ini, `db` = versi paket_acuan_versi.
+      # database/data/*.json, `db` = versi paket_acuan_versi (PRODUKSI: db sejak
+      # 11 Des 2026; Studio mengubah angka acuan lewat versi baru).
       # Dipatok `value`, BUKAN `sync: false`: angka sertifikat ikut sumber ini,
       # jadi pindahnya harus lewat commit yang ditinjau — setelan dashboard
-      # ditimpa blueprint tiap deploy (lihat §ARSIP_DRIVER). Pindah ke `db` =
-      # rollout tahap 3, SESUDAH impor awal paket di produksi — sebelum itu
-      # belum ada versi di database untuk dibaca.
+      # ditimpa blueprint tiap deploy (lihat §ARSIP_DRIVER). Pindah ke `db` butuh
+      # impor awal paket + `acuan:samakan-dengan-json` (saklar di bawah) supaya angka
+      # identik; paket tanpa versi berlaku jatuh ke berkas JSON (dicatat di log).
+      # Rollback: ubah ke `json`, deploy.
       - key: DATA_ACUAN_SUMBER
-        value: json
+        value: db
+
+      # Dengan DATA_ACUAN_SUMBER=db, entrypoint menyamakan DB dengan JSON saat boot
+      # (`acuan:samakan-dengan-json`, idempoten, hanya paket yang masih v1 hasil impor).
+      # Matikan hanya dengan env ACUAN_SAMAKAN_JSON_ON_BOOT=false di dashboard.
 
       # Kertas berkop PRACETAK (G0-b P1, config/sertifikat.php): "false" = kop /
       # logo KAN, judul, dan kode dokumen tetap tercetak di PDF sertifikat
