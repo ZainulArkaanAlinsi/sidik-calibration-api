@@ -318,7 +318,8 @@ fi
 # Simulasi yang menuntut pengakuan (angka bergeser) = berhenti tanpa mengesahkan. Perlu paket sudah ada
 # (impor awal di atas / deploy sebelumnya). `|| true`: gagalnya tidak boleh menjatuhkan server; paket tanpa
 # versi baru tetap dihitung benar (versi lama + cadangan berkas JSON per kunci), dan galatnya tercetak di log.
-if [ "${ACUAN_SAMAKAN_JSON_ON_BOOT}" = "true" ]; then
+# Bawaan: jalan bila DATA_ACUAN_SUMBER=db, kecuali ACUAN_SAMAKAN_JSON_ON_BOOT=false.
+if [ "${DATA_ACUAN_SUMBER:-json}" = "db" ] && [ "${ACUAN_SAMAKAN_JSON_ON_BOOT:-true}" != "false" ]; then
     tahap "samakan data acuan DB dengan JSON"
     php artisan acuan:samakan-dengan-json || echo "!! acuan:samakan-dengan-json kode keluar $? — boot TETAP lanjut; baca baris galat di atas." >&2
 fi
