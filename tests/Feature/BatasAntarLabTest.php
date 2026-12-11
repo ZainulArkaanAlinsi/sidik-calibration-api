@@ -186,6 +186,7 @@ class BatasAntarLabTest extends TestCase
             'calibration-method' => ['api/calibration-methods/{calibrationMethod}', 'metode'],
             'formula versions' => ['api/formulas/{formula}/versions', 'rumus'],
             'formula versi-berlaku' => ['api/formulas/{formula}/versi-berlaku', 'rumus'],
+            'studio rumus versi' => ['api/studio/rumus/{formula}/versi', 'rumus'],
             'folder' => ['api/arsip/folders/{folder}', 'folder'],
             'arsip folder' => ['api/arsip/folders/{folder}', 'folder'],
             'arsip perusahaan' => ['api/arsip/perusahaan/{customer}/folder', 'pelanggan'],

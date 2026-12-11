@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\SetelanStudio;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -138,7 +139,29 @@ class VersiAplikasiController extends Controller
             ]);
         }
 
-        return response()->json(['tersedia' => true] + $rilis);
+        // Setelan Studio dibaca SETELAH cache: ia tidak boleh ikut tersimpan 15 menit.
+        return response()->json(['tersedia' => true] + $this->denganSetelan($rilis, $studio));
+    }
+
+    /**
+     * Terapkan "versi minimum" / "wajib update" dari Studio (`SetelanStudio`).
+     * Tanpa setelan = payload persis seperti sebelumnya (`wajib` dari rilis, tanpa `versi_minimum`).
+     *
+     * @param  array<string, mixed>  $rilis
+     * @return array<string, mixed>
+     */
+    private function denganSetelan(array $rilis, bool $studio): array
+    {
+        $s = SetelanStudio::versiAplikasi($studio ? self::APLIKASI_STUDIO : 'lab');
+
+        if ($s['wajib_update']) {
+            $rilis['wajib'] = true;
+        }
+        if ($s['versi_minimum'] !== null) {
+            $rilis['versi_minimum'] = $s['versi_minimum'];
+        }
+
+        return $rilis;
     }
 
     /**

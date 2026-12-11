@@ -2,8 +2,10 @@
 
 namespace App\Notifications;
 
+use App\Models\User;
 use App\Notifications\Channels\SaluranPush;
 use App\Services\PenjagaNotifikasiUlang;
+use App\Support\TeksNotifikasi;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\Messages\BroadcastMessage;
@@ -67,8 +69,8 @@ abstract class NotifikasiSistem extends Notification implements ShouldQueueAfter
         $tautan = $this->tautan();
 
         return [
-            'judul' => $this->judul(),
-            'isi' => $this->isi(),
+            'judul' => $this->teksAkhir($notifiable, 'judul', $this->judul()),
+            'isi' => $this->teksAkhir($notifiable, 'isi', $this->isi()),
             'data' => [
                 'kategori' => $this->kategori(),
                 // Target deep-link: `tipe/id` (mis. `calibration:12`). Aplikasi
@@ -105,8 +107,8 @@ abstract class NotifikasiSistem extends Notification implements ShouldQueueAfter
     {
         return [
             // --- Dibaca lonceng Filament ---
-            'title' => $this->judul(),
-            'body' => $this->isi(),
+            'title' => $this->teksAkhir($notifiable, 'judul', $this->judul()),
+            'body' => $this->teksAkhir($notifiable, 'isi', $this->isi()),
             'icon' => $this->ikon(),
             'iconColor' => $this->warna(),
             'color' => null,
@@ -127,6 +129,25 @@ abstract class NotifikasiSistem extends Notification implements ShouldQueueAfter
             // Nebeng di payload biar nggak perlu tabel/kolom baru.
             PenjagaNotifikasiUlang::KEY_TANDA_TANGAN => $this->tandaTangan(),
         ];
+    }
+
+    /**
+     * Teks akhir setelah override dari Studio (`TeksNotifikasi`); tanpa override = teks bawaan kode.
+     * Penerima tanpa organisasi (atau galat membaca) jatuh ke teks bawaan.
+     */
+    private function teksAkhir(object $notifiable, string $bagian, string $asli): string
+    {
+        $org = $notifiable instanceof User ? $notifiable->organization : null;
+
+        $variabel = [];
+        foreach ((new \ReflectionObject($this))->getProperties(\ReflectionProperty::IS_PRIVATE) as $p) {
+            $v = $p->getValue($this);
+            if (is_scalar($v) || $v === null) {
+                $variabel[$p->getName()] = $v;
+            }
+        }
+
+        return TeksNotifikasi::terapkan($org, (string) $this->kategori(), $bagian, $asli, $variabel);
     }
 
     abstract protected function judul(): string;

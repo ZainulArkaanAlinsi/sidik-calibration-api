@@ -574,6 +574,8 @@ class AppServiceProvider extends ServiceProvider
         // CMC lebih ketat: tiap tulisan mengubah angka yang dipakai sertifikat baru.
         $perMenitPengguna('studio-kelola-tulis', 60);
         $perMenitPengguna('studio-kemampuan-tulis', 20);
+        // Rumus berversi + setelan Studio (11 Des 2026): ember sendiri supaya tidak menambah beban ember `studio-kelola-tulis`.
+        $perMenitPengguna('studio-rumus-tulis', 60);
         // Uji alur penuh (10 Des 2026): tiap panggilan merender PDF sungguhan; ketat.
         $perMenitPengguna('studio-uji-alur', 6);
         // Standar acuan per alat (9 Des 2026): tiap simpan mengubah lembar kerja sesi BARU; aksi jarang.

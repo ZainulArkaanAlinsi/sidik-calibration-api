@@ -81,7 +81,7 @@ class VersiRumusTekananPistonTest extends TestCase
     }
 
     /** Kode sudah pindah ke versi baru, versi formula yang berlaku belum. */
-    public function test_hasil_hitung_versi_baru_dengan_stempel_versi_lama_menahan_penerbitan(): void
+    public function test_hasil_hitung_versi_baru_dengan_stempel_versi_lama_hanya_memperingatkan(): void
     {
         $sesi = $this->sesi('DEMO-PP-FIX-001');
 
@@ -93,17 +93,18 @@ class VersiRumusTekananPistonTest extends TestCase
         $temuan = $this->temuanVersi($sesi);
 
         $this->assertCount(1, $temuan);
-        $this->assertSame(CalibrationValidator::ERROR, $temuan[0]['tingkat']);
+        $this->assertSame(CalibrationValidator::PERINGATAN, $temuan[0]['tingkat']);
         $this->assertStringContainsString('PISTON-2099.01.01-1', $temuan[0]['pesan']);
         $this->assertStringContainsString(LogMetode::versiTerakhir(LogMetode::PISTON), $temuan[0]['pesan']);
-        $this->assertFalse(app(CalibrationValidator::class)->periksa($sesi->fresh())['boleh_terbit']);
+        // Tidak menahan: ketidaksepadanan catatan versi hanya peringatan.
+        $this->assertTrue(app(CalibrationValidator::class)->periksa($sesi->fresh())['boleh_terbit']);
     }
 
     /**
      * Versi formula yang dibuat lewat layar Rumus tanpa `versi_rumus` di
      * parameternya tidak bisa menjelaskan hasil hitung tekanan/piston.
      */
-    public function test_versi_formula_tanpa_versi_rumus_menahan_penerbitan(): void
+    public function test_versi_formula_tanpa_versi_rumus_hanya_memperingatkan(): void
     {
         $sesi = $this->sesi('DEMO-PG-13G-001');
         $lama = FormulaVersion::findOrFail($sesi->uncertaintyCalculations->first()->formula_version_id);
@@ -121,7 +122,8 @@ class VersiRumusTekananPistonTest extends TestCase
         $temuan = $this->temuanVersi($sesi);
 
         $this->assertNotEmpty($temuan);
-        $this->assertSame(CalibrationValidator::ERROR, $temuan[0]['tingkat']);
+        $this->assertSame(CalibrationValidator::PERINGATAN, $temuan[0]['tingkat']);
+        $this->assertTrue(app(CalibrationValidator::class)->periksa($sesi->fresh())['boleh_terbit']);
     }
 
     /** Alat di luar enam alat ini tidak ikut diperiksa — log-nya bukan milik mereka. */
