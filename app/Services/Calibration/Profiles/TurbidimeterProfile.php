@@ -8,6 +8,7 @@ use App\Models\Equipment;
 use App\Models\Formula;
 use App\Models\Standard;
 use App\Services\Acuan\ParameterKeputusanMetode;
+use App\Services\Calibration\TabelStandarTurbidimeter;
 
 /**
  * Profil Turbidimeter (alat ke-2). Metode `SIDIK-IK-CAL-0523`, form
@@ -273,6 +274,24 @@ class TurbidimeterProfile extends CalibrationProfile
     }
 
     /**
+     * Titik standar + resolusi dari data acuan (paket `turbidimeter`, Studio Data Acuan), cadangannya berkas
+     * `tabel-standar-turbidimeter.json` yang isinya sama persis dengan konstanta [TITIK]
+     * (dijaga `AcuanTurbidimeterTest`).
+     *
+     * @return list<array{nilai: float, resolusi: float, desimal: int}>
+     */
+    private function titik(): array
+    {
+        return TabelStandarTurbidimeter::titik();
+    }
+
+    /** Lapis 1: tabel titik standar + resolusi (`tabel-standar-turbidimeter.json`). */
+    public function skemaAcuan(): ?array
+    {
+        return TabelStandarTurbidimeter::skemaAcuan();
+    }
+
+    /**
      * Resolusi buat titik ukur ini, dari [TITIK]. Dicocokin ke titik terdekat
      * biar geseran kecil nilai standar (mis. 999,8 vs 1000) tetap ketemu.
      */
@@ -332,7 +351,7 @@ class TurbidimeterProfile extends CalibrationProfile
      */
     private function resolusiDitulis(array $spesifikasi, float $titikUkur): ?float
     {
-        foreach (self::TITIK as $i => $t) {
+        foreach ($this->titik() as $i => $t) {
             if ($t !== $this->titikTerdekat($titikUkur)) {
                 continue;
             }
@@ -360,11 +379,11 @@ class TurbidimeterProfile extends CalibrationProfile
         return array_map(
             fn (int $i): array => $this->field(
                 'spesifikasi_alat.resolusi_titik_'.($i + 1),
-                sprintf('Resolusi UUT — %s %s', $this->labelTitik(self::TITIK[$i]['nilai'], self::TITIK[$i]['desimal']), self::SATUAN),
+                sprintf('Resolusi UUT — %s %s', $this->labelTitik($this->titik()[$i]['nilai'], $this->titik()[$i]['desimal']), self::SATUAN),
                 'angka',
                 satuan: self::SATUAN,
             ),
-            array_keys(self::TITIK),
+            array_keys($this->titik()),
         );
     }
 
@@ -376,7 +395,7 @@ class TurbidimeterProfile extends CalibrationProfile
         $spesifikasi = (array) ($sesi->spesifikasi_alat ?? []);
         $beda = [];
 
-        foreach (self::TITIK as $i => $t) {
+        foreach ($this->titik() as $i => $t) {
             $ditulis = $spesifikasi['resolusi_titik_'.($i + 1)] ?? null;
             $ditulis = is_string($ditulis) ? str_replace(',', '.', trim($ditulis)) : $ditulis;
 
@@ -418,8 +437,8 @@ class TurbidimeterProfile extends CalibrationProfile
      */
     private function titikTerdekat(float $titikUkur): array
     {
-        $terdekat = self::TITIK[0];
-        foreach (self::TITIK as $t) {
+        $terdekat = $this->titik()[0];
+        foreach ($this->titik() as $t) {
             if (abs($t['nilai'] - $titikUkur) < abs($terdekat['nilai'] - $titikUkur)) {
                 $terdekat = $t;
             }
@@ -437,7 +456,7 @@ class TurbidimeterProfile extends CalibrationProfile
             'kode_dokumen' => self::KODE_DOKUMEN,
             'judul' => 'Calibration Worksheet - Turbidimeter',
             'jumlah_pengulangan' => self::JUMLAH_PENGULANGAN,
-            'larutan_standar' => array_map(fn (array $t): float => $t['nilai'], self::TITIK),
+            'larutan_standar' => array_map(fn (array $t): float => $t['nilai'], $this->titik()),
             'satuan' => self::SATUAN,
             'satuan_suhu' => '°C',
             'semua_kolom_opsional' => true,
@@ -598,7 +617,7 @@ class TurbidimeterProfile extends CalibrationProfile
                     'resolusi' => $t['resolusi'],
                     'desimal' => $t['desimal'],
                 ],
-                self::TITIK,
+                $this->titik(),
             ),
             'kolom' => [
                 ['kode' => 'pembacaan', 'label' => self::SATUAN, 'tipe' => 'angka', 'satuan' => self::SATUAN],
