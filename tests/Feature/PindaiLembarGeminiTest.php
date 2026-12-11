@@ -1243,4 +1243,68 @@ class PindaiLembarGeminiTest extends TestCase
         // Middleware juga mencatat dua 422.
         $this->assertSame(['422' => 2], $this->getJson('/api/health')->json('pindai.hari_ini.http'));
     }
+
+    /**
+     * Produksi 11 Des 2026 (water bath, 114 sel): model menjawab nol sel ragu. Bentuk respons nyata
+     * dipakai sebagai dasar; satu sel dirusak seperti salah baca tulisan tangan.
+     */
+    public function test_bentuk_aneh_di_kolom_angka_ditandai_ragu_tanpa_mengubah_teks(): void
+    {
+        $nyata = json_decode((string) file_get_contents(base_path('tests/Fixtures/pindai-waterbath-11des-tabel.json')), true);
+        $data = ['nama_alat' => null, 'judul' => null, 'identitas' => [], 'tabel' => $nyata['tabel']];
+
+        // Data asli: seragam satu desimal -> tidak ada tanda palsu.
+        $semua = $this->semuaSel(PembacaLembarGemini::tandaiBentukAneh($data));
+        $this->assertCount(102 + 12, $semua);
+        $this->assertSame(0, count(array_filter($semua, fn (array $s): bool => $s['ragu'])));
+
+        // Satu digit hilang ("50" di kolom satu desimal), huruf O di tengah angka, titik hilang.
+        $data['tabel'][1]['baris'][2][2]['teks'] = '50';
+        $data['tabel'][1]['baris'][3][3]['teks'] = '5O.2';
+        $data['tabel'][1]['baris'][4][1]['teks'] = '50.12';
+        $hasil = PembacaLembarGemini::tandaiBentukAneh($data);
+        $b = $hasil['tabel'][1]['baris'];
+
+        $this->assertTrue($b[2][2]['ragu']);
+        $this->assertTrue($b[3][3]['ragu']);
+        $this->assertTrue($b[4][1]['ragu']);
+        $this->assertSame('5O.2', $b[3][3]['teks']);
+        $this->assertFalse($b[1][1]['ragu']);
+        $this->assertSame(3, count(array_filter($this->semuaSel($hasil), fn (array $s): bool => $s['ragu'])));
+    }
+
+    public function test_kolom_pendek_atau_sel_kosong_tidak_ditandai_dan_sel_kosong_tetap_kosong(): void
+    {
+        $sel = fn (?string $t): array => ['teks' => $t, 'kosong' => $t === null, 'dicoret' => false, 'ragu' => false];
+        $data = ['tabel' => [['judul' => null, 'kolom' => ['a'], 'baris' => [[$sel('1.0')], [$sel('2')], [$sel(null)], [$sel('3.55')]]]]];
+        $hasil = PembacaLembarGemini::tandaiBentukAneh($data);
+        $this->assertSame($data, $hasil, 'kolom < 5 sel berisi tidak dinilai');
+    }
+
+    public function test_prompt_meminta_semua_baris_pilihan_centang_dan_ragu_untuk_digit_ambigu(): void
+    {
+        $rf = new \ReflectionMethod(PembacaLembarGemini::class, 'instruksiSistem');
+        $teks = (string) $rf->invoke(app(PembacaLembarGemini::class));
+        $this->assertStringContainsString('EVERY row that has any handwriting', $teks);
+        $this->assertStringContainsString('baik/tidak baik', $teks);
+        $this->assertStringContainsString('1/7', $teks);
+        $this->assertStringContainsString('check box AND every printed choice option', json_encode(PembacaLembarGemini::skema()));
+    }
+
+    public function test_centang_dari_respons_nyata_dan_tanda_ceklis_simbol(): void
+    {
+        $nyata = json_decode((string) file_get_contents(base_path('tests/Fixtures/pindai-waterbath-11des-tabel.json')), true);
+        $c = [];
+        foreach ($nyata['centang'] as $k) {
+            $c[] = [$k['label'], $k['dicentang'] ? 'v' : ''];
+        }
+        $c[] = ['Kondisi alat: Baik', '✓'];
+        $c[] = ['Kondisi alat: Tidak baik', ''];
+        $hasil = PembacaLembarGemini::rapikan(['c' => $c, 'i' => [], 'tb' => []])['centang'];
+
+        $this->assertTrue($hasil[0]['dicentang']);
+        $this->assertFalse($hasil[1]['dicentang']);
+        $this->assertSame(['label' => 'Kondisi alat: Baik', 'dicentang' => true, 'ragu' => false], $hasil[8]);
+        $this->assertFalse($hasil[9]['dicentang']);
+    }
 }

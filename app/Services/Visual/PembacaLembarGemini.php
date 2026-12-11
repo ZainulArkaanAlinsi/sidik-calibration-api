@@ -456,7 +456,7 @@ class PembacaLembarGemini
             return $gagal('jawaban_bukan_skema', $json);
         }
 
-        return ['data' => self::rapikan($data), 'sebab' => '', ...self::token($json)];
+        return ['data' => self::tandaiBentukAneh(self::rapikan($data)), 'sebab' => '', ...self::token($json)];
     }
 
     /**
@@ -1052,7 +1052,7 @@ class PembacaLembarGemini
                 ],
                 'c' => [
                     'type' => 'array',
-                    'description' => 'every printed check box: [printed label next to it, mark]; mark "v" ticked, "" empty box, "~" unclear',
+                    'description' => 'every printed check box AND every printed choice option (baik/tidak, ya/tidak, Inlab/Insitu, TH-n): [printed label, mark]; mark "v" ticked/crossed/circled, "" not selected, "~" unclear',
                     'items' => ['type' => 'array', 'items' => $teks],
                 ],
                 'tb' => [
@@ -1074,6 +1074,66 @@ class PembacaLembarGemini
             ],
             'required' => ['a', 't', 'i', 'c', 'tb'],
         ];
+    }
+
+    /**
+     * Ragu DETERMINISTIK tanpa panggilan tambahan (biaya nol). Model tidak pernah menulis "~" untuk
+     * angka yang meragukan (produksi 11 Des 2026: 216 sel dari dua foto, nol ragu), jadi PHP menandai
+     * bentuk yang hampir pasti salah baca di kolom angka:
+     *  - sel berisi huruf dan angka bercampur ("5O.1", "l0", "4S") di kolom yang mayoritas angka;
+     *  - jumlah desimal berbeda dari kebanyakan sel kolom itu ("50.1" di antara "50.12"): satu digit
+     *    hilang atau titik terbaca sebagai koma/digit.
+     * Hanya MENANDAI; teks tidak diubah dan tidak ada nilai dikarang.
+     *
+     * @param  array<string, mixed>  $data  bentuk kontrak (hasil [rapikan])
+     * @return array<string, mixed>
+     */
+    public static function tandaiBentukAneh(array $data): array
+    {
+        $angka = '/^[+-]?\d+(?:[.,](\d+))?$/';
+        foreach ($data['tabel'] ?? [] as $i => $t) {
+            $lebar = 0;
+            foreach ($t['baris'] ?? [] as $b) {
+                $lebar = max($lebar, count($b));
+            }
+            for ($k = 0; $k < $lebar; $k++) {
+                $desimal = [];
+                $berisi = 0;
+                foreach ($t['baris'] as $b) {
+                    $sel = $b[$k] ?? null;
+                    if ($sel === null || $sel['kosong'] || $sel['teks'] === null) {
+                        continue;
+                    }
+                    $berisi++;
+                    if (preg_match($angka, $sel['teks'], $m) === 1) {
+                        $desimal[] = strlen($m[1] ?? '');
+                    }
+                }
+                // Kolom angka: sedikitnya 5 sel berisi dan >= 70% berbentuk angka murni.
+                if ($berisi < 5 || count($desimal) < 0.7 * $berisi) {
+                    continue;
+                }
+                $hitung = array_count_values($desimal);
+                arsort($hitung);
+                $modus = (int) array_key_first($hitung);
+                $mayoritas = $hitung[$modus] >= 0.7 * count($desimal);
+                foreach ($t['baris'] as $j => $b) {
+                    $sel = $b[$k] ?? null;
+                    if ($sel === null || $sel['kosong'] || $sel['teks'] === null || $sel['ragu']) {
+                        continue;
+                    }
+                    $murni = preg_match($angka, $sel['teks'], $m) === 1;
+                    $campur = ! $murni && preg_match('/\d/', $sel['teks']) === 1 && preg_match('/[A-Za-z]/', $sel['teks']) === 1
+                        && preg_match('/[A-Za-z]{3,}/', $sel['teks']) !== 1;
+                    $beda = $murni && $mayoritas && strlen($m[1] ?? '') !== $modus;
+                    if ($campur || $beda) {
+                        $data['tabel'][$i]['baris'][$j][$k]['ragu'] = true;
+                    }
+                }
+            }
+        }
+
+        return $data;
     }
 
     /**
@@ -1134,6 +1194,8 @@ class PembacaLembarGemini
                 continue;
             }
             $tanda = strtolower(trim((string) ($pasangan[1] ?? '')));
+            // Tanda tick/silang/lingkar dalam bentuk lain tetap berarti tercentang (model tidak selalu menulis "v").
+            $tanda = in_array($tanda, ['✓', '✔', '☑', '✅'], true) ? 'v' : $tanda;
             $centang[] = [
                 'label' => $label,
                 'dicentang' => $tanda === 'v' ? true : ($tanda === '' ? false : null),
@@ -1299,8 +1361,19 @@ Rules (all mandatory):
 6b. "c": one [printed label, mark] pair for EVERY printed check box (standards used, thermohygro used, ...):
    "v" when a tick, cross or fill is drawn in the box, "" when the box is empty, "~" when it cannot be told.
    Never put check boxes in "i".
+6c. Check boxes and choices: besides tick boxes, report every printed choice group written on the sheet
+   (good/bad "baik/tidak baik", yes/no "ya/tidak", pass/fail, Inlab/Insitu, TH-1..n, used/not used): ONE pair per
+   option, [group label + option as printed, mark], "v" for the option that is ticked, crossed, circled or filled,
+   "" for options that are clearly not selected, "~" if you cannot tell. Never leave a printed option out.
 7. "a" = instrument name as written on the sheet, "t" = sheet title or form code; "" when absent.
-8. Output only the compact JSON that matches the schema. No extra text.
+8. Rows: transcribe EVERY row that has any handwriting, even when the sheet has more rows than the printed
+   template and even when the numbering goes beyond what you expect. Keep rows that are printed but empty as
+   rows of "" cells.
+9. Doubt is expected, not exceptional. Handwritten digits are routinely ambiguous (1/7, 4/9, 0/6, 5/6, 3/8,
+   2/7), as are a decimal point versus a speck, and overwritten or cramped digits. Use "~" for EVERY cell where
+   you would hesitate even slightly; a flagged cell is cheap, a confident wrong digit is not. A column of
+   readings that all look alike is not evidence that a cell is certain.
+10. Output only the compact JSON that matches the schema. No extra text.
 TXT;
     }
 
