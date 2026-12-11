@@ -41,7 +41,7 @@ class ParameterKeputusanMetodePenetapanDbTest extends TestCase
 
     private const KUNCI = 'spectrophotometer.max_stdev_holmium';
 
-    private const KUNCI_LAIN = 'conductivity.nilai_acuan_larutan_1412';
+    private const KUNCI_LAIN = 'proving_ring.pita_cmc';
 
     protected function setUp(): void
     {
@@ -149,13 +149,14 @@ class ParameterKeputusanMetodePenetapanDbTest extends TestCase
 
         $lain = $this->gerbang()->putusan(self::KUNCI_LAIN, '2099-12-31');
 
-        $this->assertSame('konstanta_1412', $lain->nilai);
+        $this->assertSame('master', $lain->nilai);
         $this->assertTrue($lain->bawaan);
     }
 
     public function test_tanpa_lingkup_tanggal_tetap_bawaan_walau_ada_baris_disetujui(): void
     {
-        $this->baris(self::KUNCI, 1, 'tanpa_titik_pertama', '2000-01-01');
+        // Tanpa lingkup tanggal = hari ini (di tes dipatok 2000-01-01 oleh TestCase): baris berlaku sesudahnya tidak dipakai.
+        $this->baris(self::KUNCI, 1, 'tanpa_titik_pertama', '2000-01-02');
 
         $putusan = $this->gerbang()->putusan(self::KUNCI);
 
@@ -200,7 +201,7 @@ class ParameterKeputusanMetodePenetapanDbTest extends TestCase
     public function test_seluruh_registri_dibaca_dengan_satu_query_penetapan(): void
     {
         $this->baris(self::KUNCI, 1, 'tanpa_titik_pertama', '2099-06-10');
-        $this->baris(self::KUNCI_LAIN, 1, 'polinomial_suhu', '2099-06-10');
+        $this->baris(self::KUNCI_LAIN, 1, 'lampiran', '2099-06-10');
         $gerbang = $this->gerbang();
 
         DB::flushQueryLog();
@@ -276,7 +277,7 @@ class ParameterKeputusanMetodePenetapanDbTest extends TestCase
 
         $this->assertSame('semua_titik', $gerbang->nilai(self::KUNCI, '2099-12-31'));
         // 73 sejak sapu paritas suhu (8 Des 2026): +15 saklar Suhu (k, Thermohygro, TITS, TIDS, Enclosure, Thermocouple, Termometer Gelas).
-        $this->assertCount(73, $gerbang->semua('2099-12-31'));
+        $this->assertCount(75, $gerbang->semua('2099-12-31'));
     }
 
     public function test_tabel_belum_ada_dibaca_sebagai_bawaan_dan_diperingatkan_sekali(): void

@@ -3326,7 +3326,7 @@
           "nilai": "master",
           "diputuskan_oleh": "Zainul Arkaan (Pemilik PT SIDIK)",
           "alasan": "keputusan pemilik 9 Des: ikut master",
-          "rujukan": "Master Olah Data Caliper 2026 (std caliper checker+gb).xlsm U!AA20, AA39, AA59 kosong, AA21 = MAX(AA19:AA20)/T23; tests/Fixtures/paritas/jangka-sorong.json lantai_cmc_di_sheet; docs/paritas-jangka-sorong-conductivity.md P-13"
+          "rujukan": "Master Olah Data Caliper 2026 (std caliper checker+gb).xlsm U!AA20, AA39, AA59 kosong dan AA21 = MAX(AA19:AA20)/T23; DATABASE!T5 = 15 um tidak tersambung; tests/Fixtures/paritas/jangka-sorong.json lantai_cmc_di_sheet; docs/paritas-jangka-sorong-conductivity.md P-13"
         }
       ]
     },

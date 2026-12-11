@@ -204,7 +204,7 @@ final class ParameterKeputusanMetode
     }
 
     /**
-     * HANYA test: patok tanggal pengganti pembaca tanpa tanggal (`Tests\TestCase` memakai 2026-12-09, sebelum penetapan
+     * HANYA test: patok tanggal pengganti pembaca tanpa tanggal (`Tests\TestCase` memakai 2000-01-01, sebelum semua penetapan
      * ikut master, supaya tes yang memanggil kalkulator langsung tidak bergantung pada hari tes jalan). Produksi: tidak pernah dipanggil.
      */
     public static function tanggalTanpaLingkupUntukUji(?string $tanggal): void

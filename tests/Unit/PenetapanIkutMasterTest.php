@@ -29,12 +29,18 @@ class PenetapanIkutMasterTest extends TestCase
      * @var list<string>
      */
     private const DILEWATI = [
-        'conductivity.nilai_acuan_larutan_1412',
         'sertifikat.tambah_hari.conductivity_meter',
         'sertifikat.tambah_hari.spectrophotometer',
         'sertifikat.tambah_hari.turbidimeter',
-        'flowmeter_totalizer.lantai_cmc',
-        'flowmeter_flowrate.lantai_cmc',
+    ];
+
+    /**
+     * Master bercabang dua (kedua pilihan `sebagian`), pemilik memutuskan satu (9 Des 2026: polinomial 1413,0 pada 25 C).
+     *
+     * @var array<string, string>
+     */
+    private const DIPUTUSKAN_PEMILIK = [
+        'conductivity.nilai_acuan_larutan_1412' => 'polinomial_suhu',
     ];
 
     protected function setUp(): void
@@ -71,7 +77,7 @@ class PenetapanIkutMasterTest extends TestCase
             }
 
             if (in_array($kunci, self::DILEWATI, true) || $master === []) {
-                $this->assertSame($p['bawaan'], $gerbang->putusan($kunci, self::BERLAKU)->nilai, "{$kunci}: dilewati, tidak berubah");
+                $this->assertSame(self::DIPUTUSKAN_PEMILIK[$kunci] ?? $p['bawaan'], $gerbang->putusan($kunci, self::BERLAKU)->nilai, "{$kunci}: dilewati, tidak berubah (kecuali diputuskan pemilik)");
 
                 continue;
             }
@@ -84,14 +90,17 @@ class PenetapanIkutMasterTest extends TestCase
             if ($p['bawaan'] !== $master[0]['kode'] && $kunci !== 'sertifikat.tambah_hari.ph_meter') {
                 $this->assertCount(1, $keputusan, "{$kunci}: satu penetapan keputusan 9 Des");
                 $this->assertSame(self::BERLAKU, $keputusan[0]['berlaku_mulai']);
-                $this->assertSame(self::TANGGAL_KEPUTUSAN, $keputusan[0]['dicatat_pada']);
+                // Dicatat jujur pada hari penetapan masuk registri (9 Des untuk batch #363, 10 Des untuk susulan paritas 48), tidak dimundurkan.
+                $this->assertGreaterThanOrEqual(self::TANGGAL_KEPUTUSAN, $keputusan[0]['dicatat_pada']);
+                $this->assertLessThanOrEqual(self::BERLAKU, $keputusan[0]['dicatat_pada']);
                 $this->assertSame('Zainul Arkaan (Pemilik PT SIDIK)', $keputusan[0]['diputuskan_oleh']);
-                $this->assertSame($master[0]['bukti'], $keputusan[0]['rujukan']);
+                // Rujukan boleh memuat tambahan (catatan paritas) sesudah bukti pilihan master.
+                $this->assertStringStartsWith($master[0]['bukti'], $keputusan[0]['rujukan']);
                 $diputuskan++;
             }
         }
 
-        $this->assertSame(63, $diputuskan, 'jumlah penetapan keputusan 9 Des 2026');
+        $this->assertSame(66, $diputuskan, 'jumlah penetapan keputusan 9 Des 2026 (63 batch #363 + 3 susulan paritas 48: flowmeter x2, jangka sorong)');
     }
 
     public function test_jejak_sesi_menyebut_bawaan_sebelum_dan_penetapan_sesudah_berlaku_mulai(): void

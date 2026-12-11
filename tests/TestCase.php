@@ -20,9 +20,9 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        // Pembaca parameter keputusan metode tanpa tanggal/lingkup memakai hari ini di produksi; di tes dipatok ke 2026-12-09
-        // (sebelum penetapan ikut master 10 Des) supaya tes yang memanggil kalkulator langsung deterministik.
-        ParameterKeputusanMetode::tanggalTanpaLingkupUntukUji('2026-12-09');
+        // Pembaca parameter keputusan metode tanpa tanggal/lingkup memakai hari ini di produksi; di tes dipatok ke 2000-01-01
+        // (sebelum semua penetapan = perilaku bawaan lama) supaya tes yang memanggil kalkulator langsung deterministik.
+        ParameterKeputusanMetode::tanggalTanpaLingkupUntukUji('2000-01-01');
 
         // Livewire menyimpan status "sudah merender komponen" di properti STATIS (SupportAutoInjectedAssets),
         // yang hidup melewati pergantian aplikasi antar-test. Test yang menyentuh panel Filament (mis.
