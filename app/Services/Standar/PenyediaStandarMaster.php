@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Rantai (berhenti di yang pertama ketemu):
  *  a. nama persis di organisasi;
- *  b. nama/serial yang sama setelah dinormalkan (huruf besar-kecil, spasi, tanda baca);
+ *  b. nama yang sama setelah dinormalkan (huruf besar-kecil, spasi, tanda baca) bila tepat satu baris, lalu serial persis bila tepat satu baris;
  *  c. nilai master: baris standar di organisasi master (`kalibrasi.organisasi_master_id`, hasil
  *     seeder dari workbook master), lalu berkas data master (`thermohygro-lab.json`,
  *     `kalibrasi-ph-meter.json`) — angka yang sama dengan yang dipakai Excel;
@@ -79,20 +79,32 @@ class PenyediaStandarMaster
     {
         $semua = Standard::query()->where('organization_id', $organisasiId)->orderBy('id')->get();
 
-        $persis = $semua->firstWhere('nama', $nama);
+        // Nama persis: baris TERAKHIR menang (semantik lama `keyBy('nama')`).
+        $persis = $semua->where('nama', $nama)->last();
 
         if ($persis !== null) {
             return $persis;
         }
 
+        // Normalisasi hanya bila TEPAT satu baris yang kuncinya sama; ambigu = ditolak (jatuh ke master).
         $kunci = self::normalkan($nama);
 
-        if ($kunci === '') {
-            return null;
+        if ($kunci !== '') {
+            $cocok = $semua->filter(fn (Standard $s): bool => self::normalkan((string) $s->nama) === $kunci);
+
+            if ($cocok->count() === 1) {
+                return $cocok->first();
+            }
+
+            if ($cocok->count() > 1) {
+                return null;
+            }
         }
 
-        return $semua->first(fn (Standard $s): bool => self::normalkan((string) $s->nama) === $kunci)
-            ?? $semua->first(fn (Standard $s): bool => $s->serial_number !== null && self::normalkan($s->serial_number) === $kunci);
+        // Serial dengan serial (persis, dipangkas), hanya bila tepat satu baris.
+        $serial = $semua->filter(fn (Standard $s): bool => $s->serial_number !== null && trim($s->serial_number) !== '' && trim($s->serial_number) === $nama);
+
+        return $serial->count() === 1 ? $serial->first() : null;
     }
 
     /**
@@ -124,7 +136,7 @@ class PenyediaStandarMaster
         $kunci = self::normalkan($nama);
 
         foreach ($this->baca('thermohygro-lab.json')['thermohygro'] ?? [] as $th) {
-            if (self::normalkan((string) $th['nama']) === $kunci || self::normalkan((string) ($th['serial_number'] ?? '')) === $kunci) {
+            if (self::normalkan((string) $th['nama']) === $kunci || trim((string) ($th['serial_number'] ?? '')) === $nama) {
                 return [
                     'nama' => $th['nama'],
                     'serial_number' => $th['serial_number'] ?? null,
@@ -139,7 +151,7 @@ class PenyediaStandarMaster
         }
 
         foreach ($this->baca('kalibrasi-ph-meter.json')['standards'] ?? [] as $s) {
-            if (self::normalkan((string) $s['nama']) === $kunci || self::normalkan((string) ($s['serial_number'] ?? '')) === $kunci) {
+            if (self::normalkan((string) $s['nama']) === $kunci || trim((string) ($s['serial_number'] ?? '')) === $nama) {
                 return [
                     'nama' => $s['nama'],
                     'merk' => $s['merk'] ?? null,

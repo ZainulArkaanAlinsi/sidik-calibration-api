@@ -16,8 +16,12 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Satu kolom per `Schema::table` (aman di TiDB).
         Schema::table('standards', function (Blueprint $table) {
             $table->boolean('perlu_dilengkapi')->default(false)->after('parameter_kondisi');
+        });
+
+        Schema::table('standards', function (Blueprint $table) {
             $table->string('sumber', 32)->nullable()->after('perlu_dilengkapi');
         });
     }
@@ -25,7 +29,11 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('standards', function (Blueprint $table) {
-            $table->dropColumn(['perlu_dilengkapi', 'sumber']);
+            $table->dropColumn('sumber');
+        });
+
+        Schema::table('standards', function (Blueprint $table) {
+            $table->dropColumn('perlu_dilengkapi');
         });
     }
 };

@@ -69,11 +69,11 @@ class PenyediaStandarMasterTest extends TestCase
     public function test_normalisasi_huruf_spasi_tanda_baca_dan_serial(): void
     {
         $ada = Standard::factory()->create([
-            'organization_id' => $this->lab->id, 'nama' => 'PH  buffer-solution 7', 'serial_number' => 'HC 4634-1939',
+            'organization_id' => $this->lab->id, 'nama' => 'PH  buffer-solution 7', 'serial_number' => 'HC46341939',
         ]);
 
         $this->assertSame($ada->id, $this->penyedia()->cari($this->lab->id, 'pH Buffer Solution 7')->id);
-        $this->assertSame($ada->id, $this->penyedia()->cari($this->lab->id, 'hc46341939')->id);
+        $this->assertSame($ada->id, $this->penyedia()->cari($this->lab->id, ' HC46341939 ')->id);
         $this->assertSame(1, Standard::query()->where('organization_id', $this->lab->id)->count());
     }
 

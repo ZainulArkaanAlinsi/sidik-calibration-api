@@ -102,6 +102,20 @@ class PenyediaKemampuanMasterTest extends TestCase
         $this->assertSame('akreditasi', $punya->fresh()->sumber);
     }
 
+    public function test_lab_yang_sebagian_terisi_tidak_ditambal(): void
+    {
+        $this->barisMaster('Thermohygrometer', ['Suhu', 'Kelembaban']);
+        $alat = $this->alat('Thermohygrometer');
+        CalibrationCapability::factory()->create([
+            'organization_id' => $this->lab->id, 'equipment_category_id' => $alat->equipment_category_id, 'nama_alat' => 'Thermohygrometer',
+            'parameter' => 'Suhu', 'range_min' => 0, 'range_max' => 50,
+        ]);
+
+        app(CalibrationProfileRegistry::class)->untukAlat($alat);
+
+        $this->assertSame(1, $this->jumlahLab('Thermohygrometer'));
+    }
+
     public function test_profil_di_luar_daftar_dan_master_kosong_tidak_menulis_apa_pun(): void
     {
         $this->barisMaster('pH Meter', [null]);

@@ -7,7 +7,6 @@ use App\Models\Equipment;
 use App\Models\EquipmentCategory;
 use App\Models\Organization;
 use App\Services\Calibration\Profiles\CalibrationProfile;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -15,7 +14,7 @@ use Throwable;
  * Baris CMC/kemampuan yang belum ada di organisasi tidak boleh menahan `hitung`
  * (arahan pemilik 11 Des 2026) — kembaran `PenyediaStandarMaster` untuk kemampuan kalibrasi.
  *
- * Bila organisasi alat belum punya baris untuk profil (nama alat kemampuan + parameter), baris itu
+ * Bila organisasi alat punya NOL baris untuk profil (nama alat kemampuan), semua baris master
  * disalin dari organisasi master (`kalibrasi.organisasi_master_id`; isinya hasil seeder lampiran
  * akreditasi) dengan `sumber = 'master'` — tanda "lengkapi" di Studio; menyunting barisnya mengubah
  * sumber jadi `admin` (`CalibrationCapability::booted`). Idempoten (kunci baris organisasi).
@@ -81,16 +80,17 @@ class PenyediaKemampuanMaster
             return null;
         }
 
-        if ($this->kurang($org, $nama, $sumber)->isEmpty()) {
+        // Hanya bila lab punya NOL baris untuk profil ini; lab yang sebagian terisi tidak pernah ditambal.
+        if (CalibrationCapability::query()->milikOrganisasi($org)->where('nama_alat', $nama)->exists()) {
             return 0;
         }
 
-        return DB::transaction(function () use ($org, $nama, $sumber, $kategoriAlat): int {
+        return DB::transaction(function () use ($org, $sumber, $kategoriAlat): int {
             Organization::query()->whereKey($org)->lockForUpdate()->first();
 
             $dibuat = 0;
 
-            foreach ($this->kurang($org, $nama, $sumber) as $baris) {
+            foreach ($sumber as $baris) {
                 $kategori = EquipmentCategory::query()->where('organization_id', $org)
                     ->where('kode', $baris->category?->kode)->value('id') ?? $kategoriAlat;
 
@@ -112,24 +112,5 @@ class PenyediaKemampuanMaster
 
             return $dibuat;
         });
-    }
-
-    /**
-     * Baris master yang belum ada di organisasi (kunci: parameter + rentang).
-     *
-     * @param  Collection<int, CalibrationCapability>  $sumber
-     * @return Collection<int, CalibrationCapability>
-     */
-    private function kurang(int $org, string $nama, $sumber)
-    {
-        $ada = CalibrationCapability::query()->milikOrganisasi($org)->where('nama_alat', $nama)->get()
-            ->map(fn (CalibrationCapability $k): string => $this->kunciBaris($k))->all();
-
-        return $sumber->reject(fn (CalibrationCapability $k): bool => in_array($this->kunciBaris($k), $ada, true));
-    }
-
-    private function kunciBaris(CalibrationCapability $k): string
-    {
-        return mb_strtolower((string) $k->parameter).'|'.(float) $k->range_min.'|'.(float) $k->range_max;
     }
 }
