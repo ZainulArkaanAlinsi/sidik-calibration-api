@@ -43,6 +43,21 @@ class PenetapanIkutMasterTest extends TestCase
         'conductivity.nilai_acuan_larutan_1412' => 'polinomial_suhu',
     ];
 
+    /**
+     * Keputusan pemilik 11 Des 2026 (persis Excel termasuk sel rusak), berlaku mulai 11 Des: sesi 10 Des tetap bawaan.
+     * Diuji terpisah di `ParameterKeputusanMetodeTest::test_penetapan_persis_master_11_des_*`.
+     *
+     * @var list<string>
+     */
+    private const DIPUTUSKAN_11_DES = [
+        'timer_stopwatch.titik_rusak_master',
+        'tachometer.blok5_pita_sertifikat',
+        'tachometer.blok5_drift_standar',
+        'tachometer.blok5_pengulangan',
+        'tachometer.blok5_daya_baca_standar',
+        'tachometer.blok6_pengulangan_alamat',
+    ];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -69,6 +84,12 @@ class PenetapanIkutMasterTest extends TestCase
         foreach ($this->registri() as $p) {
             $master = array_values(array_filter($p['pilihan'], fn (array $o): bool => $o['setara_master'] === 'ya'));
             $kunci = $p['kunci'];
+
+            if (in_array($kunci, self::DIPUTUSKAN_11_DES, true)) {
+                $this->assertSame($p['bawaan'], $gerbang->putusan($kunci, self::BERLAKU)->nilai, "{$kunci}: sesi 10 Des tetap bawaan");
+
+                continue;
+            }
 
             // Bawaan tidak pernah diubah oleh keputusan ini (ph_meter tanggal terbit punya penetapan sendiri sejak 3 Des).
             if ($kunci !== 'sertifikat.tambah_hari.ph_meter') {

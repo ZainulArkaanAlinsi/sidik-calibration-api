@@ -620,6 +620,7 @@ class TimerStopwatchProfile extends CalibrationProfile
                 'ketidakpastian_gabungan' => $h['ketidakpastian_gabungan'],
                 'faktor_cakupan_k' => $h['faktor_cakupan_k'],
                 'derajat_kebebasan_efektif' => $h['derajat_kebebasan_efektif'],
+                // `null` hanya untuk Set Point >= 2 pada pilihan `persis_master` (diisi di bawah dari Set Point 1).
                 'ketidakpastian_diperluas' => $h['u95_sertifikat'],
                 'toleransi' => null,
                 'keputusan' => null,
@@ -627,6 +628,39 @@ class TimerStopwatchProfile extends CalibrationProfile
                 'calculated_at' => $sekarang,
             ];
         }
+
+        // Persis master: `SERTIFIKAT!X19 = 'PERHITUNGAN U95%'!AC20` adalah SATU-SATUNYA U95 tercetak dan itu milik
+        // Set Point 1; budget Set Point 2 dst `#REF!` sehingga tidak punya U sendiri. Titik tanpa U95 sendiri
+        // memakai U95 Set Point 1; tanpa Set Point 1 tidak ada angka untuk dicetak, jadi tidak diisi (bukan karangan).
+        $u95SetPoint1 = null;
+        foreach ($hitungan as $baris) {
+            if ($baris['titik_ke'] === 1) {
+                $u95SetPoint1 = $baris['ketidakpastian_diperluas'];
+            }
+        }
+
+        foreach ($hitungan as $i => $baris) {
+            if ($baris['ketidakpastian_diperluas'] !== null) {
+                continue;
+            }
+
+            if ($u95SetPoint1 === null) {
+                $belumDihitung[] = [
+                    'titik_ke' => $baris['titik_ke'],
+                    'alasan' => sprintf(
+                        'Titik %d: budget master `#REF!`, U95 tercetak master (`SERTIFIKAT!X19`) milik Set Point 1 yang belum ada/terhitung.',
+                        $baris['titik_ke'],
+                    ),
+                ];
+                unset($hitungan[$i]);
+
+                continue;
+            }
+
+            $hitungan[$i]['ketidakpastian_diperluas'] = $u95SetPoint1;
+        }
+
+        $hitungan = array_values($hitungan);
 
         usort($hitungan, static fn (array $a, array $b): int => $a['titik_ke'] <=> $b['titik_ke']);
         usort($belumDihitung, static fn (array $a, array $b): int => $a['titik_ke'] <=> $b['titik_ke']);
@@ -703,13 +737,39 @@ class TimerStopwatchProfile extends CalibrationProfile
     {
         // Diterjemahkan ke bentuk `nilai`/`u_baku` — lihat [barisAudit]. Tanpa
         // ini seluruh komponen pulang `"nilai": null` di API.
-        $budget = array_map(fn (array $k): array => $this->barisAudit($k), $budget);
+        $galat = $h['galat_excel'] ?? null;
+        $budget = array_map(function (array $k) use ($galat): array {
+            $baris = $this->barisAudit($k);
 
-        $budget[] = $this->barisPerbandinganCmc(
-            (float) $h['ketidakpastian_diperluas'],
-            $kemampuan?->ketidakpastian_terbaik === null ? null : (float) $kemampuan->ketidakpastian_terbaik,
-            self::SATUAN,
-        );
+            // Sel `#REF!` master (komponen pengulangan Set Point >= 2): tanpa angka, penanda yang tampak.
+            if ($galat !== null && ($galat['kode'] ?? null) !== null && $k['sumber'] === 'pengulangan_pembacaan') {
+                return [...$baris, 'nilai' => null, 'u_baku' => null, 'galat' => $galat['kode'], 'sel_master' => $galat['sheet'].'!'.$galat['sel']['ulang']];
+            }
+
+            return $baris;
+        }, $budget);
+
+        $cmc = $kemampuan?->ketidakpastian_terbaik === null ? null : (float) $kemampuan->ketidakpastian_terbaik;
+
+        if ($h['ketidakpastian_diperluas'] === null) {
+            // Persis master: U hitung titik ini tidak ada (`#REF!` / tanpa blok); gerbang CMC tetap punya pembanding.
+            $budget[] = [
+                'sumber' => 'perbandingan_cmc',
+                'keterangan' => sprintf(
+                    'U hitung %s, U95 tercetak = U95 Set Point 1 (SERTIFIKAT!X19); CMC %s %s',
+                    $galat['kode'] ?? 'tanpa blok budget di master', $cmc ?? '-', self::SATUAN,
+                ),
+                'distribusi' => '-',
+                'nilai' => $cmc,
+                'u_baku' => $cmc,
+                'ci' => 1.0,
+                'vi' => 0.0,
+            ];
+
+            $budget[] = $this->barisGalatExcel($h, $galat);
+        } else {
+            $budget[] = $this->barisPerbandinganCmc((float) $h['ketidakpastian_diperluas'], $cmc, self::SATUAN);
+        }
 
         $budget[] = [
             'sumber' => 'jejak_titik',
@@ -718,7 +778,7 @@ class TimerStopwatchProfile extends CalibrationProfile
                 .'rata-rata standar %s s · rata-rata alat %s s · U sebelum lantai CMC %s · CMC %s',
                 $h['titik_ukur'], $h['nominal_standar'], $h['koreksi_standar_ms'],
                 $h['rata_rata_standar'], $h['rata_rata'],
-                $h['ketidakpastian_diperluas'], $kemampuan?->ketidakpastian_terbaik ?? '-',
+                $h['ketidakpastian_diperluas'] ?? ($galat['kode'] ?? 'tanpa blok'), $kemampuan?->ketidakpastian_terbaik ?? '-',
             ),
             'distribusi' => 'jejak',
             'nilai' => null,
@@ -728,6 +788,48 @@ class TimerStopwatchProfile extends CalibrationProfile
         ];
 
         return $budget;
+    }
+
+    /**
+     * Baris jejak penanda galat sel master (pilihan `persis_master`): sel mana `#REF!`, besaran mana yang tidak
+     * punya angka, dan k yang DIKETIK master. Titik hantu (set point 0) ditandai tersendiri.
+     *
+     * @param  array<string, mixed>  $h
+     * @param  array<string, mixed>|null  $galat
+     * @return array<string, mixed>
+     */
+    private function barisGalatExcel(array $h, ?array $galat): array
+    {
+        $sel = $galat['sel'] ?? [];
+        $kode = $galat['kode'] ?? null;
+        $ket = ($h['titik_hantu_master'] ?? false)
+            ? 'Titik hantu persis master: set point 0 dibaca nominal 5 detik, koreksi standar 30 ms (PERHITUNGAN!G98:G158); master tanpa blok budget titik ini.'
+            : 'Persis master: budget Set Point '.$h['titik_ke'].' berisi `#REF!` ('.$galat['sheet'].'); uc, v_eff, U tanpa angka.';
+
+        return [
+            'sumber' => 'galat_excel',
+            'keterangan' => $ket.' Keputusan pemilik 11 Des 2026: persis Excel termasuk sel rusak.',
+            'distribusi' => 'jejak',
+            'nilai' => null,
+            'u_baku' => null,
+            'ci' => 0.0,
+            'vi' => 0.0,
+            'galat' => $kode,
+            'titik_hantu' => (bool) ($h['titik_hantu_master'] ?? false),
+            'sel_master' => $sel === [] ? null : [
+                'pengulangan' => $galat['sheet'].'!'.$sel['ulang'],
+                'jumlah' => $galat['sheet'].'!'.$sel['jumlah'],
+                'ketidakpastian_gabungan' => $galat['sheet'].'!'.$sel['uc'],
+                'derajat_kebebasan_efektif' => $galat['sheet'].'!'.$sel['veff'],
+                'faktor_cakupan_k' => $sel['k'] === null ? null : $galat['sheet'].'!'.$sel['k'],
+                'ketidakpastian_diperluas_hitung' => $galat['sheet'].'!'.$sel['u'],
+            ],
+            'besaran_galat' => $kode === null ? [] : array_values(array_filter([
+                'ketidakpastian_gabungan', 'derajat_kebebasan_efektif',
+                $sel['k'] === null ? null : 'faktor_cakupan_k', 'ketidakpastian_diperluas_hitung',
+            ])),
+            'k_diketik_master' => $galat['k_diketik'] ?? null,
+        ];
     }
 
     /**

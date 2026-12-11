@@ -179,7 +179,7 @@ class ParameterMetodeSpektroDanKonduktivitasTest extends TestCase
         return (0.0000000000002 * $suhu ** 2) + (27 * $suhu) + 738;
     }
 
-    public function test_polinomial_suhu_cocok_sel_j26_dan_1413_pada_25_c(): void
+    public function test_polinomial_suhu_varian_mili_cocok_sel_j26_dan_1413_pada_25_c(): void
     {
         $this->pakaiPenetapan('conductivity.nilai_acuan_larutan_1412', 'polinomial_suhu');
         $profil = new ConductivityProfile;
@@ -188,17 +188,21 @@ class ParameterMetodeSpektroDanKonduktivitasTest extends TestCase
             foreach ([20.0, 24.92, 25.0, 25.3, 27.5] as $suhu) {
                 $this->assertEqualsWithDelta(
                     self::j26($suhu),
-                    $profil->nilaiAcuanStandar($this->standar1412(), $suhu, 1412.0),
+                    $profil->nilaiAcuanStandar($this->standar1412(), $suhu, 1412.0, true),
                     1e-9,
                     "J26 x 1000 @ {$suhu} C",
                 );
             }
 
             // Angka yang membuat TM bertanya: pada 25 C polinomial 1413,0 (bukan 1412).
-            $this->assertEqualsWithDelta(1413.0, $profil->nilaiAcuanStandar($this->standar1412(), 25.0, 1412.0), 1e-9);
+            $this->assertEqualsWithDelta(1413.0, $profil->nilaiAcuanStandar($this->standar1412(), 25.0, 1412.0, true), 1e-9);
 
-            // Tanpa suhu larutan: jatuh ke jalur induk (null -> nominal), bukan 738 dari sel kosong.
-            $this->assertNull($profil->nilaiAcuanStandar($this->standar1412(), null, 1412.0));
+            // Tanpa suhu larutan: K33 kosong -> T = 0 -> J26 = 0,738 mS/cm = 738 uS/cm (persis Excel, keputusan pemilik 11 Des).
+            $this->assertEqualsWithDelta(738.0, $profil->nilaiAcuanStandar($this->standar1412(), null, 1412.0, true), 1e-9);
+
+            // Varian uS/cm: H26/H39 DIKETIK 1412, polinomial tidak dipakai.
+            $this->assertSame(1412.0, $profil->nilaiAcuanStandar($this->standar1412(), 25.0, 1412.0, false));
+            $this->assertSame(1412.0, $profil->nilaiAcuanStandar($this->standar1412(), 24.92, 1412.0));
         });
     }
 
@@ -218,11 +222,11 @@ class ParameterMetodeSpektroDanKonduktivitasTest extends TestCase
         });
 
         // Sesi lama: tetap konstanta 1412. Tanpa lingkup tanggal = galat (audit paritas 10 Des 2026), bukan bawaan diam-diam.
-        $this->assertSame(1412.0, $gerbang->untukTanggal('2026-11-30', fn (): ?float => $profil->nilaiAcuanStandar($this->standar1412(), 25.0, 1412.0)));
+        $this->assertSame(1412.0, $gerbang->untukTanggal('2026-11-30', fn (): ?float => $profil->nilaiAcuanStandar($this->standar1412(), 25.0, 1412.0, true)));
         ParameterKeputusanMetode::wajibkanTanggal();
         $this->expectException(\RuntimeException::class);
         try {
-            $profil->nilaiAcuanStandar($this->standar1412(), 25.0, 1412.0);
+            $profil->nilaiAcuanStandar($this->standar1412(), 25.0, 1412.0, true);
         } finally {
             ParameterKeputusanMetode::wajibkanTanggal(false);
         }

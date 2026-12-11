@@ -110,6 +110,13 @@ class ParameterKeputusanMetodeTest extends TestCase
         // Paritas 48 profil (10 Des 2026): lantai CMC Jangka Sorong (P-13) dan rumus V20 volumetrik jadi saklar.
         'jangka_sorong.lantai_cmc',
         'volumetrik.rumus_v20',
+        // Keputusan pemilik 11 Des 2026 (persis Excel termasuk sel rusak): Timer titik hantu dan #REF!, Tachometer blok 5 dan 6.
+        'timer_stopwatch.titik_rusak_master',
+        'tachometer.blok5_pita_sertifikat',
+        'tachometer.blok5_drift_standar',
+        'tachometer.blok5_pengulangan',
+        'tachometer.blok5_daya_baca_standar',
+        'tachometer.blok6_pengulangan_alamat',
     ];
 
     protected function tearDown(): void
@@ -274,6 +281,29 @@ class ParameterKeputusanMetodeTest extends TestCase
 
         // V20 bukan penetapan pemilik: bawaan = master (H60), ISO hanya pilihan Studio.
         $this->assertSame('master_h60', $gerbang->nilai('volumetrik.rumus_v20', '2026-12-10'));
+    }
+
+    public function test_penetapan_persis_master_11_des_berlaku_mulai_11_des_dan_tidak_menggeser_sesi_lama(): void
+    {
+        $gerbang = $this->gerbang();
+
+        foreach ([
+            'timer_stopwatch.titik_rusak_master' => ['hitung_benar', 'persis_master'],
+            'tachometer.blok5_pita_sertifikat' => ['nominal_tertinggi', 'f15_master'],
+            'tachometer.blok5_drift_standar' => ['tabel_sertifikat', 'tautan_luar_nol_master'],
+            'tachometer.blok5_pengulangan' => ['max_blok', 'baris_kosong_master'],
+            'tachometer.blok5_daya_baca_standar' => ['ambang_10000', 'diketik_0_1_master'],
+            'tachometer.blok6_pengulangan_alamat' => ['blok_sendiri', 'baris_blok5_master'],
+        ] as $kunci => [$lama, $baru]) {
+            $this->assertSame($lama, $gerbang->nilai($kunci, '2026-12-10'), "{$kunci}: sesi sebelum 11 Des tidak boleh bergeser");
+            $this->assertSame($baru, $gerbang->nilai($kunci, '2026-12-11'), "{$kunci}: sesi >= 2026-12-11 persis master");
+
+            $entri = collect($this->berkas()['parameter'])->firstWhere('kunci', $kunci)['penetapan'][0];
+            $this->assertSame('Zainul Arkaan (Pemilik PT SIDIK)', $entri['diputuskan_oleh']);
+            $this->assertSame('keputusan pemilik 11 Des: persis Excel termasuk sel rusak', $entri['alasan']);
+            $this->assertSame('2026-12-11', $entri['tanggal_keputusan']);
+            $this->assertSame('2026-12-11', $entri['berlaku_mulai']);
+        }
     }
 
     public function test_tiap_pilihan_menyebut_sumber_bukti_dan_apakah_sama_dengan_master(): void
