@@ -158,7 +158,7 @@ class GerbangSelFotoTest extends TestCase
     {
         $alat = Equipment::factory()->create([
             'customer_id' => Customer::factory()->create()->id,
-            'equipment_category_id' => EquipmentCategory::factory()->create()->id,
+            'equipment_category_id' => EquipmentCategory::factory()->create(['kode' => 'autoklaf-uji', 'nama' => 'Autoklaf Uji'])->id,
             'nama_alat' => 'Autoclave',
             'nama_alat_kemampuan' => 'Autoklaf',
         ]);
