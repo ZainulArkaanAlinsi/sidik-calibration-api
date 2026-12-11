@@ -196,6 +196,13 @@ class BatasAntarLabTest extends TestCase
             // Riwayat persetujuan (6 Okt) — alasan tolak termasuk isi lembar kerja lab.
             'calibration bandingkan' => ['api/calibrations/{calibration}/bandingkan', 'sesi'],
             'calibration riwayat-persetujuan' => ['api/calibrations/{calibration}/riwayat-persetujuan', 'sesi'],
+            // Studio sesi & sertifikat (11 Des 2026): controller Lab yang sama, gerbang `studio` + super_admin.
+            'studio sesi' => ['api/studio/sesi/{calibration}', 'sesi'],
+            'studio sesi validasi' => ['api/studio/sesi/{calibration}/validasi', 'sesi'],
+            'studio sesi bandingkan' => ['api/studio/sesi/{calibration}/bandingkan', 'sesi'],
+            'studio sesi riwayat-persetujuan' => ['api/studio/sesi/{calibration}/riwayat-persetujuan', 'sesi'],
+            'studio sesi perhitungan' => ['api/studio/sesi/{calibration}/perhitungan', 'sesi'],
+            'studio sertifikat' => ['api/studio/sertifikat/{certificate}', 'sertifikat'],
             'certificate' => ['api/certificates/{certificate}', 'sertifikat'],
             'certificate riwayat-email' => ['api/certificates/{certificate}/riwayat-email', 'sertifikat'],
             'certificate qr' => ['api/certificates/{certificate}/qr', 'sertifikat'],
