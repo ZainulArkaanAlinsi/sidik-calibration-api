@@ -133,6 +133,28 @@ class PindaiFormulirAsliTest extends TestCase
         $this->assertSame(0, $this->sesi->rawMeasurements()->count());
     }
 
+    public function test_pindai_menyimpan_stempel_revisi_formulir_studio_dan_null_bila_dari_berkas(): void
+    {
+        $this->kirim()->assertCreated();
+        $dariBerkas = WorksheetScan::latest('id')->firstOrFail();
+        $this->assertNull($dariBerkas->formulir_versi_id);
+        $this->assertNull($dariBerkas->formulir_sha256);
+
+        $this->artisan('formulir:impor-awal', ['--organisasi' => $this->teknisi->organization_id])->assertSuccessful();
+        app(\App\Services\Ocr\Formulir\SumberFormulir::class)->lupakan();
+        $v1 = \App\Models\PaketAcuanVersi::query()->where('organization_id', $this->teknisi->organization_id)
+            ->whereHas('paketAcuan', fn ($q) => $q->where('kode_profil', 'formulir.ph_meter-0509'))->firstOrFail();
+
+        $this->kirim()->assertCreated();
+        $dariDb = WorksheetScan::latest('id')->firstOrFail();
+        $this->assertSame($v1->id, $dariDb->formulir_versi_id);
+        $this->assertSame($v1->isi_sha256, $dariDb->formulir_sha256);
+
+        // Stempel dikirim balik = versi itu dibaca persis; stempel asing diabaikan (jatuh ke yang berlaku).
+        $this->kirim(['formulir_versi_id' => $v1->id])->assertCreated();
+        $this->assertSame($v1->id, WorksheetScan::latest('id')->firstOrFail()->formulir_versi_id);
+    }
+
     public function test_aturan_versi_template_sama_dengan_yang_dicatat_pindai(): void
     {
         $template = $this->actingAs($this->teknisi)

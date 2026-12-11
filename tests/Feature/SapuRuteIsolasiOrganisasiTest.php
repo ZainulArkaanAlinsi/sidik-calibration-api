@@ -14,6 +14,8 @@ use App\Models\FolderFile;
 use App\Models\Formula;
 use App\Models\Order;
 use App\Models\Organization;
+use App\Models\PaketAcuan;
+use App\Models\PaketAcuanVersi;
 use App\Models\Penugasan;
 use App\Models\Room;
 use App\Models\Standard;
@@ -106,6 +108,11 @@ class SapuRuteIsolasiOrganisasiTest extends TestCase
         // lab 2 ditanam dengan sel berpenanda, jadi rute sel ikut disapu isi.
         'workbook' => 'workbook master',
         'lembarWorkbook' => 'lembar workbook master',
+        // Studio Formulir (11 Des 2026): `dasar` = nama formulir (paket `formulir.{dasar}`), `versiFormulir` = id
+        // `paket_acuan_versi` jenis bentuk. Lab 2 ditanam satu formulir KHAS (tanpa berkas repo), jadi
+        // lab 1 yang melihatnya = bocor (404 seharusnya).
+        'dasar' => 'formulir lab 2',
+        'versiFormulir' => 'versi formulir lab 2',
     ];
 
     /**
@@ -448,7 +455,26 @@ class SapuRuteIsolasiOrganisasiTest extends TestCase
             'sel' => KanonikWorkbook::sel([PembacaCsvWorkbook::sel(1, 1, 'BOCOR-SEL-WORKBOOK-LAB2')]),
         ]);
 
+        $paketFormulir = PaketAcuan::create([
+            'organization_id' => $this->lab2->id,
+            'kode_profil' => 'formulir.zz-khas-lab2',
+            'nama' => 'Formulir khas lab 2',
+            'skema_versi' => 1,
+        ]);
+        $versiFormulir = PaketAcuanVersi::create([
+            'paket_acuan_id' => $paketFormulir->id,
+            'organization_id' => $this->lab2->id,
+            'jenis' => PaketAcuanVersi::JENIS_BENTUK,
+            'nomor_versi' => 1,
+            'status' => PaketAcuanVersi::STATUS_AKTIF,
+            'isi' => json_encode(['peta' => ['template_id' => 'zz_khas', 'kode_dokumen' => 'BOCOR-FORMULIR-LAB2', 'sel' => []], 'draf' => ['sel' => []]]),
+            'skema_versi' => 1,
+            'berlaku_mulai' => '2024-01-01',
+        ]);
+
         $this->idLab2 = [
+            'dasar' => 'zz-khas-lab2',
+            'versiFormulir' => $versiFormulir->id,
             'workbook' => $workbook->id,
             'lembarWorkbook' => $lembarWorkbook->id,
             'technician' => $teknisiLab2->id,
@@ -490,6 +516,7 @@ class SapuRuteIsolasiOrganisasiTest extends TestCase
             'BOCOR-PENUGASAN-LAB2',
             'BOCOR-WORKBOOK-LAB2',
             'BOCOR-LEMBAR-LAB2',
+            'BOCOR-FORMULIR-LAB2',
             'BOCOR-SEL-WORKBOOK-LAB2',
         ];
     }

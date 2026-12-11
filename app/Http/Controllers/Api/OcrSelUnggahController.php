@@ -106,6 +106,7 @@ class OcrSelUnggahController extends Controller
             'template_id' => ['required', 'string', 'max:80'],
             'kertas' => ['sometimes', 'nullable', 'string', 'in:cetak,asli'],
             'kode_dokumen' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'formulir_versi_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'equipment_id' => ['sometimes', 'nullable', 'integer'],
             'jumlah_pengulangan' => ['sometimes', 'nullable', 'integer', 'between:2,10'],
             'calibration_session_id' => ['sometimes', 'nullable', 'integer'],
@@ -174,7 +175,7 @@ class OcrSelUnggahController extends Controller
         $jumlahPengulangan = isset($data['jumlah_pengulangan']) ? (int) $data['jumlah_pengulangan'] : null;
 
         $templat = ($data['kertas'] ?? 'cetak') === 'asli'
-            ? $this->formulirAsli->cari($kodeTemplat, $alat, $jumlahPengulangan, $data['kode_dokumen'] ?? null)
+            ? $this->formulirAsli->cari($kodeTemplat, $alat, $jumlahPengulangan, $data['kode_dokumen'] ?? null, isset($data['formulir_versi_id']) ? (int) $data['formulir_versi_id'] : null)
             : $this->templatCetak->untukKode($kodeTemplat, $alat, $jumlahPengulangan);
 
         // `cari()` bisa menjawab teks (alat punya peta tapi tak ada yang bisa dipilih): kalimat tetap saja.

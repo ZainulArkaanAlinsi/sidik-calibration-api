@@ -324,6 +324,14 @@ if [ "${DATA_ACUAN_SUMBER:-json}" = "db" ] && [ "${ACUAN_SAMAKAN_JSON_ON_BOOT:-t
     php artisan acuan:samakan-dengan-json || echo "!! acuan:samakan-dengan-json kode keluar $? — boot TETAP lanjut; baca baris galat di atas." >&2
 fi
 
+# Semai formulir asli (peta + draf) ke paket versi Studio Formulir (11 Des 2026). Idempoten dan tidak pernah
+# menimpa suntingan Studio; berkas repo tetap cadangan, jadi gagalnya tidak mengubah apa pun yang dibaca HP.
+# Bawaan jalan; matikan dengan FORMULIR_SEMAI_ON_BOOT=false.
+if [ "${FORMULIR_SEMAI_ON_BOOT:-true}" != "false" ]; then
+    tahap "semai formulir asli ke Studio Formulir"
+    php artisan formulir:impor-awal || echo "!! formulir:impor-awal kode keluar $? — boot TETAP lanjut; formulir dibaca dari berkas repo." >&2
+fi
+
 # Direktori perusahaan rujukan (10.320 PT) dimuat di sini, bukan lewat shell.
 #
 # ## Kenapa di boot, bukan sekali manual
