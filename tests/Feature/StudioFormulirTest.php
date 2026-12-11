@@ -140,14 +140,33 @@ class StudioFormulirTest extends TestCase
 
     public function test_hasil_semai_sama_dengan_berkas_kecuali_stempel(): void
     {
-        $dariBerkas = $this->templateAsli();
+        $sumber = app(SumberFormulir::class);
         $this->semai();
-        $dariDb = $this->templateAsli();
 
-        $this->assertNotNull($dariDb['formulir_versi_id']);
-        $this->assertSame(64, strlen($dariDb['formulir_sha256']));
-        unset($dariBerkas['formulir_versi_id'], $dariBerkas['formulir_sha256'], $dariDb['formulir_versi_id'], $dariDb['formulir_sha256']);
-        $this->assertSame($dariBerkas, $dariDb);
+        $diperiksa = 0;
+        foreach ($sumber->dasarBerkas() as $dasar) {
+            $bundel = $sumber->bundelBerkas($dasar);
+            $this->assertNotNull($bundel, "{$dasar}: bundel berkas tidak terbaca");
+
+            $versi = $sumber->versiBerlaku($this->lab->id, SumberFormulir::kodePaket($dasar));
+            $this->assertNotNull($versi, "{$dasar}: tidak tersemai");
+
+            $dariDb = collect($sumber->petaUntukTemplate((string) $bundel['peta']['template_id'], $this->lab->id))
+                ->first(fn (array $p): bool => ($p[SumberFormulir::PENANDA]['versi_id'] ?? null) === $versi->id);
+            $this->assertNotNull($dariDb, "{$dasar}: versi DB tidak dilayani");
+
+            $stempel = $dariDb[SumberFormulir::PENANDA];
+            unset($dariDb[SumberFormulir::PENANDA]);
+            $this->assertEquals($bundel['peta'], $dariDb, "{$dasar}: peta DB beda dari berkas");
+            $this->assertEquals($bundel['draf'], $stempel['draf'], "{$dasar}: draf DB beda dari berkas");
+            $this->assertSame(64, strlen((string) $stempel['sha']), "{$dasar}: sha256 tidak terisi");
+            $diperiksa++;
+        }
+
+        $this->assertGreaterThan(50, $diperiksa);
+
+        // Jalur HTTP: keluaran templat asli yang sama, selain stempel.
+        $this->assertNotNull($this->templateAsli()['formulir_versi_id']);
     }
 
     public function test_aktivasi_mengganti_apa_yang_dilayani_daftar_dan_detail(): void

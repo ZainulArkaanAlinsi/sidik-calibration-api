@@ -221,6 +221,10 @@ class BatasAntarLabTest extends TestCase
             'studio workbook' => ['api/studio/workbook/{workbook}', 'workbookStudio'],
             'studio workbook riwayat' => ['api/studio/workbook/{workbook}/riwayat', 'workbookStudio'],
             'studio workbook lembar' => ['api/studio/workbook/{workbook}/lembar/{lembarWorkbook}', 'workbookStudio'],
+            // Studio Formulir (11 Des 2026) — formulir khas lab B (tanpa berkas repo) + versinya.
+            'studio formulir' => ['api/studio/formulir/{dasar}', 'dasarFormulir'],
+            'studio formulir versi' => ['api/studio/formulir/versi/{versiFormulir}', 'versiFormulirLabB'],
+            'studio formulir riwayat' => ['api/studio/formulir/versi/{versiFormulir}/riwayat', 'versiFormulirLabB'],
         ];
     }
 
@@ -475,6 +479,22 @@ class BatasAntarLabTest extends TestCase
                 'berlaku_mulai' => '2024-01-01',
             ])->id,
             'kodeAcuan' => 'micrometer',
+            'dasarFormulir' => 'zz-khas-labb',
+            'versiFormulirLabB' => PaketAcuanVersi::create([
+                'paket_acuan_id' => PaketAcuan::create([
+                    'organization_id' => $labB->id,
+                    'kode_profil' => 'formulir.zz-khas-labb',
+                    'nama' => 'Formulir khas lab B',
+                    'skema_versi' => 1,
+                ])->id,
+                'organization_id' => $labB->id,
+                'jenis' => PaketAcuanVersi::JENIS_BENTUK,
+                'nomor_versi' => 1,
+                'status' => PaketAcuanVersi::STATUS_AKTIF,
+                'isi' => json_encode(['peta' => ['template_id' => 'zz_khas', 'kode_dokumen' => 'FORMULIR-LAB-B', 'sel' => []], 'draf' => ['sel' => []]]),
+                'skema_versi' => 1,
+                'berlaku_mulai' => '2024-01-01',
+            ])->id,
             'workbookStudio' => $this->workbookLabB($labB),
         ];
     }

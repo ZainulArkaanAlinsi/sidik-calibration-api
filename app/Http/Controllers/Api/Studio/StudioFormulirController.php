@@ -89,7 +89,7 @@ class StudioFormulirController extends Controller
 
         abort_if($paket === null && $peta === null, 404, 'Formulir tidak ditemukan.');
 
-        $versi = $paket === null ? collect() : PaketAcuanVersi::query()
+        $versiFormulir = $paket === null ? collect() : PaketAcuanVersi::query()
             ->where('paket_acuan_id', $paket->id)->where('jenis', PaketAcuanVersi::JENIS_BENTUK)
             ->orderByDesc('nomor_versi')->get(['id', 'paket_acuan_id', 'organization_id', 'jenis', 'nomor_versi', 'status', 'isi_sha256',
                 'berlaku_mulai', 'berlaku_sampai', 'alasan', 'dibuat_oleh', 'diajukan_oleh', 'disahkan_oleh', 'disahkan_pada', 'dasar_versi_id', 'simulasi_terakhir_id']);
@@ -100,7 +100,7 @@ class StudioFormulirController extends Controller
             'ada_berkas' => $peta !== null,
             'sudah_disemai' => $paket !== null,
             'versi_berlaku_id' => $paket === null ? null : $this->sumber->versiBerlaku($org, $paket->kode_profil)?->id,
-            'versi' => $versi->map(fn (PaketAcuanVersi $v): array => $this->ringkasVersi($v))->all(),
+            'versi' => $versiFormulir->map(fn (PaketAcuanVersi $v): array => $this->ringkasVersi($v))->all(),
         ]]);
     }
 
@@ -129,27 +129,27 @@ class StudioFormulirController extends Controller
     }
 
     /** `GET /studio/formulir/versi/{versi}` — satu versi lengkap dengan isinya. */
-    public function versi(Request $request, PaketAcuanVersi $versi): JsonResponse
+    public function versi(Request $request, PaketAcuanVersi $versiFormulir): JsonResponse
     {
-        $this->pastikan($request, $versi);
+        $this->pastikan($request, $versiFormulir);
 
-        return $this->json(['data' => $this->bentukVersi($versi, true)]);
+        return $this->json(['data' => $this->bentukVersi($versiFormulir, true)]);
     }
 
     /** `POST /studio/formulir/versi/{versi}/validasi` — periksa tanpa menyimpan (isi opsional = isi tersimpan). */
-    public function validasi(Request $request, PaketAcuanVersi $versi): JsonResponse
+    public function validasi(Request $request, PaketAcuanVersi $versiFormulir): JsonResponse
     {
-        $this->pastikan($request, $versi);
-        $isi = $request->has('isi') ? $request->json('isi') : $versi->isiTerurai();
+        $this->pastikan($request, $versiFormulir);
+        $isi = $request->has('isi') ? $request->json('isi') : $versiFormulir->isiTerurai();
         $galat = is_array($isi) ? $this->validator->periksa($isi) : ['isi: harus berupa objek {peta, draf}.'];
 
         return $this->json(['sah' => $galat === [], 'galat' => $galat]);
     }
 
     /** `PUT /studio/formulir/versi/{versi}/isi` — ganti SELURUH isi draf. */
-    public function ganti(Request $request, PaketAcuanVersi $versi): JsonResponse
+    public function ganti(Request $request, PaketAcuanVersi $versiFormulir): JsonResponse
     {
-        $this->pastikan($request, $versi);
+        $this->pastikan($request, $versiFormulir);
         $data = $request->validate([
             'isi' => ['required', 'array'],
             'alasan' => ['required', 'string', 'min:3', 'max:'.AlasanAksi::MAKS],
@@ -157,7 +157,7 @@ class StudioFormulirController extends Controller
         ], ['alasan.required' => 'Alasan wajib diisi.', 'alasan.min' => 'Alasan minimal 3 karakter.']);
 
         return $this->jalankan(fn (): JsonResponse => $this->json(['data' => $this->bentukVersi(
-            $this->alur->gantiIsi($versi, $request->user(), $request->json('isi'), $data['base_isi_sha256'], $data['alasan']),
+            $this->alur->gantiIsi($versiFormulir, $request->user(), $request->json('isi'), $data['base_isi_sha256'], $data['alasan']),
             true,
         )]));
     }
@@ -166,9 +166,9 @@ class StudioFormulirController extends Controller
      * `PUT /studio/formulir/versi/{versi}/jalur` — satu perubahan per jalur ("peta/sel/3/x").
      * `aksi`: ubah (bawaan) | tambah (tambah elemen ke daftar di jalur) | hapus.
      */
-    public function jalur(Request $request, PaketAcuanVersi $versi): JsonResponse
+    public function jalur(Request $request, PaketAcuanVersi $versiFormulir): JsonResponse
     {
-        $this->pastikan($request, $versi);
+        $this->pastikan($request, $versiFormulir);
         $data = $request->validate([
             'jalur' => ['required', 'string', 'max:200'],
             'aksi' => ['sometimes', 'string', 'in:ubah,tambah,hapus'],
@@ -178,30 +178,30 @@ class StudioFormulirController extends Controller
         ], ['alasan.required' => 'Alasan wajib diisi.', 'alasan.min' => 'Alasan minimal 3 karakter.']);
         $aksi = $data['aksi'] ?? 'ubah';
 
-        return $this->jalankan(function () use ($request, $versi, $data, $aksi): JsonResponse {
-            [$isiBaru, $lama] = AlurVersiFormulir::terapkanJalur($versi->isiTerurai(), $data['jalur'], $aksi, $request->json('nilai'));
+        return $this->jalankan(function () use ($request, $versiFormulir, $data, $aksi): JsonResponse {
+            [$isiBaru, $lama] = AlurVersiFormulir::terapkanJalur($versiFormulir->isiTerurai(), $data['jalur'], $aksi, $request->json('nilai'));
 
             return $this->json(['data' => $this->bentukVersi(
-                $this->alur->gantiIsi($versi, $request->user(), $isiBaru, $data['base_isi_sha256'], $data['alasan'], ['jalur' => $data['jalur'], 'aksi' => $aksi], $lama, $request->json('nilai')),
+                $this->alur->gantiIsi($versiFormulir, $request->user(), $isiBaru, $data['base_isi_sha256'], $data['alasan'], ['jalur' => $data['jalur'], 'aksi' => $aksi], $lama, $request->json('nilai')),
                 true,
             )]);
         });
     }
 
-    public function ajukan(Request $request, PaketAcuanVersi $versi): JsonResponse
+    public function ajukan(Request $request, PaketAcuanVersi $versiFormulir): JsonResponse
     {
-        $this->pastikan($request, $versi);
+        $this->pastikan($request, $versiFormulir);
         $alasan = AlasanAksi::baca($request);
 
-        return $this->jalankan(fn (): JsonResponse => $this->json(['data' => $this->bentukVersi($this->alur->ajukan($versi, $request->user(), (string) $alasan))]));
+        return $this->jalankan(fn (): JsonResponse => $this->json(['data' => $this->bentukVersi($this->alur->ajukan($versiFormulir, $request->user(), (string) $alasan))]));
     }
 
-    public function simulasi(Request $request, PaketAcuanVersi $versi): JsonResponse
+    public function simulasi(Request $request, PaketAcuanVersi $versiFormulir): JsonResponse
     {
-        $this->pastikan($request, $versi);
+        $this->pastikan($request, $versiFormulir);
 
-        return $this->jalankan(function () use ($request, $versi): JsonResponse {
-            $sim = $this->alur->simulasikan($versi, $request->user());
+        return $this->jalankan(function () use ($request, $versiFormulir): JsonResponse {
+            $sim = $this->alur->simulasikan($versiFormulir, $request->user());
 
             return $this->json(['data' => [
                 'id' => $sim->id,
@@ -214,9 +214,9 @@ class StudioFormulirController extends Controller
     }
 
     /** `POST .../aktifkan` — `berlaku_mulai` (YYYY-MM-DD, >= hari ini), `simulasi_id`, `alasan`, `pengakuan{butir:alasan}`. */
-    public function aktifkan(Request $request, PaketAcuanVersi $versi): JsonResponse
+    public function aktifkan(Request $request, PaketAcuanVersi $versiFormulir): JsonResponse
     {
-        $this->pastikan($request, $versi);
+        $this->pastikan($request, $versiFormulir);
         $data = $request->validate([
             'berlaku_mulai' => ['required', 'date_format:Y-m-d'],
             'simulasi_id' => ['required', 'integer'],
@@ -226,38 +226,38 @@ class StudioFormulirController extends Controller
         ], ['alasan.required' => 'Alasan wajib diisi.', 'alasan.min' => 'Alasan minimal 3 karakter.', 'berlaku_mulai.date_format' => 'Tanggal berlaku harus berformat YYYY-MM-DD.']);
 
         return $this->jalankan(fn (): JsonResponse => $this->json(['data' => $this->bentukVersi(
-            $this->alur->aktifkan($versi, $request->user(), $data['berlaku_mulai'], (int) $data['simulasi_id'], $data['alasan'], $data['pengakuan'] ?? []),
+            $this->alur->aktifkan($versiFormulir, $request->user(), $data['berlaku_mulai'], (int) $data['simulasi_id'], $data['alasan'], $data['pengakuan'] ?? []),
         )]));
     }
 
-    public function tolak(Request $request, PaketAcuanVersi $versi): JsonResponse
+    public function tolak(Request $request, PaketAcuanVersi $versiFormulir): JsonResponse
     {
-        $this->pastikan($request, $versi);
+        $this->pastikan($request, $versiFormulir);
         $alasan = AlasanAksi::baca($request);
 
-        return $this->jalankan(fn (): JsonResponse => $this->json(['data' => $this->bentukVersi($this->alur->tolak($versi, $request->user(), (string) $alasan))]));
+        return $this->jalankan(fn (): JsonResponse => $this->json(['data' => $this->bentukVersi($this->alur->tolak($versiFormulir, $request->user(), (string) $alasan))]));
     }
 
-    public function tarik(Request $request, PaketAcuanVersi $versi): JsonResponse
+    public function tarik(Request $request, PaketAcuanVersi $versiFormulir): JsonResponse
     {
-        $this->pastikan($request, $versi);
+        $this->pastikan($request, $versiFormulir);
         $alasan = AlasanAksi::baca($request);
 
-        return $this->jalankan(fn (): JsonResponse => $this->json(['data' => $this->bentukVersi($this->alur->tarik($versi, $request->user(), (string) $alasan))]));
+        return $this->jalankan(fn (): JsonResponse => $this->json(['data' => $this->bentukVersi($this->alur->tarik($versiFormulir, $request->user(), (string) $alasan))]));
     }
 
     /** `GET /studio/formulir/versi/{versi}/riwayat` — log alur + suntingan, terbaru dulu. */
-    public function riwayat(Request $request, PaketAcuanVersi $versi): JsonResponse
+    public function riwayat(Request $request, PaketAcuanVersi $versiFormulir): JsonResponse
     {
-        $this->pastikan($request, $versi);
+        $this->pastikan($request, $versiFormulir);
 
         return $this->json(['data' => [
-            'log' => PaketAcuanLog::query()->where('paket_acuan_versi_id', $versi->id)->orderByDesc('id')->get()
+            'log' => PaketAcuanLog::query()->where('paket_acuan_versi_id', $versiFormulir->id)->orderByDesc('id')->get()
                 ->map(fn (PaketAcuanLog $l): array => [
                     'id' => $l->id, 'aksi' => $l->aksi, 'dari' => $l->status_dari, 'ke' => $l->status_ke, 'user_id' => $l->user_id,
                     'alasan' => $l->alasan, 'rincian' => $l->rincian, 'waktu' => $l->created_at?->toIso8601String(),
                 ])->all(),
-            'suntingan' => PaketAcuanSuntingan::query()->where('paket_acuan_versi_id', $versi->id)->orderByDesc('id')->get()
+            'suntingan' => PaketAcuanSuntingan::query()->where('paket_acuan_versi_id', $versiFormulir->id)->orderByDesc('id')->get()
                 ->map(fn (PaketAcuanSuntingan $s): array => [
                     'id' => $s->id, 'jalur' => trim($s->lembar.'/'.($s->kunci_baris ? $s->kunci_baris.'/' : '').$s->kolom, '/'),
                     'lama' => $s->nilai_lama, 'baru' => $s->nilai_baru, 'alasan' => $s->alasan, 'user_id' => $s->user_id,
@@ -268,10 +268,10 @@ class StudioFormulirController extends Controller
 
     // ─── penunjang ──────────────────────────────────────────────────────────
 
-    private function pastikan(Request $request, PaketAcuanVersi $versi): void
+    private function pastikan(Request $request, PaketAcuanVersi $versiFormulir): void
     {
-        PenjagaOrganisasi::pastikanSatu($request, $versi);
-        abort_if($versi->jenis !== PaketAcuanVersi::JENIS_BENTUK, 404);
+        PenjagaOrganisasi::pastikanSatu($request, $versiFormulir);
+        abort_if($versiFormulir->jenis !== PaketAcuanVersi::JENIS_BENTUK, 404);
     }
 
     private function jalankan(callable $aksi): JsonResponse
