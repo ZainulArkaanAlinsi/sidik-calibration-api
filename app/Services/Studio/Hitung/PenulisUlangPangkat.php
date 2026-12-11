@@ -24,6 +24,21 @@ final class PenulisUlangPangkat
 {
     public const FUNGSI = 'SIDIK.PANGKAT';
 
+    /**
+     * Pengurangan `-` di dalam rumus ber-`ABS(` (idiom "nilai terdekat":
+     * `ABS(rentang-x)`). PhpSpreadsheet 5.10 memperlakukan teks kosong ("") yang
+     * dikurangkan dari larik sebagai 0; Excel memberi #VALUE! — selisih ini yang
+     * membuat INDEX/MATCH nilai-terdekat tidak jatuh ke cabang galat seperti Excel.
+     */
+    public const FUNGSI_KURANG = 'SIDIK.KURANG';
+
+    /**
+     * Operator urutan `<`, `<=`, `>`, `>=` → `SIDIK.BANDING(a,b,"op")`. PhpSpreadsheet
+     * 5.10 membandingkan teks kosong ("") dengan angka sebagai 0 (`""<=10` BENAR);
+     * Excel mengurutkan angka < teks < boolean, jadi `""<=10` SALAH.
+     */
+    public const FUNGSI_BANDING = 'SIDIK.BANDING';
+
     private const OPERATOR_BINER = ['+', '-', '*', '/', '&', '=', '<>', '<', '>', '<=', '>='];
 
     private function __construct() {}
@@ -33,7 +48,11 @@ final class PenulisUlangPangkat
     {
         $polos = preg_replace('/"(?:[^"]|"")*"/', '""', $rumus) ?? $rumus;
 
-        if (! str_contains($polos, '^')) {
+        $ubahKurang = stripos($polos, 'ABS(') !== false && str_contains($polos, '-');
+
+        $ubahBanding = preg_match('/<(?![>])|(?<![<])>/', $polos) === 1;
+
+        if (! str_contains($polos, '^') && ! $ubahKurang && ! $ubahBanding) {
             return null;
         }
 
@@ -103,6 +122,8 @@ final class PenulisUlangPangkat
                     $op = (string) $nilai;
                     $hasil = match (true) {
                         $op === '^' => ['ops', self::FUNGSI.'('.$a[1].','.$b[1].')'],
+                        $ubahBanding && in_array($op, ['<', '<=', '>', '>='], true) => ['ops', self::FUNGSI_BANDING.'('.$a[1].','.$b[1].',"'.$op.'")'],
+                        $op === '-' && $ubahKurang => ['ops', self::FUNGSI_KURANG.'('.$a[1].','.$b[1].')'],
                         $op === ':' && $a[0] === 'ref' && $b[0] === 'ref' => ['ref', $a[1].':'.self::tanpaLembarSama($a[1], $b[1])],
                         $op === '∪' => ['ref', '('.$a[1].','.$b[1].')'],
                         $op === '∩' => ['ref', '('.$a[1].' '.$b[1].')'],

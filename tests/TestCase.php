@@ -24,6 +24,9 @@ abstract class TestCase extends BaseTestCase
         // (sebelum semua penetapan = perilaku bawaan lama) supaya tes yang memanggil kalkulator langsung deterministik.
         ParameterKeputusanMetode::tanggalTanpaLingkupUntukUji('2000-01-01');
 
+        // Mesin dev menyimpan sandi master di env; test harus tetap lewat prompt/fixture sendiri.
+        putenv('SIDIK_MASTER_SANDI');
+
         // Livewire menyimpan status "sudah merender komponen" di properti STATIS (SupportAutoInjectedAssets),
         // yang hidup melewati pergantian aplikasi antar-test. Test yang menyentuh panel Filament (mis.
         // SuperAdminAksesTest) meninggalkannya true, lalu GET halaman biasa di test berikutnya disuntiki

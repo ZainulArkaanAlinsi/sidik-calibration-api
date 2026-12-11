@@ -11,6 +11,7 @@ use App\Services\Studio\Workbook\KunciJenisWorkbook;
 use App\Services\Studio\Workbook\PembacaXlsmWorkbook;
 use App\Services\Studio\Workbook\PenyapuTempWorkbook;
 use App\Services\Studio\Workbook\PetaProfilWorkbook;
+use App\Support\SandiMasterEnv;
 use App\Support\Simulasi;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Auth;
@@ -59,7 +60,7 @@ use Throwable;
  * `Project-PT-Sidik/alat-alat-Pt-Sidik`, rekursif) = satu workbook; nama =
  * nama folder.
  *
- * `--xlsm`: berkas `.xlsm` ATAU `.xlsx`. Sandi diminta SEKALI lewat prompt
+ * `--xlsm`: berkas `.xlsm` ATAU `.xlsx`. Sandi dibaca dari env `SIDIK_MASTER_SANDI` bila terisi; bila tidak, diminta SEKALI lewat prompt
  * tersembunyi (`secret()`) — HANYA bila ada berkas yang bersandi (paket OLE);
  * `.xlsx`/`.xlsm` tanpa sandi tidak memintanya (tahap C). Sandi dipakai untuk
  * semua berkas, tidak pernah dicetak, dilog, atau disimpan. Sandi salah pada
@@ -277,7 +278,7 @@ class ImporWorkbookStudio extends Command
 
         // Sandi hanya ditanya bila ada berkas bersandi (paket OLE).
         $perluSandi = array_filter($berkas, static fn (string $f): bool => PembacaXlsmWorkbook::bersandi($f)) !== [];
-        $sandi = $perluSandi ? (string) $this->secret('Sandi workbook (tidak ditampilkan, tidak disimpan)') : '';
+        $sandi = $perluSandi ? $this->sandiWorkbook() : '';
 
         $baris = [];
         $gagal = 0;
@@ -530,6 +531,16 @@ class ImporWorkbookStudio extends Command
         if ($byte($sekarang) < $byte($target)) {
             ini_set('memory_limit', $target);
         }
+    }
+
+    /**
+     * Sandi master: env `SIDIK_MASTER_SANDI` bila terisi (jalur non-interaktif,
+     * dibaca di proses, tidak pernah dicetak/dilog/disimpan); bila tidak,
+     * prompt tersembunyi seperti biasa.
+     */
+    private function sandiWorkbook(): string
+    {
+        return SandiMasterEnv::baca() ?? (string) $this->secret('Sandi workbook (tidak ditampilkan, tidak disimpan)');
     }
 
     private function sensor(string $pesan, #[\SensitiveParameter] string $sandi): string
