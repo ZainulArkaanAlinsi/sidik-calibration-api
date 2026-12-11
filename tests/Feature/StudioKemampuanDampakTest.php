@@ -141,4 +141,64 @@ class StudioKemampuanDampakTest extends TestCase
         $this->assertSame($sebelumMenunggu, $this->angkaTersimpan($idMenunggu));
         $this->assertSame(Certificate::STATUS_TERBIT, Certificate::where('calibration_session_id', $idTerbit)->value('status'));
     }
+
+    /**
+     * 11 Des 2026 - jalur Studio -> sesi BARU untuk CMC di tabel kemampuan (DB): sesi yang disimpan SESUDAH sunting CMC
+     * memakai lantai baru, sesi lama tetap.
+     *
+     * Hitung tangan: pita 0,60-1,00 g/mL v1 = 0,00051; U_A = max(U_hitung, 0,00051) (titik 1 terlantai tepat 0,00051).
+     * Pita jadi 0,0015 g/mL (di atas U_hitung tiap titik, dicek lewat prasyarat) -> sesi B: U95 = max(U_hitung, 0,0015)
+     * = 0,0015 tepat, selisih = 0,0015 - U_A. Hanya U yang bergeser; koreksi tidak.
+     */
+    public function test_sesi_baru_sesudah_sunting_cmc_memakai_lantai_baru_dan_sesi_lama_tidak_bergeser(): void
+    {
+        $org = Organization::factory()->create();
+        $kategori = EquipmentCategory::factory()->create(['organization_id' => $org->id, 'kode' => 'densitas', 'nama' => 'Densitas']);
+        $pita = null;
+
+        foreach ([[1.10, 1.70, 0.00070], [0.60, 1.00, 0.00051]] as [$min, $maks, $cmc]) {
+            $baris = CalibrationCapability::factory()->create([
+                'organization_id' => $org->id, 'equipment_category_id' => $kategori->id, 'nama_alat' => 'Hydrometer',
+                'range_min' => $min, 'range_max' => $maks, 'satuan' => 'g/mL', 'ketidakpastian_terbaik' => $cmc,
+                'satuan_ketidakpastian' => 'g/mL', 'faktor_cakupan' => 2, 'metode' => 'SIDIK-IK-CAL-0525 (Metode Cuckcow)',
+            ]);
+            $pita = $min === 0.60 ? $baris : $pita;
+        }
+
+        $alat = Equipment::factory()->create([
+            'organization_id' => $org->id, 'equipment_category_id' => $kategori->id,
+            'nama_alat' => 'Hydrometer Alla France L50', 'nama_alat_kemampuan' => 'Hydrometer',
+            'serial_number' => '350015', 'satuan' => 'g/ml', 'range_min' => 0.600, 'range_max' => 0.650, 'resolusi' => 0.0005,
+        ]);
+        Standard::factory()->create(['organization_id' => $org->id, 'nama' => 'Analytical Balance Fujitsu', 'satuan_ketidakpastian' => 'g']);
+        $teknisi = User::factory()->create(['organization_id' => $org->id, 'role' => User::ROLE_TEKNISI, 'status' => User::STATUS_AKTIF]);
+        $pemilik = $this->akunLab($org, User::ROLE_SUPER_ADMIN, 'pemilik@sidik.test');
+
+        $idA = $this->actingAs($teknisi)->postJson('/api/calibrations', $this->payload($alat))->assertSuccessful()->json('data.id');
+        $this->app['auth']->forgetGuards();
+        $a = $this->angkaTersimpan($idA);
+        $this->assertCount(3, $a);
+
+        foreach ($a as $ke => $u) {
+            $this->assertGreaterThanOrEqual(0.00051, $u + 1e-8, "titik {$ke}: tidak di bawah lantai v1");
+            $this->assertLessThan(0.0015, $u, "titik {$ke}: prasyarat lantai baru mengikat");
+        }
+
+        $this->studio($pemilik, 'PUT', "/api/studio/kemampuan/{$pita->id}", [
+            'ketidakpastian_terbaik' => 0.0015, 'konfirmasi_lampiran' => true, 'alasan' => 'uji jalur Studio ke sesi baru',
+        ])->assertOk();
+
+        $this->assertSame($a, $this->angkaTersimpan($idA), 'sesi lama tidak tersentuh oleh sunting CMC');
+
+        $idB = $this->actingAs($teknisi)->postJson('/api/calibrations', $this->payload($alat))->assertSuccessful()->json('data.id');
+        $this->app['auth']->forgetGuards();
+        $b = $this->angkaTersimpan($idB);
+
+        foreach ($b as $ke => $u) {
+            $this->assertEqualsWithDelta(0.0015, $u, 1e-8, "titik {$ke}: lantai baru 0,0015 g/mL");
+            $this->assertEqualsWithDelta(0.0015 - $a[$ke], $u - $a[$ke], 1e-8, "titik {$ke}: selisih = 0,0015 - U_A");
+        }
+
+        $this->assertSame($a, $this->angkaTersimpan($idA), 'sesi lama tetap sesudah sesi baru disimpan');
+    }
 }

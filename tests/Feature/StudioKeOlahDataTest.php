@@ -44,11 +44,17 @@ class StudioKeOlahDataTest extends TestCase
 
     private function buatDrafBalok19(float $nilai): PaketAcuanVersi
     {
+        return $this->buatDrafSel('balok_ukur', '19.0', 'nilai_terkoreksi_mm', $nilai);
+    }
+
+    private function buatDrafSel(string $lembar, string $kunci, string $kolom, float $nilai): PaketAcuanVersi
+    {
         $r = $this->studio($this->penyunting, 'POST', '/api/studio/data-acuan/paket/micrometer/draf', ['alasan' => self::ALASAN])->assertCreated();
         $v = PaketAcuanVersi::query()->findOrFail($r->json('data.versi_id'));
         $this->studio($this->penyunting, 'PUT', "/api/studio/data-acuan/versi/{$v->id}/sel", [
-            'lembar' => 'balok_ukur', 'kunci_baris' => '19.0', 'kolom' => 'nilai_terkoreksi_mm',
+            'lembar' => $lembar, 'kunci_baris' => $kunci, 'kolom' => $kolom,
             'nilai' => $nilai, 'alasan' => self::ALASAN, 'base_isi_sha256' => JsonKanonik::sha256((string) $v->fresh()->isi),
+            'konfirmasi_kolom' => true,
         ])->assertOk();
 
         return $v->fresh();
@@ -107,6 +113,55 @@ class StudioKeOlahDataTest extends TestCase
         $this->assertSame([$this->v1->id, $this->v1->id, $this->v1->id], $this->stempelSesi($idA));
         $this->hitungUlang($idA);
         $this->assertSame($a, $this->angkaSesi($idA));
+        $this->assertSame([$this->v1->id, $this->v1->id, $this->v1->id], $this->stempelSesi($idA));
+    }
+
+    /**
+     * Baris CMC (pita 25-50 mm, `DATABASE!T6`) disunting lewat Studio: lantai U95 sesi BARU naik.
+     *
+     * Hitung tangan: pita B v1 = 0,87 um = 0,00087 mm. U95 sesi A = max(U_hitung, 0,00087); lantai v1 TIDAK mengikat
+     * (U_hitung 0,00090467 mm > 0,00087), jadi angka A adalah hitungan murni. Pita B jadi 1,20 um = 0,00120 mm >
+     * U_hitung, maka sesi B: U95 = max(U_hitung, 0,00120) = 0,00120 mm, selisih = 0,00120 - U_A tiap titik.
+     * Koreksi/rata-rata tidak bergeser (CMC hanya melantai U). Sesi A tetap bernilai A sesudah hitung-ulang (stempel v1).
+     */
+    public function test_sunting_baris_cmc_lewat_studio_menaikkan_lantai_u95_sesi_baru_dan_tidak_menyentuh_sesi_lama(): void
+    {
+        $payload = $this->payloadMicrometer(['tanggal_kalibrasi' => now()->toDateString()]);
+        $this->assertSame('B', $this->v1->isiTerurai()['cmc'][1]['kode']);
+        $this->assertEqualsWithDelta(0.87, $this->v1->isiTerurai()['cmc'][1]['u95_um'], 1e-12, 'pita B v1 = DATABASE!T6');
+
+        $idA = $this->simpanSesi($payload);
+        $a = $this->angkaSesi($idA);
+        $this->hitungUlang($idA);
+        $aPenuh = $this->angkaSesi($idA);
+
+        foreach ($a as $i => $t) {
+            $u = (float) $t['ketidakpastian_diperluas'];
+            $this->assertGreaterThan(0.00087, $u, "titik {$i}: lantai v1 tidak mengikat");
+            $this->assertLessThan(0.00120, $u, "titik {$i}: prasyarat lantai baru mengikat");
+        }
+
+        $v2 = $this->buatDrafSel('pita_cmc', 'B', 'u95_um', 1.20);
+        $this->aktifkanLewatStudio($v2);
+
+        $idB = $this->simpanSesi($payload);
+        $b = $this->angkaSesi($idB);
+        $this->assertSame([$v2->id, $v2->id, $v2->id], $this->stempelSesi($idB));
+
+        foreach ($b as $i => $t) {
+            $this->assertEqualsWithDelta(0.00120, (float) $t['ketidakpastian_diperluas'], 1e-9, "titik {$i}: lantai baru 1,20 um = 0,00120 mm");
+            $this->assertEqualsWithDelta(
+                0.00120 - (float) $a[$i]['ketidakpastian_diperluas'],
+                (float) $t['ketidakpastian_diperluas'] - (float) $a[$i]['ketidakpastian_diperluas'],
+                1e-9,
+            );
+            $this->assertSame($a[$i]['koreksi'], $t['koreksi'], "titik {$i}: CMC tidak menggeser koreksi");
+            $this->assertSame($a[$i]['rata_rata'], $t['rata_rata'], "titik {$i}: CMC tidak menggeser rata-rata");
+        }
+
+        $this->assertSame([$this->v1->id, $this->v1->id, $this->v1->id], $this->stempelSesi($idA));
+        $this->hitungUlang($idA);
+        $this->assertSame($aPenuh, $this->angkaSesi($idA), 'sesi lama utuh (hitung-ulang memakai stempel v1)');
         $this->assertSame([$this->v1->id, $this->v1->id, $this->v1->id], $this->stempelSesi($idA));
     }
 
