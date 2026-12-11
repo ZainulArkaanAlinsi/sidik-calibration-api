@@ -310,6 +310,19 @@ else
     ( php artisan acuan:impor-awal --dry-run --ringkasan-json=storage/app/acuan-dry-run.json >/tmp/acuan-dry-run.log 2>&1 || true ) &
 fi
 
+# Samakan DB dengan JSON sebelum sumber acuan pindah ke `db` (rollout tahap 3; keputusan pemilik 10-11 Des 2026).
+#
+# Paket yang v1-nya (hasil impor awal) ketinggalan dari berkas JSON diberi versi baru lewat alur Studio
+# (draf -> simulasi -> simpan langsung oleh super_admin). Versi lama TIDAK dihapus/ditimpa. Idempoten dan sempit:
+# hanya paket yang satu-satunya versinya v1 impor; sekali ada versi Studio, paket itu tidak disentuh lagi.
+# Simulasi yang menuntut pengakuan (angka bergeser) = berhenti tanpa mengesahkan. Perlu paket sudah ada
+# (impor awal di atas / deploy sebelumnya). `|| true`: gagalnya tidak boleh menjatuhkan server; paket tanpa
+# versi baru tetap dihitung benar (versi lama + cadangan berkas JSON per kunci), dan galatnya tercetak di log.
+if [ "${ACUAN_SAMAKAN_JSON_ON_BOOT}" = "true" ]; then
+    tahap "samakan data acuan DB dengan JSON"
+    php artisan acuan:samakan-dengan-json || echo "!! acuan:samakan-dengan-json kode keluar $? — boot TETAP lanjut; baca baris galat di atas." >&2
+fi
+
 # Direktori perusahaan rujukan (10.320 PT) dimuat di sini, bukan lewat shell.
 #
 # ## Kenapa di boot, bukan sekali manual

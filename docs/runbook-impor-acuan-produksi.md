@@ -53,7 +53,7 @@ berkas (dihitung `docs/skrip/hitung-baris-cadangan.py`) cocok dengan sensus di a
 | `berlaku_mulai` | tanggal kalibrasi sesi tertua organisasi yang alatnya dihitung profil itu, atau `2024-01-01` | 07 §3 |
 | Idempoten | **ya**. Paket yang sudah punya versi `data` tidak ditulis; versi 1-nya hanya diadu sha256 | run kedua §3: 0 baris baru |
 | Menimpa yang sudah ada | **tidak pernah**. Versi 1 yang beda → galat (kode keluar 1) menyebut kedua sha256; hash tersimpan yang rusak → galat; paket soft delete → galat; semuanya tanpa tulis | `ImporAwalAcuanTest` (10 tes lama + 5 baru) |
-| Mengubah angka sertifikat / hitung | **tidak**, selama `DATA_ACUAN_SUMBER=json` (dipatok di `render.yaml`): `SumberAcuan::isi()` memakai versi DB hanya bila sumbernya `db`, `PenentuVersiAcuan::jalankanDengan()` memulangkan hasil tanpa versi, dan lembar-kerja tidak memuat `versi_acuan`. Yang berubah hanya apa yang terlihat di layar Data Acuan Studio | `SumberAcuan.php:125`, `PenentuVersiAcuan.php:227,283`, `CalibrationController.php:415` |
+| Mengubah angka sertifikat / hitung | **tidak**, selama `DATA_ACUAN_SUMBER=json` (keadaan saat runbook ini ditulis; sejak 11 Des 2026 render.yaml = `db`, lihat 07 §2b): `SumberAcuan::isi()` memakai versi DB hanya bila sumbernya `db`, `PenentuVersiAcuan::jalankanDengan()` memulangkan hasil tanpa versi, dan lembar-kerja tidak memuat `versi_acuan`. Yang berubah hanya apa yang terlihat di layar Data Acuan Studio | `SumberAcuan.php:125`, `PenentuVersiAcuan.php:227,283`, `CalibrationController.php:415` |
 | Akibat tak langsung | `GET /api/data-acuan/paket` berhenti menjawab "belum diimpor" untuk 25 paket; draf Studio dari master punya paket untuk dirujuk (`DrafAcuanMaster` sengaja tidak membuat paket sendiri) | `DataAcuanController.php:55-85`, `DrafAcuanMaster.php:33` |
 
 **Risiko menimpa data produksi yang sudah ada: tidak ada jalur menimpa di kode.** Kasus yang bisa
@@ -158,7 +158,7 @@ organisasi**, 0 sesi. `APP_KEY` acak lewat env, tanpa `.env`, `DB_DATABASE` dice
 ## 4. Urutan eksekusi (tiap langkah menunggu yang sebelumnya)
 
 Syarat tetap (`07` §2a): tahap 1 (migrasi) sudah live dan `GET /api/health` memulangkan
-`deploy.versi` yang cocok; `DATA_ACUAN_SUMBER` masih `json`; tidak ada deploy lain yang
+`deploy.versi` yang cocok; `DATA_ACUAN_SUMBER` masih `json` (bila belum pindah ke `db`, 07 §2b); tidak ada deploy lain yang
 menggantung (satu push, satu deploy). Akibatnya ada **tiga deploy berurutan**, masing-masing
 menunggu yang sebelumnya terverifikasi: (0) PR kode+dokumen ini, (1) commit penyalaan,
 (2) commit pengembalian.
@@ -231,7 +231,7 @@ menunggu yang sebelumnya terverifikasi: (0) PR kode+dokumen ini, (1) commit peny
    yang sama pada salinan hasil pemulihan cadangan — sekaligus menutup celah "pemulihan belum
    diuji" di langkah 1.
 4. Konfirmasi `render.yaml` masih `ACUAN_IMPOR_AWAL_ON_BOOT` = `"false"` dan
-   `DATA_ACUAN_SUMBER` = `json`.
+   `DATA_ACUAN_SUMBER` = `json` (atau `db` bila 07 §2b sudah dijalankan).
 5. **Cocokkan sha256 dengan repo secara independen** (argumen ketiga = jumlah paket yang wajib
    terbaca; skrip gagal bila kurang, jadi log terpotong tidak lolos):
 
@@ -376,7 +376,7 @@ adalah deploy terpisah dan tidak menulis ke database produksi.
 Urutan dari paling ringan. Jalur A cukup untuk hampir semua keadaan.
 
 **A. Biarkan baris, matikan sakelar (commit 2).** Tidak menghapus apa pun. Aman karena selama
-`DATA_ACUAN_SUMBER=json` tidak ada jalur hitung atau sertifikat yang membaca baris-baris ini
+`DATA_ACUAN_SUMBER=json` (sebelum 07 §2b) tidak ada jalur hitung atau sertifikat yang membaca baris-baris ini
 (§1). Dipakai bila yang mengganggu hanya sakelarnya (impor jalan tiap boot).
 
 **B. Hapus baris impor secara terarah** — tulis ke produksi: lewat urutan
