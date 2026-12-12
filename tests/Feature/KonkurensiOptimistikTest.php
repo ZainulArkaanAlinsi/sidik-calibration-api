@@ -114,7 +114,11 @@ class KonkurensiOptimistikTest extends TestCase
             $this->assertSame(['KAL/2026/0100', 'KAL/2026/0100-R1'], $nomor, $q);
         }
 
-        $rencana = json_encode(DB::select("EXPLAIN QUERY PLAN SELECT id FROM certificates WHERE organization_id = ? AND nomor_norm LIKE 'KAL20260100%' ESCAPE '!'", [$this->lab->id]));
+        $driver = DB::connection()->getDriverName();
+        $explainSql = $driver === 'sqlite'
+            ? "EXPLAIN QUERY PLAN SELECT id FROM certificates WHERE organization_id = ? AND nomor_norm LIKE 'KAL20260100%' ESCAPE '!'"
+            : "EXPLAIN SELECT id FROM certificates WHERE organization_id = ? AND nomor_norm LIKE 'KAL20260100%' ESCAPE '!'";
+        $rencana = json_encode(DB::select($explainSql, [$this->lab->id]));
         $this->assertStringContainsString('certificates_org_nomor_norm_index', $rencana);
         $this->assertNotNull($r->fresh()->nomor_norm);
     }
