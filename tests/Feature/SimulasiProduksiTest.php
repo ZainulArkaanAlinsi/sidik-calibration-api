@@ -202,8 +202,8 @@ class SimulasiProduksiTest extends TestCase
         $this->assertNotSame($this->orgAsli->id, $simId);
 
         $pengguna = User::query()->where('organization_id', $simId)->get();
-        // 1 SA + 2 admin + 3 teknisi + pelanggan (2 + 1 + 2)
-        $this->assertCount(11, $pengguna);
+        // 1 SA + 2 admin + 3 teknisi + 1 persona demo (SIM-Zainul Arkaan) + pelanggan (2 + 1 + 2)
+        $this->assertCount(12, $pengguna);
         $this->assertTrue($pengguna->every(fn (User $u) => str_ends_with($u->email, '@simulasi.invalid') && str_starts_with($u->name, 'SIM-')));
         $this->assertSame(1, $pengguna->where('role', User::ROLE_SUPER_ADMIN)->count());
         $this->assertSame(25, Equipment::query()->where('organization_id', $simId)->count());
@@ -215,7 +215,7 @@ class SimulasiProduksiTest extends TestCase
         $this->assertSame(0, $ulang['akun_baru']);
         $this->simulasi('POST', '/api/simulasi/siapkan', ['tahap' => 'alat', ...self::JUMLAH_KECIL])->assertOk()->assertJsonPath('data.alat', 25);
         $this->simulasi('POST', '/api/simulasi/siapkan', ['tahap' => 'sesi', ...self::JUMLAH_KECIL])->assertOk()->assertJsonPath('data.sesi_baru', 0);
-        $this->assertSame(11, User::query()->where('organization_id', $simId)->count());
+        $this->assertSame(12, User::query()->where('organization_id', $simId)->count());
 
         // Sandi yang dikembalikan sungguh bisa dipakai masuk lewat jalur biasa.
         $this->postJson('/api/login', ['identifier' => 'teknisi001@simulasi.invalid', 'password' => $sandi])
@@ -244,7 +244,7 @@ class SimulasiProduksiTest extends TestCase
 
         $this->assertTrue($penuh['selesai']);
         $this->assertNotNull($penuh['sandi'], 'belum ada akun, jadi panggilan ini yang menyetel sandi');
-        $this->assertSame(11, $penuh['akun_baru']);
+        $this->assertSame(12, $penuh['akun_baru']);
 
         // Panggilan lanjutan tidak membuat akun kembar dan tidak menyetel ulang sandi.
         $ulang = $this->simulasi('POST', '/api/simulasi/siapkan', ['tahap' => 'akun', ...self::JUMLAH_KECIL])
@@ -338,7 +338,7 @@ class SimulasiProduksiTest extends TestCase
         // Siapkan lagi sesudah bersih: hidup kembali tanpa kembar.
         $ulang = $this->simulasi('POST', '/api/simulasi/siapkan', ['tahap' => 'akun', ...self::JUMLAH_KECIL])->assertOk()->json('data');
         $this->assertSame(0, $ulang['akun_baru']);
-        $this->assertSame(11, User::query()->where('organization_id', $simId)->where('status', User::STATUS_AKTIF)->count());
+        $this->assertSame(12, User::query()->where('organization_id', $simId)->where('status', User::STATUS_AKTIF)->count());
     }
 
     public function test_limiter_hanya_dilewati_akun_simulasi_bertoken_sah_dan_login_tetap_dijaga(): void

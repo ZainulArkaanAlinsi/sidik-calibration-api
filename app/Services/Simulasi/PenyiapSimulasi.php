@@ -263,6 +263,23 @@ class PenyiapSimulasi
             }
         }
 
+        // Persona demo bernama (keputusan pemilik 12 Des 2026): satu akun pelanggan
+        // dengan nama yang pemilik kenali, supaya ia bisa login dan melihat alur utuh
+        // Pelanggan -> sertifikat. Tetap BERTANDA simulasi: organisasi SIMULASI, email
+        // @simulasi.invalid, dibersihkan `bersihkan` bersama baris simulasi lain.
+        $rencana[] = [
+            'email' => 'zainul.arkaan@'.Simulasi::DOMAIN,
+            'nama' => Simulasi::AWALAN.'Zainul Arkaan',
+            'role' => User::ROLE_PELANGGAN,
+            'employee_id' => null,
+            'pt' => [
+                'nama' => Simulasi::AWALAN.'PT Karya Logam',
+                'alamat' => 'Jl. Simulasi No. 1',
+                'email' => 'karya.logam@'.Simulasi::DOMAIN,
+                'peran' => CustomerMember::PERAN_PIC_UTAMA,
+            ],
+        ];
+
         for ($c = 1; $c <= $jumlah['pelanggan']; $c++) {
             $nomor = str_pad((string) $c, 3, '0', STR_PAD_LEFT);
             // 1–2 akun pelanggan per PT (PT ganjil dapat dua).
