@@ -34,6 +34,8 @@ use Throwable;
  */
 class PindaiLembarController extends Controller
 {
+    private const PENANDA_OTOMATIS = '*otomatis';
+
     public function baca(Request $request, PembacaLembarGemini $pembaca): JsonResponse
     {
         $validator = Validator::make($request->all(), [
@@ -75,18 +77,20 @@ class PindaiLembarController extends Controller
         $isi = (string) file_get_contents($file->getRealPath());
         $this->hapusSementara($file);
         $petunjuk = $data['petunjuk_alat'] ?? null;
-        [$profil, $skema] = $this->skemaSasaran($data['kode_profil'] ?? null, $petunjuk, $pembaca);
+        [$profil, $skema, $deteksiDariFoto] = $this->skemaSasaran($data['kode_profil'] ?? null, $petunjuk, $pembaca);
         $mulai = hrtime(true);
 
         // Foto yang SAMA (isi + model + petunjuk) dalam 30 menit tidak dibayar dua kali: tidak
         // memotong kuota, tidak memakai slot, tidak memanggil Gemini. Yang tersimpan hanya JSON hasil.
-        $kunciHasil = $pembaca->kunciHasil($isi, $petunjuk, $skema['profil'] ?? null);
+        // Deteksi dari foto: profil belum diketahui sebelum Gemini menjawab, jadi kunci cache memakai penanda
+        // `*otomatis`; kode yang TERDETEKSI tersimpan di dalam hasilnya (`kode_profil_terdeteksi`).
+        $kunciHasil = $pembaca->kunciHasil($isi, $petunjuk, $deteksiDariFoto ? self::PENANDA_OTOMATIS : ($skema['profil'] ?? null));
         $tersimpan = $pembaca->hasilTersimpan($kunciHasil);
         if ($tersimpan !== null) {
             $durasi = (int) round((hrtime(true) - $mulai) / 1_000_000);
             $this->catat($user->id, $tersimpan['model'], 'cache', null, $ukuran, $durasi, null, $tersimpan['data']);
 
-            return $this->jawab($tersimpan['data'], $tersimpan['model'], $durasi, 0, 0);
+            return $this->jawab($tersimpan['data'], $tersimpan['model'], $durasi, 0, 0, $profil);
         }
 
         // Batas panggilan Gemini BERSAMAAN untuk seluruh server: satu panggilan bisa memegang thread
@@ -105,7 +109,7 @@ class PindaiLembarController extends Controller
         try {
             // Kuota dihitung per PANGGILAN Gemini (utama + semantik). Jatah kurang untuk semantik = turun ke
             // perilaku lama (tanpa semantik); habis sama sekali = 503 seperti sebelumnya.
-            $rencana = $pembaca->reservasiUtama($skema !== null);
+            $rencana = $pembaca->reservasiUtama($skema !== null || $deteksiDariFoto);
             if ($rencana === null) {
                 // Kuota harian server (`GEMINI_KUOTA_HARIAN`) habis: jawaban SAMA dengan kunci kosong,
                 // supaya HP jatuh ke ML Kit tanpa perlu kenal kode baru.
@@ -117,15 +121,16 @@ class PindaiLembarController extends Controller
                 ], 503);
             }
 
-            if (! $rencana['semantik'] && $skema !== null) {
+            if (! $rencana['semantik'] && ($skema !== null || $deteksiDariFoto)) {
                 $skema = null;
                 $profil = null;
+                $deteksiDariFoto = false;
                 // Hasil tanpa semantik disimpan di kunci tanpa semantik, bukan di kunci semantik.
                 $kunciHasil = $pembaca->kunciHasil($isi, $petunjuk);
             }
 
             try {
-                $hasil = $pembaca->baca($isi, $mime, $petunjuk, $skema, $profil);
+                $hasil = $pembaca->baca($isi, $mime, $petunjuk, $skema, $profil, $deteksiDariFoto);
             } catch (PembacaAwanGagal $e) {
                 $this->catat($user->id, $e->model, 'gagal', $e->sebab, $ukuran, $e->durasiMs, null);
 
@@ -141,13 +146,15 @@ class PindaiLembarController extends Controller
 
         // Semantik diminta tapi kosong (waktu habis / gagal): JANGAN simpan. Kalau disimpan 30 menit,
         // foto ulang yang SAMA tidak pernah mencoba langkah semantik lagi.
-        $semantikGagal = $skema !== null && ! is_array($hasil['data']['semantik'] ?? null);
+        // Deteksi dari foto: semantik hanya diminta bila profilnya ketemu; tidak ketemu = transkripsi saja (sah, disimpan).
+        $semantikDiminta = $skema !== null || ($deteksiDariFoto && ($hasil['data']['kode_profil_terdeteksi'] ?? null) !== null);
+        $semantikGagal = $semantikDiminta && ! is_array($hasil['data']['semantik'] ?? null);
         if (! $semantikGagal) {
             $pembaca->simpanHasil($kunciHasil, $hasil['data'], $hasil['model']);
         }
         $this->catat($user->id, $hasil['model'], 'sukses', $hasil['sebab'] ?? null, $ukuran, $hasil['durasi_ms'], $hasil, $hasil['data']);
 
-        return $this->jawab($hasil['data'], $hasil['model'], $hasil['durasi_ms'], $hasil['input_tokens'], $hasil['output_tokens']);
+        return $this->jawab($hasil['data'], $hasil['model'], $hasil['durasi_ms'], $hasil['input_tokens'], $hasil['output_tokens'], $profil);
     }
 
     /**
@@ -155,21 +162,26 @@ class PindaiLembarController extends Controller
      * di `petunjuk_alat` lewat aturan pencocokan registry yang SAMA dengan penghitung. Nama tidak dikenal
      * = tanpa skema = perilaku lama (tanpa kunci `semantik`); tidak ada profil yang ditebak.
      *
-     * @return array{0: CalibrationProfile|null, 1: array<string, mixed>|null}
+     * Elemen ketiga = DETEKSI DARI FOTO: `kode_profil` dan `petunjuk_alat` sama-sama kosong, jadi profil
+     * dikenali server dari isi foto sendiri (lihat `PembacaLembarGemini::baca`). Petunjuk yang tak dikenal
+     * tetap perilaku lama (bukan deteksi).
+     *
+     * @return array{0: CalibrationProfile|null, 1: array<string, mixed>|null, 2: bool}
      */
     private function skemaSasaran(?string $kodeProfil, ?string $petunjuk, PembacaLembarGemini $pembaca): array
     {
         if (! $pembaca->semantikAktif()) {
-            return [null, null];
+            return [null, null, false];
         }
         $registry = app(CalibrationProfileRegistry::class);
-        $kode = $kodeProfil !== null && trim($kodeProfil) !== '' ? trim($kodeProfil) : $registry->kodeProfilDariNama((string) $petunjuk);
+        $kodeKosong = $kodeProfil === null || trim($kodeProfil) === '';
+        $kode = ! $kodeKosong ? trim($kodeProfil) : $registry->kodeProfilDariNama((string) $petunjuk);
         $profil = $kode !== null ? $registry->untukKode($kode) : null;
         if ($profil === null) {
-            return [null, null];
+            return [null, null, $kodeKosong && trim((string) $petunjuk) === ''];
         }
 
-        return [$profil, app(SkemaLembarPindai::class)->dariProfil($profil)];
+        return [$profil, app(SkemaLembarPindai::class)->dariProfil($profil), false];
     }
 
     /**
@@ -178,9 +190,12 @@ class PindaiLembarController extends Controller
      *
      * @param  array<string, mixed>  $data
      */
-    private function jawab(array $data, string $model, int $durasi, ?int $tokenMasuk, ?int $tokenKeluar): JsonResponse
+    private function jawab(array $data, string $model, int $durasi, ?int $tokenMasuk, ?int $tokenKeluar, ?CalibrationProfile $profilDiketahui = null): JsonResponse
     {
-        return response()->json(['data' => $data + [
+        // Profil dari HP (`kode_profil`/`petunjuk_alat`) dilaporkan apa adanya; hasil deteksi dari foto sudah memuat kuncinya.
+        $deteksi = ['kode_profil_terdeteksi' => $profilDiketahui?->kode(), 'sumber_deteksi' => $profilDiketahui !== null ? 'petunjuk' : null];
+
+        return response()->json(['data' => $data + $deteksi + [
             'model' => $model,
             'durasi_ms' => $durasi,
             'token_masuk' => $tokenMasuk,

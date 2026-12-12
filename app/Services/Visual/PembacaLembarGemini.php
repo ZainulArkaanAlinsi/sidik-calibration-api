@@ -2,6 +2,7 @@
 
 namespace App\Services\Visual;
 
+use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Support\PengamanCitra;
 use App\Support\SetelanStudio;
@@ -346,7 +347,7 @@ class PembacaLembarGemini
      * @throws PembacaAwanGagal bila tidak ada panggilan yang sukses
      * @throws RuntimeException bila kunci API kosong (pemanggil wajib cek [aktif] dulu)
      */
-    public function baca(string $isiGambar, string $mimeType, ?string $petunjukAlat = null, ?array $skema = null, ?CalibrationProfile $profil = null): array
+    public function baca(string $isiGambar, string $mimeType, ?string $petunjukAlat = null, ?array $skema = null, ?CalibrationProfile $profil = null, bool $deteksiDariFoto = false): array
     {
         $apiKey = trim((string) config('services.gemini.api_key'));
         if ($apiKey === '') {
@@ -367,6 +368,12 @@ class PembacaLembarGemini
             ]],
             'generationConfig' => $this->konfigurasiGenerasi(),
         ];
+        // Deteksi dari foto: HP tidak tahu profilnya. Pass utama jalan DULU (serial), profil dikenali dari isinya,
+        // baru langkah semantik. Jatah panggilan sama dengan kasus profil diketahui (utama + semantik = 2).
+        $deteksi = null;
+        $autoDeteksi = $deteksiDariFoto && $skema === null && $this->semantikAktif();
+        $jumlahDiminta = $jumlahGanda;
+
         // Lapisan semantik: panggilan KETIGA (paralel) memetakan kolom foto ke kunci skema profil.
         $semantik = $skema !== null && $this->semantikAktif();
         $badanSemantik = $semantik ? $this->badanSemantik($isiGambar, $mimeType, $petunjukAlat, $skema) : null;
@@ -383,8 +390,31 @@ class PembacaLembarGemini
         if ($batasPhp !== 0 && $batasPhp < 180) {
             @set_time_limit(180);
         }
-        $respons = Http::pool(function (Pool $pool) use ($jumlah, $apiKey, $url, $badan, $badanSemantik): array {
-            $permintaan = [];
+        if ($autoDeteksi) {
+            $respons = $this->kirimPool(['run1' => $badan], $apiKey, $url);
+            $utama = $this->olahSatu($respons['run1'] ?? null);
+            if ($utama['data'] === null) {
+                throw new PembacaAwanGagal($utama['sebab'], $model, $this->durasi($mulai));
+            }
+            $deteksi = app(DeteksiProfilDariBacaan::class)->deteksi($utama['data']['nama_alat'] ?? null, $utama['data']['judul'] ?? null);
+            $profil = $deteksi['kode'] !== null ? app(CalibrationProfileRegistry::class)->untukKode($deteksi['kode']) : null;
+            if ($profil === null) {
+                $deteksi = ['kode' => null, 'sumber' => null];
+            }
+            if ($profil !== null) {
+                // Panggilan kedua (semantik), serial, foto yang sama.
+                $skema = app(SkemaLembarPindai::class)->dariProfil($profil);
+                $semantik = true;
+                $jumlah = 1;
+                $respons += $this->kirimPool(['sem' => $this->badanSemantik($isiGambar, $mimeType, $petunjukAlat, $skema)], $apiKey, $url);
+            } elseif ($jumlahDiminta === 2) {
+                // Tidak dikenali: jatah kedua dipakai sebagai bacaan ganda biasa (transkripsi mentah), bukan semantik.
+                $respons += $this->kirimPool(['run2' => $badan], $apiKey, $url);
+                $jumlah = 2;
+            } else {
+                $jumlah = 1;
+            }
+        } else {
             $antrean = [];
             for ($i = 0; $i < $jumlah; $i++) {
                 $antrean['run'.($i + 1)] = $badan;
@@ -392,27 +422,8 @@ class PembacaLembarGemini
             if ($badanSemantik !== null) {
                 $antrean['sem'] = $badanSemantik;
             }
-            foreach ($antrean as $nama => $isiBadan) {
-                $permintaan[] = $pool->as($nama)
-                    ->baseUrl((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com'))
-                    ->withHeaders(['x-goog-api-key' => $apiKey])
-                    ->acceptJson()
-                    ->asJson()
-                    ->timeout($nama === 'sem' ? $this->batasWaktuSemantik() : $this->batasWaktu())
-                    ->connectTimeout(10)
-                    // Satu kali coba ulang, HANYA untuk 429/5xx (beban/kuota sesaat di sisi Google). Waktu
-                    // habis (`ConnectionException`) TIDAK diulang: HP punya jalur cadangan.
-                    // Jeda 1,5 s: run yang kena 429 dicoba ulang sendiri sebelum dianggap gagal (yang membuat
-                    // SEMUA sel ragu di baca ganda). Terburuk 30 + 1,5 + 30 s, masih di bawah 75 s klien.
-                    ->when($nama !== 'sem', fn ($p) => $p->retry(2, 1500, fn (Throwable $e): bool => $e instanceof RequestException
-                        && in_array($e->response->status(), self::STATUS_COBA_ULANG, true), throw: false))
-                    // Semantik TANPA coba ulang: terburuk tetap satu batas waktu (85 s), di bawah 130 s klien,
-                    // dan tidak ditagih dua kali.
-                    ->post($url, $isiBadan);
-            }
-
-            return $permintaan;
-        });
+            $respons = $this->kirimPool($antrean, $apiKey, $url);
+        }
 
         $durasi = $this->durasi($mulai);
         $sukses = [];
@@ -471,6 +482,11 @@ class PembacaLembarGemini
             $data['semantik'] = $hasilSem['data'];
             $durasi = $this->durasi($mulai);
         }
+        if ($deteksi !== null) {
+            // Kunci TAMBAHAN: profil yang dikenali server dari isi foto (null = transkripsi mentah saja).
+            $data['kode_profil_terdeteksi'] = $deteksi['kode'];
+            $data['sumber_deteksi'] = $deteksi['sumber'];
+        }
 
         return [
             'data' => $data,
@@ -481,6 +497,40 @@ class PembacaLembarGemini
             // Untuk jejak: satu dari dua run gagal (kode pendek tanpa isi).
             'sebab' => $sebab === [] ? null : 'satu_run_gagal:'.$sebab[0],
         ];
+    }
+
+    /**
+     * Kirim sekumpulan badan permintaan Gemini paralel lewat pool. Kunci antrean = nama respons
+     * (`run1`, `run2`, `sem`); `sem` memakai batas waktu semantik dan TANPA coba ulang.
+     *
+     * @param  array<string, array<string, mixed>>  $antrean
+     * @return array<string, mixed>
+     */
+    private function kirimPool(array $antrean, string $apiKey, string $url): array
+    {
+        return Http::pool(function (Pool $pool) use ($antrean, $apiKey, $url): array {
+            $permintaan = [];
+            foreach ($antrean as $nama => $isiBadan) {
+                $permintaan[] = $pool->as($nama)
+                    ->baseUrl((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com'))
+                    ->withHeaders(['x-goog-api-key' => $apiKey])
+                    ->acceptJson()
+                    ->asJson()
+                    ->timeout($nama === 'sem' ? $this->batasWaktuSemantik() : $this->batasWaktu())
+                    ->connectTimeout(10)
+                    // Satu kali coba ulang, HANYA untuk 429/5xx (beban/kuota sesaat di sisi Google). Waktu
+                    // habis (`ConnectionException`) TIDAK diulang: HP punya jalur cadangan.
+                    // Jeda 1,5 s: run yang kena 429 dicoba ulang sendiri sebelum dianggap gagal (yang membuat
+                    // SEMUA sel ragu di baca ganda). Terburuk 30 + 1,5 + 30 s, masih di bawah 75 s klien.
+                    ->when($nama !== 'sem', fn ($p) => $p->retry(2, 1500, fn (Throwable $e): bool => $e instanceof RequestException
+                        && in_array($e->response->status(), self::STATUS_COBA_ULANG, true), throw: false))
+                    // Semantik TANPA coba ulang: terburuk tetap satu batas waktu (85 s), di bawah 130 s klien,
+                    // dan tidak ditagih dua kali.
+                    ->post($url, $isiBadan);
+            }
+
+            return $permintaan;
+        });
     }
 
     /**

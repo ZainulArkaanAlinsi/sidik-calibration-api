@@ -202,3 +202,23 @@ Evaluasi: `php artisan pindai:evaluasi --n=15` (simulasi, tanpa kunci) atau `--l
   kuota habis untuk baca ulang = nilai yang perlu tetap `ragu`; habis total = 503 seperti dulu. Hitungan harian per jenis ada di log
   `pindai-lembar-gemini` (`panggilan_*_hari`, `kuota_harian`); percobaan ulang 429/5xx dalam satu panggilan tidak dihitung terpisah.
 - Foto yang sama (isi + model + petunjuk + profil + mode) dalam 30 menit dijawab dari cache tanpa panggilan dan tanpa jatah.
+
+## Auto-deteksi jenis alat (kamera bebas, tanpa `kode_profil`)
+
+Sejak fitur ini, HP boleh foto lembar APA PUN tanpa memilih alat dulu: kirim `foto` TANPA
+`kode_profil` dan TANPA `petunjuk_alat`. Server menjalankan pass utama (transkripsi), membaca
+`nama_alat` dan `judul` (kode form) dari kertas, lalu memetakannya ke profil sendiri:
+kode form (`FM-CAL-xxxx`, revisi diabaikan) → peta formulir → kode profil; bila gagal, fallback
+nama/alias alat. Ketemu → pass semantik mengisi field seperti biasa.
+
+Respons menambah dua kunci (additive, null-aman untuk klien lama):
+- `kode_profil_terdeteksi`: string kode profil, atau `null` bila alat tak dikenali.
+- `sumber_deteksi`: `kode_form` | `nama` | `petunjuk` | `null`.
+
+Bila `kode_profil_terdeteksi` = `null`: respons hanya transkripsi mentah (`identitas`, `tabel`,
+`centang`), tanpa `semantik`. HP boleh tampilkan review generik, jangan paksa isi field.
+
+**Batas waktu klien (PENTING).** Jalur auto-deteksi berjalan SERIAL (utama lalu semantik), jadi
+lebih lambat dari jalur profil-diketahui yang paralel — worst case ±146 s. Untuk request auto-deteksi
+(tanpa `kode_profil`), SETEL timeout klien ≥ 150 s, bukan 75/130 s. Jalur dengan `kode_profil` dari HP
+tetap paralel dan cepat seperti sebelumnya.
