@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Diaudit;
+use App\Services\Pencarian\NormalisasiNomor;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -63,6 +64,16 @@ class Certificate extends Model
     public const DOKUMEN_BELUM_TERBIT = 'belum_terbit';
 
     public const DOKUMEN_DITARIK = 'ditarik';
+
+    /** Isi `nomor_norm` (bahan pencarian berindeks) tiap kali `nomor` ditulis. */
+    protected static function booted(): void
+    {
+        static::saving(function (self $c): void {
+            if ($c->isDirty('nomor') || $c->nomor_norm === null) {
+                $c->nomor_norm = NormalisasiNomor::kunci((string) $c->nomor);
+            }
+        });
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

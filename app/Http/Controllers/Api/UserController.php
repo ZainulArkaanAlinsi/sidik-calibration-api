@@ -12,6 +12,7 @@ use App\Rules\SandiMuatBcrypt;
 use App\Services\Pencarian\PolaLike;
 use App\Services\PenjagaOrganisasi;
 use App\Support\AlasanAksi;
+use App\Support\KonkurensiOptimistik;
 use App\Support\PerHalaman;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -172,6 +173,7 @@ class UserController extends Controller
         // Transaksi + kunci baris admin: dua admin yang saling menonaktifkan
         // bersamaan tidak boleh sama-sama lolos dan menyisakan nol admin.
         $user->getConnection()->transaction(function () use ($request, $user, $validated): void {
+            KonkurensiOptimistik::periksa($request, $user, 'users');
             $this->jagaPenonaktifan($request, $user, $validated['status'] ?? null);
             $user->update($validated);
         });

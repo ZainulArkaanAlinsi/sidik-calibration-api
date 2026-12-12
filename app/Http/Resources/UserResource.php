@@ -18,6 +18,7 @@ class UserResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'diubah_pada' => $this->updated_at?->toIso8601String(),
             'nama' => $this->name,
             'email' => $this->email,
             'employee_id' => $this->employee_id,

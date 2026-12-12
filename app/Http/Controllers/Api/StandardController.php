@@ -7,9 +7,11 @@ use App\Http\Requests\StandardRequest;
 use App\Http\Resources\StandardResource;
 use App\Models\Standard;
 use App\Services\PenjagaOrganisasi;
+use App\Support\KonkurensiOptimistik;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Alat standar/acuan milik lab. Dipakai buat dropdown "Standar Acuan" di layar
@@ -62,7 +64,10 @@ class StandardController extends Controller
         // Angka ketidakpastian disimpen di `uncertainty_calculations` waktu sesi
         // dibikin, dan itu memang harus beku — sertifikat yang udah dipegang
         // pelanggan nggak boleh berubah cuma gara-gara standarnya dikalibrasi ulang.
-        $standard->update($request->validated());
+        DB::transaction(function () use ($request, $standard): void {
+            KonkurensiOptimistik::periksa($request, $standard, 'standards');
+            $standard->update($request->validated());
+        });
 
         return response()->json(['data' => new StandardResource($standard->fresh())]);
     }

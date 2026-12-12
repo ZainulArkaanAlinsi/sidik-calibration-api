@@ -12,6 +12,7 @@ use App\Services\KonflikSerialAlat;
 use App\Services\Pencarian\CariDokumenLab;
 use App\Services\PenjagaOrganisasi;
 use App\Services\SesiTerakhirAlat;
+use App\Support\KonkurensiOptimistik;
 use App\Support\PerHalaman;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -19,6 +20,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Baca: semua role. Tulis: admin & teknisi doang (viewer ditolak 403 lewat
@@ -296,7 +298,10 @@ class EquipmentController extends Controller
         $this->pastikanSatuOrganisasi($request, $equipment);
 
         try {
-            $equipment->update($this->payload($request));
+            DB::transaction(function () use ($request, $equipment): void {
+                KonkurensiOptimistik::periksa($request, $equipment, 'equipments');
+                $equipment->update($this->payload($request));
+            });
         } catch (UniqueConstraintViolationException $galat) {
             KonflikSerialAlat::terjemahkan(
                 $galat,

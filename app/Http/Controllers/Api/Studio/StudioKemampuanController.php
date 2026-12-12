@@ -16,6 +16,7 @@ use App\Services\Calibration\SumberCmc;
 use App\Services\Pencarian\PolaLike;
 use App\Services\PenjagaOrganisasi;
 use App\Support\AlasanAksi;
+use App\Support\KonkurensiOptimistik;
 use App\Support\PerHalaman;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -285,7 +286,8 @@ class StudioKemampuanController extends Controller
             $baru[$kolom] = $capability->getAttribute($kolom);
         }
 
-        DB::transaction(function () use ($capability, $pelaku, $lama, &$baru, $data, $alatIkut, $namaLama, $kategoriLamaId, $namaBerubah): void {
+        DB::transaction(function () use ($request, $capability, $pelaku, $lama, &$baru, $data, $alatIkut, $namaLama, $kategoriLamaId, $namaBerubah): void {
+            KonkurensiOptimistik::periksa($request, $capability, 'studio_kemampuan');
             CalibrationCapability::tanpaAudit(fn () => $capability->save());
 
             // Alat mencocokkan CMC lewat nama: ikutkan rujukannya (query builder = tanpa
@@ -596,6 +598,7 @@ class StudioKemampuanController extends Controller
 
         return [
             'id' => $k->id,
+            'diubah_pada' => $k->updated_at?->toIso8601String(),
             'kategori_kode' => $k->category?->kode,
             'kategori_nama' => $k->category?->nama,
             'nama_alat' => $k->nama_alat,
