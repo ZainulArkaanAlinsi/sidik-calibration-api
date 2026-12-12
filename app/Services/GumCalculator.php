@@ -6,6 +6,7 @@ use App\Models\CalibrationCapability;
 use App\Models\Equipment;
 use App\Models\Standard;
 use App\Services\Calibration\CalibrationProfileRegistry;
+use App\Support\SnapshotCmc;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -786,12 +787,18 @@ class GumCalculator
 
         $kunci = $organisasiAlat.':'.$kategoriId;
 
-        $this->kemampuanPerKategori[$kunci] ??= CalibrationCapability::query()
+        $ambilKemampuan = static fn () => CalibrationCapability::query()
             ->where('equipment_category_id', $kategoriId)
             ->milikOrganisasi($organisasiAlat)
             ->get();
 
-        $kandidat = $this->kemampuanPerKategori[$kunci]
+        // Di lingkup snapshot CMC (`SnapshotCmc`) cache per-instance dilewati: baris yang di-hydrate di lingkup
+        // itu membawa nilai snapshot sesi tertentu dan tidak boleh bocor ke sesi lain lewat cache.
+        $semuaKemampuan = SnapshotCmc::aktif()
+            ? $ambilKemampuan()
+            : ($this->kemampuanPerKategori[$kunci] ??= $ambilKemampuan());
+
+        $kandidat = $semuaKemampuan
             ->where('nama_alat', $equipment->nama_alat_kemampuan)
             // PENJAGA: baris yang nggak punya angka CMC dikeluarin dari
             // kandidat. JANGAN dihapus walau kelihatan mubazir.

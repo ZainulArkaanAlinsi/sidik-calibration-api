@@ -28,6 +28,7 @@ use App\Support\MicrometerMentah;
 use App\Support\PasanganStandarUutMentah;
 use App\Support\PistonVolumeMentah;
 use App\Support\SieveMentah;
+use App\Support\SnapshotCmc;
 use App\Support\StandarKedaluwarsa;
 use App\Support\TekananMentah;
 use App\Support\TimbanganMentah;
@@ -71,6 +72,9 @@ class CalibrationValidator
     private const FAKTOR_U95_MELEDAK = 10.0;
 
     public const INFO = 'info';
+
+    /** Peringatan: paket acuan tanpa versi berlaku, hitungan jatuh ke berkas JSON (G2 12 Des 2026). */
+    public const KODE_ACUAN_FALLBACK_JSON = 'acuan_fallback_json';
 
     /**
      * Kode ERROR untuk sesi yang SENGAJA ditahan menunggu keputusan metode
@@ -2227,7 +2231,9 @@ class CalibrationValidator
         $acuan = app(PenentuVersiAcuan::class);
         $pilihan = $acuan->untukSesiTersimpan($sesi);
 
-        $temuan = $acuan->jalankanDengan($pilihan['versi'], fn (): array => [
+        // CMC kemampuan diputar dari snapshot sesi (bila ada) supaya sesi lama yang CMC-nya kemudian diubah di
+        // Studio tidak memunculkan selisih palsu; tanpa snapshot memakai CMC sekarang seperti sebelumnya.
+        $temuan = SnapshotCmc::putar($sesi->cmc_snapshot, fn (): array => $acuan->jalankanDengan($pilihan['versi'], fn (): array => [
             ...$this->periksaAlatTanpaCmc($sesi),
             ...$this->periksaKelengkapanHitung($sesi),
             ...$this->periksaPengulanganMinimumIK($sesi),
@@ -2241,7 +2247,7 @@ class CalibrationValidator
             ...$this->periksaVersiRumus($sesi),
             ...$this->periksaPenahanProfil($sesi),
             ...$this->periksaTitikSesiDiLuarCmc($sesi),
-        ], $sesi)['hasil'];
+        ], $sesi)['hasil'])['hasil'];
 
         return [...$temuan, ...$this->periksaVersiAcuan($sesi, $pilihan)];
     }
@@ -2334,6 +2340,29 @@ class CalibrationValidator
                     'paket_acuan_versi_id' => $stempel->getKey(),
                     'versi_berlaku_id' => $pilihan['versi']?->getKey(),
                 ],
+            )];
+        }
+
+        // Sumber `db`, profil punya paket acuan, tetapi tidak ada versi berlaku pada tanggal sesi: angka dihitung
+        // dari berkas JSON (`SumberAcuan::isi`). Dulu cuma log; sekarang penyetuju melihatnya. Angka tidak berubah.
+        $alat = $sesi->loadMissing('equipment')->equipment;
+
+        if (
+            config('acuan.sumber') === 'db'
+            && $pilihan['versi'] === null
+            && $alat !== null
+            && $this->profil->untukAlat($alat)->skemaAcuan() !== null
+        ) {
+            return [$this->temuan(
+                self::PERINGATAN,
+                self::KODE_ACUAN_FALLBACK_JSON,
+                sprintf(
+                    'Paket data acuan "%s" tidak punya versi yang berlaku pada tanggal kalibrasi sesi ini, jadi '
+                    .'angkanya dihitung dari berkas JSON bawaan, bukan dari data acuan di Studio. Aktifkan versi '
+                    .'paket itu di Studio (Data Acuan) bila sunting Studio seharusnya berlaku, lalu hitung ulang sesinya.',
+                    $this->profil->untukAlat($alat)->kodePaketAcuan(),
+                ),
+                ['paket' => $this->profil->untukAlat($alat)->kodePaketAcuan(), 'alasan' => $pilihan['alasan']],
             )];
         }
 
