@@ -69,6 +69,7 @@ use App\Support\PresisiPenuh;
 use App\Support\RiwayatPersetujuanSesi;
 use App\Support\SieveMentah;
 use App\Support\Simulasi;
+use App\Support\SnapshotCmc;
 use App\Support\StandarDicentang;
 use App\Support\TekananMentah;
 use App\Support\TimbanganMentah;
@@ -2055,7 +2056,12 @@ class CalibrationController extends Controller
         // `$versiAcuan` = versi data acuan yang BENAR-BENAR jadi lingkup
         // hitungan ini (null = berkas JSON), dan itu yang distempel di bawah —
         // tidak dicari ulang.
-        ['hasil' => $susunan, 'versi' => $versiAcuan] = $this->susunDiLingkupAcuan($sesi, $request);
+        // CMC kemampuan yang dibaca hitungan ini direkam (`SnapshotCmc`) dan ditulis ke sesi di bawah, supaya
+        // hitung ulang sesi ini kelak tidak ikut bergeser bila CMC di Studio diubah. Sesi yang masih
+        // draf/menunggu approval yang disimpan ulang memakai CMC SEKARANG dan merekam ulang.
+        ['hasil' => ['hasil' => $susunan, 'versi' => $versiAcuan], 'snapshot' => $snapshotCmc] = SnapshotCmc::rekam(
+            fn (): array => $this->susunDiLingkupAcuan($sesi, $request),
+        );
         $this->belumDihitungTerakhir = $susunan['belum_dihitung'];
 
         // Kiriman yang menghasilkan NOL baris untuk sesi yang sudah punya
@@ -2125,6 +2131,8 @@ class CalibrationController extends Controller
                 'paket_acuan_versi_id' => $versiAcuan?->id,
             ]);
         }
+
+        SnapshotCmc::simpan($sesi, $snapshotCmc);
 
         return $this->tutupPengisian($sesi, $request, $sesi->uncertaintyCalculations()->get());
     }
