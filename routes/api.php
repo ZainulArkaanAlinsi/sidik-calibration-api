@@ -873,11 +873,15 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
             Route::get('/{certificate}', [CertificateController::class, 'show'])
                 ->middleware('throttle:studio-baca');
 
+            Route::get('/{certificate}/edit', [StudioSertifikatController::class, 'formEdit'])
+                ->middleware('throttle:studio-baca');
+
             Route::middleware('throttle:studio-kelola-tulis')->group(function () {
                 Route::post('/{certificate}/revisi', [CertificateController::class, 'revisi']);
                 Route::post('/{certificate}/batalkan', [CertificateController::class, 'batalkan']);
                 Route::post('/{certificate}/tarik', [CertificateController::class, 'tarik']);
                 Route::post('/{certificate}/retry', [CertificateController::class, 'retry']);
+                Route::post('/{certificate}/edit', [StudioSertifikatController::class, 'sunting']);
                 Route::post('/{certificate}/nomor', [StudioSertifikatController::class, 'ubahNomor']);
                 Route::post('/{certificate}/cetak-ulang', [StudioSertifikatController::class, 'cetakUlang']);
             });

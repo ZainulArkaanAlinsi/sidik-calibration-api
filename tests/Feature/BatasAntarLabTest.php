@@ -205,6 +205,8 @@ class BatasAntarLabTest extends TestCase
             'studio sesi perhitungan' => ['api/studio/sesi/{calibration}/perhitungan', 'sesi'],
             'studio sesi payload' => ['api/studio/sesi/{calibration}/payload', 'sesi'],
             'studio sertifikat' => ['api/studio/sertifikat/{certificate}', 'sertifikat'],
+            // Edit sertifikat satu klik (12 Des 2026) — form baca field sertifikat lab.
+            'studio sertifikat edit' => ['api/studio/sertifikat/{certificate}/edit', 'sertifikat'],
             'certificate' => ['api/certificates/{certificate}', 'sertifikat'],
             'certificate riwayat-email' => ['api/certificates/{certificate}/riwayat-email', 'sertifikat'],
             'certificate qr' => ['api/certificates/{certificate}/qr', 'sertifikat'],

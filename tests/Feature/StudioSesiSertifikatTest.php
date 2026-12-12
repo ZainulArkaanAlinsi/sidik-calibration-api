@@ -262,6 +262,83 @@ class StudioSesiSertifikatTest extends TestCase
         $this->assertSame($sertifikat->nomor, $sertifikat->fresh()->nomor);
     }
 
+    public function test_edit_sertifikat_terbit_satu_klik_jadi_revisi_dengan_jejak_dan_pdf_baru(): void
+    {
+        Storage::fake('arsip');
+        $asal = $this->terbitkan();
+        $nomorAsal = $asal->nomor;
+        $pemilikLama = $asal->snapshot['header']['owner'] ?? null;
+
+        $form = $this->withHeaders($this->studio())->getJson("/api/studio/sertifikat/{$asal->id}/edit")
+            ->assertOk()->assertJsonPath('data.bisa_diedit', true)->assertJsonPath('data.nomor', $nomorAsal);
+        $this->assertSame($pemilikLama, $form->json('data.tercetak.pemilik'));
+
+        // Tanpa perubahan: ditolak, tidak ada revisi kosong.
+        $this->withHeaders($this->studio())->postJson("/api/studio/sertifikat/{$asal->id}/edit", [
+            'pemilik' => $pemilikLama ?? 'x',
+        ])->assertUnprocessable();
+
+        $r = $this->withHeaders($this->studio())->postJson("/api/studio/sertifikat/{$asal->id}/edit", [
+            'nomor' => 'KOREKSI/2026/001', 'pemilik' => 'PT Nama Benar', 'merk' => 'Merk Benar', 'catatan' => 'Salah ketik nama.',
+        ])->assertStatus(202);
+
+        $baru = Certificate::query()->where('revision_of', $asal->id)->firstOrFail();
+        $this->assertSame('KOREKSI/2026/001-R1', $baru->nomor);
+        $this->assertSame(Certificate::STATUS_TERBIT, $baru->status);
+        $this->assertNotNull($baru->pdf_path);
+        Storage::disk('arsip')->assertExists($baru->pdf_path);
+        $this->assertSame('PT Nama Benar', $baru->snapshot['header']['owner']);
+        $this->assertSame('Merk Benar', $baru->snapshot['header']['manufacturer']);
+        $this->assertSame('Salah ketik nama.', $baru->catatan_pelanggan);
+        $this->assertSame($r->json('data.id'), $baru->id);
+
+        // Yang lama TIDAK ditimpa.
+        $asal->refresh();
+        $this->assertSame($nomorAsal, $asal->nomor);
+        $this->assertSame($pemilikLama, $asal->snapshot['header']['owner'] ?? null);
+        $this->assertFalse($asal->bisaDiubahStatusnya());
+
+        // Jejak: pelaku, lama -> baru, alasan bawaan.
+        $log = AuditLog::query()->where('entity_type', 'certificates')->where('entity_id', $baru->id)
+            ->where('note', 'like', 'Studio, edit sertifikat%')->firstOrFail();
+        $this->assertSame($nomorAsal, $log->old_data['nomor']);
+        $this->assertSame('KOREKSI/2026/001-R1', $log->new_data['nomor']);
+        $this->assertSame('PT Nama Benar', $log->new_data['pemilik']);
+        $this->assertSame($pemilikLama, $log->old_data['pemilik']);
+        $this->assertSame($this->pemilik->id, $log->changed_by);
+        $this->assertNotNull($log->created_at);
+        $this->assertStringContainsString('Koreksi penulisan', $log->note);
+        $this->assertTrue(AuditLog::query()->where('entity_type', 'certificates')->where('entity_id', $asal->id)
+            ->where('note', 'like', 'Studio, edit sertifikat%')->exists());
+
+        // Sertifikat yang sudah digantikan tidak bisa diedit lagi; yang diedit revisi terakhir.
+        $this->withHeaders($this->studio())->postJson("/api/studio/sertifikat/{$asal->id}/edit", ['merk' => 'Lagi'])
+            ->assertUnprocessable();
+    }
+
+    public function test_edit_sertifikat_menolak_nomor_dipakai_dan_belum_terbit_dan_pelanggan_melihat_revisi(): void
+    {
+        Storage::fake('arsip');
+        $asal = $this->terbitkan();
+
+        $this->withHeaders($this->studio())->postJson("/api/studio/sertifikat/{$asal->id}/edit", [
+            'nomor' => Certificate::nomorDasar($asal->nomor).'-R2',
+        ])->assertUnprocessable();
+
+        $this->withHeaders($this->studio())->postJson("/api/studio/sertifikat/{$asal->id}/edit", ['merk' => 'Merk Satu'])
+            ->assertStatus(202);
+
+        // Satu-satunya yang "belum digantikan" (dibaca aplikasi pelanggan) adalah revisinya.
+        $terbaru = Certificate::query()->where('organization_id', $asal->organization_id)->belumDigantikan()
+            ->where('status', Certificate::STATUS_TERBIT)->pluck('nomor')->all();
+        $this->assertSame([Certificate::nomorDasar($asal->nomor).'-R1'], $terbaru);
+
+        $baru = Certificate::query()->where('revision_of', $asal->id)->firstOrFail();
+        $baru->update(['status' => Certificate::STATUS_GAGAL]);
+        $this->withHeaders($this->studio())->postJson("/api/studio/sertifikat/{$baru->id}/edit", ['merk' => 'Dua'])
+            ->assertUnprocessable();
+    }
+
     public function test_lab_lain_dijawab_404_untuk_semua_aksi(): void
     {
         $sertifikat = $this->terbitkan();
@@ -288,6 +365,8 @@ class StudioSesiSertifikatTest extends TestCase
             ['postJson', "/api/studio/sertifikat/{$cid}/batalkan", $alasan],
             ['postJson', "/api/studio/sertifikat/{$cid}/revisi", $alasan + ['perubahan' => ['merk' => 'X']]],
             ['postJson', "/api/studio/sertifikat/{$cid}/nomor", $alasan + ['nomor' => 'Q/1']],
+            ['postJson', "/api/studio/sertifikat/{$cid}/edit", $alasan + ['pemilik' => 'X']],
+            ['getJson', "/api/studio/sertifikat/{$cid}/edit", []],
             ['postJson', "/api/studio/sertifikat/{$cid}/cetak-ulang", $alasan],
             ['getJson', "/api/studio/sertifikat/{$cid}", []],
         ] as [$metode, $url, $badan]) {
