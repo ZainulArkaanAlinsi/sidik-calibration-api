@@ -123,6 +123,36 @@ class GerbangSelFotoTest extends TestCase
         }
     }
 
+    public function test_konfirmasi_massal_semua_benar_diterima_dan_sel_ragu_tetap_menahan(): void
+    {
+        $massal = ['tabel|50.0|akhir|pembacaan|0', 'tabel|50.0|akhir|pembacaan|1'];
+
+        // HP menekan "Semua benar": sel yakin pindah ke sudah_dicek (+ jejak
+        // sudah_dicek_massal); tidak ada yang tersisa di perlu_cek -> lolos.
+        $this->kirim(['cek_bacaan' => [
+            'perlu_cek' => [],
+            'sudah_dicek' => [...$massal, 'tabel|50.0|akhir|pembacaan|2'],
+            'sudah_dicek_massal' => $massal,
+        ]])->assertCreated();
+
+        // Sel ragu belum dicek tetap menahan walau sel lain dikonfirmasi massal.
+        $this->kirim(['cek_bacaan' => [
+            'perlu_cek' => ['tabel|50.0|akhir|pembacaan|2'],
+            'sudah_dicek' => $massal,
+            'sudah_dicek_massal' => $massal,
+        ]])->assertStatus(422)
+            ->assertJsonPath('kode', 'sel_foto_belum_dicek')
+            ->assertJsonPath('jumlah', 1)
+            ->assertJsonPath('sel.0.kunci', 'tabel|50.0|akhir|pembacaan|2');
+
+        // `sudah_dicek_massal` hanya jejak: tidak pernah membuka gerbang sendiri.
+        $this->kirim(['cek_bacaan' => [
+            'perlu_cek' => ['tabel|50.0|akhir|pembacaan|0'],
+            'sudah_dicek' => [],
+            'sudah_dicek_massal' => ['tabel|50.0|akhir|pembacaan|0'],
+        ]])->assertStatus(422)->assertJsonPath('kode', 'sel_foto_belum_dicek');
+    }
+
     public function test_sel_yatim_tanpa_titik_peta_tetap_menahan_dan_ditandai(): void
     {
         $this->kirim(['cek_bacaan' => [

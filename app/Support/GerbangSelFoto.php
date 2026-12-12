@@ -17,6 +17,10 @@ use Illuminate\Http\Request;
  * (`LembarKerjaState.ringkasanCekBacaan()`): daftar kunci sel hasil kamera yang
  * MASIH "perlu dicek". Sel yang bukan hasil foto tidak pernah masuk daftar itu.
  *
+ * `cek_bacaan.sudah_dicek_massal` (HP: sel yang dikonfirmasi lewat tombol
+ * "Semua benar") hanya jejak audit di payload: tidak dibaca di sini dan tidak
+ * pernah membuka gerbang; sel ragu tetap harus keluar dari `perlu_cek`.
+ *
  * Kompatibel mundur, dengan sengaja longgar di bentuk:
  * - tanpa `cek_bacaan`, atau bentuknya tidak dikenal → lolos (isian tangan /
  *   APK lama); tidak pernah menebak asal-usul sel dari `ocr` per baris;
