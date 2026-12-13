@@ -468,12 +468,35 @@ php artisan view:cache
 # proses php terpisah dengan penghitung percobaan di disk awet (maks 2) — tidak bisa menjadi loop crash. Sandi
 # workbook bersandi pemilik hanya dari env SIDIK_MASTER_SANDI (tidak pernah dicetak); tanpa itu workbook
 # bersandi dilewati. Status: GET /api/health -> studio_hitung. Matikan: STUDIO_SIAPKAN_HITUNG_ON_BOOT=false.
+#
+# Induknya loop shell, bukan satu proses `--hanya-usang`: tiap langkah (rencana, mulai, catat, tutup) proses php
+# pendek, jadi selama anak membangun tidak ada induk Laravel (~50 MB) yang ikut memakan container 512 MB. Anak
+# mengukur sendiri sisa memori container (`--batas-memori=auto`, MemoriContainer); `--mulai` mencetak `BATAS 84`
+# bila mode aman (ada anak yang mati di tengah). 14 Des 2026: 33 dari 62 workbook gagal
+# `memori` saat induk masih satu proses Laravel.
+studio_siapkan_hitung() {
+    NICE=""
+    command -v nice >/dev/null 2>&1 && NICE="nice -n 19"
+    ${NICE} php artisan studio:siapkan-hitung --rencana --no-interaction >/tmp/studio-rencana.txt 2>&1 || return 0
+    cat /tmp/studio-rencana.txt
+    for id in $(sed -n 's/^BANGUN \([0-9][0-9]*\)$/\1/p' /tmp/studio-rencana.txt); do
+        keluar=$(${NICE} php artisan studio:siapkan-hitung --mulai="${id}" --no-interaction 2>&1) || keluar=""
+        printf '%s\n' "${keluar}"
+        mb=$(printf '%s\n' "${keluar}" | sed -n -e 's/^BATAS \([0-9][0-9]*\)$/\1/p' -e 's/^BATAS \(auto\)$/\1/p')
+        [ -n "${mb}" ] || mb=84
+        kode=0
+        ${NICE} php artisan studio:siapkan-hitung "${id}" --proses-satu --batas-memori="${mb}" --no-interaction >/tmp/studio-anak.log 2>&1 || kode=$?
+        cat /tmp/studio-anak.log
+        ${NICE} php artisan studio:siapkan-hitung --catat="${id}" --kode="${kode}" --keluaran=/tmp/studio-anak.log --no-interaction || true
+    done
+    rm -f /tmp/studio-anak.log
+    ${NICE} php artisan studio:siapkan-hitung --tutup --no-interaction || true
+}
+
 if [ "${STUDIO_SIAPKAN_HITUNG_ON_BOOT:-true}" != "false" ]; then
     (
         sleep 60
-        NICE=""
-        command -v nice >/dev/null 2>&1 && NICE="nice -n 19"
-        ${NICE} php artisan studio:siapkan-hitung --hanya-usang >/tmp/studio-siapkan-hitung.log 2>&1 || true
+        studio_siapkan_hitung >/tmp/studio-siapkan-hitung.log 2>&1 || true
     ) &
 fi
 

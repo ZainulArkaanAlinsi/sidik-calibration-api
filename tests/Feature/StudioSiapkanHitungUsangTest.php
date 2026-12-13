@@ -216,6 +216,75 @@ class StudioSiapkanHitungUsangTest extends TestCase
         $this->assertSame([null, MemoriContainer::BATAS_BAWAH_MB, MemoriContainer::BATAS_BAWAH_MB], $dilihat->getArrayCopy());
     }
 
+    public function test_langkah_entrypoint_rencana_mulai_catat_tutup_sama_dengan_loop_php(): void
+    {
+        $id = (int) $this->wb->id;
+        $sha = $this->wb->sha256;
+        $disk = Storage::disk('local');
+        $berkas = tempnam(sys_get_temp_dir(), 'anak');
+        $this->jadikanCacheLama();
+
+        $this->artisan('studio:siapkan-hitung', ['--rencana' => true])->expectsOutput("BANGUN {$id}")->assertSuccessful();
+        $this->assertSame(['ada' => true, 'usang' => 1, 'siap' => 0, 'gagal' => 0], $this->cacah());
+        $this->assertFalse($disk->exists(SumberModelHitung::jalurCoba($sha)), 'rencana tidak menyentuh penghitung');
+
+        // Percobaan 1 gagal memori: penghitung tetap, belum dihitung gagal.
+        $this->artisan('studio:siapkan-hitung', ['--mulai' => (string) $id])->expectsOutput('BATAS auto')->assertSuccessful();
+        $this->assertSame('1', $disk->get(SumberModelHitung::jalurCoba($sha)));
+        file_put_contents($berkas, "batas memori anak: 140M\nPHP Fatal error:  Allowed memory size of 146800640 bytes exhausted\n");
+        $this->artisan('studio:siapkan-hitung', ['--catat' => (string) $id, '--kode' => '255', '--keluaran' => $berkas])->assertSuccessful();
+        $this->assertSame('memori', $disk->get(SumberModelHitung::jalurAlasan($sha)));
+        $this->assertSame(['ada' => true, 'usang' => 1, 'siap' => 0, 'gagal' => 0], $this->cacah());
+
+        // Percobaan 2 berhasil: penghitung & alasan dihapus, puncak dan batas terbaca di health.
+        $this->artisan('studio:siapkan-hitung', ['--mulai' => (string) $id])->expectsOutput('BATAS auto')->assertSuccessful();
+        file_put_contents($berkas, "batas memori anak: 174M\n#{$id}: siap — 3 rumus, 2 lembar, puncak 61 MB.\n");
+        $this->artisan('studio:siapkan-hitung', ['--catat' => (string) $id, '--kode' => '0', '--keluaran' => $berkas])->assertSuccessful();
+        $this->artisan('studio:siapkan-hitung', ['--tutup' => true])->expectsOutputToContain('siap 1')->assertSuccessful();
+        @unlink($berkas);
+
+        $this->assertFalse($disk->exists(SumberModelHitung::jalurCoba($sha)));
+        $this->assertFalse($disk->exists(SumberModelHitung::jalurAlasan($sha)));
+        $this->getJson('/api/health')->assertOk()
+            ->assertJsonPath('studio_hitung.siap', 1)
+            ->assertJsonPath('studio_hitung.usang', 0)
+            ->assertJsonPath('studio_hitung.selesai', true)
+            ->assertJsonPath('studio_hitung.batas_anak_mb', 174)
+            ->assertJsonPath('studio_hitung.puncak_anak_mb', 61);
+    }
+
+    public function test_langkah_mulai_mencetak_batas_bawah_di_mode_aman(): void
+    {
+        $this->jadikanCacheLama();
+        Storage::disk('local')->put(SumberModelHitung::jalurMatiTengah(), '1');
+
+        $this->artisan('studio:siapkan-hitung', ['--mulai' => (string) $this->wb->id])
+            ->expectsOutput('BATAS '.MemoriContainer::BATAS_BAWAH_MB)->assertSuccessful();
+    }
+
+    public function test_batas_auto_diukur_anak_dari_cgroup(): void
+    {
+        $akar = sys_get_temp_dir().'/cgroup-fitur-'.bin2hex(random_bytes(4));
+        mkdir($akar);
+        file_put_contents($akar.'/memory.max', (string) (512 * 1024 * 1024));
+        file_put_contents($akar.'/memory.current', (string) (240 * 1024 * 1024));
+        $this->app->instance(MemoriContainer::class, new MemoriContainer($akar));
+
+        $this->assertSame('144M', SiapkanHitungStudio::batasAnak('auto'));
+        $this->assertSame(SiapkanHitungStudio::BATAS_MEMORI_BOOT, SiapkanHitungStudio::batasAnak('otomatis'));
+        @unlink($akar.'/memory.max');
+        @unlink($akar.'/memory.current');
+        @rmdir($akar);
+    }
+
+    public function test_puncak_dan_batas_dibaca_dari_keluaran_anak(): void
+    {
+        $this->assertSame(61, SiapkanHitungStudio::puncakMb(['#7: membangun', '#7: siap — 3 rumus, 2 lembar, puncak 61 MB.']));
+        $this->assertNull(SiapkanHitungStudio::puncakMb(['#7: siap — 3 rumus, 2 lembar.']));
+        $this->assertSame(174, SiapkanHitungStudio::batasDariKeluaran(['batas memori anak: 174M', 'x']));
+        $this->assertNull(SiapkanHitungStudio::batasDariKeluaran(['batas memori anak: -1']));
+    }
+
     public function test_penghitung_ditulis_sebelum_anak_jalan(): void
     {
         $sha = $this->wb->sha256;

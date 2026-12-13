@@ -18,7 +18,7 @@ final class RingkasanSiapkanHitung
     }
 
     /**
-     * @param  array{usang: int, siap: int, gagal: int, alasan?: array<string, int>, batas_anak_mb?: int|null}  $cacah  `alasan` = cacah per kode sebab gagal (tanpa nama/id); `batas_anak_mb` = memory_limit anak terakhir
+     * @param  array{usang: int, siap: int, gagal: int, alasan?: array<string, int>, batas_anak_mb?: int|null, puncak_anak_mb?: int|null}  $cacah  `alasan` = cacah per kode sebab gagal (tanpa nama/id); `batas_anak_mb` = memory_limit anak terakhir
      */
     public static function tulis(array $cacah, bool $selesai, ?string $path = null): void
     {
@@ -31,13 +31,14 @@ final class RingkasanSiapkanHitung
             'diperbarui' => gmdate('c'),
             ...(empty($cacah['alasan']) ? [] : ['alasan' => $cacah['alasan']]),
             ...(empty($cacah['batas_anak_mb']) ? [] : ['batas_anak_mb' => (int) $cacah['batas_anak_mb']]),
+            ...(empty($cacah['puncak_anak_mb']) ? [] : ['puncak_anak_mb' => (int) $cacah['puncak_anak_mb']]),
         ], JSON_THROW_ON_ERROR);
 
         @file_put_contents($path, $isi, LOCK_EX);
     }
 
     /**
-     * @return array{ada: bool, usang: int|null, siap: int|null, gagal: int|null, selesai?: bool, diperbarui?: string, alasan?: array<string, int>, batas_anak_mb?: int}
+     * @return array{ada: bool, usang: int|null, siap: int|null, gagal: int|null, selesai?: bool, diperbarui?: string, alasan?: array<string, int>, batas_anak_mb?: int, puncak_anak_mb?: int}
      */
     public static function untukHealth(?string $path = null): array
     {
@@ -67,6 +68,26 @@ final class RingkasanSiapkanHitung
             'diperbarui' => (string) ($d['diperbarui'] ?? ''),
             ...self::alasan($d['alasan'] ?? null),
             ...(is_int($d['batas_anak_mb'] ?? null) && $d['batas_anak_mb'] > 0 ? ['batas_anak_mb' => $d['batas_anak_mb']] : []),
+            ...(is_int($d['puncak_anak_mb'] ?? null) && $d['puncak_anak_mb'] > 0 ? ['puncak_anak_mb' => $d['puncak_anak_mb']] : []),
+        ];
+    }
+
+    /**
+     * Cacah tersimpan untuk langkah induk berikutnya (entrypoint menjalankan tiap langkah sebagai proses sendiri).
+     *
+     * @return array{usang: int, siap: int, gagal: int, alasan: array<string, int>, batas_anak_mb: int|null, puncak_anak_mb: int|null}
+     */
+    public static function bacaCacah(?string $path = null): array
+    {
+        $h = self::untukHealth($path);
+
+        return [
+            'usang' => (int) ($h['usang'] ?? 0),
+            'siap' => (int) ($h['siap'] ?? 0),
+            'gagal' => (int) ($h['gagal'] ?? 0),
+            'alasan' => $h['alasan'] ?? [],
+            'batas_anak_mb' => $h['batas_anak_mb'] ?? null,
+            'puncak_anak_mb' => $h['puncak_anak_mb'] ?? null,
         ];
     }
 
