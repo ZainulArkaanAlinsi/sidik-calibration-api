@@ -697,13 +697,16 @@ class AlurUji
                 .implode('; ', array_keys($hilang)).'.';
         }
 
-        $hari = 2;
+        // Tanggal kalibrasi = HARI INI: versi data acuan yang baru diisi lewat Studio berlaku
+        // mulai hari disimpan (tidak berlaku mundur), jadi uji "isi sementara lalu kembalikan"
+        // hanya terbaca oleh sesi bertanggal hari ini. Dulu mundur 2 hari, dan sesi terus
+        // memakai versi lama (13 Des 2026, Thermometer Glass).
         $muatan = [
             'equipment_id' => $alat->id,
             'input_method' => 'manual',
             'lokasi' => $sesi['lokasi'] ?? 'lab',
-            'tanggal_kalibrasi' => now()->subDays($hari)->toIso8601ZuluString(),
-            'tanggal_terima' => now()->subDays($hari + (int) ($sesi['hari_sebelum_terima'] ?? 0))->toDateString(),
+            'tanggal_kalibrasi' => now()->toDateString(),
+            'tanggal_terima' => now()->subDays((int) ($sesi['hari_sebelum_terima'] ?? 0))->toDateString(),
             'pemilik_nama' => $pt->nama,
             'pemilik_alamat' => $pt->alamat,
             'measurements' => $measurements,
