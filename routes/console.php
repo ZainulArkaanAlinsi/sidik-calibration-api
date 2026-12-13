@@ -4,7 +4,10 @@ use App\Services\Pelanggan\PengingatJatuhTempoPelanggan;
 use App\Services\Pelanggan\RingkasanMingguan;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Str;
+use Illuminate\Support\Stringable;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -98,5 +101,14 @@ Schedule::command('studio:sapu-temp-workbook')->hourly()->withoutOverlapping();
 // tangkapan basi tiap 30 menit menjalankannya bila cadangan sukses terakhir
 // lebih tua dari 26 jam (murni baca cache bila masih segar). Kuncinya di
 // dalam perintah (Cache::lock), `withoutOverlapping` hanya lapis kedua.
-Schedule::command('db:cadangkan')->dailyAt('02:00')->timezone('Asia/Jakarta')->withoutOverlapping(120);
-Schedule::command('db:cadangkan --jika-basi')->everyThirtyMinutes()->withoutOverlapping(120);
+//
+// Keluaran gagalnya dicatat ke log: tanpa ini jadwal membuang stdout/stderr ke
+// `/dev/null` dan Render hanya menampilkan "failed with exit code [255]" tanpa
+// alasan (10-13 Des 2026: cadangan gagal ~60 jam tanpa satu petunjuk pun).
+$catatGagalCadangan = static function (Stringable $output): void {
+    Log::error('db:cadangkan gagal', ['keluaran' => Str::limit(trim((string) $output), 3000)]);
+};
+Schedule::command('db:cadangkan')->dailyAt('02:00')->timezone('Asia/Jakarta')->withoutOverlapping(120)
+    ->onFailureWithOutput($catatGagalCadangan);
+Schedule::command('db:cadangkan --jika-basi')->everyThirtyMinutes()->withoutOverlapping(120)
+    ->onFailureWithOutput($catatGagalCadangan);

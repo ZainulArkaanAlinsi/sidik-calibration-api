@@ -409,4 +409,23 @@ class UjiAlurPenuhTest extends TestCase
         $this->assertSame($sesiId, $l['sesi_id']);
         $this->assertStringContainsString('terarsip', (string) $l['pesan']);
     }
+
+    /** Produksi 13 Des 2026: render PDF di request mati di batas PHP 30 detik, jawabannya 500. */
+    public function test_batas_waktu_php_dinaikkan_per_profil_tapi_tidak_pernah_diturunkan(): void
+    {
+        $teknisi = $this->akunLab($this->lab, User::ROLE_TEKNISI, 'teknisi-waktu@lab.test');
+
+        try {
+            set_time_limit(30);
+            app(AlurUji::class)->jalankan($this->lab, $teknisi, null, ['profil' => 'ph_meter']);
+            $this->assertSame((string) AlurUji::BATAS_DETIK_PER_PROFIL, ini_get('max_execution_time'));
+
+            // Tanpa batas (CLI/worker) tetap tanpa batas.
+            set_time_limit(0);
+            app(AlurUji::class)->jalankan($this->lab, $teknisi, null, ['profil' => 'ph_meter', 'ulangi_gagal' => true]);
+            $this->assertSame('0', ini_get('max_execution_time'));
+        } finally {
+            set_time_limit(0);
+        }
+    }
 }

@@ -55,6 +55,9 @@ class AlurUji
 
     public const LANGKAH = ['isi', 'hitung', 'ajukan', 'setujui', 'nomor', 'pdf', 'ok'];
 
+    /** Batas waktu PHP satu profil (detik) selama uji alur; render PDF di request bisa melewati 30 detik. */
+    public const BATAS_DETIK_PER_PROFIL = 180;
+
     public function __construct(
         private readonly PemanggilApiInternal $api,
         private readonly CalibrationProfileRegistry $registry,
@@ -251,6 +254,18 @@ class AlurUji
             'sesi_id' => null,
             'sertifikat_id' => null,
         ];
+
+        // Uji alur merender PDF sertifikat DI DALAM request (approve sinkron + dorongan ulang
+        // `dispatch_sync`), bukan di worker antrean seperti sertifikat asli. Di produksi (0,1 CPU)
+        // lembar yang panjang (Spectrophotometer, Bath, Inkubator, Refrigerator, Thermohygro)
+        // butuh lebih dari 30 detik: timeout PHP itu fatal, tidak tertangkap `catch`, dan jawabannya
+        // 500 tanpa laporan (13 Des 2026). Batasnya hanya DINAIKKAN per profil, tidak pernah
+        // diturunkan: CLI (0 = tanpa batas) dan test tidak tersentuh.
+        $batasSekarang = (int) ini_get('max_execution_time');
+
+        if ($batasSekarang > 0 && $batasSekarang < self::BATAS_DETIK_PER_PROFIL) {
+            set_time_limit(self::BATAS_DETIK_PER_PROFIL);
+        }
 
         try {
             return $this->jalankanLangkah($org, $profil, $pengisi, $penyetuju, $pelaku, $awalan, $laporan);

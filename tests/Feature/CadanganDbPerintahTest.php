@@ -6,10 +6,12 @@ use App\Console\Commands\PulihkanDb;
 use App\Services\Cadangan\KriptoCadangan;
 use App\Services\Cadangan\LayananCadangan;
 use App\Services\Cadangan\StatusCadangan;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\TestCase;
@@ -325,5 +327,30 @@ class CadanganDbPerintahTest extends TestCase
         // Di luar cadangan/db/ ditolak.
         $this->artisan('db:pulihkan', ['berkas' => 'certificates/a.pdf', '--koneksi' => 'pulih2', '--dari-arsip' => true])
             ->assertExitCode(1);
+    }
+
+    /**
+     * 10-13 Des 2026: produksi hanya mencatat "failed with exit code [255]" selama ~60 jam karena
+     * keluaran jadwal dibuang ke /dev/null. Keluaran gagal kini dicatat ke log.
+     */
+    public function test_keluaran_jadwal_cadangan_yang_gagal_dicatat_ke_log(): void
+    {
+        $acara = collect(app(Schedule::class)->events())
+            ->filter(fn ($e) => str_contains((string) $e->command, 'db:cadangkan'))
+            ->values();
+
+        $this->assertCount(2, $acara);
+
+        foreach ($acara as $e) {
+            $this->assertNotSame('/dev/null', $e->output);
+            file_put_contents($e->output, "PHP Fatal error:  Allowed memory size exhausted\n");
+
+            Log::shouldReceive('error')->once()
+                ->withArgs(fn ($pesan, $konteks) => $pesan === 'db:cadangkan gagal'
+                    && str_contains($konteks['keluaran'], 'Allowed memory size exhausted'));
+
+            $e->finish(app(), 255);
+            @unlink($e->output);
+        }
     }
 }
