@@ -130,6 +130,51 @@ class StudioSiapkanHitungUsangTest extends TestCase
         $this->assertSame(1, $this->cacah()['gagal']);
     }
 
+    public function test_alasan_gagal_dicatat_dan_dilaporkan_health_tanpa_pesan_bebas(): void
+    {
+        $this->jadikanCacheLama();
+        $this->app->bind(PenjalankanSiapkanHitung::class, fn () => new class extends PenjalankanSiapkanHitung
+        {
+            public function jalankan(int $workbookId, ?callable $keLog = null): int
+            {
+                $keLog('PHP Fatal error:  Allowed memory size of 88080384 bytes exhausted at /app/rahasia/jalur.php:12');
+
+                return 255;
+            }
+        });
+
+        $this->artisan('studio:siapkan-hitung', ['--hanya-usang' => true])->assertSuccessful();
+        $this->artisan('studio:siapkan-hitung', ['--hanya-usang' => true])->assertSuccessful();
+        $this->assertSame('memori', Storage::disk('local')->get(SumberModelHitung::jalurAlasan($this->wb->sha256)));
+        $this->getJson('/api/health')->assertOk()->assertJsonPath('studio_hitung.gagal', 1)
+            ->assertJsonPath('studio_hitung.alasan', ['memori' => 1]);
+
+        // Run berikutnya melewati (sudah 2 percobaan) tapi alasannya tetap terbaca.
+        $this->artisan('studio:siapkan-hitung', ['--hanya-usang' => true])->expectsOutputToContain('(memori)')->assertSuccessful();
+        $this->getJson('/api/health')->assertJsonPath('studio_hitung.alasan', ['memori' => 1]);
+        $this->assertStringNotContainsString('rahasia', json_encode($this->getJson('/api/health')->json('studio_hitung')));
+    }
+
+    public function test_alasan_gagal_diklasifikasi_dari_keluaran_anak(): void
+    {
+        $this->assertSame('berkas_rusak', SiapkanHitungStudio::alasanGagal(['#7: membangun', '#7: berkas_rusak'], 1));
+        $this->assertSame('waktu', SiapkanHitungStudio::alasanGagal(['PHP Fatal error:  Maximum execution time of 30 seconds exceeded'], 255));
+        $this->assertSame('galat_runtimeexception', SiapkanHitungStudio::alasanGagal(['In Foo.php line 3:', '  [RuntimeException] isi /app/x'], 1));
+        $this->assertSame('kode_keluar_137', SiapkanHitungStudio::alasanGagal([], 137));
+        $this->assertSame('anak_tidak_jalan', SiapkanHitungStudio::alasanGagal([], -1));
+    }
+
+    public function test_penghitung_generasi_lama_tidak_memblokir_percobaan_baru(): void
+    {
+        $this->penjalanPalsu(0);
+        $this->jadikanCacheLama();
+        Storage::disk('local')->put(SumberModelHitung::FOLDER.'/.coba-'.$this->wb->sha256, '2');
+
+        $this->artisan('studio:siapkan-hitung', ['--hanya-usang' => true])->assertSuccessful();
+        $this->assertSame([(int) $this->wb->id], $this->dipanggil);
+        $this->assertSame(['ada' => true, 'usang' => 0, 'siap' => 1, 'gagal' => 0], $this->cacah());
+    }
+
     public function test_penghitung_ditulis_sebelum_anak_jalan(): void
     {
         $sha = $this->wb->sha256;

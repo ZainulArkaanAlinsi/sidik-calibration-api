@@ -79,10 +79,23 @@ final class SumberModelHitung
         return self::FOLDER.'/'.$sha256.'-m'.ModelHitung::VERSI.'.rev';
     }
 
-    /** Penghitung percobaan bangun (penjaga loop crash): `studio-hitung/.coba-{sha256}`. */
+    /**
+     * Generasi penghitung percobaan. Naikkan bila pembangun model diperbaiki: penghitung lama (2 kali gagal
+     * karena bug yang sudah ditutup) tersimpan di disk awet dan tanpa ini memblokir workbook itu selamanya.
+     * 13 Des 2026: produksi melapor `gagal 62, siap 0` dari penghitung lama; generasi 2 mencoba sekali lagi.
+     */
+    public const GENERASI_COBA = 2;
+
+    /** Penghitung percobaan bangun (penjaga loop crash): `studio-hitung/.coba-g{generasi}-{sha256}`. */
     public static function jalurCoba(string $sha256): string
     {
-        return self::FOLDER.'/.coba-'.$sha256;
+        return self::FOLDER.'/.coba-g'.self::GENERASI_COBA.'-'.$sha256;
+    }
+
+    /** Alasan gagal terakhir (kode pendek, tanpa rahasia) di samping penghitung percobaan. */
+    public static function jalurAlasan(string $sha256): string
+    {
+        return self::FOLDER.'/.alasan-g'.self::GENERASI_COBA.'-'.$sha256;
     }
 
     public const CACHE_TIDAK_ADA = 'tidak_ada';

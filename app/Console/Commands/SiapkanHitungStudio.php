@@ -10,6 +10,7 @@ use App\Services\Studio\Workbook\GagalBacaWorkbook;
 use App\Support\RingkasanSiapkanHitung;
 use App\Support\SandiMasterEnv;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -151,7 +152,7 @@ class SiapkanHitungStudio extends Command
         $adaSandi = SandiMasterEnv::baca() !== null;
         $daftar = WorkbookMaster::query()->where('sumber', WorkbookMaster::SUMBER_XLSM)->orderBy('id')->get()
             ->filter(static fn (WorkbookMaster $w): bool => $w->berkasAsliTersimpan());
-        $cacah = ['usang' => $daftar->count(), 'siap' => 0, 'gagal' => 0];
+        $cacah = ['usang' => $daftar->count(), 'siap' => 0, 'gagal' => 0, 'alasan' => []];
         $ringkas = static function (bool $selesai) use (&$cacah): void {
             RingkasanSiapkanHitung::tulis($cacah, $selesai);
         };
@@ -171,7 +172,11 @@ class SiapkanHitungStudio extends Command
             $coba = $disk->exists($jalurCoba) ? (int) trim((string) $disk->get($jalurCoba)) : 0;
 
             if ($coba >= self::MAKS_COBA) {
-                $this->line("#{$w->id}: dilewati — {$coba} percobaan sebelumnya tidak selesai.");
+                $alasan = $disk->exists(SumberModelHitung::jalurAlasan($w->sha256))
+                    ? self::kodeAman((string) $disk->get(SumberModelHitung::jalurAlasan($w->sha256)))
+                    : 'tidak_tercatat';
+                $this->line("#{$w->id}: dilewati — {$coba} percobaan sebelumnya tidak selesai ({$alasan}).");
+                $cacah['alasan'][$alasan] = ($cacah['alasan'][$alasan] ?? 0) + 1;
                 $cacah['gagal']++;
                 $cacah['usang']--;
                 $ringkas(false);
@@ -189,23 +194,33 @@ class SiapkanHitungStudio extends Command
             $disk->put($jalurCoba, (string) ($coba + 1));
             $this->line("#{$w->id}: membangun (percobaan ".($coba + 1).'/'.self::MAKS_COBA.').');
 
+            $keluaran = [];
+
             try {
-                $kode = $penjalan->jalankan((int) $w->id, fn (string $baris) => $this->line('  '.$baris));
+                $kode = $penjalan->jalankan((int) $w->id, function (string $baris) use (&$keluaran): void {
+                    $keluaran[] = $baris;
+                    $this->line('  '.$baris);
+                });
             } catch (Throwable $e) {
                 $kode = -1;
                 $this->error("#{$w->id}: proses anak gagal dijalankan (".$e::class.').');
             }
 
             if ($kode === 0 || $kode === 3) {
-                $disk->delete($jalurCoba);
+                $disk->delete([$jalurCoba, SumberModelHitung::jalurAlasan($w->sha256)]);
                 $cacah['siap']++;
                 $cacah['usang']--;
             } elseif ($kode === 4) {
                 $disk->delete($jalurCoba);
             } else {
-                $this->error("#{$w->id}: kode keluar {$kode}; penghitung percobaan dipertahankan.");
+                $alasan = self::alasanGagal($keluaran, $kode);
+                $disk->put(SumberModelHitung::jalurAlasan($w->sha256), $alasan);
+                $this->error("#{$w->id}: kode keluar {$kode} ({$alasan}); penghitung percobaan dipertahankan.");
+                // Log aplikasi = log Render: satu-satunya jalan melihat sebabnya tanpa shell (paket gratis).
+                Log::warning('studio:siapkan-hitung gagal', ['workbook' => (int) $w->id, 'percobaan' => $coba + 1, 'kode_keluar' => $kode, 'alasan' => $alasan]);
 
                 if ($coba + 1 >= self::MAKS_COBA) {
+                    $cacah['alasan'][$alasan] = ($cacah['alasan'][$alasan] ?? 0) + 1;
                     $cacah['gagal']++;
                     $cacah['usang']--;
                 }
@@ -218,5 +233,42 @@ class SiapkanHitungStudio extends Command
         $this->line("selesai — siap {$cacah['siap']}, usang {$cacah['usang']}, gagal {$cacah['gagal']}.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Kode pendek sebab gagal dari keluaran anak, tanpa pesan bebas (pesan bisa memuat path/isi). Urutan: fatal
+     * PHP yang dikenal, lalu baris `#id: kode` dari GagalHitung/GagalBacaWorkbook, lalu nama kelas galat.
+     *
+     * @param  list<string>  $keluaran
+     */
+    public static function alasanGagal(array $keluaran, int $kode): string
+    {
+        foreach (array_reverse($keluaran) as $baris) {
+            if (str_contains($baris, 'Allowed memory size')) {
+                return 'memori';
+            }
+            if (str_contains($baris, 'Maximum execution time')) {
+                return 'waktu';
+            }
+            if (preg_match('/^#\d+: ([a-z][a-z0-9_]{0,39})$/', trim($baris), $m) === 1) {
+                return $m[1];
+            }
+        }
+
+        foreach (array_reverse($keluaran) as $baris) {
+            if (preg_match('/\b([A-Z][A-Za-z]{2,60}(?:Exception|Error))\b/', $baris, $m) === 1) {
+                return 'galat_'.self::kodeAman(strtolower($m[1]));
+            }
+        }
+
+        return $kode === -1 ? 'anak_tidak_jalan' : 'kode_keluar_'.$kode;
+    }
+
+    /** Hanya `[a-z0-9_]`, maks 48 huruf. */
+    private static function kodeAman(string $teks): string
+    {
+        $k = substr((string) preg_replace('/[^a-z0-9_]/', '', strtolower(trim($teks))), 0, 48);
+
+        return $k === '' ? 'tidak_tercatat' : $k;
     }
 }

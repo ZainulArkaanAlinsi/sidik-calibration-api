@@ -18,7 +18,7 @@ final class RingkasanSiapkanHitung
     }
 
     /**
-     * @param  array{usang: int, siap: int, gagal: int}  $cacah
+     * @param  array{usang: int, siap: int, gagal: int, alasan?: array<string, int>}  $cacah  `alasan` = cacah per kode sebab gagal (tanpa nama/id)
      */
     public static function tulis(array $cacah, bool $selesai, ?string $path = null): void
     {
@@ -29,13 +29,14 @@ final class RingkasanSiapkanHitung
             'gagal' => max(0, $cacah['gagal']),
             'selesai' => $selesai,
             'diperbarui' => gmdate('c'),
+            ...(empty($cacah['alasan']) ? [] : ['alasan' => $cacah['alasan']]),
         ], JSON_THROW_ON_ERROR);
 
         @file_put_contents($path, $isi, LOCK_EX);
     }
 
     /**
-     * @return array{ada: bool, usang: int|null, siap: int|null, gagal: int|null, selesai?: bool, diperbarui?: string}
+     * @return array{ada: bool, usang: int|null, siap: int|null, gagal: int|null, selesai?: bool, diperbarui?: string, alasan?: array<string, int>}
      */
     public static function untukHealth(?string $path = null): array
     {
@@ -63,6 +64,29 @@ final class RingkasanSiapkanHitung
             'gagal' => (int) ($d['gagal'] ?? 0),
             'selesai' => (bool) ($d['selesai'] ?? false),
             'diperbarui' => (string) ($d['diperbarui'] ?? ''),
+            ...self::alasan($d['alasan'] ?? null),
         ];
+    }
+
+    /**
+     * Cacah per kode sebab gagal, hanya bila ada. Kunci disaring ulang `[a-z0-9_]` (berkas bisa ditulis versi lain).
+     *
+     * @return array{alasan?: array<string, int>}
+     */
+    private static function alasan(mixed $a): array
+    {
+        if (! is_array($a)) {
+            return [];
+        }
+
+        $hasil = [];
+
+        foreach ($a as $k => $n) {
+            if (is_string($k) && preg_match('/^[a-z0-9_]{1,48}$/', $k) === 1 && is_int($n) && $n > 0) {
+                $hasil[$k] = $n;
+            }
+        }
+
+        return $hasil === [] ? [] : ['alasan' => $hasil];
     }
 }
