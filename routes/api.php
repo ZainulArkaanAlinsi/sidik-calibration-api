@@ -763,6 +763,11 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
             Route::post('/versi/{versi}/simpan-langsung', [StudioAcuanSuntingController::class, 'simpanLangsung'])
                 ->middleware('throttle:data-acuan-tulis');
 
+            // "Kembalikan ke setelan awal": draf dari isi target -> simulasi -> simpan langsung, satu langkah.
+            // Berat seperti simulasi, jadi ember `studio-acuan-simulasi`.
+            Route::post('/paket/{kode}/pulihkan', [StudioAcuanSuntingController::class, 'pulihkan'])
+                ->middleware('throttle:studio-acuan-simulasi');
+
             Route::middleware('throttle:studio-acuan-tulis')->group(function () {
                 Route::post('/paket/{kode}/draf', [StudioAcuanSuntingController::class, 'buatDraf']);
                 Route::put('/versi/{versi}/sel', [StudioAcuanSuntingController::class, 'sunting']);

@@ -535,8 +535,12 @@ class ImporAwalAcuan extends Command
         $opsi = $this->option('organisasi');
 
         if ($opsi === null || $opsi === '') {
-            // Organisasi SIMULASI (uji beban) tidak diberi data acuan: paket acuan
-            // punya log append-only yang tidak bisa dibersihkan lagi.
+            // Tanpa --organisasi, organisasi SIMULASI (uji beban) dilewati supaya deploy
+            // tidak menanam paket acuan di sana: log paket acuan append-only dan tidak
+            // bisa dibersihkan. SIMULASI mendapat versi 1 hanya lewat jalur eksplisit:
+            // tahap `alat` penyiap simulasi memanggil perintah ini dengan --organisasi=<id>
+            // (pemilik menerima log yang tertinggal, 13 Des 2026) agar suntingan Studio
+            // bisa diuji tanpa menyentuh lab sungguhan.
             return Simulasi::kecualikan(Organization::query(), 'organizations.id')->orderBy('id')->get();
         }
 

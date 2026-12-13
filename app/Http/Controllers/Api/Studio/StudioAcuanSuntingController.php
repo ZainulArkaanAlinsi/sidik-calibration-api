@@ -36,6 +36,9 @@ use JsonException;
  */
 class StudioAcuanSuntingController extends Controller
 {
+    /** Penanda `rincian.jalur` pada log `dibuat` versi hasil pemulihan. */
+    public const JALUR_PULIHKAN = 'pulihkan';
+
     public function __construct(
         private readonly CalibrationProfileRegistry $registry,
         private readonly PenentuVersiAcuan $penentu,
@@ -350,6 +353,202 @@ class StudioAcuanSuntingController extends Controller
                 'berlaku_mulai' => $hasil->berlaku_mulai?->toDateString(),
                 'simulasi_id' => (int) $data['simulasi_id'],
                 'jalur' => AlurVersiAcuan::JALUR_SATU_ORANG,
+            ],
+        ]);
+    }
+
+    /**
+     * `POST paket/{kode}/pulihkan` — "Kembalikan ke setelan awal" (13 Des 2026).
+     *
+     * `target` = `awal` (isi versi 1 paket ini) atau id versi `aktif`/`pensiun` paket yang sama.
+     * Lahir DRAF baru berisi salinan byte isi target, lalu simulasi, lalu `simpanLangsung` —
+     * jalur resmi yang sama dengan simpan biasa, jadi log, sha256, stempel, dan pensiun versi
+     * lama konsisten. Versi lama TIDAK diubah/dihapus; sesi yang sudah dihitung tetap
+     * memegang versi stempelnya. Log `dibuat` mencatat `jalur: pulihkan` + versi sumber, dan
+     * alasan log ajukan/sahkan diawali "Pulihkan ke …". Bila langkah sesudah draf gagal,
+     * draf dibuang supaya tidak menghalangi draf berikutnya.
+     */
+    public function pulihkan(Request $request, string $kode, AlurVersiAcuan $alur): JsonResponse
+    {
+        $organisasi = (int) $request->user()->organization_id;
+        $paket = PaketAcuan::query()->where('organization_id', $organisasi)->where('kode_profil', $kode)->first();
+        abort_if($paket === null, 404, 'Paket data acuan tidak ditemukan.');
+
+        $data = $request->validate([
+            'target' => ['required', fn (string $a, mixed $v, \Closure $gagal) => ($v === 'awal' || (ctype_digit((string) $v) && (int) $v > 0))
+                ? null : $gagal('target harus "awal" atau id versi (angka).')],
+            'alasan' => ['required', 'string', 'min:10', 'max:'.AlasanAksi::MAKS],
+            'pengakuan' => ['sometimes', 'array'],
+            'pengakuan.*' => ['nullable', 'string', 'max:2000'],
+        ], ['alasan.required' => 'Alasan wajib diisi.', 'alasan.min' => 'Alasan minimal 10 karakter.']);
+
+        $skema = $this->registry->untukPaketAcuan($paket->kode_profil)?->skemaAcuan();
+
+        if ($skema === null) {
+            return $this->tolak('skema_tidak_ada', 'Profil paket ini tidak punya skema data acuan di kode.');
+        }
+
+        $sumber = PaketAcuanVersi::query()
+            ->where('paket_acuan_id', $paket->id)
+            ->where('organization_id', $organisasi)
+            ->where('jenis', PaketAcuanVersi::JENIS_DATA)
+            ->with('paketAcuan');
+
+        $sumber = $data['target'] === 'awal'
+            ? $sumber->where('nomor_versi', 1)->first()
+            : $sumber->whereKey($data['target'])->first();
+
+        abort_if($sumber === null, 404, 'Versi target tidak ditemukan di paket ini.');
+
+        if (! in_array($sumber->status, [PaketAcuanVersi::STATUS_AKTIF, PaketAcuanVersi::STATUS_PENSIUN], true)) {
+            return $this->tolak('target_belum_berlaku', "Versi target berstatus {$sumber->status}; hanya versi yang pernah berlaku yang bisa dipulihkan.");
+        }
+
+        if ((int) $sumber->skema_versi !== (int) $skema['skema_versi']) {
+            return $this->tolak('skema_versi_beda', "Versi target memakai skema v{$sumber->skema_versi}, kode sekarang v{$skema['skema_versi']}; tidak dipulihkan.");
+        }
+
+        // Simulasi menghitung ulang semua sesi profil dalam request ini; batas web 30 s bisa
+        // memotongnya di tengah dan meninggalkan draf yatim. Hanya request web (lihat
+        // HitungWorkbookController): di konsol set_time_limit berlaku seproses.
+        if (! app()->runningInConsole()) {
+            @set_time_limit(180);
+        }
+
+        $label = PenentuVersiAcuan::label($sumber);
+        $shaTarget = JsonKanonik::sha256((string) $sumber->isi);
+        $alasanLog = "Pulihkan ke {$label}: {$data['alasan']}";
+
+        try {
+            $draf = DB::transaction(function () use ($request, $paket, $organisasi, $sumber, $label, $shaTarget, $data): PaketAcuanVersi|JsonResponse {
+                PaketAcuan::query()->whereKey($paket->id)->lockForUpdate()->first();
+
+                $ada = PaketAcuanVersi::query()
+                    ->where('paket_acuan_id', $paket->id)
+                    ->where('jenis', PaketAcuanVersi::JENIS_DATA)
+                    ->where('status', PaketAcuanVersi::STATUS_DRAF)
+                    ->first();
+
+                if ($ada !== null) {
+                    return $this->json([
+                        'message' => "Paket ini sudah punya draf v{$ada->nomor_versi}; simpan atau buang dulu sebelum memulihkan.",
+                        'kode' => 'draf_sudah_ada',
+                        'versi_id' => $ada->id,
+                        'nomor' => $ada->nomor_versi,
+                    ], 409);
+                }
+
+                $dasar = $this->penentu->untukProfil($organisasi, $paket->kode_profil, now());
+
+                if ($dasar === null) {
+                    return $this->tolak('tidak_ada_versi_berlaku', 'Paket ini belum punya versi berlaku.');
+                }
+
+                $shaDasar = PenentuVersiAcuan::sha256($dasar);
+
+                if (hash_equals($shaDasar, $shaTarget)) {
+                    return $this->tolak('sudah_sama', 'Isi versi berlaku sudah sama dengan target; tidak ada yang dipulihkan.');
+                }
+
+                $nomor = 1 + (int) $paket->versi()->where('jenis', PaketAcuanVersi::JENIS_DATA)->lockForUpdate()->max('nomor_versi');
+
+                $versi = PaketAcuanVersi::create([
+                    'paket_acuan_id' => $paket->id,
+                    'organization_id' => $paket->organization_id,
+                    'jenis' => PaketAcuanVersi::JENIS_DATA,
+                    'nomor_versi' => $nomor,
+                    'status' => PaketAcuanVersi::STATUS_DRAF,
+                    'isi' => (string) $sumber->isi,
+                    'skema_versi' => $paket->skema_versi,
+                    'dasar_versi_id' => $dasar->id,
+                    'alasan' => $data['alasan'],
+                    'rujukan' => [
+                        ['jenis' => 'pulihkan', 'nilai' => $label, 'catatan' => 'isi disalin dari versi #'.$sumber->id.' (sha256 '.$shaTarget.')'],
+                    ],
+                    'dibuat_oleh' => $request->user()->id,
+                ]);
+
+                AlurVersiAcuan::catat($versi, PaketAcuanLog::AKSI_DIBUAT, null, PaketAcuanVersi::STATUS_DRAF, $request->user()->id,
+                    "Pulihkan ke {$label}: {$data['alasan']}",
+                    sumber: ['asal' => 'studio_pulihkan', 'sumber_versi_id' => $sumber->id, 'sumber_nomor' => $sumber->nomor_versi, 'isi_sha256' => $shaTarget],
+                    rincian: [
+                        'jalur' => self::JALUR_PULIHKAN,
+                        'target' => $data['target'],
+                        'sumber_versi_id' => $sumber->id,
+                        'sumber_nomor' => $sumber->nomor_versi,
+                        'dasar_versi_id' => $dasar->id,
+                        'isi_sha256_sebelum' => $shaDasar,
+                        'isi_sha256_sesudah' => $shaTarget,
+                    ],
+                );
+
+                return $versi;
+            });
+        } catch (UniqueConstraintViolationException) {
+            return $this->json(['message' => 'Nomor versi bentrok dengan permintaan lain yang bersamaan; coba lagi.', 'kode' => 'nomor_versi_bentrok'], 409);
+        }
+
+        if ($draf instanceof JsonResponse) {
+            return $draf;
+        }
+
+        try {
+            $sim = $alur->simulasikan($draf, $request->user());
+            $pengakuan = array_map('strval', array_filter($data['pengakuan'] ?? [], 'is_string'));
+
+            // Butir "bersama" (paket/varian lain ikut terbaca) diakui otomatis dengan alasan
+            // pemulihan. Butir yang menyentuh sertifikat terbit atau sesi gagal hitung TIDAK:
+            // klien wajib melihat ringkasannya lalu mengirim `pengakuan` sendiri.
+            $belumDiakui = [];
+
+            foreach (AlurVersiAcuan::butirWajibDiakui($sim) as $butir) {
+                if (mb_strlen(trim($pengakuan[$butir] ?? '')) >= 10) {
+                    continue;
+                }
+
+                if (in_array($butir, [AlurVersiAcuan::AKUI_TERBIT, AlurVersiAcuan::AKUI_SESI_GAGAL], true)) {
+                    $belumDiakui[] = $butir;
+                } else {
+                    $pengakuan[$butir] = $alasanLog;
+                }
+            }
+
+            if ($belumDiakui !== []) {
+                throw new AlurVersiAcuanDitolak(
+                    'pengakuan_wajib',
+                    'Pemulihan mengubah sertifikat terbit atau ada sesi gagal dihitung. Baca ringkasan simulasi, lalu kirim ulang dengan `pengakuan` per butir (min. 10 karakter).',
+                    ['butir' => $belumDiakui, 'ringkasan' => $sim->ringkasan ?? []],
+                );
+            }
+
+            $hasil = $alur->simpanLangsung($draf, $request->user(), (int) $sim->id, $alasanLog, $pengakuan);
+        } catch (\Throwable $e) {
+            // Draf yatim menghalangi draf berikutnya; buang (baris tetap ada, tercatat di log).
+            try {
+                $alur->tolak($draf->fresh() ?? $draf, $request->user(), 'Pemulihan gagal: '.mb_substr($e->getMessage(), 0, 200));
+            } catch (\Throwable) {
+                // draf sudah berubah status; biarkan galat asli yang dilaporkan
+            }
+
+            if ($e instanceof AlurVersiAcuanDitolak) {
+                return $this->json(['message' => $e->getMessage(), 'kode' => $e->kode, ...($e->rincian === [] ? [] : ['rincian' => $e->rincian])], $e->status);
+            }
+
+            throw $e;
+        }
+
+        return $this->json([
+            'message' => "Dipulihkan ke {$label}: versi v{$hasil->nomor_versi} aktif, berlaku mulai {$hasil->berlaku_mulai?->toDateString()} untuk sesi baru.",
+            'data' => [
+                'versi_id' => $hasil->id,
+                'paket' => $paket->kode_profil,
+                'nomor' => $hasil->nomor_versi,
+                'status' => $hasil->status,
+                'berlaku_mulai' => $hasil->berlaku_mulai?->toDateString(),
+                'isi_sha256' => JsonKanonik::sha256((string) $hasil->isi),
+                'sumber_versi_id' => $sumber->id,
+                'simulasi_id' => (int) $sim->id,
+                'jalur' => self::JALUR_PULIHKAN,
             ],
         ]);
     }

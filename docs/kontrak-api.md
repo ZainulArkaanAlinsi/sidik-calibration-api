@@ -4431,6 +4431,7 @@ Keputusan pemilik 9 Des 2026 (`docs/permintaan-user-7.md` §63). Semua di grup S
 | `PUT /api/studio/alat-standar/{kode}/standar` | tetapkan daftar `{standar:[{standard_id,label_cetak?,urutan?}], alasan}`; `[]` = bawaan; audit |
 | `POST /api/studio/data-acuan/versi/{versi}/simulasi` | simulasi dampak (rute #366, dipakai ulang; 201) |
 | `POST /api/studio/data-acuan/versi/{versi}/simpan-langsung` | `{simulasi_id, alasan, pengakuan?}` → aktif hari ini, satu orang |
+| `POST /api/studio/data-acuan/paket/{kode}/pulihkan` | "Kembalikan ke setelan awal" (13 Des 2026). `{target: "awal"\|id_versi, alasan (min 10), pengakuan?}` → versi BARU berisi salinan isi target, lewat simulasi + simpan langsung, aktif hari ini; versi lama tidak diubah. 200 `data{versi_id, nomor, status, berlaku_mulai, isi_sha256, sumber_versi_id, simulasi_id, jalur:"pulihkan"}`. 422 `pengakuan_wajib` + `rincian{butir, ringkasan}` bila sertifikat terbit berubah / ada sesi gagal: tampilkan ringkasan, kirim ulang dengan `pengakuan`. Lain: 404, 409 `draf_sudah_ada`, 422 `sudah_sama`/`skema_versi_beda`/`target_belum_berlaku` |
 
 Tabel baru `standar_profil` (N:N standar ↔ `kode_profil`). Tanpa baris untuk sebuah kode, baris
 `usage_check` di `GET /api/calibrations/lembar-kerja` persis seperti sebelumnya; bentuk baris tidak

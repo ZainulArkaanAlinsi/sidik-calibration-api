@@ -6,9 +6,11 @@ use App\Models\AuditLog;
 use App\Models\CalibrationSession;
 use App\Models\CustomerMember;
 use App\Models\Organization;
+use App\Models\PaketAcuanVersi;
 use App\Models\User;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Support\Simulasi;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -375,10 +377,11 @@ class PenyiapSimulasi
     {
         $org = $this->wajibAdaAkun();
         $target = $jumlah['alat'];
+        $acuan = $this->pastikanAcuan($org);
         $sudah = DB::table('equipments')->where('organization_id', $org->id)->count();
 
         if ($sudah >= $target) {
-            return ['tahap' => 'alat', 'selesai' => true, 'alat' => $sudah, 'target' => $target];
+            return ['tahap' => 'alat', 'selesai' => true, 'alat' => $sudah, 'target' => $target, 'acuan' => $acuan];
         }
 
         $pelanggan = DB::table('customers')->where('organization_id', $org->id)->orderBy('id')->pluck('id')->all();
@@ -431,7 +434,47 @@ class PenyiapSimulasi
         $total = $sudah + count($baris);
         $this->catat($org->id, 'siapkan:alat', ['alat_baru' => count($baris), 'total' => $total]);
 
-        return ['tahap' => 'alat', 'selesai' => $total >= $target, 'alat_baru' => count($baris), 'alat' => $total, 'target' => $target];
+        return ['tahap' => 'alat', 'selesai' => $total >= $target, 'alat_baru' => count($baris), 'alat' => $total, 'target' => $target, 'acuan' => $acuan];
+    }
+
+    /**
+     * Data acuan versi 1 untuk organisasi SIMULASI (isi sama dengan `database/data/*.json`),
+     * supaya suntingan Studio — termasuk "kembalikan ke setelan awal" — bisa diuji di sini
+     * tanpa menyentuh lab sungguhan. Memakai `acuan:impor-awal --organisasi=<id>` (idempoten,
+     * tidak pernah menimpa); perintah TANPA `--organisasi` tetap mengecualikan SIMULASI.
+     * Log paket acuan yang tertinggal bersifat append-only; pemilik menerimanya (sama seperti
+     * `audit_logs`). Cek murah dulu supaya panggilan `alat` berikutnya tidak mengulang impor.
+     *
+     * @return array{paket: int, dibuat: bool, galat: bool}
+     */
+    private function pastikanAcuan(Organization $org): array
+    {
+        $butuh = count($this->registry->paketAcuan());
+        $ada = PaketAcuanVersi::query()
+            ->where('organization_id', $org->id)
+            ->where('jenis', PaketAcuanVersi::JENIS_DATA)
+            ->where('nomor_versi', 1)
+            ->count();
+
+        if ($ada >= $butuh) {
+            return ['paket' => $ada, 'dibuat' => false, 'galat' => false];
+        }
+
+        // Impor semua paket sekali per organisasi; jangan sampai terpotong batas web 30 s.
+        if (! app()->runningInConsole()) {
+            @set_time_limit(180);
+        }
+
+        $kode = Artisan::call('acuan:impor-awal', ['--organisasi' => (string) $org->id]);
+        $sesudah = PaketAcuanVersi::query()
+            ->where('organization_id', $org->id)
+            ->where('jenis', PaketAcuanVersi::JENIS_DATA)
+            ->where('nomor_versi', 1)
+            ->count();
+
+        $this->catat($org->id, 'siapkan:acuan', ['paket_baru' => $sesudah - $ada, 'total' => $sesudah, 'kode_keluar' => $kode]);
+
+        return ['paket' => $sesudah, 'dibuat' => $sesudah > $ada, 'galat' => $kode !== 0];
     }
 
     /**
