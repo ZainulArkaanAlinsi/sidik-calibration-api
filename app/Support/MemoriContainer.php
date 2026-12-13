@@ -16,8 +16,12 @@ namespace App\Support;
  */
 final class MemoriContainer
 {
-    /** Ruang yang selalu disisakan untuk proses lain di container. */
-    public const CADANGAN_BYTE = 128 * 1024 * 1024;
+    /**
+     * Ruang yang selalu disisakan untuk proses lain di container. Terukur 14 Des 2026 (loop shell, cadangan 128 MB):
+     * container memuncak 351 dari 512 MB dengan anak 123M, puncak anak 120 MB, jadi ~160 MB tidak pernah terpakai.
+     * 96 MB: puncak perkiraan ~385 MB, sisa >120 MB untuk request FrankenPHP.
+     */
+    public const CADANGAN_BYTE = 96 * 1024 * 1024;
 
     /** Batas bawah = batas lama yang terukur cukup untuk master `.enc` terbesar (11 Des 2026). */
     public const BATAS_BAWAH_MB = 84;

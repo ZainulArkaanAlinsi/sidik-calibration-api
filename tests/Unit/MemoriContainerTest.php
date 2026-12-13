@@ -43,7 +43,7 @@ class MemoriContainerTest extends TestCase
 
         $m = new MemoriContainer($this->akar);
         $this->assertSame(302 * self::MB, $m->sisaByte());
-        $this->assertSame(302 - 128, $m->batasAnakMb());
+        $this->assertSame(302 - 96, $m->batasAnakMb());
     }
 
     public function test_cgroup_v1_dipakai_bila_v2_tidak_ada(): void
@@ -52,7 +52,7 @@ class MemoriContainerTest extends TestCase
         $this->tulis('memory/memory.usage_in_bytes', (string) (300 * self::MB));
         $this->tulis('memory/memory.stat', 'total_inactive_file '.(16 * self::MB));
 
-        $this->assertSame(228 - 128, (new MemoriContainer($this->akar))->batasAnakMb());
+        $this->assertSame(228 - 96, (new MemoriContainer($this->akar))->batasAnakMb());
     }
 
     public function test_tidak_terbaca_atau_tanpa_batas_kembali_ke_batas_lama(): void
@@ -72,7 +72,7 @@ class MemoriContainerTest extends TestCase
     public function test_dijepit_ke_batas_bawah_dan_atas(): void
     {
         $this->tulis('memory.max', (string) (512 * self::MB));
-        $this->tulis('memory.current', (string) (480 * self::MB));
+        $this->tulis('memory.current', (string) (490 * self::MB));
         $this->assertSame(MemoriContainer::BATAS_BAWAH_MB, (new MemoriContainer($this->akar))->batasAnakMb());
 
         $this->tulis('memory.max', (string) (4096 * self::MB));

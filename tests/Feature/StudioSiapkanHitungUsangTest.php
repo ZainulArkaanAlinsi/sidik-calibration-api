@@ -270,7 +270,7 @@ class StudioSiapkanHitungUsangTest extends TestCase
         file_put_contents($akar.'/memory.current', (string) (240 * 1024 * 1024));
         $this->app->instance(MemoriContainer::class, new MemoriContainer($akar));
 
-        $this->assertSame('144M', SiapkanHitungStudio::batasAnak('auto'));
+        $this->assertSame('176M', SiapkanHitungStudio::batasAnak('auto'));
         $this->assertSame(SiapkanHitungStudio::BATAS_MEMORI_BOOT, SiapkanHitungStudio::batasAnak('otomatis'));
         @unlink($akar.'/memory.max');
         @unlink($akar.'/memory.current');
