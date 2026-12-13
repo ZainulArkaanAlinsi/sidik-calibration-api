@@ -255,6 +255,40 @@ class StudioAcuanSuntingApiTest extends TestCase
         $this->assertSame(1, PaketAcuanSuntingan::query()->count());
     }
 
+    /**
+     * 13 Des 2026: sel bolong (master `#REF!` → kunci tidak tertulis) di kolom opsional
+     * skema bisa DIISI lewat Studio; sel lain tidak ikut bergeser, kolom wajib tetap ditolak.
+     */
+    public function test_sel_bolong_kolom_opsional_bisa_diisi_tanpa_menggeser_sel_lain(): void
+    {
+        $this->impor($this->lab, 'suhu_3alat');
+        $draf = $this->buatDraf('suhu_3alat');
+        $baris = fn (PaketAcuanVersi $v) => collect(json_decode((string) $v->fresh()->isi, true)['thermometer_glass']['koreksi_kalibrator']['constant'])
+            ->keyBy(fn ($r) => (string) $r['titik']);
+        $sebelum = $baris($draf);
+        $this->assertArrayNotHasKey('RTD', $sebelum['25']);
+
+        $this->studio($this->pemilik, 'PUT', "/api/studio/data-acuan/versi/{$draf->id}/sel", [
+            'lembar' => 'thermometer_glass_koreksi_kalibrator_constant', 'kunci_baris' => '25', 'kolom' => 'RTD',
+            'nilai' => 0.1, 'alasan' => self::ALASAN, 'base_isi_sha256' => $this->hash($draf),
+        ])->assertOk();
+
+        $sesudah = $baris($draf);
+        $this->assertSame(0.1, $sesudah['25']['RTD']);
+        $harap = $sebelum->all();
+        $harap['25']['RTD'] = 0.1;
+        ksort($harap['25']);
+        $nyata = $sesudah->all();
+        ksort($nyata['25']);
+        $this->assertSame($harap, $nyata);
+
+        // Kolom kunci tetap tidak bisa disentuh; baris yang tidak ada tetap ditolak.
+        $this->studio($this->pemilik, 'PUT', "/api/studio/data-acuan/versi/{$draf->id}/sel", [
+            'lembar' => 'thermometer_glass_koreksi_kalibrator_constant', 'kunci_baris' => '33', 'kolom' => 'RTD',
+            'nilai' => 0.1, 'alasan' => self::ALASAN, 'base_isi_sha256' => $this->hash($draf),
+        ])->assertStatus(422)->assertJsonPath('kode', 'sel_tidak_ada');
+    }
+
     public function test_sel_di_luar_skema_ditolak_422_tanpa_menulis(): void
     {
         $draf = $this->buatDraf();

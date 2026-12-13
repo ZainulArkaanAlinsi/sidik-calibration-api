@@ -19,7 +19,8 @@ use stdClass;
  *  - isi dibaca sebagai pohon `stdClass` (objek tetap objek, `{}` tetap `{}`);
  *    isi yang tidak stabil terhadap kanonikalisasi ditolak, bukan diam-diam
  *    dinormalkan;
- *  - sel harus SUDAH ada (tidak menambah baris/kolom: itu struktur, lapis 2/3)
+ *  - baris harus SUDAH ada (tidak menambah baris/kolom: itu struktur, lapis 2/3);
+ *    sel bolong di kolom opsional skema (TIPE_BOLEH_BOLONG) boleh diisi,
  *    dan bukan kolom kunci baris;
  *  - nilai dibuktikan sesuai `tipe` kolom; angka tidak dibulatkan, tipe
  *    int/float sel dipertahankan bila nilainya sama persis;
@@ -29,6 +30,9 @@ use stdClass;
  */
 final class SuntingSelAcuan
 {
+    /** Tipe kolom yang boleh kosong di isi, jadi sel bolongnya boleh diisi lewat Studio. */
+    private const TIPE_BOLEH_BOLONG = ['desimal_opsional', 'desimal_kosong', 'teks_kosong'];
+
     public function __construct(private readonly SelAcuan $sel) {}
 
     /**
@@ -102,15 +106,19 @@ final class SuntingSelAcuan
             throw new AlurVersiAcuanDitolak('isi_tidak_kanonik', 'Isi draf tidak stabil terhadap bentuk kanonik; tidak disunting. Hubungi pengembang.', status: 409);
         }
 
+        // Sel bolong (kolom opsional yang ada di skema, barisnya ada, tapi kuncinya tidak tertulis
+        // di isi) boleh DIISI: itu bukan menambah baris/kolom, kolomnya sudah ada di skema
+        // (keputusan pemilik 13 Des 2026: data bolong diisi lewat Studio).
+        $bolehKosong = in_array((string) ($defKolom['tipe'] ?? ''), self::TIPE_BOLEH_BOLONG, true);
         $sebelum = json_decode($isiKanonik, true, 512, JSON_THROW_ON_ERROR);
-        $jalan = $this->cari($pohon, $defLembar, $kunci, $kolom);
+        $jalan = $this->cari($pohon, $defLembar, $kunci, $kolom, $bolehKosong);
         $baca = $this->sel->nilai($defLembar, $sebelum, $kunci, $kolom);
 
-        if ($jalan === null || ! $baca['ada']) {
+        if ($jalan === null || (! $baca['ada'] && ! $bolehKosong)) {
             throw new AlurVersiAcuanDitolak('sel_tidak_ada', "Sel ({$lembar}, {$kunci}, {$kolom}) tidak ada di isi draf ini. Menambah baris/kolom bukan suntingan sel.");
         }
 
-        $lama = $this->ambil($pohon, $jalan);
+        $lama = $baca['ada'] ? $this->ambil($pohon, $jalan) : null;
 
         if (! is_scalar($lama) && $lama !== null) {
             throw new AlurVersiAcuanDitolak('sel_bukan_skalar', 'Sel ini berisi daftar/objek; hanya sel nilai tunggal yang bisa disunting.');
@@ -276,7 +284,7 @@ final class SuntingSelAcuan
      * @param  array<string, mixed>  $lembar
      * @return list<string|int>|null
      */
-    private function cari(mixed $pohon, array $lembar, string $kunci, string $kolom): ?array
+    private function cari(mixed $pohon, array $lembar, string $kunci, string $kolom, bool $bolehKosong = false): ?array
     {
         $kunciKolom = $lembar['kunci'] ?? null;
         $kolomSkema = array_map(static fn (array $k): string => (string) $k['kode'], $lembar['kolom'] ?? []);
@@ -287,7 +295,7 @@ final class SuntingSelAcuan
             switch ($lembar['jenis'] ?? null) {
                 case 'objek':
                     if ($this->gabung((string) $awalan, SelAcuan::KUNCI_OBJEK) === $kunci
-                        && $node instanceof stdClass && property_exists($node, $kolom)) {
+                        && $node instanceof stdClass && ($bolehKosong || property_exists($node, $kolom))) {
                         $ditemukan[] = [...$jalurSimpul, $kolom];
                     }
                     break;
@@ -299,7 +307,7 @@ final class SuntingSelAcuan
                         }
 
                         if ($nilai instanceof stdClass) {
-                            if (property_exists($nilai, $kolom)) {
+                            if ($bolehKosong || property_exists($nilai, $kolom)) {
                                 $ditemukan[] = [...$jalurSimpul, $k, $kolom];
                             }
                         } elseif (count($kolomNilai) === 1 && $kolomNilai[0] === $kolom) {
@@ -322,7 +330,7 @@ final class SuntingSelAcuan
                             ? (string) $obj->{$kunciKolom}
                             : (string) $posisi;
 
-                        if ($this->gabung((string) $awalan, $k) === $kunci && property_exists($obj, $kolom)) {
+                        if ($this->gabung((string) $awalan, $k) === $kunci && ($bolehKosong || property_exists($obj, $kolom))) {
                             $ditemukan[] = [...$jalurSimpul, $posisi, $kolom];
                         }
                     }
@@ -415,6 +423,19 @@ final class SuntingSelAcuan
     // ─── bukti sesudah tulis ─────────────────────────────────────────────────
 
     /**
+     * @param  array<string, array<string, mixed>>  $baris
+     * @return array<string, array<string, mixed>>
+     */
+    private function urutBaris(array $baris): array
+    {
+        foreach ($baris as &$sel) {
+            ksort($sel);
+        }
+
+        return $baris;
+    }
+
+    /**
      * @param  array{lembar: list<array<string, mixed>>}  $skema
      * @param  array<array-key, mixed>  $sebelum
      * @param  array<array-key, mixed>  $sesudah
@@ -428,7 +449,9 @@ final class SuntingSelAcuan
                 $harap[$kunci][$kolom] = $baru;
             }
 
-            if ($harap !== $this->sel->baris($l, $sesudah)) {
+            // Urutan kunci per baris diabaikan (sel bolong yang baru diisi muncul di posisi
+            // skema, bukan di ujung); nilai dan tipe tetap dibandingkan ketat.
+            if ($this->urutBaris($harap) !== $this->urutBaris($this->sel->baris($l, $sesudah))) {
                 throw new AlurVersiAcuanDitolak('suntingan_tidak_terbukti', 'Hasil tulis berbeda dari yang diharapkan di lembar `'.($l['kode'] ?? '?').'`; tidak ada yang disimpan.', status: 500);
             }
         }
