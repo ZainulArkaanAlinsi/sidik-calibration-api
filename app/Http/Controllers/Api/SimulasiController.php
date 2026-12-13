@@ -38,6 +38,11 @@ class SimulasiController extends Controller
             'pelanggan' => ['sometimes', 'integer', 'min:1', 'max:500'],
             'alat' => ['sometimes', 'integer', 'min:1', 'max:20000'],
             'sesi' => ['sometimes', 'integer', 'min:0', 'max:5000'],
+            // Tahap alur: paksa jalankan ulang profil yang sudah pernah gagal (selain
+            // yang belum pernah dicoba), dan/atau batasi ke satu kode profil. Tanpa ini
+            // profil yang pernah gagal selalu di-skip (pernahGagal dari audit append-only).
+            'ulangi_gagal' => ['sometimes', 'boolean'],
+            'profil' => ['sometimes', 'string', 'max:64'],
         ]);
 
         $jumlah = [];
@@ -50,7 +55,14 @@ class SimulasiController extends Controller
         $potongan = (int) ($data['potongan'] ?? config("simulasi.potongan.{$tahap}", 100));
 
         try {
-            $hasil = $penyiap->jalankan($tahap, $jumlah, $potongan, (bool) ($data['atur_ulang_sandi'] ?? false));
+            $hasil = $penyiap->jalankan(
+                $tahap,
+                $jumlah,
+                $potongan,
+                (bool) ($data['atur_ulang_sandi'] ?? false),
+                (bool) ($data['ulangi_gagal'] ?? false),
+                $data['profil'] ?? null,
+            );
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 409);
         } catch (Throwable $e) {
@@ -98,6 +110,8 @@ class SimulasiController extends Controller
                 ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n),
             'sertifikat' => Certificate::query()->where('organization_id', $id)
                 ->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n),
+            // Laporan alur per profil (keadaan + pesan percobaan terakhir). Baca saja.
+            'alur' => $penyiap->laporanAlur($org),
         ]]);
     }
 }

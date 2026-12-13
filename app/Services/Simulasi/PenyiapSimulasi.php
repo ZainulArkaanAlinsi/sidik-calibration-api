@@ -61,15 +61,26 @@ class PenyiapSimulasi
      * @param  array<string, int>  $jumlah
      * @return array<string, mixed>
      */
-    public function jalankan(string $tahap, array $jumlah, int $potongan, bool $aturUlangSandi): array
+    public function jalankan(string $tahap, array $jumlah, int $potongan, bool $aturUlangSandi, bool $ulangiGagal = false, ?string $filterProfil = null): array
     {
         return match ($tahap) {
             'akun' => $this->akun($jumlah, $aturUlangSandi),
             'alat' => $this->alat($jumlah, $potongan),
             'sesi' => $this->sesi($jumlah, $potongan),
-            'alur' => $this->alur($potongan),
+            'alur' => $this->alur($potongan, $ulangiGagal, $filterProfil),
             default => throw new RuntimeException("Tahap tidak dikenal: {$tahap}"),
         };
+    }
+
+    /**
+     * Laporan terakhir per profil tahap alur (keadaan DB sekarang + pesan percobaan
+     * terakhir dari audit). Baca saja; tidak menjalankan ulang apa pun.
+     *
+     * @return array<string, mixed>
+     */
+    public function laporanAlur(Organization $org): array
+    {
+        return $this->alur->laporanTerakhir($org);
     }
 
     public function organisasi(): Organization
@@ -432,7 +443,7 @@ class PenyiapSimulasi
      *
      * @return array<string, mixed>
      */
-    private function alur(int $potongan): array
+    private function alur(int $potongan, bool $ulangiGagal = false, ?string $filterProfil = null): array
     {
         $org = $this->wajibAdaAkun();
         $aktif = fn (string $role) => User::query()->where('organization_id', $org->id)->where('role', $role)
@@ -447,6 +458,8 @@ class PenyiapSimulasi
         $hasil = $this->alur->jalankan($org, $teknisi, $admin, [
             'potongan' => $potongan,
             'awalan_nomor' => 'SIM',
+            'ulangi_gagal' => $ulangiGagal,
+            'profil' => $filterProfil,
         ], $teknisi);
 
         $this->catat($org->id, 'siapkan:alur', ['diproses' => $hasil['diproses'], 'sisa' => $hasil['sisa']]);
