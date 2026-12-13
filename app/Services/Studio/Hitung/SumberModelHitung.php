@@ -83,13 +83,23 @@ final class SumberModelHitung
      * Generasi penghitung percobaan. Naikkan bila pembangun model diperbaiki: penghitung lama (2 kali gagal
      * karena bug yang sudah ditutup) tersimpan di disk awet dan tanpa ini memblokir workbook itu selamanya.
      * 13 Des 2026: produksi melapor `gagal 62, siap 0` dari penghitung lama; generasi 2 mencoba sekali lagi.
+     * Generasi 3 (14 Des 2026): batas memori anak dihitung dari sisa memori container; generasi 2 gagal di 84M.
      */
-    public const GENERASI_COBA = 2;
+    public const GENERASI_COBA = 3;
 
     /** Penghitung percobaan bangun (penjaga loop crash): `studio-hitung/.coba-g{generasi}-{sha256}`. */
     public static function jalurCoba(string $sha256): string
     {
         return self::FOLDER.'/.coba-g'.self::GENERASI_COBA.'-'.$sha256;
+    }
+
+    /**
+     * Penanda "ada anak yang mati di tengah" (penghitung tanpa alasan = container di-OOM-kill sebelum induk
+     * sempat mencatat). Selama ada, semua anak memakai batas memori bawah supaya container tidak restart beruntun.
+     */
+    public static function jalurMatiTengah(): string
+    {
+        return self::FOLDER.'/.mati-tengah-g'.self::GENERASI_COBA;
     }
 
     /** Alasan gagal terakhir (kode pendek, tanpa rahasia) di samping penghitung percobaan. */

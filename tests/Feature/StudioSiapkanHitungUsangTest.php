@@ -8,6 +8,7 @@ use App\Models\WorkbookMaster;
 use App\Services\Studio\Hitung\ModelHitung;
 use App\Services\Studio\Hitung\PenjalankanSiapkanHitung;
 use App\Services\Studio\Hitung\SumberModelHitung;
+use App\Support\MemoriContainer;
 use App\Support\RingkasanSiapkanHitung;
 use App\Support\SandiMasterEnv;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -159,6 +160,7 @@ class StudioSiapkanHitungUsangTest extends TestCase
     {
         $this->assertSame('berkas_rusak', SiapkanHitungStudio::alasanGagal(['#7: membangun', '#7: berkas_rusak'], 1));
         $this->assertSame('waktu', SiapkanHitungStudio::alasanGagal(['PHP Fatal error:  Maximum execution time of 30 seconds exceeded'], 255));
+        $this->assertSame('memori', SiapkanHitungStudio::alasanGagal(['PHP Fatal error:  Out of memory (allocated 90177536) (tried to allocate 20480 bytes)'], 255));
         $this->assertSame('galat_runtimeexception', SiapkanHitungStudio::alasanGagal(['In Foo.php line 3:', '  [RuntimeException] isi /app/x'], 1));
         $this->assertSame('kode_keluar_137', SiapkanHitungStudio::alasanGagal([], 137));
         $this->assertSame('anak_tidak_jalan', SiapkanHitungStudio::alasanGagal([], -1));
@@ -173,6 +175,45 @@ class StudioSiapkanHitungUsangTest extends TestCase
         $this->artisan('studio:siapkan-hitung', ['--hanya-usang' => true])->assertSuccessful();
         $this->assertSame([(int) $this->wb->id], $this->dipanggil);
         $this->assertSame(['ada' => true, 'usang' => 0, 'siap' => 1, 'gagal' => 0], $this->cacah());
+    }
+
+    public function test_anak_mati_di_tengah_membuat_semua_anak_memakai_batas_bawah(): void
+    {
+        $dilihat = new \ArrayObject;
+        $this->jadikanCacheLama();
+        $this->app->singleton(PenjalankanSiapkanHitung::class, fn () => new class($dilihat) extends PenjalankanSiapkanHitung
+        {
+            public function __construct(private readonly \ArrayObject $dilihat) {}
+
+            public function jalankan(int $workbookId, ?callable $keLog = null): int
+            {
+                $this->dilihat[] = $this->paksaBatasMb;
+                $this->batasTerakhirMb = $this->paksaBatasMb ?? 174;
+
+                return 0;
+            }
+        });
+
+        // Run normal: tidak dipaksa.
+        $this->artisan('studio:siapkan-hitung', ['--hanya-usang' => true])->assertSuccessful();
+        $this->assertSame([null], $dilihat->getArrayCopy());
+        $this->getJson('/api/health')->assertJsonPath('studio_hitung.batas_anak_mb', 174);
+        $this->assertFalse(Storage::disk('local')->exists(SumberModelHitung::jalurMatiTengah()));
+
+        // Penghitung tanpa alasan = container mati di tengah anak sebelumnya.
+        $this->jadikanCacheLama();
+        Storage::disk('local')->put(SumberModelHitung::jalurCoba($this->wb->sha256), '1');
+        $this->app->forgetInstance(PenjalankanSiapkanHitung::class);
+        $this->artisan('studio:siapkan-hitung', ['--hanya-usang' => true])->expectsOutputToContain('mode aman')->assertSuccessful();
+        $this->assertSame([null, MemoriContainer::BATAS_BAWAH_MB], $dilihat->getArrayCopy());
+        $this->assertTrue(Storage::disk('local')->exists(SumberModelHitung::jalurMatiTengah()));
+        $this->getJson('/api/health')->assertJsonPath('studio_hitung.batas_anak_mb', MemoriContainer::BATAS_BAWAH_MB);
+
+        // Penandanya awet: boot berikutnya tetap aman walau penghitungnya sudah bersih.
+        $this->jadikanCacheLama();
+        $this->app->forgetInstance(PenjalankanSiapkanHitung::class);
+        $this->artisan('studio:siapkan-hitung', ['--hanya-usang' => true])->assertSuccessful();
+        $this->assertSame([null, MemoriContainer::BATAS_BAWAH_MB, MemoriContainer::BATAS_BAWAH_MB], $dilihat->getArrayCopy());
     }
 
     public function test_penghitung_ditulis_sebelum_anak_jalan(): void

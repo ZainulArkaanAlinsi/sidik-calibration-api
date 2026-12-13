@@ -7,6 +7,7 @@ use App\Services\Studio\Hitung\GagalHitung;
 use App\Services\Studio\Hitung\PenjalankanSiapkanHitung;
 use App\Services\Studio\Hitung\SumberModelHitung;
 use App\Services\Studio\Workbook\GagalBacaWorkbook;
+use App\Support\MemoriContainer;
 use App\Support\RingkasanSiapkanHitung;
 use App\Support\SandiMasterEnv;
 use Illuminate\Console\Command;
@@ -37,7 +38,8 @@ class SiapkanHitungStudio extends Command
         {workbook?* : Id workbook}
         {--semua : Semua workbook bersumber xlsm/xlsx}
         {--hanya-usang : Hanya cache yang tidak ada/usang; tiap workbook di proses terpisah; tanpa prompt sandi}
-        {--proses-satu : (internal) satu workbook untuk --hanya-usang; kode keluar 0 dibangun, 3 sudah terkini, 4 perlu sandi}';
+        {--proses-satu : (internal) satu workbook untuk --hanya-usang; kode keluar 0 dibangun, 3 sudah terkini, 4 perlu sandi}
+        {--batas-memori= : (internal) memory_limit anak dalam MB, dihitung induk dari sisa memori container}';
 
     protected $description = 'Bangun ulang model hitung Lembar Hitung Studio dari berkas asli tersimpan';
 
@@ -50,10 +52,16 @@ class SiapkanHitungStudio extends Command
         // Mode boot: batas PHP jauh di bawah jatah container (512 MB, dibagi FrankenPHP + queue worker), supaya
         // kehabisan memori jadi galat PHP (penghitung percobaan jalan), bukan OOM kill yang me-restart container.
         // Terukur 11 Des 2026: 3 master terbesar puncaknya 67-68 MB (model + graf + serialize + enkripsi);
-        // 84M = puncak +20%. Yang butuh lebih gagal bersih dan dilewati sesudah 2 percobaan.
+        // 84M = puncak +20% = batas induk dan batas bawah anak. 13 Des 2026 ke-62 workbook bersandi gagal di 84M,
+        // jadi anak memakai `--batas-memori` dari induk (sisa memori container, `MemoriContainer`). Yang butuh
+        // lebih tetap gagal bersih dan dilewati sesudah 2 percobaan.
         // (Test berjalan di proses PHPUnit yang sudah memakai >84 MB; batas tidak dipasang di sana.)
         if (! $this->laravel->runningUnitTests()) {
-            ini_set('memory_limit', $this->option('hanya-usang') || $this->option('proses-satu') ? self::BATAS_MEMORI_BOOT : '1500M');
+            ini_set('memory_limit', match (true) {
+                (bool) $this->option('proses-satu') => self::batasAnak($this->option('batas-memori')),
+                (bool) $this->option('hanya-usang') => self::BATAS_MEMORI_BOOT,
+                default => '1500M',
+            });
         }
 
         if ($this->option('proses-satu')) {
@@ -103,6 +111,14 @@ class SiapkanHitungStudio extends Command
         }
 
         return $gagal > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    /** `memory_limit` anak dari `--batas-memori` (MB); di luar [batas bawah, batas atas] = batas boot. */
+    public static function batasAnak(mixed $opsi): string
+    {
+        $mb = is_string($opsi) && ctype_digit($opsi) ? (int) $opsi : 0;
+
+        return $mb >= MemoriContainer::BATAS_BAWAH_MB && $mb <= MemoriContainer::BATAS_ATAS_MB ? $mb.'M' : self::BATAS_MEMORI_BOOT;
     }
 
     /** Anak proses: satu workbook. 0 dibangun, 3 sudah terkini, 4 perlu sandi (tidak ada), 1 gagal. */
@@ -157,6 +173,14 @@ class SiapkanHitungStudio extends Command
             RingkasanSiapkanHitung::tulis($cacah, $selesai);
         };
         $ringkas(false);
+        $amankan = function () use ($penjalan): void {
+            $penjalan->paksaBatasMb = MemoriContainer::BATAS_BAWAH_MB;
+            $this->line('mode aman: ada anak yang mati di tengah, batas memori anak '.MemoriContainer::BATAS_BAWAH_MB.'M.');
+        };
+
+        if ($disk->exists(SumberModelHitung::jalurMatiTengah())) {
+            $amankan();
+        }
 
         foreach ($daftar as $w) {
             $keadaan = $sumber->statusCache($w->sha256);
@@ -170,6 +194,12 @@ class SiapkanHitungStudio extends Command
 
             $jalurCoba = SumberModelHitung::jalurCoba($w->sha256);
             $coba = $disk->exists($jalurCoba) ? (int) trim((string) $disk->get($jalurCoba)) : 0;
+
+            // Penghitung tanpa alasan = percobaan sebelumnya tidak sempat dicatat induk (container mati di tengah).
+            if ($coba > 0 && $penjalan->paksaBatasMb === null && ! $disk->exists(SumberModelHitung::jalurAlasan($w->sha256))) {
+                $disk->put(SumberModelHitung::jalurMatiTengah(), (string) $w->id);
+                $amankan();
+            }
 
             if ($coba >= self::MAKS_COBA) {
                 $alasan = $disk->exists(SumberModelHitung::jalurAlasan($w->sha256))
@@ -205,6 +235,8 @@ class SiapkanHitungStudio extends Command
                 $kode = -1;
                 $this->error("#{$w->id}: proses anak gagal dijalankan (".$e::class.').');
             }
+
+            $cacah['batas_anak_mb'] = $penjalan->batasTerakhirMb;
 
             if ($kode === 0 || $kode === 3) {
                 $disk->delete([$jalurCoba, SumberModelHitung::jalurAlasan($w->sha256)]);
@@ -244,7 +276,7 @@ class SiapkanHitungStudio extends Command
     public static function alasanGagal(array $keluaran, int $kode): string
     {
         foreach (array_reverse($keluaran) as $baris) {
-            if (str_contains($baris, 'Allowed memory size')) {
+            if (str_contains($baris, 'Allowed memory size') || str_contains($baris, 'Out of memory')) {
                 return 'memori';
             }
             if (str_contains($baris, 'Maximum execution time')) {

@@ -18,7 +18,7 @@ final class RingkasanSiapkanHitung
     }
 
     /**
-     * @param  array{usang: int, siap: int, gagal: int, alasan?: array<string, int>}  $cacah  `alasan` = cacah per kode sebab gagal (tanpa nama/id)
+     * @param  array{usang: int, siap: int, gagal: int, alasan?: array<string, int>, batas_anak_mb?: int|null}  $cacah  `alasan` = cacah per kode sebab gagal (tanpa nama/id); `batas_anak_mb` = memory_limit anak terakhir
      */
     public static function tulis(array $cacah, bool $selesai, ?string $path = null): void
     {
@@ -30,13 +30,14 @@ final class RingkasanSiapkanHitung
             'selesai' => $selesai,
             'diperbarui' => gmdate('c'),
             ...(empty($cacah['alasan']) ? [] : ['alasan' => $cacah['alasan']]),
+            ...(empty($cacah['batas_anak_mb']) ? [] : ['batas_anak_mb' => (int) $cacah['batas_anak_mb']]),
         ], JSON_THROW_ON_ERROR);
 
         @file_put_contents($path, $isi, LOCK_EX);
     }
 
     /**
-     * @return array{ada: bool, usang: int|null, siap: int|null, gagal: int|null, selesai?: bool, diperbarui?: string, alasan?: array<string, int>}
+     * @return array{ada: bool, usang: int|null, siap: int|null, gagal: int|null, selesai?: bool, diperbarui?: string, alasan?: array<string, int>, batas_anak_mb?: int}
      */
     public static function untukHealth(?string $path = null): array
     {
@@ -65,6 +66,7 @@ final class RingkasanSiapkanHitung
             'selesai' => (bool) ($d['selesai'] ?? false),
             'diperbarui' => (string) ($d['diperbarui'] ?? ''),
             ...self::alasan($d['alasan'] ?? null),
+            ...(is_int($d['batas_anak_mb'] ?? null) && $d['batas_anak_mb'] > 0 ? ['batas_anak_mb' => $d['batas_anak_mb']] : []),
         ];
     }
 
