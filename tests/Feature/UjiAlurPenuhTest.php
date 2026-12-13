@@ -361,4 +361,52 @@ class UjiAlurPenuhTest extends TestCase
         $this->assertTrue(Certificate::query()->whereKey($uji->id)->exists());
         $this->assertSame(0, $r->json('data.dihapus.pelanggan'));
     }
+
+    /**
+     * Draf lama milik teknisi lain (pengisi run sebelumnya) dulu dijawab 404 generik oleh
+     * `PUT /calibrations/{id}`, karena teknisi tidak boleh melihat draf orang lain. 13 Des 2026
+     * di produksi: 15 profil macet dengan "Data yang dicari nggak ketemu." Alur kini meneruskan
+     * draf itu sebagai pemiliknya.
+     */
+    public function test_draf_milik_teknisi_lain_diteruskan_sebagai_pemiliknya_bukan_404(): void
+    {
+        $alur = app(AlurUji::class);
+        $pemilik = $this->akunLab($this->lab, User::ROLE_TEKNISI, 'teknisi-pemilik@lab.test');
+        $lain = $this->akunLab($this->lab, User::ROLE_TEKNISI, 'teknisi-lain@lab.test');
+
+        $awal = $alur->jalankan($this->lab, $pemilik, null, ['profil' => 'ph_meter']);
+        $sesiId = $awal['laporan'][0]['sesi_id'];
+        $this->assertNotNull($sesiId, (string) $awal['laporan'][0]['pesan']);
+        $this->assertSame($pemilik->id, CalibrationSession::query()->findOrFail($sesiId)->teknisi_id);
+
+        // Kembalikan ke draf: langkah `ajukan` berikutnya memanggil PUT sebagai pengisi.
+        DB::table('calibration_sessions')->where('id', $sesiId)->update(['status' => CalibrationSession::STATUS_DRAFT]);
+
+        $ulang = $alur->jalankan($this->lab, $lain, null, ['profil' => 'ph_meter', 'ulangi_gagal' => true]);
+        $l = $ulang['laporan'][0];
+
+        $this->assertStringNotContainsString('HTTP 404', (string) $l['pesan']);
+        $this->assertSame('setujui', $l['langkah'], (string) $l['pesan']);
+        $this->assertSame($sesiId, $l['sesi_id']);
+        $sesi = CalibrationSession::query()->findOrFail($sesiId);
+        $this->assertSame($pemilik->id, $sesi->teknisi_id);
+        $this->assertSame(CalibrationSession::STATUS_MENUNGGU_APPROVAL, $sesi->status);
+    }
+
+    public function test_draf_terarsip_dilaporkan_jelas_bukan_404(): void
+    {
+        $alur = app(AlurUji::class);
+        $teknisi = $this->akunLab($this->lab, User::ROLE_TEKNISI, 'teknisi-arsip@lab.test');
+
+        $awal = $alur->jalankan($this->lab, $teknisi, null, ['profil' => 'ph_meter']);
+        $sesiId = $awal['laporan'][0]['sesi_id'];
+        DB::table('calibration_sessions')->where('id', $sesiId)
+            ->update(['status' => CalibrationSession::STATUS_DRAFT, 'deleted_at' => now()]);
+
+        $l = $alur->jalankan($this->lab, $teknisi, null, ['profil' => 'ph_meter', 'ulangi_gagal' => true])['laporan'][0];
+
+        $this->assertSame('gagal', $l['hasil']);
+        $this->assertSame($sesiId, $l['sesi_id']);
+        $this->assertStringContainsString('terarsip', (string) $l['pesan']);
+    }
 }

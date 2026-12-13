@@ -42,7 +42,9 @@ class SimulasiController extends Controller
             // yang belum pernah dicoba), dan/atau batasi ke satu kode profil. Tanpa ini
             // profil yang pernah gagal selalu di-skip (pernahGagal dari audit append-only).
             'ulangi_gagal' => ['sometimes', 'boolean'],
-            'profil' => ['sometimes', 'string', 'max:64'],
+            // Tanpa filter, `ulangi_gagal` selalu mengambil profil gagal pertama lagi dan antreannya
+            // tidak pernah maju (13 Des 2026: 200 panggilan, profil yang sama). Ulangi per profil.
+            'profil' => ['required_if_accepted:ulangi_gagal', 'nullable', 'string', 'max:64'],
         ]);
 
         $jumlah = [];

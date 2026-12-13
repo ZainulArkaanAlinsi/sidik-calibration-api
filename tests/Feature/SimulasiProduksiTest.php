@@ -182,6 +182,14 @@ class SimulasiProduksiTest extends TestCase
         $this->assertNull(Simulasi::organisasi());
     }
 
+    public function test_ulangi_gagal_tanpa_profil_ditolak_supaya_antrean_tidak_macet(): void
+    {
+        $this->nyalakan();
+
+        $this->simulasi('POST', '/api/simulasi/siapkan', ['tahap' => 'alur', 'ulangi_gagal' => true])
+            ->assertUnprocessable()->assertJsonValidationErrors('profil');
+    }
+
     public function test_token_salah_404_dan_token_benar_masuk(): void
     {
         $this->nyalakan();

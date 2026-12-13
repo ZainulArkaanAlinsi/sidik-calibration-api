@@ -281,6 +281,40 @@ class AlurUji
         $alat = $this->pastikanAlat($org, $profil, $pt, $fx, $pelaku);
         $cri = $this->uuidSesi($org->id, $profil);
         $sesi = $this->cariSesi($org, $profil);
+
+        // `cariSesi` sengaja ikut membaca sesi terarsip dan tidak menyaring teknisi (kunci replay
+        // `client_request_id`). API asli menjawab 404 generik untuk keduanya: draf terarsip tidak
+        // terikat rute, dan teknisi lain tidak boleh melihat draf orang lain. Tanpa pemeriksaan
+        // di sini laporan cuma berbunyi "Data yang dicari nggak ketemu." tanpa alasan.
+        if ($sesi !== null && $sesi->trashed()) {
+            $laporan['sesi_id'] = $sesi->id;
+            $laporan['pesan'] = "Draf sesi #{$sesi->id} terarsip ({$sesi->deleted_at}); pulihkan dulu sebelum diuji ulang.";
+
+            return $laporan;
+        }
+
+        if ($sesi !== null && (int) $sesi->teknisi_id !== (int) $pengisi->id) {
+            // Draf dibuat akun pengisi run sebelumnya: lanjutkan sebagai pemiliknya, seperti teknisi
+            // asli yang meneruskan drafnya sendiri.
+            $pemilik = User::query()->whereKey($sesi->teknisi_id)
+                ->where('organization_id', $org->id)
+                ->where('status', User::STATUS_AKTIF)
+                ->first();
+
+            if ($pemilik === null) {
+                $laporan['sesi_id'] = $sesi->id;
+                $laporan['pesan'] = "Draf sesi #{$sesi->id} milik akun #{$sesi->teknisi_id} yang tidak aktif atau di luar organisasi; draf tidak bisa diteruskan.";
+
+                return $laporan;
+            }
+
+            $pengisi = $pemilik;
+
+            if ($penyetuju !== null && $penyetuju->id === $pengisi->id) {
+                $penyetuju = null;
+            }
+        }
+
         // Autoklaf punya pintu simpan sendiri (`/calibrations/autoclave`): hasilnya satu snapshot,
         // bukan baris mentah + hitungan per titik.
         $autoklaf = $profil->kode() === 'autoclave';
