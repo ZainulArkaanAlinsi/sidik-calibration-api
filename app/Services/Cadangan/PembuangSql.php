@@ -231,52 +231,66 @@ final class PembuangSql
         $terakhir = null;
         $offset = 0;
         $jumlah = 0;
+        $idxPk = $kunciTunggal !== null ? array_search($kunciTunggal, $kolom, true) : false;
+        $mysql = $db->getDriverName() !== 'sqlite';
 
         while (true) {
             $batasPakai = $batas;
-            if ($kunciTunggal !== null) {
-                $sql = "SELECT {$daftar} FROM ".$g->wrap($tabel)
-                    .($terakhir !== null ? ' WHERE '.$g->wrap($kunciTunggal).' > ?' : '')
-                    .$urut." LIMIT {$batas}";
-                $st = $pdo->prepare($sql);
-                $st->execute($terakhir !== null ? [$terakhir] : []);
-            } else {
-                $st = $pdo->prepare("SELECT {$daftar} FROM ".$g->wrap($tabel).$urut." LIMIT {$batas} OFFSET {$offset}");
-                $st->execute();
-            }
-            $rows = $st->fetchAll(PDO::FETCH_NUM);
-            $st->closeCursor();
-
-            if ($rows === []) {
-                break;
-            }
-
-            $idxPk = $kunciTunggal !== null ? array_search($kunciTunggal, $kolom, true) : null;
+            $n = 0;
             $byte = 0;
             $buf = [];
             $bufByte = 0;
-            foreach ($rows as $row) {
-                $tuple = '('.implode(',', array_map(fn ($v) => $this->nilai($pdo, $v), $row)).')';
-                $buf[] = $tuple;
-                $bufByte += strlen($tuple);
-                $byte += strlen($tuple);
-                if ($bufByte >= self::BYTE_INSERT_MAKS) {
+
+            // Baris dibaca satu per satu TANPA buffer (MySQL). Dengan buffer, mysqlnd memuat
+            // seluruh potongan ke memori PHP saat execute(); 500 baris JSON besar pernah
+            // menghabiskan memory_limit 128M dan cadangan gagal tiap jalan (13 Des 2026).
+            if ($mysql) {
+                $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
+            }
+            try {
+                if ($kunciTunggal !== null) {
+                    $sql = "SELECT {$daftar} FROM ".$g->wrap($tabel)
+                        .($terakhir !== null ? ' WHERE '.$g->wrap($kunciTunggal).' > ?' : '')
+                        .$urut." LIMIT {$batas}";
+                    $st = $pdo->prepare($sql);
+                    $st->execute($terakhir !== null ? [$terakhir] : []);
+                } else {
+                    $st = $pdo->prepare("SELECT {$daftar} FROM ".$g->wrap($tabel).$urut." LIMIT {$batas} OFFSET {$offset}");
+                    $st->execute();
+                }
+
+                while (($row = $st->fetch(PDO::FETCH_NUM)) !== false) {
+                    $n++;
+                    if ($idxPk !== false) {
+                        $terakhir = $row[$idxPk];
+                    }
+                    $tuple = '('.implode(',', array_map(fn ($v) => $this->nilai($pdo, $v), $row)).')';
+                    $buf[] = $tuple;
+                    $bufByte += strlen($tuple);
+                    $byte += strlen($tuple);
+                    if ($bufByte >= self::BYTE_INSERT_MAKS) {
+                        $tulis($awalInsert.implode(",\n", $buf).";\n");
+                        $buf = [];
+                        $bufByte = 0;
+                    }
+                }
+                $st->closeCursor();
+                if ($buf !== []) {
                     $tulis($awalInsert.implode(",\n", $buf).";\n");
-                    $buf = [];
-                    $bufByte = 0;
+                }
+            } finally {
+                if ($mysql) {
+                    $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
                 }
             }
-            if ($buf !== []) {
-                $tulis($awalInsert.implode(",\n", $buf).";\n");
+
+            if ($n === 0) {
+                break;
             }
 
-            $n = count($rows);
             $jumlah += $n;
             $offset += $n;
-            if ($idxPk !== false && $idxPk !== null) {
-                $terakhir = $rows[$n - 1][$idxPk];
-            }
-            $rows = $buf = null;
+            $buf = null;
 
             // Baris besar (BLOB/JSON) → potongan berikutnya diperkecil.
             if ($byte > self::BYTE_POTONGAN_MAKS && $batas > 10) {

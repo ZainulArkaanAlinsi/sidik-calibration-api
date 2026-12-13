@@ -189,6 +189,40 @@ class CadanganDbBolakBalikTest extends TestCase
         $this->assertEquals(['a' => [1, 2, ['b' => null]], 'u' => 'é 😀', 'q' => "it's"], json_decode($satu->data, true));
     }
 
+    /**
+     * 13 Des 2026: produksi gagal mencadangkan karena satu potongan 500 baris JSON besar dimuat
+     * utuh ke memori PHP (`Allowed memory size of 134217728 bytes exhausted`). Baris harus
+     * dibaca satu per satu: ~90 MB data lewat dengan sisa memori hanya ~48 MB.
+     */
+    public function test_baris_besar_dibuang_tanpa_memuat_satu_potongan_utuh_ke_memori(): void
+    {
+        Schema::dropIfExists('zz_cad_besar');
+        Schema::create('zz_cad_besar', function (Blueprint $t) {
+            $t->id();
+            $t->longText('isi');
+        });
+        $batasLama = ini_get('memory_limit');
+
+        try {
+            $isi = str_repeat('{"x":"'.str_repeat('a', 1000).'"},', 300);
+            for ($i = 0; $i < 300; $i++) {
+                DB::table('zz_cad_besar')->insert(['isi' => $isi]);
+            }
+            unset($isi);
+            gc_collect_cycles();
+
+            ini_set('memory_limit', (string) (memory_get_usage(true) + 48 * 1024 * 1024));
+            $hasil = (new PembuangSql)->buang($this->gz, [], ['zz_cad_besar']);
+            ini_set('memory_limit', $batasLama);
+
+            $this->assertSame(300, $hasil['per_tabel']['zz_cad_besar']);
+            $this->assertGreaterThan(300 * 300_000, strlen((string) gzdecode((string) file_get_contents($this->gz))));
+        } finally {
+            ini_set('memory_limit', $batasLama);
+            Schema::dropIfExists('zz_cad_besar');
+        }
+    }
+
     public function test_dump_terpotong_ditolak_saat_pulihkan(): void
     {
         (new PembuangSql)->buang($this->gz, [], ['zz_cad_c']);
