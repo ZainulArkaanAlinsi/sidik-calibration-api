@@ -104,24 +104,25 @@ class PembacaanMustahilTest extends TestCase
     }
 
     /**
-     * Digit kelebihan — `1,86` jadi `1,867` di alat yang layarnya cuma dua
-     * desimal. Angkanya masih masuk rentang, error-nya juga wajar, jadi nggak
-     * ada pemeriksaan lain yang bakal nyadar.
+     * Keputusan pemilik 15 Des 2026: angka apa pun harus diterima. Desimal
+     * lebih banyak dari resolusi alat, atau bukan kelipatan resolusi, TIDAK
+     * lagi menerbitkan peringatan. (Dulu `pembacaan_bukan_kelipatan_resolusi`.)
      */
-    public function test_pembacaan_bukan_kelipatan_resolusi_ketangkep(): void
+    public function test_pembacaan_bukan_kelipatan_resolusi_tidak_diperingatkan(): void
     {
-        $kode = $this->periksa([1.76, 1.867, 1.76, 1.76, 1.75]);
+        $kode = $this->periksa([1.76, 1.867, 1.7625, 1.76, 1.75]);
 
-        $this->assertContains('pembacaan_bukan_kelipatan_resolusi', $kode);
+        $this->assertNotContains('pembacaan_bukan_kelipatan_resolusi', $kode);
     }
 
     /**
      * Peringatan, bukan error: sertifikatnya tetap boleh terbit kalau admin
-     * yakin (alat rusak yang beneran nampilin angka aneh), asal dia sadar.
+     * yakin. Dipicu pembacaan di luar rentang (koma kegeser), bukan jumlah
+     * desimal.
      */
     public function test_cuma_nahan_sekali_bukan_ngunci_penerbitan(): void
     {
-        $hasil = $this->periksaLengkap([1.76, 1.867, 1.76, 1.76, 1.75]);
+        $hasil = $this->periksaLengkap([1.76, 18.6, 1.76, 1.76, 1.75]);
 
         $this->assertFalse($hasil['valid']);
         $this->assertTrue($hasil['boleh_terbit']);

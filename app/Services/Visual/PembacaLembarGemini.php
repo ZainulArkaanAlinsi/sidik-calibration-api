@@ -1242,9 +1242,9 @@ class PembacaLembarGemini
      * Ragu DETERMINISTIK tanpa panggilan tambahan (biaya nol). Model tidak pernah menulis "~" untuk
      * angka yang meragukan (produksi 11 Des 2026: 216 sel dari dua foto, nol ragu), jadi PHP menandai
      * bentuk yang hampir pasti salah baca di kolom angka:
-     *  - sel berisi huruf dan angka bercampur ("5O.1", "l0", "4S") di kolom yang mayoritas angka;
-     *  - jumlah desimal berbeda dari kebanyakan sel kolom itu ("50.1" di antara "50.12"): satu digit
-     *    hilang atau titik terbaca sebagai koma/digit.
+     *  - sel berisi huruf dan angka bercampur ("5O.1", "l0", "4S") di kolom yang mayoritas angka.
+     * Jumlah desimal TIDAK pernah jadi alasan ragu (keputusan pemilik 15 Des 2026: angka berapa pun
+     * diterima apa adanya).
      * Hanya MENANDAI; teks tidak diubah dan tidak ada nilai dikarang.
      *
      * @param  array<string, mixed>  $data  bentuk kontrak (hasil [rapikan])
@@ -1283,10 +1283,6 @@ class PembacaLembarGemini
                 if ($berisi < 5 || count($desimal) + $ilmiahN < 0.7 * $berisi || $desimal === []) {
                     continue;
                 }
-                $hitung = array_count_values($desimal);
-                arsort($hitung);
-                $modus = (int) array_key_first($hitung);
-                $mayoritas = $hitung[$modus] >= 0.7 * count($desimal);
                 foreach ($t['baris'] as $j => $b) {
                     $sel = $b[$k] ?? null;
                     if ($sel === null || $sel['kosong'] || $sel['teks'] === null || $sel['ragu']) {
@@ -1297,8 +1293,7 @@ class PembacaLembarGemini
                     // kolom yang juga memuat teks lain (label, "n/a") tidak dinilai.
                     $campur = ! $murni && preg_match($ilmiah, $sel['teks']) !== 1 && $lain === 0
                         && self::campurAngkaHuruf($sel['teks']);
-                    $beda = $murni && $mayoritas && strlen($m[1] ?? '') !== $modus;
-                    if ($campur || $beda) {
+                    if ($campur) {
                         $data['tabel'][$i]['baris'][$j][$k]['ragu'] = true;
                     }
                 }

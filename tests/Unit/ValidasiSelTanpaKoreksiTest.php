@@ -129,4 +129,32 @@ class ValidasiSelTanpaKoreksiTest extends TestCase
         $this->assertGreaterThan(2, $usulan);
         $this->assertGreaterThan(1000, $ditahan);
     }
+
+    /**
+     * Keputusan pemilik 15 Des 2026: angka apa pun, diketik atau difoto, harus
+     * diterima. Jumlah desimal dan kelipatan resolusi TIDAK boleh menandai sel.
+     * (Menggantikan alasan `desimal_kebanyakan` dan `bukan_kelipatan_resolusi`.)
+     *
+     * @return array<string, array{0: string, 1: float}>
+     */
+    public static function angkaBebas(): array
+    {
+        return [
+            'desimal lebih banyak dari resolusi' => ['4,0123', 4.0123],
+            'bukan kelipatan resolusi' => ['4,0153', 4.0153],
+            'tanpa desimal' => ['4', 4.0],
+            'satu desimal' => ['4,1', 4.1],
+        ];
+    }
+
+    #[DataProvider('angkaBebas')]
+    public function test_jumlah_desimal_dan_kelipatan_resolusi_tidak_menandai_sel(string $teks, float $nilai): void
+    {
+        $r = $this->periksa($teks);
+
+        $this->assertEqualsWithDelta($nilai, $r['nilai'], 1e-12, 'nilai tidak boleh diubah atau dibulatkan');
+        $this->assertNotContains('desimal_kebanyakan', $r['alasan']);
+        $this->assertNotContains('bukan_kelipatan_resolusi', $r['alasan']);
+        $this->assertSame([], $r['alasan'], "`{$teks}` ditandai hanya karena bentuk angkanya");
+    }
 }

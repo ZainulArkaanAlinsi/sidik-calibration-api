@@ -683,34 +683,6 @@ class CalibrationValidator
             if ($m->peran_sensor === 'termokopel') {
                 continue;
             }
-
-            // Lembar yang daya bacanya nggak bisa diwakili satu angka nggak
-            // diadu ke sini sama sekali. Lihat [CalibrationProfile::
-            // pembacaanDiadukeResolusi].
-            if (! $profil->pembacaanDiadukeResolusi()) {
-                continue;
-            }
-
-            // Resolusi bisa beda per titik (Turbidimeter: 0,01 / 0,1 / 1 NTU),
-            // jadi ditanya ke profilnya dulu — bukan langsung pakai satu angka
-            // di master alat.
-            $resolusi = $profil->resolusiTitik((float) $m->titik_ukur)
-                ?? ($alat->resolusi === null ? null : (float) $alat->resolusi);
-
-            if ($resolusi === null || $resolusi <= 0) {
-                continue;
-            }
-
-            if (! $this->kelipatanDari($nilai, $resolusi)) {
-                $temuan[] = $this->temuan(
-                    self::PERINGATAN,
-                    'pembacaan_bukan_kelipatan_resolusi',
-                    "{$di}: pembacaan {$nilai} {$satuan} bukan kelipatan resolusi alat "
-                        ."({$resolusi} {$satuan}), jadi layarnya nggak mungkin nunjukin angka itu. "
-                        .'Kemungkinan besar kelebihan digit waktu ngetik.',
-                    ['titik_ke' => $ke, 'pembacaan_ke' => $ulang, 'nilai' => $nilai, 'resolusi' => $resolusi, 'kode_sel' => $kodeSel],
-                );
-            }
         }
 
         return $temuan;
@@ -1011,22 +983,6 @@ class CalibrationValidator
 
         return $nilai < (float) $alat->range_min - $pita
             || $nilai > (float) $alat->range_max + $pita;
-    }
-
-    /**
-     * `1.86` kelipatan `0.01`? Dihitung lewat pembulatan, bukan `fmod` — `fmod`
-     * di floating point balikin sisa 0,00999999… buat angka yang jelas-jelas
-     * pas, jadi tiap pembacaan bakal ke-flag.
-     *
-     * Toleransinya diikat ke besar angkanya (bukan epsilon tetap) supaya
-     * pembacaan 1.001 NTU nggak kena cuma gara-gara galat representasi double.
-     */
-    private function kelipatanDari(float $nilai, float $resolusi): bool
-    {
-        $kelipatan = round($nilai / $resolusi);
-        $selisih = abs($nilai - $kelipatan * $resolusi);
-
-        return $selisih <= max(1e-9, 1e-6 * abs($nilai));
     }
 
     /**

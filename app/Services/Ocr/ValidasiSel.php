@@ -90,8 +90,13 @@ class ValidasiSel
             return $this->hasil($template, $dariHp, $hasil, $nilai, self::MERAH, $keras, $confidence);
         }
 
-        // ---- Vonis lunak: angkanya dipakai, tapi mentok kuning --------------
-        $alasan = $this->periksaLunak($nilai, $hasil, $aturan);
+        // ---- Vonis lunak: TIDAK ADA lagi ------------------------------------
+        // Keputusan pemilik 15 Des 2026: angka apa pun, diketik atau difoto,
+        // harus diterima. Jumlah digit di belakang koma dan kelipatan resolusi
+        // alat TIDAK boleh menandai sel (dulu `desimal_kebanyakan` dan
+        // `bukan_kelipatan_resolusi`). Kuning tinggal datang dari confidence
+        // rendah dan tulisan tangan.
+        $alasan = [];
 
         $status = $this->status($confidence, $alasan, $aturan);
 
@@ -206,43 +211,6 @@ class ValidasiSel
     }
 
     /**
-     * Alasan yang bikin sel WAJIB DILIHAT tapi angkanya tetap dipakai.
-     *
-     * @param  array{teks_normal: ?string}  $hasil
-     * @param  array<string, mixed>  $aturan
-     * @return list<string>
-     */
-    private function periksaLunak(float $nilai, array $hasil, array $aturan): array
-    {
-        $alasan = [];
-
-        $desimal = $aturan['desimal'] ?? null;
-
-        if ($desimal !== null && $hasil['teks_normal'] !== null) {
-            $pecahan = strpos($hasil['teks_normal'], ',');
-            $panjang = $pecahan === false ? 0 : strlen(substr($hasil['teks_normal'], $pecahan + 1));
-
-            if ($panjang > $desimal) {
-                // Lebih presisi dari yang bisa ditampilin alatnya — biasanya
-                // satu digit nyasar dari sel sebelah. Nilainya nggak dibulatin
-                // di sini: yang dibulatin diam-diam nggak bisa diperiksa lagi.
-                $alasan[] = 'desimal_kebanyakan';
-            }
-        }
-
-        $resolusi = $aturan['resolusi'] ?? null;
-
-        if ($resolusi !== null && (float) $resolusi > 0.0 && ! $this->kelipatanDari($nilai, (float) $resolusi)) {
-            // Layar alatnya nggak mungkin nunjukin angka ini. Sejalan sama
-            // `CalibrationValidator::periksaPembacaanMustahil()` — di sana
-            // peringatan, di sini kuning. Sama-sama nggak nolak, sama-sama nunjuk.
-            $alasan[] = 'bukan_kelipatan_resolusi';
-        }
-
-        return array_values(array_unique($alasan));
-    }
-
-    /**
      * @param  list<string>  $alasan
      * @param  array<string, mixed>  $aturan
      */
@@ -284,23 +252,6 @@ class ValidasiSel
         }
 
         return max(0.0, min(1.0, (float) $nilai));
-    }
-
-    /**
-     * Sama persis sama `CalibrationValidator::kelipatanDari()` — ditulis ulang
-     * di sini biar jalur OCR nggak narik kelas validator sesi yang butuh model
-     * & DB. Toleransinya longgar dikit buat sisa pembulatan float.
-     */
-    private function kelipatanDari(float $nilai, float $resolusi): bool
-    {
-        if ($resolusi <= 0.0) {
-            return true;
-        }
-
-        $bagi = $nilai / $resolusi;
-        $bulat = round($bagi);
-
-        return abs($bagi - $bulat) < 1e-6;
     }
 
     /**

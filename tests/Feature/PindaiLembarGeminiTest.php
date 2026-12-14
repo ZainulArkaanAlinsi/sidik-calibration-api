@@ -1373,19 +1373,21 @@ class PindaiLembarGeminiTest extends TestCase
         $this->assertCount(102 + 12, $semua);
         $this->assertSame(0, count(array_filter($semua, fn (array $s): bool => $s['ragu'])));
 
-        // Satu digit hilang ("50" di kolom satu desimal), huruf O di tengah angka, titik hilang.
+        // Huruf O di tengah angka tetap ragu. Jumlah desimal yang beda dari kolom ("50", "50.12" di
+        // kolom satu desimal) TIDAK ragu: keputusan pemilik 15 Des 2026, angka berapa pun diterima.
         $data['tabel'][1]['baris'][2][2]['teks'] = '50';
         $data['tabel'][1]['baris'][3][3]['teks'] = '5O.2';
         $data['tabel'][1]['baris'][4][1]['teks'] = '50.12';
         $hasil = PembacaLembarGemini::tandaiBentukAneh($data);
         $b = $hasil['tabel'][1]['baris'];
 
-        $this->assertTrue($b[2][2]['ragu']);
+        $this->assertFalse($b[2][2]['ragu']);
         $this->assertTrue($b[3][3]['ragu']);
-        $this->assertTrue($b[4][1]['ragu']);
+        $this->assertFalse($b[4][1]['ragu']);
         $this->assertSame('5O.2', $b[3][3]['teks']);
+        $this->assertSame('50.12', $b[4][1]['teks']);
         $this->assertFalse($b[1][1]['ragu']);
-        $this->assertSame(3, count(array_filter($this->semuaSel($hasil), fn (array $s): bool => $s['ragu'])));
+        $this->assertSame(1, count(array_filter($this->semuaSel($hasil), fn (array $s): bool => $s['ragu'])));
     }
 
     public function test_kolom_pendek_atau_sel_kosong_tidak_ditandai_dan_sel_kosong_tetap_kosong(): void

@@ -326,8 +326,8 @@ Urutannya wajib begini — kalau OCR dijalankan sebelum warp, atau seluruh halam
   | `di_luar_rentang` | angkanya di luar rentang wajar titik ini |
   | `magnitudo_meleset` | angkanya jauh dari nilai standar titik ini |
   | `ada_koreksi_karakter` | ada huruf yang ditebak jadi angka (**tidak pernah muncul lagi sejak 23 Nov 2026**, untuk sel angka maupun sel jam) |
-  | `desimal_kebanyakan` | desimalnya lebih banyak dari resolusi alat |
-  | `bukan_kelipatan_resolusi` | angkanya tidak mungkin keluar dari alat dengan resolusi ini |
+  | `desimal_kebanyakan` | **tidak lagi dikirim** (keputusan pemilik 15 Des 2026: jumlah desimal tidak boleh menandai sel) |
+  | `bukan_kelipatan_resolusi` | **tidak lagi dikirim** (idem; klien tetap menoleransi kode tak dikenal) |
   | `jauh_dari_repeat_lain` | angkanya jauh beda dari Repeat lain di baris ini |
   | `sebar_repeat_tidak_diuji` | Repeat yang kebaca terlalu sedikit untuk dibandingkan |
   | `terlalu_banyak_substitusi` | terlalu banyak huruf yang harus ditebak (sel angka: tidak pernah muncul lagi sejak 23 Nov 2026) |

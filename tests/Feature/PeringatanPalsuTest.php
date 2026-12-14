@@ -225,8 +225,11 @@ class PeringatanPalsuTest extends TestCase
         );
     }
 
-    /** F · …dan sepuluh lembar lain TETAP dijaga. */
-    public function test_lembar_lain_tetap_diadu_ke_resolusi(): void
+    /**
+     * F · …dan lembar lain juga TIDAK menandai jumlah digit (keputusan pemilik
+     * 15 Des 2026: angka apa pun diterima). Dulu test ini menuntut peringatan.
+     */
+    public function test_lembar_lain_tidak_menandai_digit_kelebihan(): void
     {
         $this->seed(DatabaseSeeder::class);
 
@@ -239,14 +242,11 @@ class PeringatanPalsuTest extends TestCase
         $alat->update(['resolusi' => 0.1]);
 
         $baris = $sesi->rawMeasurements()->whereNull('peran_sensor')->firstOrFail();
-        // Di dalam rentang alat, tapi digitnya kelebihan — persis salah ketik
-        // yang pemeriksa ini memang dicari.
         $baris->update(['pembacaan' => (float) $alat->range_min + 0.123456]);
 
-        $this->assertContains(
+        $this->assertNotContains(
             'pembacaan_bukan_kelipatan_resolusi',
             $this->kode($sesi->fresh()),
-            'Pemeriksanya kematian buat semua lembar, bukan cuma TITS.',
         );
     }
 

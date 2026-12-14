@@ -687,7 +687,10 @@ class TemplateLembarKerja
             'maks' => (float) config('ocr.suhu.maks', 45),
             'rasio_min' => null,
             'rasio_maks' => null,
-            'maks_digit' => 4,
+            // Batas digit suhu sama dengan kolom lain (keputusan pemilik 15 Des 2026:
+            // jumlah digit tidak boleh jadi alasan menolak). Suhu salah baca tetap
+            // ditangkap `min`/`maks` di ValidasiSel.
+            'maks_digit' => (int) config('ocr.angka.maks_digit', 9),
             'izinkan_minus' => false,
             'boleh_kosong' => true,
             'tulisan_tangan' => (bool) config('ocr.tulisan_tangan.aktif', true),

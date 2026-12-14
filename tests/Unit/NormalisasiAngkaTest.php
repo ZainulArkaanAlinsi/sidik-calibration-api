@@ -101,12 +101,18 @@ class NormalisasiAngkaTest extends TestCase
             'nol di depan tiga desimal tanpa bukti templat' => ['0,112', 0.112, [], 0],
             'nol di depan titik tiga desimal' => ['0.112', 0.112, [], 0],
             'dua digit di belakang pemisah tanpa bukti templat' => ['1,41', 1.41, [], 0],
-            // Kolom pembacaan, BUKAN suhu: 5 digit lolos di sini, dan sengaja
-            // nggak lolos di kolom suhu (`maks_digit` 4 — suhu larutan nggak
-            // pernah butuh 5 digit, jadi 5 digit di sana tandanya salah baca).
+            // 5 digit lolos (batas digit 9 berlaku untuk semua kolom).
             'lima digit di kolom pembacaan' => [
                 '110,69', 110.69,
                 ['desimal' => 2, 'resolusi' => 0.01, 'nominal' => 110.0, 'min' => 99.0, 'maks' => 121.0,
+                    'maks_digit' => 9, 'izinkan_minus' => false],
+                0,
+            ],
+            // Keputusan pemilik 15 Des 2026: jumlah digit/desimal bukan alasan
+            // menolak. Kolom suhu memakai batas digit yang sama dengan kolom lain.
+            'empat desimal di kolom suhu' => [
+                '25,3555', 25.3555,
+                ['desimal' => 1, 'resolusi' => 0.1, 'nominal' => null, 'min' => 5.0, 'maks' => 45.0,
                     'maks_digit' => 9, 'izinkan_minus' => false],
                 0,
             ],
@@ -185,13 +191,6 @@ class NormalisasiAngkaTest extends TestCase
             'dua titik berurutan' => ['4..01', 'pemisah_desimal_tidak_wajar', $ph],
             'pemisah tidak beraturan' => ['1.2.3', 'pemisah_desimal_tidak_wajar', $ph],
             'digit kepanjangan' => ['4012345678', 'digit_kebanyakan', $ph],
-            // Batas digit kolom suhu lebih ketat dari kolom pembacaan — angka
-            // sepanjang ini di kolom suhu hampir selalu dua sel yang nyambung.
-            'lima digit di kolom suhu' => [
-                '110,69', 'digit_kebanyakan',
-                ['desimal' => 1, 'resolusi' => 0.1, 'nominal' => null, 'min' => 5.0, 'maks' => 45.0,
-                    'maks_digit' => 4, 'izinkan_minus' => false],
-            ],
             // Dua tafsiran sama-sama masuk rentang → mesin nggak berhak milih.
             'ambigu antara ribuan & desimal' => [
                 '1,413', 'desimal_ambigu',

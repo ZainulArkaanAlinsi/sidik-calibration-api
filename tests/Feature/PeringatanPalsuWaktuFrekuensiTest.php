@@ -76,14 +76,9 @@ class PeringatanPalsuWaktuFrekuensiTest extends TestCase
         $setPoint = $sesi->rawMeasurements->pluck('titik_ukur', 'titik_ke');
         $temuan = $this->temuan($sesi, 'pembacaan_bukan_kelipatan_resolusi');
 
-        // Pemeriksanya TIDAK dimatikan — dia cuma diberi penggaris yang benar.
-        // Tanpa baris ini, loop di bawah justru paling hijau waktu temuannya nol.
-        $this->assertCount(
-            1, $temuan,
-            "Sesi {$nomorSesi}: pemeriksa kelipatan resolusi memulangkan "
-            .count($temuan).' temuan, bukan 1. Nol berarti dia mati total, '
-            .'bukan diperbaiki.',
-        );
+        // Keputusan pemilik 15 Des 2026: pemeriksa kelipatan resolusi DIHAPUS,
+        // jadi nol temuan (dulu tepat 1 per sesi putaran).
+        $this->assertCount(0, $temuan, "Sesi {$nomorSesi}: pemeriksa kelipatan resolusi masih bunyi.");
 
         foreach ($temuan as $t) {
             $titikKe = (int) ($t['konteks']['titik_ke'] ?? 0);
@@ -189,18 +184,11 @@ class PeringatanPalsuWaktuFrekuensiTest extends TestCase
                 + count($this->temuan($sesi, 'pembacaan_di_luar_rentang'));
         }
 
-        // Dua yang tersisa: satu per alat putaran, di titik 15000 rpm yang
-        // masternya sendiri berdesimal satu di atas ambang bilangan bulat.
-        // Angkanya dipatok supaya kebisingan yang kembali ketahuan — dulu 130.
-        // `assertSame`, bukan `assertLessThanOrEqual`: batas atas saja bikin
-        // pemeriksa yang MATI TOTAL ikut hijau — nol peringatan lolos dengan
-        // mulus, dan yang hilang justru penjagaan yang jadi alasan test ini ada.
-        // Dua yang tersisa isinya benar dan sudah jadi pertanyaan lab §11.
+        // Pemeriksa kelipatan resolusi dihapus (keputusan pemilik 15 Des 2026)
+        // dan rentang Timer sudah benar: total harus nol.
         $this->assertSame(
-            2, $total,
-            "Ketiga sesi master memuntahkan {$total} peringatan pembacaan, bukan 2. "
-            .'Sebelum perbaikan 130 — kalau naik lagi, penggaris salah satu pemeriksa '
-            .'balik salah; kalau turun jadi 0, pemeriksanya yang berhenti jalan.',
+            0, $total,
+            "Ketiga sesi master memuntahkan {$total} peringatan pembacaan, bukan 0.",
         );
     }
 
