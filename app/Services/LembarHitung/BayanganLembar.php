@@ -20,7 +20,7 @@ use App\Support\SiapHitungSesi;
  * `kalibrasi:hitung-ulang` (bukan dibaca dari kolom `decimal(20,8)`).
  *
  * Status tiap selisih:
- *  - `tercatat`: salah satu dari TIGA penyimpangan yang sudah diketahui, dan
+ *  - `tercatat`: salah satu dari EMPAT penyimpangan yang sudah diketahui, dan
  *    kondisinya terbukti terpenuhi di sesi ini;
  *  - `beda`: selain itu — sesi gagal gerbang.
  */
@@ -34,6 +34,9 @@ final class BayanganLembar
 
     /** Keputusan pemilik: sesi sebelum sertifikat balok = drift 0 (PHP), master memakai umur negatif. */
     public const UMUR_DRIFT = 'umur_drift_negatif';
+
+    /** Keputusan pemilik: pra-evaluasi identik ikut master (terbit); profil PHP menahan. */
+    public const PRA_IDENTIK = 'pra_evaluasi_identik';
 
     public function __construct(
         private readonly PenghitungLembar $lembar,
@@ -86,7 +89,7 @@ final class BayanganLembar
         $alat = $sesi->equipment;
         $profil = $this->profil->untukAlat($alat);
         $siap = SiapHitungSesi::dari($sesi);
-        $grup = $siap === [] ? null : $profil->hitungPerGrup($siap, $alat);
+        $grup = $siap === [] ? null : LembarResmi::dengan(false, static fn (): ?array => $profil->hitungPerGrup($siap, $alat));
 
         // Kalkulator yang sama dengan yang dibungkus profil: dipakai untuk rincian
         // budget, dan untuk angka sesi yang profilnya menahan penerbitan.
@@ -184,6 +187,9 @@ final class BayanganLembar
             // Syarat terbit profil selain pita CMC (`MicrometerCalculator::boleh_terbit`).
             'lengkap_selain_cmc' => count($blok['pra_evaluasi']) >= 2
                 && max($blok['pra_evaluasi']) !== min($blok['pra_evaluasi'])
+                && $blok['resolusi_mm'] > 0.0,
+            'pra_identik' => count($blok['pra_evaluasi']) >= 2
+                && max($blok['pra_evaluasi']) === min($blok['pra_evaluasi'])
                 && $blok['resolusi_mm'] > 0.0,
             'masukan_budget' => $hitung['budget'],
             'catatan' => array_values(array_map(
@@ -297,6 +303,7 @@ final class BayanganLembar
                 $penyimpangan = match (true) {
                     // PHP menahan penerbitan, master mencetak U tanpa lantai.
                     $kolom === 'ketidakpastian_diperluas' && $lantai && $x === null && $y !== null && self::sama((float) $angka($sesi['u95_hitung']) / 1000, $y) => self::LANTAI_CMC,
+                    $kolom === 'ketidakpastian_diperluas' && $php['pra_identik'] && $x === null && $y !== null => self::PRA_IDENTIK,
                     // Selisih hilang bila PHP meniru master (F61 dan/atau drift).
                     default => $asal(static fn (array $alt): mixed => $alt[$kolom] ?? null, $y),
                 };
@@ -328,7 +335,11 @@ final class BayanganLembar
         $terbitLembar = $perKolom['ketidakpastian_diperluas'] !== null && $lembar['titik'] !== [];
 
         if ($php['terbit'] !== $terbitLembar) {
-            $catat(null, 'keputusan_terbit', $php['terbit'] ? 'terbit' : 'ditahan', $terbitLembar ? 'terbit' : 'ditahan', 'keputusan', $lantai && $terbitLembar ? self::LANTAI_CMC : null);
+            $catat(null, 'keputusan_terbit', $php['terbit'] ? 'terbit' : 'ditahan', $terbitLembar ? 'terbit' : 'ditahan', 'keputusan', match (true) {
+                $lantai && $terbitLembar => self::LANTAI_CMC,
+                $php['pra_identik'] && $terbitLembar => self::PRA_IDENTIK,
+                default => null,
+            });
         }
 
         return $hasil;

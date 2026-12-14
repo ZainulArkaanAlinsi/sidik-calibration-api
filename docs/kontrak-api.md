@@ -4476,10 +4476,24 @@ Balasan per sesi: `sesi_id`, `nomor_sesi`, `status` (`lolos`|`gagal`), `selisih[
 `varian`, `titik_dibandingkan`, `catatan[]`, `penyimpangan_tercatat[]` (`lantai_cmc_cek_range`,
 `panjang_sensitivitas_f61`, `umur_drift_negatif`: tanggal sesi lebih awal dari tanggal sertifikat
 balok ukur, PHP memakai drift 0, master memakai umur negatif; dimaafkan hanya bila u drift lembar
-persis hasil umur negatif dan turunannya cocok). Bila tidak: `kode` + `alasan`; kode: `varian_tidak_dikenali`,
+persis hasil umur negatif dan turunannya cocok),
+`pra_evaluasi_identik`: semua bacaan pra-evaluasi sama, profil PHP menahan, master menerbitkan. Bila tidak: `kode` + `alasan`; kode: `varian_tidak_dikenali`,
 `workbook_tidak_ada`, `workbook_ganda`, `struktur_tidak_cocok`, `sel_masukan_berumus`, `sel_galat`
 (termasuk nilai galat Excel dan sel yang hanya punya cache Excel karena nama terdefinisi hilang),
 serta kode gagal mesin hitung Studio.
+
+### Lembar Hitung resmi (fase 2)
+
+Bawaan MATI: tanpa versi rumus aktif, hitungan persis seperti sebelumnya. Diaktifkan per lab:
+`php artisan studio:aktifkan-lembar micrometer --organisasi= --oleh= [--mulai=Y-m-d] [--matikan] [--jalankan]`
+(tanpa `--jalankan` = dry-run). `--oleh` = super admin lab itu; `--mulai` tidak boleh lampau; keempat varian wajib punya master; semua sesi Micrometer lab itu harus `lolos` bayangan dan jalur resmi. Ditolak bila `DATA_ACUAN_SUMBER=db`.
+Berlaku untuk sesi ber-`tanggal_kalibrasi` mulai `--mulai`; `formula_version_id` menunjuk versi lembar.
+
+- Bentuk respons tidak berubah. Jejak `type_b_components` bertambah baris `sumber: lembar_hitung`
+  (`keterangan`, `agregasi_beda_dari_gum`, `pra_evaluasi_identik`).
+- Kode peringatan sesi baru: `lembar_pra_evaluasi_identik`, `agregasi_beda_dari_gum`.
+- Lembar gagal (workbook berubah/tidak ada, sel galat, waktu habis): titik masuk `belum_dihitung`
+  dengan alasan `Lembar Hitung gagal: …`; tidak jatuh ke angka profil PHP.
 
 ## Operasional: kesehatan dan saklar fitur (19 Nov 2026)
 

@@ -8,6 +8,8 @@ use App\Models\Equipment;
 use App\Models\Standard;
 use App\Services\Calibration\MicrometerCalculator;
 use App\Services\Calibration\TabelStandarMicrometer;
+use App\Services\LembarHitung\GagalLembar;
+use App\Services\LembarHitung\LembarResmi;
 use App\Support\MicrometerMentah;
 use App\Support\TataLetakSertifikat;
 use Carbon\Carbon;
@@ -375,6 +377,26 @@ class MicrometerProfile extends CalibrationProfile
             ],
         );
 
+        // Lembar Hitung resmi (bila versinya berlaku di tanggal sesi) menimpa
+        // angka di atas. Gagal = tidak dihitung, bukan jatuh ke angka PHP.
+        $lembar = app(LembarResmi::class);
+        $tanggal = $this->tanggalKalibrasi($konteksSesi);
+        $versi = $hasil['titik'] === [] ? null : $lembar->versi($equipment, $tanggal, $this);
+
+        if ($versi !== null) {
+            try {
+                $hasil = $lembar->timpa($hasil, $equipment, $konteksSesi, $masukan, $blok, $tanggal, $versi);
+            } catch (GagalLembar $e) {
+                return [
+                    'hitungan' => [],
+                    'belum_dihitung' => array_map(static fn (array $t): array => [
+                        'titik_ke' => (int) $t['titik_ke'],
+                        'alasan' => 'Lembar Hitung gagal: '.$e->getMessage(),
+                    ], $titik),
+                ];
+            }
+        }
+
         $standarPerTitik = collect($masukan)->keyBy('titik_ke');
         $sekarang = Carbon::now();
         $hitungan = [];
@@ -484,6 +506,38 @@ class MicrometerProfile extends CalibrationProfile
      */
     public function peringatanSesi(CalibrationSession $sesi): array
     {
+        $jejak = collect($sesi->uncertaintyCalculations->first()?->type_b_components ?? [])
+            ->firstWhere('sumber', LembarResmi::MESIN);
+
+        if ($jejak !== null) {
+            $temuan = [];
+
+            if ($jejak['pra_evaluasi_identik'] ?? false) {
+                $temuan[] = [
+                    'kode' => 'lembar_pra_evaluasi_identik',
+                    'pesan' => 'Semua pembacaan pra-evaluasi sama persis. Diterbitkan mengikuti master; '
+                        .'pastikan bacaan itu benar diambil berulang.',
+                ];
+            }
+
+            if ($jejak['agregasi_beda_dari_gum'] ?? false) {
+                $temuan[] = [
+                    'kode' => 'agregasi_beda_dari_gum',
+                    'pesan' => 'U95 Lembar Hitung berbeda dari GumCalculator. Lihat jejak sesi.',
+                ];
+            }
+
+            // Sesi di luar pita CMC: lembar menerbitkan tanpa lantai seperti master.
+            if ((new TabelStandarMicrometer)->pitaCmc((float) (MicrometerMentah::blokSesi($sesi->spesifikasi_alat)['kapasitas_mm'] ?? 0)) === null) {
+                $temuan[] = [
+                    'kode' => 'micrometer_di_luar_cmc',
+                    'pesan' => 'Kapasitas di luar empat pita CMC: U95 terbit TANPA lantai CMC (mengikuti master). Periksa satuan kapasitas.',
+                ];
+            }
+
+            return $temuan;
+        }
+
         $blok = MicrometerMentah::blokSesi($sesi->spesifikasi_alat);
 
         if ($blok === null) {
@@ -989,6 +1043,24 @@ class MicrometerProfile extends CalibrationProfile
     private function jejakAudit(array $hasil, array $h, ?CalibrationCapability $kemampuan): array
     {
         $budget = array_map(fn (array $k): array => $this->barisAudit($k), $hasil['budget']);
+
+        if (isset($hasil['lembar'])) {
+            $l = $hasil['lembar'];
+            $budget[] = [
+                'sumber' => LembarResmi::MESIN,
+                'keterangan' => sprintf(
+                    'Dihitung Lembar Hitung versi %d (workbook %s). U95 lembar %s µm, GumCalculator %s µm, profil PHP %s.%s',
+                    $l['versi'],
+                    substr($l['workbook_sha256'], 0, 12),
+                    round($l['u95_lembar_um'], 6),
+                    round($l['u95_gum_um'], 6),
+                    $l['u95_php_um'] === null ? 'menahan' : round($l['u95_php_um'], 6).' µm',
+                    $l['pra_evaluasi_identik'] ? ' Pra-evaluasi identik: ikut master (diterbitkan).' : '',
+                ),
+                'agregasi_beda_dari_gum' => $l['agregasi_beda_dari_gum'],
+                'pra_evaluasi_identik' => $l['pra_evaluasi_identik'],
+            ];
+        }
 
         $budget[] = $this->barisPerbandinganCmc(
             (float) $hasil['ketidakpastian_diperluas'],

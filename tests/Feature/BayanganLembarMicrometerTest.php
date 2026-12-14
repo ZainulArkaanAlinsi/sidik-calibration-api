@@ -4,12 +4,15 @@ namespace Tests\Feature;
 
 use App\Models\CalibrationSession;
 use App\Models\Equipment;
+use App\Models\FormulaVersion;
 use App\Models\Organization;
 use App\Models\UncertaintyCalculation;
 use App\Models\User;
 use App\Models\WorkbookMaster;
+use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\TabelStandarMicrometer;
 use App\Services\LembarHitung\BayanganLembar;
+use App\Services\LembarHitung\LembarResmi;
 use App\Services\Studio\Hitung\SumberModelHitung;
 use App\Support\MicrometerMentah;
 use Database\Seeders\DatabaseSeeder;
@@ -46,13 +49,21 @@ class BayanganLembarMicrometerTest extends TestCase
         $this->siapkanFolderUji();
         $this->seed(DatabaseSeeder::class);
 
+        $this->lab = Organization::findOrFail(Equipment::where('serial_number', 'ZQ-100')->firstOrFail()->organization_id);
+        // Sesi contoh seeder dibuang: gerbang aktivasi mengadu SEMUA sesi lab.
+        CalibrationSession::whereHas('rawMeasurements', fn ($r) => $r->where('peran_sensor', MicrometerMentah::PERAN_PEMBACAAN))->get()->each->delete();
+        $this->sesi = $this->kirim();
+    }
+
+    /** @param  list<float>|null  $praEvaluasi */
+    private function kirim(?array $praEvaluasi = null, string $tanggal = '2025-05-02'): CalibrationSession
+    {
         $alat = Equipment::where('serial_number', 'ZQ-100')->firstOrFail();
         $teknisi = User::where('role', User::ROLE_TEKNISI)->where('status', User::STATUS_AKTIF)->firstOrFail();
-        $this->lab = Organization::findOrFail($alat->organization_id);
         $id = $this->actingAs($teknisi)->postJson('/api/calibrations', [
             'equipment_id' => $alat->id,
             'input_method' => 'manual',
-            'tanggal_kalibrasi' => '2025-05-02',
+            'tanggal_kalibrasi' => $tanggal,
             'suhu_awal' => 20.5, 'suhu_akhir' => 20.6,
             'kelembaban_awal' => 41, 'kelembaban_akhir' => 40,
             'measurements' => [
@@ -64,11 +75,12 @@ class BayanganLembarMicrometerTest extends TestCase
                 'rentang_ukur' => '25-50', 'kapasitas' => '50', 'resolusi' => '0.001',
                 MicrometerMentah::KUNCI_SESI => [
                     'satuan' => 'mm', 'kapasitas_mm' => 50.0, 'resolusi_mm' => 0.001,
-                    'pra_evaluasi' => [50.0, 50.0, 50.0, 49.999, 50.0, 50.0, 50.0, 50.001, 50.0, 50.0],
+                    'pra_evaluasi' => $praEvaluasi ?? [50.0, 50.0, 50.0, 49.999, 50.0, 50.0, 50.0, 50.001, 50.0, 50.0],
                 ],
             ],
         ])->assertSuccessful()->json('data.id');
-        $this->sesi = CalibrationSession::findOrFail($id);
+
+        return CalibrationSession::findOrFail($id);
     }
 
     protected function tearDown(): void
@@ -294,6 +306,144 @@ class BayanganLembarMicrometerTest extends TestCase
 
         $this->assertSame(0, Artisan::call('studio:bayangan-lembar', ['kode_profil' => 'micrometer', '--sesi' => [(string) $this->sesi->id]]));
         $this->assertStringContainsString('lolos', Artisan::output());
+    }
+
+    public function test_aktivasi_dry_run_tidak_menulis_versi(): void
+    {
+        $this->impor();
+        $sebelum = FormulaVersion::query()->count();
+
+        $this->assertSame(0, $this->aktifkan(jalankan: false), Artisan::output());
+        $this->assertSame($sebelum, FormulaVersion::query()->count());
+    }
+
+    public function test_aktivasi_ditolak_bila_gerbang_paritas_gagal(): void
+    {
+        $this->impor(ubah: ['PERHITUNGAN!AD31' => '=AB31-N31+0.001']);
+
+        $this->assertSame(1, $this->aktifkan(), Artisan::output());
+        $this->assertSame(0, FormulaVersion::query()->where('sumber', FormulaVersion::SUMBER_DATABASE)->count());
+    }
+
+    public function test_sesi_baru_dihitung_lembar_dan_distempel_versinya(): void
+    {
+        $this->impor();
+        $this->assertSame(0, $this->aktifkan(), Artisan::output());
+
+        $baris = $this->kirim()->uncertaintyCalculations()->orderBy('titik_ke')->get();
+        $versi = FormulaVersion::query()->where('sumber', FormulaVersion::SUMBER_DATABASE)->firstOrFail();
+
+        $this->assertCount(3, $baris);
+        $this->assertSame([$versi->id], $baris->pluck('formula_version_id')->unique()->values()->all());
+        $jejak = collect($baris->first()->type_b_components)->firstWhere('sumber', LembarResmi::MESIN);
+        $this->assertNotNull($jejak);
+        $this->assertFalse($jejak['agregasi_beda_dari_gum']);
+        // Sama dengan angka PHP sesi pertama (input identik).
+        $lama = $this->sesi->uncertaintyCalculations()->orderBy('titik_ke')->get();
+        foreach (['titik_ukur', 'koreksi', 'ketidakpastian_diperluas'] as $kolom) {
+            $this->assertSame($lama->pluck($kolom)->all(), $baris->pluck($kolom)->all(), $kolom);
+        }
+    }
+
+    public function test_pra_evaluasi_identik_terbit_hanya_lewat_lembar(): void
+    {
+        $this->impor();
+        $identik = array_fill(0, 10, 50.0);
+        $this->assertCount(0, $this->kirim($identik)->uncertaintyCalculations);
+
+        $this->assertSame(0, $this->aktifkan(), Artisan::output());
+        $sesi = $this->kirim($identik);
+
+        $this->assertCount(3, $sesi->uncertaintyCalculations);
+        $this->assertContains('lembar_pra_evaluasi_identik', array_column(
+            app(CalibrationProfileRegistry::class)->untukAlat($sesi->equipment)->peringatanSesi($sesi),
+            'kode',
+        ));
+    }
+
+    public function test_workbook_berubah_sesudah_disahkan_tidak_dihitung(): void
+    {
+        $this->impor();
+        $this->assertSame(0, $this->aktifkan(), Artisan::output());
+        $versi = FormulaVersion::query()->where('sumber', FormulaVersion::SUMBER_DATABASE)->firstOrFail();
+        $ekspresi = $versi->ekspresi;
+        $ekspresi['workbook']['B']['sha256'] = str_repeat('0', 64);
+        DB::table('formula_versions')->where('id', $versi->id)->update(['ekspresi' => json_encode($ekspresi)]);
+
+        $this->assertCount(0, $this->kirim()->uncertaintyCalculations);
+    }
+
+    public function test_sesi_sebelum_tanggal_mulai_tetap_profil_php(): void
+    {
+        $this->impor();
+        $this->assertSame(0, $this->aktifkan(), Artisan::output());
+
+        $sesi = $this->kirim(tanggal: '2024-12-01');
+        $jejak = $sesi->uncertaintyCalculations->first()->type_b_components;
+
+        $this->assertNull(collect($jejak)->firstWhere('sumber', LembarResmi::MESIN));
+    }
+
+    private function aktifkan(bool $jalankan = true, string $peran = User::ROLE_SUPER_ADMIN, bool $matikan = false, bool $lengkapi = true): int
+    {
+        // Gerbang menuntut keempat varian; varian B sudah diimpor test-nya.
+        if ($lengkapi) {
+            foreach (['0-25mm' => 'A', '50-75mm' => 'C', '75-100mm' => 'D'] as $rentang => $tanda) {
+                $this->impor(nama: "Master Olah Data Micrometer {$rentang}.xlsx", ubah: ['PERHITUNGAN!ZZ1' => $tanda]);
+            }
+        }
+
+        $oleh = $this->akunLab($this->lab, $peran, 'aktif'.uniqid().'@uji.test');
+        // --mulai tidak boleh lampau.
+        $this->travelTo('2025-01-01');
+        $kode = Artisan::call('studio:aktifkan-lembar', [
+            'kode_profil' => 'micrometer',
+            '--organisasi' => (string) $this->lab->id,
+            '--oleh' => (string) $oleh->id,
+            '--mulai' => '2025-01-01',
+            '--matikan' => $matikan,
+            '--jalankan' => $jalankan,
+        ]);
+        $this->travelBack();
+
+        return $kode;
+    }
+
+    public function test_aktivasi_ditolak_bila_bukan_super_admin_atau_master_kurang(): void
+    {
+        $this->impor();
+
+        $this->assertSame(1, $this->aktifkan(peran: User::ROLE_ADMIN), Artisan::output());
+        $this->assertSame(0, FormulaVersion::query()->where('sumber', FormulaVersion::SUMBER_DATABASE)->count());
+    }
+
+    public function test_aktivasi_ditolak_bila_varian_tanpa_master(): void
+    {
+        $this->impor();
+
+        $this->assertSame(1, $this->aktifkan(lengkapi: false));
+        $this->assertStringContainsString('A, C, D', Artisan::output());
+    }
+
+    public function test_matikan_di_hari_yang_sama_kembali_ke_php(): void
+    {
+        $this->impor();
+        $this->assertSame(0, $this->aktifkan(), Artisan::output());
+        $this->assertSame(0, $this->aktifkan(matikan: true, lengkapi: false), Artisan::output());
+
+        $jejak = $this->kirim()->uncertaintyCalculations->first()->type_b_components;
+
+        $this->assertNull(collect($jejak)->firstWhere('sumber', LembarResmi::MESIN));
+    }
+
+    public function test_bayangan_sesudah_aktif_tetap_diadu_ke_php(): void
+    {
+        $this->impor();
+        $this->assertSame(0, $this->aktifkan(), Artisan::output());
+        // Versi disahkan dengan sidik lain: jalur resmi menolak, bayangan tetap bisa membandingkan.
+        DB::table('formula_versions')->where('sumber', FormulaVersion::SUMBER_DATABASE)->update(['ekspresi' => json_encode(['mesin' => LembarResmi::MESIN])]);
+
+        $this->assertSame('lolos', $this->laporan()['status']);
     }
 
     /** @return array<string, mixed> */
