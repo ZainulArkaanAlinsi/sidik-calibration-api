@@ -109,6 +109,28 @@ final class PenghitungLembar
         return [(string) $pita['kode'], $pita];
     }
 
+    /**
+     * Master aktif tiap varian di satu lab; varian tanpa master tunggal dilewati.
+     *
+     * @return array<string, WorkbookMaster>
+     */
+    public function masterPerVarian(int $organisasi, string $kodeProfil): array
+    {
+        $ikat = $this->pengikat($kodeProfil);
+        $sesi = (new CalibrationSession)->forceFill(['organization_id' => $organisasi]);
+        $hasil = [];
+
+        foreach (array_keys($ikat['varian']) as $varian) {
+            try {
+                $hasil[$varian] = $this->workbook($sesi, $ikat, (string) $varian);
+            } catch (GagalLembar) {
+                continue;
+            }
+        }
+
+        return $hasil;
+    }
+
     /** @param  array<string, mixed>  $ikat */
     private function workbook(CalibrationSession $sesi, array $ikat, string $varian): WorkbookMaster
     {
