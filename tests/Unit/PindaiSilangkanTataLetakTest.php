@@ -348,4 +348,44 @@ class PindaiSilangkanTataLetakTest extends TestCase
             $this->assertContains('titik_tak_dikenal', $s['alasan']);
         }
     }
+
+    public function test_baris_grid_mengikuti_yang_tercetak_walau_skema_hanya_menyarankan_lebih_sedikit(): void
+    {
+        $skema = $this->skema();
+        $skema['tabel'][2]['titik'] = [];
+        foreach (range(1, 9) as $i) {
+            $skema['tabel'][2]['titik'][] = ['titik_ukur' => null, 'label' => 'Termokopel '.$i];
+        }
+        $skema['tabel'][2]['titik'][] = ['titik_ukur' => null, 'label' => 'Indikator'];
+        $skema['tabel'][2]['titik'][] = ['titik_ukur' => null, 'label' => 'Suhu Ruang'];
+
+        // Kertas 15 baris + Indikator; model menghitung urutan baris di kertas (Indikator = 16).
+        $nilai = [];
+        foreach (range(1, 15) as $i) {
+            $nilai[$i] = ['50.'.($i % 10)];
+        }
+        $nilai['Indikator'] = ['50.0'];
+        $tabel = $this->tabelGrid($nilai);
+        $semantik = PembacaSemantik::olah(['f' => [], 'tb' => [$tabel]], $skema);
+
+        $sel = $semantik['tabel'][0]['sel'];
+        $this->assertCount(16, $sel);
+        foreach ($sel as $s) {
+            $this->assertSame([], $s['alasan'], (string) $s['titik_teks']);
+            $this->assertFalse($s['ragu']);
+        }
+        $this->assertSame(range(1, 16), array_column($sel, 'baris_ke'));
+    }
+
+    public function test_baris_grid_dipanjangkan_dibatasi_dan_label_tak_dikenal_tidak_menambah_baris(): void
+    {
+        $skema = $this->skema();
+        $skema['tabel'][2]['titik'] = [['titik_ukur' => null, 'label' => 'Termokopel 1'], ['titik_ukur' => null, 'label' => 'Termokopel 2']];
+        $tabel = $this->tabelGrid(['Entah' => ['1.0'], '999' => ['2.0']]);
+        $sel = PembacaSemantik::olah(['f' => [], 'tb' => [$tabel]], $skema)['tabel'][0]['sel'];
+
+        foreach ($sel as $s) {
+            $this->assertTrue($s['ragu']);
+        }
+    }
 }

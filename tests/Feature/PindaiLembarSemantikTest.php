@@ -110,7 +110,7 @@ class PindaiLembarSemantikTest extends TestCase
     {
         return [
             'http_400' => ['http_400', [400, '']],
-            'selesai_max_tokens' => ['selesai_max_tokens', [200, ['candidates' => [['content' => ['role' => 'model', 'parts' => [['text' => '{"f":[']]], 'finishReason' => 'MAX_TOKENS']]]]],
+            'max_tokens' => ['max_tokens', [200, ['candidates' => [['content' => ['role' => 'model', 'parts' => [['text' => '{"f":[']]], 'finishReason' => 'MAX_TOKENS']]]]],
             'jawaban_bukan_skema' => ['jawaban_bukan_skema', [200, ['candidates' => [['content' => ['role' => 'model', 'parts' => [['text' => '{"isi_rahasia_xyz":"skema"}']]], 'finishReason' => 'STOP']]]]],
         ];
     }
@@ -162,6 +162,37 @@ class PindaiLembarSemantikTest extends TestCase
         $this->assertFalse($tabel[1][0]['ragu']);
         $this->assertFalse($tabel[0][1]['ragu']);
         $this->assertTrue($tabel[1][1]['ragu']);
+    }
+
+    public function test_anggaran_token_semantik_naik_menurut_jumlah_sel_dan_dibatasi(): void
+    {
+        $maks = [];
+        foreach (['ph_meter', 'jangka_sorong'] as $kode) {
+            Cache::flush();
+            $this->fakeGemini($this->jawabanSemantik(), []);
+            $this->kirim(['kode_profil' => $kode])->assertOk();
+            Http::assertSent(function (PermintaanHttp $r) use ($kode, &$maks): bool {
+                if (str_contains((string) ($r->data()['system_instruction']['parts'][0]['text'] ?? ''), 'TARGET SCHEMA')) {
+                    $maks[$kode] = $r->data()['generationConfig']['maxOutputTokens'];
+                }
+
+                return true;
+            });
+        }
+        $this->assertGreaterThanOrEqual(16384, $maks['ph_meter']);
+        $this->assertGreaterThan($maks['ph_meter'], $maks['jangka_sorong']);
+        $this->assertLessThanOrEqual(65536, $maks['jangka_sorong']);
+    }
+
+    public function test_max_tokens_pada_semantik_tetap_memulangkan_bacaan_utama_tanpa_semantik(): void
+    {
+        $log = $this->tangkapLogPindai();
+        $this->fakeSemantikDengan(Http::response(['candidates' => [['content' => ['role' => 'model', 'parts' => [['text' => '{"f":[{"k":"suhu']]], 'finishReason' => 'MAX_TOKENS']]]));
+        $res = $this->kirim(['kode_profil' => 'ph_meter'])->assertOk();
+
+        $this->assertNull($res->json('data.semantik'));
+        $this->assertNotEmpty($res->json('data.tabel'));
+        $this->assertSame('max_tokens', $this->konteksLogTerakhir($log)['sebab_semantik']);
     }
 
     // ---- skema dari profil

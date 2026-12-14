@@ -475,6 +475,7 @@ TXT;
      */
     private static function olahTabel(array $t, array $skemaTabel, ?CalibrationProfile $profil, array &$takTerpetakan): array
     {
+        $skemaTabel['titik'] = self::panjangkanBarisGrid($skemaTabel['titik'], self::daftar($t['c'] ?? null));
         $petaKolom = [];
         foreach ($skemaTabel['kolom'] as $k) {
             $petaKolom[$k['key']] = $k;
@@ -642,6 +643,66 @@ TXT;
         }
 
         return $pasangan;
+    }
+
+    /** Batas wajar jumlah baris termokopel yang dipanjangkan dari apa yang tercetak. */
+    public const MAKS_BARIS_GRID = 30;
+
+    /**
+     * Baris grid mengikuti yang TERCETAK di foto: skema hanya menyarankan N "Termokopel n", sedangkan kertas bisa
+     * punya lebih (mis. 15). Label cetak bulat yang melebihi N memanjangkan daftar (Termokopel N+1 .. maks),
+     * baris lain (Indikator, Suhu Ruang) tetap sesudahnya. Hanya untuk tabel yang semua titiknya tanpa angka dan
+     * berlabel "Termokopel n"; baris tak dikenal tidak pernah menambah apa pun.
+     *
+     * @param  list<array{titik_ukur: float|null, label: string}>  $titik
+     * @param  list<array<string, mixed>>  $sel
+     * @return list<array{titik_ukur: float|null, label: string}>
+     */
+    private static function panjangkanBarisGrid(array $titik, array $sel): array
+    {
+        $tc = [];
+        $lain = [];
+        foreach ($titik as $b) {
+            if (($b['titik_ukur'] ?? null) !== null) {
+                return $titik;
+            }
+            if (preg_match('/^termokopel\s*\d+$/i', (string) ($b['label'] ?? '')) === 1) {
+                $tc[] = $b;
+            } else {
+                $lain[] = $b;
+            }
+        }
+        if ($tc === []) {
+            return $titik;
+        }
+        $maks = count($tc);
+        foreach ($sel as $c) {
+            $r = is_string($c['r'] ?? null) ? preg_replace('/[^a-z0-9]+/', '', strtolower($c['r'])) : '';
+            if (preg_match('/^(?:termokopel|thermocouple|tc|t|ch|sensor|no|probe|kanal|channel)?0*(\d+)$/', (string) $r, $m) === 1) {
+                $maks = max($maks, min(self::MAKS_BARIS_GRID, (int) $m[1]));
+            }
+        }
+        for ($i = count($tc) + 1; $i <= $maks; $i++) {
+            $tc[] = ['titik_ukur' => null, 'label' => 'Termokopel '.$i];
+        }
+
+        return [...$tc, ...$lain];
+    }
+
+    /**
+     * Perkiraan jumlah sel keluaran bila lembar terisi penuh (titik x kolom x pengulangan per tabel + field);
+     * dasar anggaran token jawaban semantik.
+     *
+     * @param  array<string, mixed>  $skema
+     */
+    public static function perkiraanSel(array $skema): int
+    {
+        $n = count($skema['field']);
+        foreach ($skema['tabel'] as $t) {
+            $n += max(1, count($t['titik'])) * count($t['kolom']) * max(1, count($t['pengulangan']));
+        }
+
+        return $n;
     }
 
     /**

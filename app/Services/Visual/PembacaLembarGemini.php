@@ -909,10 +909,24 @@ class PembacaLembarGemini
             ]],
             'generationConfig' => $this->konfigurasiGenerasi(
                 PembacaSemantik::skemaJawaban(),
-                max(512, 2 * (int) config('services.gemini.pindai_maks_token', 8192)),
+                $this->anggaranTokenSemantik($skema),
                 true,
             ),
         ];
+    }
+
+    /**
+     * Anggaran token keluaran semantik: dasar 2x batas pindai, naik menurut jumlah sel yang mungkin
+     * (~100 token/sel + sisa untuk berpikir), dibatasi `pindai_maks_token_semantik_batas` (bawaan 65536 = batas keluaran model).
+     *
+     * @param  array<string, mixed>  $skema
+     */
+    private function anggaranTokenSemantik(array $skema): int
+    {
+        $dasar = max(512, 2 * (int) config('services.gemini.pindai_maks_token', 8192));
+        $batas = max($dasar, (int) config('services.gemini.pindai_maks_token_semantik_batas', 65536));
+
+        return min($batas, max($dasar, 100 * PembacaSemantik::perkiraanSel($skema) + 4096));
     }
 
     /**
@@ -939,8 +953,8 @@ class PembacaLembarGemini
         $token = self::token($json);
         $alasan = (string) ($json['candidates'][0]['finishReason'] ?? '');
         if ($alasan !== '' && $alasan !== 'STOP') {
-            // `MAX_TOKENS` = JSON terpotong (lembar berisi banyak sel): kode ini yang membedakannya dari jawaban rusak.
-            return ['data' => null, 'sebab' => 'selesai_'.strtolower(preg_replace('/[^A-Za-z_]/', '', $alasan) ?? '')] + $token;
+            // `MAX_TOKENS` = JSON terpotong (lembar padat): tanpa semantik, bacaan utama tetap dipakai (tidak ada JSON separuh).
+            return ['data' => null, 'sebab' => $alasan === 'MAX_TOKENS' ? 'max_tokens' : 'selesai_'.strtolower(preg_replace('/[^A-Za-z_]/', '', $alasan) ?? '')] + $token;
         }
         $jawaban = $this->uraiJawaban($resp);
         if ($jawaban === null || ! array_key_exists('f', $jawaban)) {
