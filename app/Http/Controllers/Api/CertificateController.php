@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -215,7 +216,7 @@ class CertificateController extends Controller
         Request $request,
         Certificate $certificate,
         BerkasPdfSertifikat $berkas,
-    ): StreamedResponse {
+    ): Response|StreamedResponse {
         $this->pastikanBolehLihat($request, $certificate);
 
         // Yang dibatalkan TETAP bisa diunduh orang lab — arsipnya wajib
@@ -228,14 +229,51 @@ class CertificateController extends Controller
             'Sertifikat ini belum punya PDF yang bisa diunduh.',
         );
 
-        // Baris di DB bilang terbit tapi file-nya raib — kehapus manual, atau
-        // (yang jauh lebih sering) kebuang deploy karena disk arsip Render itu
-        // sementara. Dibangun ulang dari snapshot alih-alih 404.
-        $path = $berkas->pastikanAda($certificate);
+        $namaFile = $certificate->namaFile('pdf');
 
-        abort_unless($path !== null, 404);
+        // Jalur cepat: berkas ada dan utuh -> 2 panggilan disk (size + buka aliran), bukan
+        // exists + size + baca-5-byte + unduh. Tidak `immutable`: cetak ulang paksa & revisi
+        // menulis ke path yang sama, jadi unduhan divalidasi ulang lewat ETag (path + ukuran +
+        // updated_at) — klien dapat 304 tanpa menarik byte PDF-nya lagi.
+        $terbuka = $berkas->bukaUntukUnduh($certificate);
 
-        return Storage::disk('arsip')->download($path, $certificate->namaFile('pdf'));
+        if ($terbuka === null) {
+            // Baris di DB bilang terbit tapi file-nya raib — kehapus manual, atau
+            // (yang jauh lebih sering) kebuang deploy karena disk arsip Render itu
+            // sementara. Dibangun ulang dari snapshot alih-alih 404.
+            $path = $berkas->pastikanAda($certificate);
+
+            abort_unless($path !== null, 404);
+
+            return Storage::disk('arsip')->download($path, $namaFile, [
+                'Cache-Control' => 'private, no-cache',
+            ]);
+        }
+
+        $etag = '"'.sha1($certificate->pdf_path.'|'.$terbuka['ukuran'].'|'.$certificate->updated_at?->getTimestamp().'|'.$certificate->status).'"';
+        $header = [
+            'Content-Type' => 'application/pdf',
+            'Content-Length' => (string) $terbuka['ukuran'],
+            'Content-Disposition' => HeaderUtils::makeDisposition(
+                HeaderUtils::DISPOSITION_ATTACHMENT,
+                $namaFile,
+                preg_replace('/[^\x20-\x7e]|%|\\\\|\//', '_', $namaFile) ?: 'sertifikat.pdf',
+            ),
+            'Cache-Control' => 'private, no-cache',
+            'ETag' => $etag,
+        ];
+
+        if (in_array($etag, array_map('trim', explode(',', (string) $request->header('If-None-Match'))), true)) {
+            fclose($terbuka['aliran']);
+
+            return response('', 304, ['ETag' => $etag, 'Cache-Control' => 'private, no-cache']);
+        }
+
+        return response()->stream(function () use ($terbuka) {
+            echo $terbuka['kepala'];
+            fpassthru($terbuka['aliran']);
+            fclose($terbuka['aliran']);
+        }, 200, $header);
     }
 
     /**

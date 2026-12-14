@@ -82,6 +82,57 @@ class CertificateApiTest extends TestCase
             ->assertDownload('Sertifikat-'.str_replace('/', '-', $sertifikat->nomor).'.pdf');
     }
 
+    public function test_unduh_jalur_cepat_kirim_content_length_etag_dan_isi_utuh(): void
+    {
+        $sertifikat = $this->terbitkanSertifikat($this->teknisi);
+        $isi = Storage::disk('arsip')->get($sertifikat->pdf_path);
+
+        $r = $this->actingAs($this->teknisi)->get("/api/certificates/{$sertifikat->id}/download")->assertOk();
+
+        $this->assertSame($isi, $r->streamedContent());
+        $this->assertSame((string) strlen($isi), $r->headers->get('Content-Length'));
+        $this->assertSame('application/pdf', $r->headers->get('Content-Type'));
+        $this->assertStringContainsString('private', (string) $r->headers->get('Cache-Control'));
+        $this->assertNotEmpty($r->headers->get('ETag'));
+    }
+
+    public function test_unduh_dengan_if_none_match_sama_dijawab_304(): void
+    {
+        $sertifikat = $this->terbitkanSertifikat($this->teknisi);
+        $etag = $this->actingAs($this->teknisi)->get("/api/certificates/{$sertifikat->id}/download")->headers->get('ETag');
+
+        $this->actingAs($this->teknisi)
+            ->get("/api/certificates/{$sertifikat->id}/download", ['If-None-Match' => $etag])
+            ->assertStatus(304);
+
+        // Berkas diganti (cetak ulang di path sama) -> ukuran beda -> ETag beda -> 200 penuh.
+        Storage::disk('arsip')->put($sertifikat->pdf_path, '%PDF-1.4 '.str_repeat('x', 3000));
+        $this->actingAs($this->teknisi)
+            ->get("/api/certificates/{$sertifikat->id}/download", ['If-None-Match' => $etag])
+            ->assertOk();
+    }
+
+    public function test_unduh_berkas_raib_tetap_dibangun_ulang_dari_snapshot(): void
+    {
+        $sertifikat = $this->terbitkanSertifikat($this->teknisi);
+        Storage::disk('arsip')->delete($sertifikat->pdf_path);
+
+        $r = $this->actingAs($this->teknisi)->get("/api/certificates/{$sertifikat->id}/download")->assertOk();
+
+        $this->assertStringStartsWith('%PDF', $r->streamedContent());
+        $this->assertTrue(Storage::disk('arsip')->exists($sertifikat->pdf_path));
+    }
+
+    public function test_unduh_berkas_rusak_bukan_pdf_dibangun_ulang(): void
+    {
+        $sertifikat = $this->terbitkanSertifikat($this->teknisi);
+        Storage::disk('arsip')->put($sertifikat->pdf_path, str_repeat('z', 4000));
+
+        $r = $this->actingAs($this->teknisi)->get("/api/certificates/{$sertifikat->id}/download")->assertOk();
+
+        $this->assertStringStartsWith('%PDF', $r->streamedContent());
+    }
+
     public function test_teknisi_nggak_bisa_unduh_sertifikat_teknisi_lain(): void
     {
         $sertifikat = $this->terbitkanSertifikat($this->teknisiLain);

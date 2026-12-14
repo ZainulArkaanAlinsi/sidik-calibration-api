@@ -124,6 +124,55 @@ class BerkasPdfSertifikat
     }
 
     /**
+     * Jalur CEPAT unduh: buka PDF yang sudah ada tanpa `exists` + `size` + baca-5-byte terpisah.
+     *
+     * Di disk arsip R2 tiap pemeriksaan itu satu round trip; di CPU 0,15 Render free tiap
+     * round trip terasa. Di sini cukup dua panggilan (`size` dan `readStream`), dan kepala
+     * `%PDF` dibaca dari aliran yang SAMA yang nanti dikirim ke klien (byte kepala ikut
+     * dikembalikan supaya tidak hilang). Syarat keutuhan sama dengan [sehat]. Balik `null`
+     * bila berkas tidak ada / terlalu kecil / bukan PDF / disk gagal — pemanggil lalu jatuh
+     * ke [pastikanAda] (bangun ulang dari snapshot), perilaku lama.
+     *
+     * @return array{aliran: resource, ukuran: int, kepala: string}|null
+     */
+    public function bukaUntukUnduh(Certificate $sertifikat): ?array
+    {
+        $path = (string) ($sertifikat->pdf_path ?? '');
+
+        if ($path === '') {
+            return null;
+        }
+
+        $disk = Storage::disk('arsip');
+
+        try {
+            $ukuran = (int) $disk->size($path);
+
+            if ($ukuran < self::MINIMUM_BYTE) {
+                return null;
+            }
+
+            $aliran = $disk->readStream($path);
+
+            if (! is_resource($aliran)) {
+                return null;
+            }
+
+            $kepala = (string) fread($aliran, 5);
+
+            if (! str_starts_with($kepala, '%PDF')) {
+                fclose($aliran);
+
+                return null;
+            }
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return ['aliran' => $aliran, 'ukuran' => $ukuran, 'kepala' => $kepala];
+    }
+
+    /**
      * Render ULANG walaupun berkasnya masih sehat.
      *
      * Bedanya dengan [pastikanAda] cuma satu: di sana berkas yang sehat
