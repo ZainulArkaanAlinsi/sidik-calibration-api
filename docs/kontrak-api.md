@@ -4585,3 +4585,9 @@ Token Sanctum nggak kadaluarsa sendiri, jadi tanpa ini sesi di HP yang ilang bak
 - **`POST /api/users/{id}/reset-password`** — admin-only. Body: `{ "password": "passwordbaru123" }` (min 8). Semua sesi lama user itu dicabut. Password barunya admin kasih tahu langsung ke orangnya.
 
 Teknisi/viewer yang nembak dua endpoint itu dapat `403` — udah dites, termasuk skenario teknisi nyoba nyetel ulang password admin.
+
+### `GET /api/worksheet-templates` — kunci tambahan `boleh_ai` dan `asli.mode` (14 Des 2026, ADDITIVE)
+
+Tiap entri membawa `boleh_ai` (bool; `true` untuk setiap jenis yang punya lembar) dan `asli.mode` (`"peta"` bila formulir asli
+terpetakan, `"ai"` bila tidak). Jenis `"ai"` dipindai lewat `POST /v1/pindai-lembar` tanpa geometri formulir; server mengenali
+jenisnya dari foto (`kode_profil_terdeteksi`). Semantik `asli.boleh`/`siap_pindai`/`mode_uji` tidak berubah (aplikasi lama aman).
