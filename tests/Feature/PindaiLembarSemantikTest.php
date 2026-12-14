@@ -15,7 +15,10 @@ use Illuminate\Http\Client\Request as PermintaanHttp;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
+use Monolog\Handler\TestHandler;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -55,6 +58,110 @@ class PindaiLembarSemantikTest extends TestCase
         $registry = app(CalibrationProfileRegistry::class);
 
         return app(SkemaLembarPindai::class)->dariProfil($registry->untukKode('ph_meter'));
+    }
+
+    // ---- jejak: kenapa lapisan semantik kosong (kode pendek, tanpa isi)
+
+    private function tangkapLogPindai(): TestHandler
+    {
+        config(['logging.channels.pindai' => ['driver' => 'monolog', 'handler' => TestHandler::class, 'level' => 'debug']]);
+        Log::forgetChannel('pindai');
+
+        return Log::channel('pindai')->getLogger()->getHandlers()[0];
+    }
+
+    /** @return array<string, mixed> konteks baris log `pindai-lembar-gemini` terakhir */
+    private function konteksLogTerakhir(TestHandler $log): array
+    {
+        $baris = array_values(array_filter($log->getRecords(), fn ($r): bool => $r->message === 'pindai-lembar-gemini'));
+        $this->assertNotSame([], $baris);
+
+        return $baris[array_key_last($baris)]->context;
+    }
+
+    private function fakeSemantikDengan(mixed $balasanSemantik): void
+    {
+        Http::fake(function (PermintaanHttp $r) use ($balasanSemantik) {
+            $sistem = (string) ($r->data()['system_instruction']['parts'][0]['text'] ?? '');
+            if (str_contains($sistem, 'TARGET SCHEMA')) {
+                return $balasanSemantik;
+            }
+            if (str_contains($sistem, 'small crop')) {
+                return Http::response($this->balasan(['r' => []]));
+            }
+
+            return Http::response($this->balasan($this->jawabanLama()));
+        });
+    }
+
+    public function test_log_memuat_sebab_semantik_null_bila_berhasil(): void
+    {
+        $log = $this->tangkapLogPindai();
+        $this->fakeGemini($this->jawabanSemantik(), []);
+        $this->kirim(['kode_profil' => 'ph_meter'])->assertOk();
+
+        $konteks = $this->konteksLogTerakhir($log);
+        $this->assertArrayHasKey('sebab_semantik', $konteks);
+        $this->assertNull($konteks['sebab_semantik']);
+    }
+
+    /** @return array<string, array{0: string, 1: array{0: int, 1: array<string, mixed>|string}}> kode sebab => [status HTTP, isi] */
+    public static function kegagalanSemantik(): array
+    {
+        return [
+            'http_400' => ['http_400', [400, '']],
+            'selesai_max_tokens' => ['selesai_max_tokens', [200, ['candidates' => [['content' => ['role' => 'model', 'parts' => [['text' => '{"f":[']]], 'finishReason' => 'MAX_TOKENS']]]]],
+            'jawaban_bukan_skema' => ['jawaban_bukan_skema', [200, ['candidates' => [['content' => ['role' => 'model', 'parts' => [['text' => '{"isi_rahasia_xyz":"skema"}']]], 'finishReason' => 'STOP']]]]],
+        ];
+    }
+
+    /**
+     * @param  array{0: int, 1: array<string, mixed>|string}  $balasan
+     */
+    #[DataProvider('kegagalanSemantik')]
+    public function test_log_memuat_kode_sebab_semantik_per_jenis_kegagalan_tanpa_isi(string $harap, array $balasan): void
+    {
+        $log = $this->tangkapLogPindai();
+        $this->fakeSemantikDengan(Http::response($balasan[1], $balasan[0]));
+        $res = $this->kirim(['kode_profil' => 'ph_meter'])->assertOk();
+
+        $this->assertNull($res->json('data.semantik'));
+        $konteks = $this->konteksLogTerakhir($log);
+        $this->assertSame($harap, $konteks['sebab_semantik']);
+        // Kode pendek, bukan isi jawaban.
+        $this->assertMatchesRegularExpression('/^[a-z0-9_]{1,40}$/', $konteks['sebab_semantik']);
+        $this->assertStringNotContainsString('rahasia_xyz', json_encode($konteks));
+    }
+
+    public function test_log_sebab_semantik_profil_tak_terdeteksi_pada_deteksi_dari_foto(): void
+    {
+        $log = $this->tangkapLogPindai();
+        Http::fake(fn () => Http::response($this->balasan(['a' => 'Alat Tak Dikenal Sama Sekali', 't' => 'Judul Asing', 'i' => [], 'tb' => []])));
+        $this->kirim()->assertOk();
+
+        $this->assertSame('profil_tak_terdeteksi', $this->konteksLogTerakhir($log)['sebab_semantik']);
+    }
+
+    public function test_nomor_baris_tercetak_di_sel_pertama_tabel_lama_tidak_ditandai_ragu(): void
+    {
+        $lama = ['a' => 'pH Meter', 't' => 'LK-PH', 'i' => [], 'tb' => [[
+            'j' => 'Pembacaan', 'k' => ['No', 'Bacaan 1'], 'b' => [['2', '7,02'], ['3', '9,99']],
+        ]]];
+        Http::fake(function (PermintaanHttp $r) use ($lama) {
+            $sistem = (string) ($r->data()['system_instruction']['parts'][0]['text'] ?? '');
+            if (str_contains($sistem, 'TARGET SCHEMA')) {
+                return Http::response($this->balasan($this->jawabanSemantik()));
+            }
+
+            return Http::response($this->balasan($sistem !== '' && str_contains($sistem, 'small crop') ? ['r' => []] : $lama));
+        });
+        $tabel = $this->kirim(['kode_profil' => 'ph_meter'])->assertOk()->json('data.tabel.0.baris');
+
+        // Label "2" / "3" (nomor baris) bukan nilai yang perlu cocok; angka bacaan yang tak ada di bacaan semantik tetap ragu.
+        $this->assertFalse($tabel[0][0]['ragu']);
+        $this->assertFalse($tabel[1][0]['ragu']);
+        $this->assertFalse($tabel[0][1]['ragu']);
+        $this->assertTrue($tabel[1][1]['ragu']);
     }
 
     // ---- skema dari profil

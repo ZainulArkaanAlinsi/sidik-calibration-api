@@ -266,73 +266,146 @@ TXT;
     }
 
     /**
-     * Bandingkan nilai semantik ke bacaan penuh KEDUA (baris-baris teks sel jawaban ringkas). Nilai sel tabel
-     * dicocokkan di BARIS yang memuat titik tercetaknya (jadi nilai yang kebetulan sama dengan sel lain tidak
-     * dianggap sepakat); tanpa baris yang cocok (atau tanpa titik) dipakai kumpulan teks seluruh lembar.
-     * Teks dibandingkan dengan koma = titik. Tidak ditemukan = `ragu` + `beda_bacaan_penuh` (ikut dibaca
-     * ulang). Hanya menandai.
+     * Bandingkan nilai semantik ke bacaan penuh KEDUA (teks sel jawaban ringkas). Teks dibandingkan dengan
+     * koma = titik; teks tanpa angka (nama, merk, lokasi) tidak peduli huruf besar/kecil, yang memuat angka
+     * (seri, model, nilai) tetap persis. Tidak ditemukan = `ragu` + `beda_bacaan_penuh` (ikut dibaca ulang).
+     * Hanya menandai.
+     *
+     * Dua cara mencocokkan sel tabel, dipilih per TABEL semantik:
+     *  - BARIS BERLABEL (titik ukur tercetak sebagai label baris: Termokopel 1.., titik 100, 200..): nilai
+     *    dicocokkan di baris yang LABELNYA (sel pertama) sama dengan titik tercetak sel itu, jadi nilai yang
+     *    kebetulan sama dengan sel baris lain tidak dianggap sepakat. Dipakai hanya bila sedikitnya dua titik
+     *    dan minimal dua pertiganya memang jadi label baris.
+     *  - KUMPULAN SELURUH LEMBAR (titik ukur sebagai judul KOLOM, baris = pengulangan 1..n seperti lembar pH,
+     *    atau titik tak dikenali): baris bacaan lain tidak memuat titik itu sebagai label. Mengaitkan sel ke
+     *    "baris pertama yang memuat teks titik" salah-alamat (bacaan 7,00 di dalam baris pun ikut dihitung)
+     *    dan menandai semua sel padahal bacaannya sepakat.
+     *
+     * `$teksLain` = teks di luar tabel dari bacaan penuh pertama (nilai identitas); hanya masuk kumpulan
+     * seluruh lembar. Nilai bidang boleh juga ditemukan DI DALAM teks bacaan lain pada batas kata
+     * ("Panjang (P) : 0,35 m" memuat 0,35) asal tidak sebagai potongan angka lain (0,0 bukan bagian dari 0,01).
      *
      * @param  array<string, mixed>  $semantik
-     * @param  list<list<string>>  $barisLain
+     * @param  list<list<string|null>>  $barisLain  sel kosong/bukan teks = null (posisinya tetap, supaya sel pertama = label)
+     * @param  list<string>  $teksLain
      * @return array<string, mixed>
      */
-    public static function silangkan(array $semantik, array $barisLain): array
+    public static function silangkan(array $semantik, array $barisLain, array $teksLain = []): array
     {
-        $norm = fn (string $t): string => str_replace(',', '.', trim($t));
-        $baris = [];
-        $global = [];
-        foreach ($barisLain as $b) {
+        $norm = static function (string $t): string {
+            $t = str_replace(',', '.', trim($t));
+            $t = preg_replace('/\s+/u', ' ', $t) ?? $t;
+
+            return preg_match('/\d/', $t) === 1 ? $t : mb_strtolower($t);
+        };
+
+        $baris = [];      // n => teks => jumlah
+        $labelKe = [];    // teks label (sel pertama baris) => [n, ...]
+        $global = [];     // teks => jumlah di seluruh lembar
+        $semuaTeks = [];
+        foreach ($barisLain as $n => $b) {
             $hitung = [];
-            foreach ($b as $t) {
+            $pertama = array_key_first($b);
+            foreach ($b as $i => $t) {
+                if (! is_string($t)) {
+                    continue;
+                }
                 $k = $norm($t);
                 $hitung[$k] = ($hitung[$k] ?? 0) + 1;
                 $global[$k] = ($global[$k] ?? 0) + 1;
+                $semuaTeks[] = $k;
+                if ($i === $pertama && $k !== '') {
+                    $labelKe[$k][] = $n;
+                }
             }
-            $baris[] = $hitung;
+            $baris[$n] = $hitung;
+        }
+        foreach ($teksLain as $t) {
+            if (is_string($t) && trim($t) !== '') {
+                $k = $norm($t);
+                $global[$k] = ($global[$k] ?? 0) + 1;
+                $semuaTeks[] = $k;
+            }
+        }
+        $gabungan = "\n".implode("\n", $semuaTeks)."\n";
+        $termuat = static fn (string $k): bool => mb_strlen($k) >= 3
+            && preg_match('/(?<![\w.])'.preg_quote($k, '/').'(?!\w|\.\d)/u', $gabungan) === 1;
+
+        // Tabel mana yang berbaris-berlabel: lihat docblock.
+        $berlabel = [];
+        foreach ($semantik['tabel'] as $i => $t) {
+            $titik = [];
+            foreach ($t['sel'] as $sel) {
+                if (is_string($sel['titik_teks'] ?? null) && $sel['titik_teks'] !== '') {
+                    $titik[$norm($sel['titik_teks'])] = true;
+                }
+            }
+            $cocok = 0;
+            foreach (array_keys($titik) as $k) {
+                $cocok += isset($labelKe[$k]) ? 1 : 0;
+            }
+            $berlabel[$i] = count($titik) >= 2 && $cocok * 3 >= count($titik) * 2;
         }
 
         // Kelompokkan sel semantik per (baris bacaan lain, teks). Kelompok yang lebih banyak daripada
         // kemunculannya di bacaan lain (atau tanpa kemunculan) ditandai SEMUA anggotanya: bila satu
         // salah-baca kebetulan sama dengan nilai sel saudara, keduanya diperiksa, bukan hanya yang kalah cepat.
         $kelompok = [];
-        $letak = function (array $bukti, ?string $titik) use ($norm, $baris): ?array {
+        $letak = function (array $bukti, ?string $titik, bool $berbaris) use ($norm, $baris, $labelKe, $global): ?array {
             if ($bukti['nilai'] === null || ! is_string($bukti['raw_text'])) {
                 return null;
             }
             $k = $norm($bukti['raw_text']);
-            if ($titik !== null && $titik !== '') {
-                foreach ($baris as $n => $h) {
-                    if (isset($h[$norm($titik)])) {
-                        // Teks judul baris itu sendiri (titik tercetak) bukan nilai: tidak dihitung sebagai kemunculan.
-                        return ['b'.$n.'|'.$k, max(0, ($h[$k] ?? 0) - ($k === $norm($titik) ? 1 : 0))];
-                    }
+            if ($berbaris && $titik !== null && $titik !== '' && isset($labelKe[$norm($titik)])) {
+                $rujukan = $labelKe[$norm($titik)];
+                $ada = 0;
+                foreach ($rujukan as $n) {
+                    $ada += $baris[$n][$k] ?? 0;
                 }
+                // Teks judul baris itu sendiri (titik tercetak) bukan nilai: tidak dihitung sebagai kemunculan.
+                if ($k === $norm($titik)) {
+                    $ada = max(0, $ada - count($rujukan));
+                }
+
+                return ['b'.implode(',', $rujukan).'|'.$k, $ada];
             }
 
-            return ['g|'.$k, null];
+            return ['g|'.$k, $global[$k] ?? 0];
         };
         $daftar = [];
         foreach ($semantik['bidang'] as $k => $b) {
-            $daftar[] = [['bidang', $k], $b, null];
+            $daftar[] = [['bidang', $k], $b, null, false];
         }
         foreach ($semantik['tabel'] as $i => $t) {
             foreach ($t['sel'] as $j => $sel) {
-                $daftar[] = [['tabel', $i, 'sel', $j], $sel, $sel['titik_teks'] ?? null];
+                $daftar[] = [['tabel', $i, 'sel', $j], $sel, $sel['titik_teks'] ?? null, $berlabel[$i]];
             }
         }
-        foreach ($daftar as $n => [$jalur, $bukti, $titik]) {
-            $l = $letak($bukti, $titik);
+        foreach ($daftar as $n => [$jalur, $bukti, $titik, $berbaris]) {
+            $l = $letak($bukti, $titik, $berbaris);
             if ($l !== null) {
                 $kelompok[$l[0]]['anggota'][] = $n;
-                $kelompok[$l[0]]['ada'] = $l[1] ?? ($global[explode('|', $l[0], 2)[1]] ?? 0);
+                $kelompok[$l[0]]['ada'] = $l[1];
+                $kelompok[$l[0]]['teks'] = $norm($bukti['raw_text']);
             }
         }
-        foreach ($kelompok as $g) {
-            if (count($g['anggota']) <= $g['ada']) {
-                continue;
-            }
+        $gagal = array_filter($kelompok, fn (array $g): bool => count($g['anggota']) > $g['ada']);
+        // Kelompok seluruh-lembar yang gagal bisa berisi puluhan sel (25,0 muncul di tiap baris): satu nilai beda
+        // jangan menandai semuanya. Selama urutan baca kedua bacaan sejalan, hanya sel yang tak punya pasangan
+        // pada urutannya yang ditandai; urutan tak sejalan = semua anggota ditandai seperti biasa.
+        $sejajar = array_filter($gagal, fn (string $kunci): bool => str_starts_with($kunci, 'g|'), ARRAY_FILTER_USE_KEY) === []
+            ? null
+            : self::selSejajar($daftar, $barisLain, $norm);
+        foreach ($gagal as $kunciGrup => $g) {
             foreach ($g['anggota'] as $n) {
+                if ($sejajar !== null && str_starts_with((string) $kunciGrup, 'g|') && isset($sejajar[$n])) {
+                    continue;
+                }
                 $jalur = $daftar[$n][0];
+                // Nilai bidang yang termuat utuh (batas kata) di teks bacaan lain dianggap sepakat.
+                if ($jalur[0] === 'bidang' && $g['ada'] === 0 && $termuat($g['teks'])) {
+                    continue;
+                }
                 $bukti = &$semantik[$jalur[0]];
                 foreach (array_slice($jalur, 1) as $kunci) {
                     $bukti = &$bukti[$kunci];
@@ -345,7 +418,11 @@ TXT;
 
         // Baris yang punya sel tak terbaca (nilai dibuang): bacaan lain yang kebetulan sama dengan nilai sel itu
         // tidak bisa dibedakan dari bacaan benar lewat hitungan teks. Semua nilai di baris itu ikut diperiksa.
+        // Hanya untuk tabel berbaris-berlabel: di tabel yang titiknya judul kolom, sel sepuntung bukan satu baris.
         foreach ($semantik['tabel'] as $i => $t) {
+            if (! $berlabel[$i]) {
+                continue;
+            }
             $rusak = [];
             foreach ($t['sel'] as $sel) {
                 if ($sel['status'] === BuktiNilai::TAK_TERBACA && ($sel['titik_teks'] ?? null) !== null) {
@@ -434,6 +511,11 @@ TXT;
             // Urutan titik dari model (`ri`) menang atas nilai cetak yang beda sedikit dari titik skema.
             // Cetakan yang JAUH dari titik skema (>5 %) tetap ditandai: urutan bisa salah baris.
             $ri = is_int($c['ri'] ?? null) ? $c['ri'] : 0;
+            // Model tidak memberi urutan (`ri` 0) tetapi label cetak baris cocok TEPAT SATU label skema tanpa titik angka
+            // (Indikator, Suhu Ruang, Termokopel 3): urutannya diambil dari label itu, bukan dibiarkan "titik tak dikenal".
+            if ($ri < 1 && $titikTeks !== '') {
+                $ri = self::urutanDariLabel($titikTeks, $skemaTabel['titik']) ?? 0;
+            }
             if ($ri >= 1 && $ri <= count($skemaTabel['titik']) && ($skemaTabel['titik'][$ri - 1]['titik_ukur'] ?? null) !== null) {
                 $dariSkema = (float) $skemaTabel['titik'][$ri - 1]['titik_ukur'];
                 $cetak = BuktiNilai::uraiAngka($titikTeks);
@@ -498,6 +580,89 @@ TXT;
             'sel' => $sel,
             'peringatan' => $peringatan,
         ];
+    }
+
+    /**
+     * Sel tabel semantik yang punya PASANGAN (teks sama, urutan sama) di bacaan penuh lain, lewat runtutan
+     * terpanjang yang sama (LCS) antara urutan sel semantik (urutan jawaban model) dan urutan teks bacaan lain
+     * (baris demi baris). Dipakai hanya untuk MENYEMPITKAN sel yang ditandai: bila kurang dari 90 % sel semantik
+     * berpasangan, atau ukurannya terlalu besar, urutan kedua bacaan dianggap tak sejalan dan hasilnya null.
+     *
+     * @param  list<array{0: list<string|int>, 1: array<string, mixed>, 2: string|null, 3: bool}>  $daftar
+     * @param  list<list<string|null>>  $barisLain
+     * @return array<int, true>|null indeks `$daftar` yang berpasangan
+     */
+    private static function selSejajar(array $daftar, array $barisLain, callable $norm): ?array
+    {
+        $sem = [];
+        foreach ($daftar as $n => [$jalur, $bukti]) {
+            if ($jalur[0] === 'tabel' && $bukti['nilai'] !== null && is_string($bukti['raw_text'])) {
+                $sem[] = [$n, $norm($bukti['raw_text'])];
+            }
+        }
+        $lain = [];
+        foreach ($barisLain as $b) {
+            foreach ($b as $t) {
+                if (is_string($t) && $t !== '') {
+                    $lain[] = $norm($t);
+                }
+            }
+        }
+        $a = count($sem);
+        $b = count($lain);
+        if ($a === 0 || $b === 0 || $a * $b > 4_000_000) {
+            return null;
+        }
+
+        // d[i][j] = panjang LCS sufiks sem[i..] dan lain[j..] (larik datar, lebar b + 1).
+        $w = $b + 1;
+        $d = array_fill(0, ($a + 1) * $w, 0);
+        for ($i = $a - 1; $i >= 0; $i--) {
+            for ($j = $b - 1; $j >= 0; $j--) {
+                $d[$i * $w + $j] = $sem[$i][1] === $lain[$j]
+                    ? $d[($i + 1) * $w + $j + 1] + 1
+                    : max($d[($i + 1) * $w + $j], $d[$i * $w + $j + 1]);
+            }
+        }
+        if ($d[0] < 0.9 * $a) {
+            return null;
+        }
+
+        $pasangan = [];
+        for ($i = 0, $j = 0; $i < $a && $j < $b;) {
+            if ($sem[$i][1] === $lain[$j]) {
+                $pasangan[$sem[$i][0]] = true;
+                $i++;
+                $j++;
+            } elseif ($d[($i + 1) * $w + $j] >= $d[$i * $w + $j + 1]) {
+                $i++;
+            } else {
+                $j++;
+            }
+        }
+
+        return $pasangan;
+    }
+
+    /**
+     * Urutan (1-based) satu-satunya titik skema TANPA angka yang labelnya cocok label cetak ([labelBarisCocok]);
+     * null bila tidak ada atau lebih dari satu yang cocok (tidak ada tebakan di antara kandidat).
+     *
+     * @param  list<array{titik_ukur: float|null, label: string}>  $titikSkema
+     */
+    private static function urutanDariLabel(string $cetak, array $titikSkema): ?int
+    {
+        $ketemu = null;
+        foreach ($titikSkema as $i => $b) {
+            if (($b['titik_ukur'] ?? null) === null && self::labelBarisCocok($cetak, (string) ($b['label'] ?? ''))) {
+                if ($ketemu !== null) {
+                    return null;
+                }
+                $ketemu = $i + 1;
+            }
+        }
+
+        return $ketemu;
     }
 
     /**

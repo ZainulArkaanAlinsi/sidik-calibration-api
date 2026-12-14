@@ -989,7 +989,7 @@ class PindaiLembarGeminiTest extends TestCase
         $rekaman = $logPindai->getRecords()[0];
         $this->assertSame('INFO', $rekaman->level->getName());
         $this->assertSame(
-            ['status', 'model', 'sebab', 'durasi_ms', 'token_masuk', 'token_keluar', 'jumlah_sel', 'jumlah_sel_ragu',
+            ['status', 'model', 'sebab', 'sebab_semantik', 'durasi_ms', 'token_masuk', 'token_keluar', 'jumlah_sel', 'jumlah_sel_ragu',
                 // Hitungan harian panggilan Gemini per jenis (angka saja).
                 'panggilan_hari', 'panggilan_utama_hari', 'panggilan_semantik_hari', 'panggilan_baca_ulang_hari', 'kuota_harian', 'panggilan_bulan', 'kuota_bulanan',
                 'user_id'],

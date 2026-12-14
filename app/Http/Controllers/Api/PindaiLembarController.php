@@ -91,6 +91,8 @@ class PindaiLembarController extends Controller
         $this->hapusSementara($file);
         $petunjuk = $data['petunjuk_alat'] ?? null;
         [$profil, $skema, $deteksiDariFoto] = $this->skemaSasaran($data['kode_profil'] ?? null, $petunjuk, $pembaca);
+        // Kode pendek untuk jejak (tanpa isi): kenapa lapisan semantik kosong padahal profilnya dikenal.
+        $sebabSemantik = $profil !== null && $skema === null ? 'skema_kosong' : null;
         $mulai = hrtime(true);
 
         // Foto yang SAMA (isi + model + petunjuk) dalam 30 menit tidak dibayar dua kali: tidak
@@ -142,6 +144,7 @@ class PindaiLembarController extends Controller
                 $skema = null;
                 $profil = null;
                 $deteksiDariFoto = false;
+                $sebabSemantik = 'jatah_semantik_habis';
                 // Hasil tanpa semantik disimpan di kunci tanpa semantik, bukan di kunci semantik.
                 $kunciHasil = $pembaca->kunciHasil($isi, $petunjuk);
             }
@@ -166,6 +169,7 @@ class PindaiLembarController extends Controller
         // Deteksi dari foto: semantik hanya diminta bila profilnya ketemu; tidak ketemu = transkripsi saja (sah, disimpan).
         $semantikDiminta = $skema !== null || ($deteksiDariFoto && ($hasil['data']['kode_profil_terdeteksi'] ?? null) !== null);
         $semantikGagal = $semantikDiminta && ! is_array($hasil['data']['semantik'] ?? null);
+        $sebabSemantik = $hasil['sebab_semantik'] ?? ($deteksiDariFoto && ! $semantikDiminta ? 'profil_tak_terdeteksi' : $sebabSemantik);
         if (! $semantikGagal && $organisasi !== null) {
             $pembaca->simpanHasil($kunciHasil, $hasil['data'], $hasil['model']);
             try {
@@ -174,7 +178,7 @@ class PindaiLembarController extends Controller
                 report($e);
             }
         }
-        $this->catat($user->id, $hasil['model'], 'sukses', $hasil['sebab'] ?? null, $ukuran, $hasil['durasi_ms'], $hasil, $hasil['data']);
+        $this->catat($user->id, $hasil['model'], 'sukses', $hasil['sebab'] ?? null, $ukuran, $hasil['durasi_ms'], $hasil, $hasil['data'], $sebabSemantik);
 
         return $this->jawab($hasil['data'], $hasil['model'], $hasil['durasi_ms'], $hasil['input_tokens'], $hasil['output_tokens'], $profil);
     }
@@ -248,8 +252,9 @@ class PindaiLembarController extends Controller
      *
      * @param  array<string, mixed>|null  $hasil
      * @param  array<string, mixed>|null  $data  bentuk kontrak; hanya DIHITUNG (jumlah sel, sel ragu), isinya tidak dicatat
+     * @param  string|null  $sebabSemantik  kode pendek (skema_kosong, http_400, selesai_max_tokens, ...), bukan isi
      */
-    private function catat(int $userId, string $model, string $status, ?string $sebab, int $ukuran, ?int $durasi, ?array $hasil, ?array $data = null): void
+    private function catat(int $userId, string $model, string $status, ?string $sebab, int $ukuran, ?int $durasi, ?array $hasil, ?array $data = null, ?string $sebabSemantik = null): void
     {
         try {
             WorksheetExtractionLog::create([
@@ -280,6 +285,7 @@ class PindaiLembarController extends Controller
                 'status' => $statusLog,
                 'model' => $model,
                 'sebab' => $sebab,
+                'sebab_semantik' => $sebabSemantik,
                 'durasi_ms' => $durasi,
                 'token_masuk' => $hasil['input_tokens'] ?? null,
                 'token_keluar' => $hasil['output_tokens'] ?? null,

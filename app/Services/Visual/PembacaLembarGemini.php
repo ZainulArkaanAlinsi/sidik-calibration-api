@@ -342,6 +342,7 @@ class PembacaLembarGemini
      *     input_tokens: int|null,
      *     output_tokens: int|null,
      *     sebab: string|null,
+     *     sebab_semantik: string|null,
      * }
      *
      * @throws PembacaAwanGagal bila tidak ada panggilan yang sukses
@@ -449,7 +450,7 @@ class PembacaLembarGemini
             throw new PembacaAwanGagal($sebab[0] ?? 'tidak_diketahui', $model, $durasi);
         }
 
-        $hasilSem = ['data' => null, 'input_tokens' => null, 'output_tokens' => null];
+        $hasilSem = ['data' => null, 'input_tokens' => null, 'output_tokens' => null, 'sebab' => null];
         if ($semantik) {
             $hasilSem = $this->olahSemantik($respons['sem'] ?? null, $skema, $profil);
             $tokenMasuk = $hasilSem['input_tokens'] === null ? $tokenMasuk : (int) $tokenMasuk + $hasilSem['input_tokens'];
@@ -469,7 +470,7 @@ class PembacaLembarGemini
         if ($semantik) {
             if ($hasilSem['data'] !== null) {
                 // Dua bacaan penuh: nilai yang tidak disepakati keduanya ditandai (dan dibaca ulang di bawah).
-                $hasilSem['data'] = PembacaSemantik::silangkan($hasilSem['data'], self::barisTeks($data));
+                $hasilSem['data'] = PembacaSemantik::silangkan($hasilSem['data'], self::barisTeks($data), self::teksIdentitas($data));
                 $data = self::tandaiLegacyTakSepakat($data, $hasilSem['data']);
             }
             if ($hasilSem['data'] !== null && $this->bacaUlangAktif()) {
@@ -496,6 +497,8 @@ class PembacaLembarGemini
             'output_tokens' => $tokenKeluar,
             // Untuk jejak: satu dari dua run gagal (kode pendek tanpa isi).
             'sebab' => $sebab === [] ? null : 'satu_run_gagal:'.$sebab[0],
+            // Kode pendek kenapa lapisan semantik kosong padahal diminta (null = berhasil / tidak diminta).
+            'sebab_semantik' => $semantik ? $hasilSem['sebab'] : null,
         ];
     }
 
@@ -914,30 +917,42 @@ class PembacaLembarGemini
 
     /**
      * Respons panggilan semantik -> struktur `semantik` tervalidasi, atau null (galat apa pun menjatuhkan
-     * HANYA lapisan ini; jawaban lama tetap utuh).
+     * HANYA lapisan ini; jawaban lama tetap utuh). `sebab` = kode pendek kenapa null (tanpa isi apa pun dari
+     * foto atau jawaban): koneksi, tidak_ada_respons, http_<status>, selesai_<alasan>, jawaban_bukan_skema,
+     * olah_galat. null bila berhasil.
      *
      * @param  array<string, mixed>  $skema
-     * @return array{data: array<string, mixed>|null, input_tokens: int|null, output_tokens: int|null}
+     * @return array{data: array<string, mixed>|null, input_tokens: int|null, output_tokens: int|null, sebab: string|null}
      */
     private function olahSemantik(mixed $resp, array $skema, ?CalibrationProfile $profil): array
     {
-        if (! $resp instanceof Response || $resp->failed()) {
-            return ['data' => null, 'input_tokens' => null, 'output_tokens' => null];
+        if ($resp instanceof ConnectionException) {
+            return ['data' => null, 'input_tokens' => null, 'output_tokens' => null, 'sebab' => 'koneksi'];
+        }
+        if (! $resp instanceof Response) {
+            return ['data' => null, 'input_tokens' => null, 'output_tokens' => null, 'sebab' => 'tidak_ada_respons'];
+        }
+        if ($resp->failed()) {
+            return ['data' => null, 'input_tokens' => null, 'output_tokens' => null, 'sebab' => 'http_'.$resp->status()];
         }
         $json = (array) $resp->json();
         $token = self::token($json);
         $alasan = (string) ($json['candidates'][0]['finishReason'] ?? '');
-        $jawaban = $alasan === '' || $alasan === 'STOP' ? $this->uraiJawaban($resp) : null;
+        if ($alasan !== '' && $alasan !== 'STOP') {
+            // `MAX_TOKENS` = JSON terpotong (lembar berisi banyak sel): kode ini yang membedakannya dari jawaban rusak.
+            return ['data' => null, 'sebab' => 'selesai_'.strtolower(preg_replace('/[^A-Za-z_]/', '', $alasan) ?? '')] + $token;
+        }
+        $jawaban = $this->uraiJawaban($resp);
         if ($jawaban === null || ! array_key_exists('f', $jawaban)) {
-            return ['data' => null] + $token;
+            return ['data' => null, 'sebab' => 'jawaban_bukan_skema'] + $token;
         }
 
         try {
-            return ['data' => PembacaSemantik::olah($jawaban, $skema, $profil)] + $token;
+            return ['data' => PembacaSemantik::olah($jawaban, $skema, $profil), 'sebab' => null] + $token;
         } catch (Throwable $e) {
             report($e);
 
-            return ['data' => null] + $token;
+            return ['data' => null, 'sebab' => 'olah_galat'] + $token;
         }
     }
 
@@ -1019,17 +1034,37 @@ class PembacaLembarGemini
     }
 
     /**
-     * Teks sel berisi per BARIS di tabel kontrak lama (untuk dibandingkan ke bacaan semantik).
+     * Teks sel per BARIS di tabel kontrak lama (untuk dibandingkan ke bacaan semantik). Posisi dipertahankan:
+     * sel kosong/bukan teks = null, supaya sel pertama baris tetap dikenali sebagai label barisnya.
      *
      * @param  array<string, mixed>  $data
-     * @return list<list<string>>
+     * @return list<list<string|null>>
      */
     private static function barisTeks(array $data): array
     {
         $hasil = [];
         foreach ($data['tabel'] ?? [] as $t) {
             foreach ($t['baris'] ?? [] as $baris) {
-                $hasil[] = array_values(array_filter(array_map(fn (array $sel): mixed => $sel['teks'] ?? null, $baris), 'is_string'));
+                $hasil[] = array_values(array_map(fn (mixed $sel): ?string => is_array($sel) && is_string($sel['teks'] ?? null) ? $sel['teks'] : null, (array) $baris));
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
+     * Nilai identitas (di luar tabel) dari bacaan penuh pertama. Tanpa ini nilai `bidang` semantik tidak punya
+     * pembanding sama sekali dan SEMUANYA ditandai tak-sepakat.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<string>
+     */
+    private static function teksIdentitas(array $data): array
+    {
+        $hasil = [];
+        foreach ($data['identitas'] ?? [] as $i) {
+            if (is_array($i) && is_string($i['nilai'] ?? null) && trim($i['nilai']) !== '') {
+                $hasil[] = $i['nilai'];
             }
         }
 
@@ -1038,7 +1073,7 @@ class PembacaLembarGemini
 
     /**
      * Sel tabel lama yang tampak ANGKA tetapi tidak ditemukan di bacaan semantik (nilai atau titik tercetak)
-     * ditandai `ragu`. Ini menjaga manfaat baca ganda untuk kunci lama tanpa panggilan penuh kedua.
+     * ditandai `ragu` (nomor baris bulat di sel pertama dilewati: itu label cetak). Ini menjaga manfaat baca ganda untuk kunci lama tanpa panggilan penuh kedua.
      * Hanya menandai; teks tidak diubah.
      *
      * @param  array<string, mixed>  $data
@@ -1064,8 +1099,13 @@ class PembacaLembarGemini
         }
         foreach ($data['tabel'] as $i => $t) {
             foreach ($t['baris'] as $j => $baris) {
+                $pertama = array_key_first($baris);
                 foreach ($baris as $k => $sel) {
                     $teks = $sel['teks'] ?? null;
+                    // Nomor baris/pengulangan tercetak di sel pertama (1, 2, 3 ...) adalah label, bukan nilai yang dibaca.
+                    if ($k === $pertama && is_string($teks) && preg_match('/^\d{1,3}$/', trim($teks)) === 1) {
+                        continue;
+                    }
                     if (is_string($teks) && BuktiNilai::uraiAngka($teks) !== null && ! isset($ada[str_replace(',', '.', $teks)])) {
                         $data['tabel'][$i]['baris'][$j][$k]['ragu'] = true;
                     }
