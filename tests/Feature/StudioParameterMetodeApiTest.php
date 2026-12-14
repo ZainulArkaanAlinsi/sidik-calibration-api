@@ -114,6 +114,26 @@ class StudioParameterMetodeApiTest extends TestCase
             ->json('data.id');
     }
 
+    /**
+     * Baris LAMA berstatus `menunggu_tm` (sebelum keputusan pemilik 15 Des 2026 `catat` selalu menunggu).
+     * `catat` sekarang langsung `disetujui`; baris lama tetap terbaca dan bisa disetujui/ditarik.
+     */
+    private function catatLama(array $timpa = [], string $kunci = self::KUNCI): int
+    {
+        $b = $this->badanCatat($timpa);
+        $nomor = 1 + (int) ParameterMetodePenetapan::query()->where('kunci', $kunci)->max('nomor');
+        $baris = ParameterMetodePenetapan::query()->create([
+            'kunci' => $kunci, 'nomor' => $nomor, 'nilai' => $b['nilai'], 'berlaku_mulai' => $b['berlaku_mulai'],
+            'dicatat_pada' => now(), 'status' => ParameterMetodePenetapan::STATUS_MENUNGGU_TM, 'catatan' => $b['catatan'] ?? null,
+        ]);
+        ParameterMetodePenetapanJejak::query()->create([
+            'penetapan_id' => $baris->id, 'dari_status' => null, 'ke_status' => ParameterMetodePenetapan::STATUS_MENUNGGU_TM,
+            'oleh_user_id' => $this->pemilik->id, 'oleh_email' => $this->pemilik->email, 'terjadi_pada' => now(), 'catatan' => $b['catatan'] ?? null,
+        ]);
+
+        return (int) $baris->id;
+    }
+
     private function setujui(int $id, array $timpa = []): TestResponse
     {
         return $this->studio('POST', "/api/studio/parameter-metode/penetapan/{$id}/setujui", array_merge([
@@ -242,8 +262,8 @@ class StudioParameterMetodeApiTest extends TestCase
         $this->assertSame('pita_akreditasi', $lantai['bawaan']);
         $this->assertSame('pita_akreditasi', $lantai['aktif_sekarang'], 'tanggal tes 1 Des: sebelum penetapan 10 Des');
 
-        $id = $this->catat(['nilai' => 'iso_4787', 'catatan' => 'TM memilih ISO 4787 untuk glassware volumetrik.'], 'volumetrik.rumus_v20');
-        $this->setujui($id)->assertOk();
+        // 15 Des 2026: simpan = langsung disetujui.
+        $this->catat(['nilai' => 'iso_4787', 'catatan' => 'TM memilih ISO 4787 untuk glassware volumetrik.'], 'volumetrik.rumus_v20');
 
         $sesudah = collect($this->studio('GET', '/api/studio/parameter-metode')->json('data'))->firstWhere('kunci', 'volumetrik.rumus_v20');
         $this->assertSame('iso_4787', $sesudah['aktif_sekarang']);
@@ -254,7 +274,7 @@ class StudioParameterMetodeApiTest extends TestCase
 
     public function test_daftar_menampilkan_semua_status_dan_jejak_tapi_hanya_disetujui_mengubah_aktif_sekarang(): void
     {
-        $menunggu = $this->catat();
+        $menunggu = $this->catatLama();
 
         $spektro = collect($this->studio('GET', '/api/studio/parameter-metode')->json('data'))->firstWhere('kunci', self::KUNCI);
         $this->assertCount(1, $spektro['penetapan']);
@@ -277,7 +297,7 @@ class StudioParameterMetodeApiTest extends TestCase
 
     // ---------------------------------------------------------------- catat
 
-    public function test_catat_201_status_menunggu_cap_waktu_server_dan_nomor_berurut(): void
+    public function test_catat_201_langsung_disetujui_cap_waktu_server_dan_nomor_berurut(): void
     {
         $respons = $this->studio('POST', '/api/studio/parameter-metode/'.self::KUNCI.'/penetapan', $this->badanCatat([
             // Klien mencoba menitipkan cap waktu dan status sendiri: diabaikan.
@@ -286,12 +306,13 @@ class StudioParameterMetodeApiTest extends TestCase
             'nomor' => 99,
         ]))->assertCreated();
 
-        $respons->assertJsonPath('data.status', 'menunggu_tm')
+        // Keputusan pemilik 15 Des 2026: tanpa persetujuan kedua; pemutus = akun yang menyimpan.
+        $respons->assertJsonPath('data.status', 'disetujui')
             ->assertJsonPath('data.nomor', 1)
             ->assertJsonPath('data.nilai', 'tanpa_titik_pertama')
             ->assertJsonPath('data.berlaku_mulai', self::HARI_INI)
-            ->assertJsonPath('data.keputusan_oleh', null)
-            ->assertJsonPath('data.tanggal_keputusan', null)
+            ->assertJsonPath('data.keputusan_oleh', $this->pemilik->name)
+            ->assertJsonPath('data.tanggal_keputusan', self::HARI_INI)
             ->assertJsonPath('data.sumber', 'db');
 
         $baris = ParameterMetodePenetapan::query()->sole();
@@ -302,12 +323,25 @@ class StudioParameterMetodeApiTest extends TestCase
         $this->assertSame(2, ParameterMetodePenetapan::query()->findOrFail($kedua)->nomor);
     }
 
-    public function test_catat_tidak_memengaruhi_angka(): void
+    public function test_catat_langsung_berlaku_untuk_tanggal_sesudah_berlaku_mulai_saja(): void
     {
         $this->catat();
 
-        $this->assertSame('semua_titik', $this->berlaku(self::HARI_INI));
-        $this->assertSame('semua_titik', $this->berlaku('2027-06-01'));
+        $this->assertSame('semua_titik', $this->berlaku('2026-11-30'), 'sebelum berlaku_mulai tetap bawaan');
+        $this->assertSame('tanpa_titik_pertama', $this->berlaku(self::HARI_INI));
+        $this->assertSame('tanpa_titik_pertama', $this->berlaku('2027-06-01'));
+    }
+
+    public function test_satu_super_admin_mencatat_dan_langsung_aktif_tanpa_akun_kedua(): void
+    {
+        $id = $this->catat(['berlaku_mulai' => self::HARI_INI]);
+
+        $baris = ParameterMetodePenetapan::query()->findOrFail($id);
+        $this->assertSame(ParameterMetodePenetapan::STATUS_DISETUJUI, $baris->status);
+        $this->assertSame($this->pemilik->name, $baris->keputusan_oleh);
+        $this->assertSame(['menunggu_tm', 'disetujui'], ParameterMetodePenetapanJejak::query()->where('penetapan_id', $id)->orderBy('id')->pluck('ke_status')->all());
+        $this->assertSame($this->pemilik->id, (int) ParameterMetodePenetapanJejak::query()->where('penetapan_id', $id)->orderByDesc('id')->value('oleh_user_id'));
+        $this->assertSame('tanpa_titik_pertama', $this->berlaku(self::HARI_INI));
     }
 
     public function test_catat_kunci_tidak_dikenal_404(): void
@@ -387,7 +421,7 @@ class StudioParameterMetodeApiTest extends TestCase
 
     public function test_setujui_200_mengisi_keputusan_dan_mencatat_jejak(): void
     {
-        $id = $this->catat(['berlaku_mulai' => '2026-12-03']);
+        $id = $this->catatLama(['berlaku_mulai' => '2026-12-03']);
 
         $this->setujui($id)
             ->assertOk()
@@ -401,10 +435,9 @@ class StudioParameterMetodeApiTest extends TestCase
         $this->assertSame(2, ParameterMetodePenetapanJejak::query()->where('penetapan_id', $id)->count());
     }
 
-    public function test_setujui_berlaku_mulai_masa_depan_sesi_lama_tetap_bawaan(): void
+    public function test_catat_berlaku_mulai_masa_depan_sesi_lama_tetap_bawaan(): void
     {
         $id = $this->catat(['berlaku_mulai' => '2026-12-10']);
-        $this->setujui($id)->assertOk();
 
         $this->assertSame('semua_titik', $this->berlaku('2026-12-09'), 'sesi sebelum berlaku_mulai tetap bawaan');
         $this->assertSame('semua_titik', $this->berlaku('2026-01-01'));
@@ -414,8 +447,8 @@ class StudioParameterMetodeApiTest extends TestCase
 
     public function test_menunggu_tm_dan_ditarik_tidak_mengubah_angka_hanya_disetujui(): void
     {
-        $menunggu = $this->catat();
-        $this->assertSame('semua_titik', $this->berlaku('2027-01-01'), 'menunggu_tm');
+        $menunggu = $this->catatLama();
+        $this->assertSame('semua_titik', $this->berlaku('2027-01-01'), 'menunggu_tm (baris lama)');
 
         $this->setujui($menunggu)->assertOk();
         $this->assertSame('tanpa_titik_pertama', $this->berlaku('2027-01-01'), 'disetujui');
@@ -423,17 +456,15 @@ class StudioParameterMetodeApiTest extends TestCase
         $this->tarik($menunggu)->assertOk();
         $this->assertSame('semua_titik', $this->berlaku('2027-01-01'), 'ditarik kembali ke bawaan');
 
-        $ditarikLangsung = $this->catat(['nilai' => 'tanpa_titik_pertama', 'berlaku_mulai' => '2026-12-02']);
+        $ditarikLangsung = $this->catatLama(['nilai' => 'tanpa_titik_pertama', 'berlaku_mulai' => '2026-12-02']);
         $this->tarik($ditarikLangsung)->assertOk();
         $this->assertSame('semua_titik', $this->berlaku('2027-01-01'), 'menunggu_tm yang langsung ditarik tidak pernah berlaku');
     }
 
     public function test_nomor_terbesar_menang_dan_penetapan_ditarik_jatuh_ke_sebelumnya(): void
     {
-        $satu = $this->catat(['nilai' => 'tanpa_titik_pertama', 'berlaku_mulai' => '2026-12-01']);
+        $this->catat(['nilai' => 'tanpa_titik_pertama', 'berlaku_mulai' => '2026-12-01']);
         $dua = $this->catat(['nilai' => 'semua_titik', 'berlaku_mulai' => '2026-12-10']);
-        $this->setujui($satu)->assertOk();
-        $this->setujui($dua)->assertOk();
 
         $this->assertSame('tanpa_titik_pertama', $this->berlaku('2026-12-05'));
         $this->assertSame('semua_titik', $this->berlaku('2026-12-10'));
@@ -444,7 +475,7 @@ class StudioParameterMetodeApiTest extends TestCase
 
     public function test_setujui_dua_kali_422_status_tidak_sesuai(): void
     {
-        $id = $this->catat();
+        $id = $this->catatLama();
         $this->setujui($id)->assertOk();
 
         $this->setujui($id)
@@ -464,7 +495,7 @@ class StudioParameterMetodeApiTest extends TestCase
 
     public function test_setujui_yang_dibiarkan_menunggu_sampai_tanggalnya_lewat_ditolak_berlaku_surut(): void
     {
-        $id = $this->catat(['berlaku_mulai' => '2026-12-03']);
+        $id = $this->catatLama(['berlaku_mulai' => '2026-12-03']);
 
         Carbon::setTestNow('2026-12-04 08:00:00');
 
@@ -480,7 +511,7 @@ class StudioParameterMetodeApiTest extends TestCase
 
     public function test_setujui_tanggal_keputusan_di_depan_422(): void
     {
-        $id = $this->catat();
+        $id = $this->catatLama();
 
         $this->setujui($id, ['tanggal_keputusan' => '2026-12-02'])
             ->assertStatus(422)
@@ -506,7 +537,7 @@ class StudioParameterMetodeApiTest extends TestCase
 
     public function test_tarik_dari_menunggu_tanpa_peringatan(): void
     {
-        $id = $this->catat();
+        $id = $this->catatLama();
 
         $this->tarik($id)
             ->assertOk()
@@ -520,7 +551,6 @@ class StudioParameterMetodeApiTest extends TestCase
     public function test_tarik_penetapan_disetujui_yang_sudah_berlaku_memberi_peringatan(): void
     {
         $id = $this->catat(['berlaku_mulai' => self::HARI_INI]);
-        $this->setujui($id)->assertOk();
 
         $respons = $this->tarik($id)->assertOk()->assertJsonPath('data.status', 'ditarik');
         $this->assertStringContainsString('sudah berlaku sejak '.self::HARI_INI, (string) $respons->json('peringatan'));
@@ -530,14 +560,13 @@ class StudioParameterMetodeApiTest extends TestCase
     public function test_tarik_penetapan_disetujui_yang_belum_berlaku_tanpa_peringatan(): void
     {
         $id = $this->catat(['berlaku_mulai' => '2026-12-20']);
-        $this->setujui($id)->assertOk();
 
         $this->tarik($id)->assertOk()->assertJsonPath('peringatan', null);
     }
 
     public function test_tarik_dua_kali_422_dan_alasan_terlalu_pendek_422_dan_id_tak_dikenal_404(): void
     {
-        $id = $this->catat();
+        $id = $this->catatLama();
 
         $this->studio('POST', "/api/studio/parameter-metode/penetapan/{$id}/tarik", ['alasan' => 'pendek'])
             ->assertStatus(422)
@@ -573,7 +602,7 @@ class StudioParameterMetodeApiTest extends TestCase
         $registri = app(ParameterKeputusanMetode::class);
         $this->assertSame('semua_titik', $registri->nilai(self::KUNCI, '2026-12-05'), 'cache penetapan DB terisi (kosong)');
 
-        $id = $this->catat(['berlaku_mulai' => '2026-12-03']);
+        $id = $this->catatLama(['berlaku_mulai' => '2026-12-03']);
         $this->assertSame($registri, app(ParameterKeputusanMetode::class), 'request tidak mengganti instance registri');
         $this->assertSame('semua_titik', $registri->nilai(self::KUNCI, '2026-12-05'), 'menunggu_tm tidak mengubah angka');
 
@@ -694,7 +723,6 @@ class StudioParameterMetodeApiTest extends TestCase
     public function test_baris_dan_jejak_tidak_bisa_dihapus_atau_diubah(): void
     {
         $id = $this->catat();
-        $this->setujui($id)->assertOk();
 
         try {
             ParameterMetodePenetapan::query()->findOrFail($id)->delete();

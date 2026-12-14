@@ -336,19 +336,15 @@ class StudioFormulirTest extends TestCase
 
     // ─── alur & jejak ────────────────────────────────────────────────────────
 
-    public function test_aktifkan_butuh_simulasi_terbaru_dan_mencatat_jejak(): void
+    public function test_aktifkan_mencatat_jejak_dan_simulasi_hanya_info(): void
     {
         $this->semai();
         $v = $this->buatDraf();
         $this->sunting($v, 'peta/perlu_konfirmasi_lab', true)->assertOk();
-        $badan = ['berlaku_mulai' => now()->toDateString(), 'simulasi_id' => 1, 'alasan' => self::ALASAN];
 
-        $this->studio($this->pemilik, 'POST', "/api/studio/formulir/versi/{$v->id}/aktifkan", $badan)->assertStatus(422)->assertJsonPath('kode', 'simulasi_belum_ada');
-
-        $sim = $this->studio($this->pemilik, 'POST', "/api/studio/formulir/versi/{$v->id}/simulasi")->assertCreated();
+        // Simulasi dijalankan lalu isi disunting lagi: simulasi kedaluwarsa, tetapi tidak menahan (15 Des 2026).
+        $this->studio($this->pemilik, 'POST', "/api/studio/formulir/versi/{$v->id}/simulasi")->assertCreated();
         $this->sunting($v, 'peta/perlu_konfirmasi_lab', false)->assertOk();
-        $this->studio($this->pemilik, 'POST', "/api/studio/formulir/versi/{$v->id}/aktifkan", [...$badan, 'simulasi_id' => $sim->json('data.id')])
-            ->assertStatus(422)->assertJsonPath('kode', 'simulasi_kedaluwarsa');
 
         $this->aktifkan($v)->assertOk();
 
@@ -358,6 +354,21 @@ class StudioFormulirTest extends TestCase
 
         // Versi aktif tidak bisa disunting lagi.
         $this->sunting($v, 'peta/perlu_konfirmasi_lab', true)->assertStatus(422)->assertJsonPath('kode', 'status_tidak_sesuai');
+    }
+
+    public function test_satu_super_admin_mengaktifkan_tanpa_simulasi_dan_tanpa_id_simulasi(): void
+    {
+        $this->semai();
+        $v = $this->buatDraf();
+        $this->sunting($v, 'peta/perlu_konfirmasi_lab', true)->assertOk();
+
+        $this->studio($this->pemilik, 'POST', "/api/studio/formulir/versi/{$v->id}/aktifkan", [
+            'berlaku_mulai' => now()->toDateString(), 'alasan' => self::ALASAN,
+        ])->assertOk();
+
+        $v->refresh();
+        $this->assertSame('aktif', $v->status);
+        $this->assertSame($this->pemilik->id, $v->disahkan_oleh);
     }
 
     public function test_menghapus_titik_wajib_diakui_dan_simulasi_melaporkan_dampak(): void
@@ -370,11 +381,13 @@ class StudioFormulirTest extends TestCase
             ->assertJsonPath('data.ringkasan.sel_dihapus', 1);
         $this->assertContains('sel_dihapus', $sim->json('data.wajib_diakui'));
 
+        // Pengakuan tidak lagi wajib (15 Des 2026): tanpa pengakuan tetap aktif; dampak tercatat di log.
         $this->studio($this->pemilik, 'POST', "/api/studio/formulir/versi/{$v->id}/aktifkan", [
             'berlaku_mulai' => now()->toDateString(), 'simulasi_id' => $sim->json('data.id'), 'alasan' => self::ALASAN,
-        ])->assertStatus(422)->assertJsonPath('kode', 'pengakuan_wajib');
+        ])->assertOk();
 
-        $this->aktifkan($v, ['sel_dihapus' => 'Kolom ini sudah tidak dicetak di revisi baru'])->assertOk();
+        $sah = PaketAcuanLog::query()->where('paket_acuan_versi_id', $v->id)->where('aksi', 'sahkan')->sole();
+        $this->assertSame(1, $sah->rincian['ringkasan_simulasi']['sel_dihapus']);
     }
 
     public function test_tarik_mengembalikan_ke_berkas_dan_buang_draf(): void

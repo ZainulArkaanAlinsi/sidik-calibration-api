@@ -66,7 +66,7 @@ class ParameterMetodeController extends Controller
         return response()->json(['data' => $data]);
     }
 
-    /** `POST /api/studio/parameter-metode/{kunci}/penetapan` — 201, status `menunggu_tm`. */
+    /** `POST /api/studio/parameter-metode/{kunci}/penetapan` — 201, status `disetujui` (langsung berlaku, 15 Des 2026). */
     public function catat(CatatPenetapanMetodeRequest $request, string $kunci): JsonResponse
     {
         abort_unless($this->registri->punya($kunci), 404);
@@ -81,7 +81,7 @@ class ParameterMetodeController extends Controller
             );
 
             return response()->json([
-                'message' => 'Penetapan dicatat, menunggu keputusan TM. Belum memengaruhi angka.',
+                'message' => "Penetapan disimpan dan berlaku untuk sesi BARU bertanggal kalibrasi {$baris->berlakuMulaiTeks()} atau sesudahnya.",
                 'data' => $this->baris($baris),
             ], 201);
         });

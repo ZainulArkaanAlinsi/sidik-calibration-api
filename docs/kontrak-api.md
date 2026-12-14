@@ -4622,3 +4622,14 @@ terbaca = `sel: []`, `boleh_ai: false`.
 Perhitungan: TIDAK ada rumus resmi baru. Sesi jenis ini dihitung seperti alat tanpa profil (`ProfilGenerik`): jalur CMC generik,
 rumus `gum-generik`; `GET /calibrations/lembar-kerja?profil=<kunci_jenis>` menjawab 200 dengan lembar turunan workbook
 (`sumber: "workbook"`, `perlu_dicek: true`), bukan 422. Organisasi lain: 422 `profil_tidak_dikenal`.
+
+## Perubahan perilaku 15 Des 2026: tanpa pengesahan orang kedua
+
+Keputusan pemilik (arahan Pak Rohman: tim mau cepat). Simpan = langsung berlaku oleh yang menyimpan; simulasi/paritas hanya INFO.
+
+- `POST /api/studio/data-acuan/versi/{v}/simpan-langsung`: `simulasi_id` kini opsional (hanya dicatat); simulasi dijalankan server bila belum terbaru, galatnya tidak menghalangi. Tidak ada lagi `simulasi_belum_ada`, `simulasi_tidak_cocok`, `simulasi_kedaluwarsa`, `pengakuan_wajib`. `alasan` tetap wajib (min 10).
+- `POST /api/data-acuan/versi/{v}/aktifkan` dan `/api/studio/data-acuan/versi/{v}/aktifkan` (baris lama `diajukan`): tidak lagi 422 `pengesah_ikut_menyunting`, simulasi/pengakuan tidak wajib. Konfirmasi sandi tetap (keamanan akun).
+- `POST /api/studio/formulir/versi/{v}/aktifkan`: `simulasi_id` opsional; simulasi/pengakuan tidak memblokir.
+- `POST /api/studio/rumus/{id}/versi`: `langsung_aktif: true` kini dihormati (sebelumnya selalu draf); `setujui` lama tetap.
+- `POST /api/studio/parameter-metode/{kunci}/penetapan`: langsung `disetujui` (`keputusan_oleh` = penyimpan); `setujui` tetap untuk baris `menunggu_tm` lama. Aturan tidak berlaku surut tetap.
+- Tidak berubah: Setujui sesi oleh Master Data, `PemisahanWewenang::periksaPersetujuan`, persetujuan akun mendaftar sendiri.

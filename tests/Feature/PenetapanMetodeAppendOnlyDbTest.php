@@ -341,7 +341,7 @@ class PenetapanMetodeAppendOnlyDbTest extends TestCase
         $this->assertSame(2, DB::table($tabel)->count());
     }
 
-    public function test_jalur_service_catat_setujui_tarik_tetap_jalan_dengan_trigger_terpasang(): void
+    public function test_jalur_service_catat_langsung_disetujui_lalu_tarik_tetap_jalan_dengan_trigger_terpasang(): void
     {
         $this->pastikanTriggerTerpasang();
 
@@ -350,9 +350,7 @@ class PenetapanMetodeAppendOnlyDbTest extends TestCase
         $berlakuMulai = CarbonImmutable::today()->addDays(30)->toDateString();
 
         $baris = $layanan->catat($pelaku, self::KUNCI, 'tanpa_titik_pertama', $berlakuMulai, 'Jawaban TM.');
-        $this->assertSame(ParameterMetodePenetapan::STATUS_MENUNGGU_TM, $baris->status);
-
-        $baris = $layanan->setujui($pelaku, $baris->id, 'Manajer Teknis uji', PenetapanParameterMetode::hariIni());
+        // 15 Des 2026 (keputusan pemilik): catat langsung disetujui oleh penyimpan, lewat transisi menunggu_tm -> disetujui.
         $this->assertSame(ParameterMetodePenetapan::STATUS_DISETUJUI, $baris->status);
 
         $baris = $layanan->tarik($pelaku, $baris->id, 'Dibatalkan dalam uji.');
@@ -361,7 +359,7 @@ class PenetapanMetodeAppendOnlyDbTest extends TestCase
         $dibaca = $this->baris('parameter_metode_penetapan', $baris->id);
         $this->assertSame('tanpa_titik_pertama', $dibaca['nilai']);
         $this->assertSame('Jawaban TM.', $dibaca['catatan']);
-        $this->assertSame('Manajer Teknis uji', $dibaca['keputusan_oleh']);
+        $this->assertSame($pelaku->name, $dibaca['keputusan_oleh']);
         $this->assertSame(
             [[null, 'menunggu_tm'], ['menunggu_tm', 'disetujui'], ['disetujui', 'ditarik']],
             DB::table('parameter_metode_penetapan_jejak')->where('penetapan_id', $baris->id)->orderBy('id')->get()

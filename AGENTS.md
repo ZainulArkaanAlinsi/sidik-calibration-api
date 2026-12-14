@@ -408,6 +408,13 @@ sama, cuma lebih cepat.
    - Versi berikutnya wajib disimulasikan ke semua sesi tersimpan (butir 3),
      lalu disahkan `super_admin` yang bukan pembuat draf (`PemisahanWewenang`),
      dan baru berlaku untuk sesi baru menurut `tanggal_kalibrasi`.
+     **Dicabut 15 Des 2026 (keputusan pemilik, arahan Pak Rohman: tim mau cepat):**
+     tidak ada lagi pengesah orang kedua dan simulasi tidak memblokir. Simpan =
+     langsung berlaku oleh yang menyimpan (`disahkan_oleh` = penyimpan); simulasi
+     dan paritas tetap jalan, hasilnya hanya INFO (disimpan di log, ditampilkan).
+     Untuk alat baru tanpa profil PHP, gerbang paritas membandingkan hasil dengan
+     nilai Excel tersimpan (cached) di workbook master. Baris lama (`diajukan`,
+     `ditolak`, `menunggu_tm`) tetap terbaca dan bisa diaktifkan satu langkah.
    - Sumber setiap versi (IK, sel master, siapa yang memutuskan, kapan) masuk
      log metode append-only. Penyimpangan dari master tetap mengikuti butir 4.
    - Agregasi (u_c, veff, k, lantai CMC, PASS/FAIL) ikut boleh disunting di
@@ -636,6 +643,8 @@ Rincian: `docs/permintaan-user-7.md` §51 dan §52.
 Sesi yang telanjur `menunggu_pengesahan` dipindah ke `menunggu_approval` oleh
 `php artisan kalibrasi:pindahkan-pengesahan` (dry-run dulu, `--jalankan` terpisah).
 Kolom pengajuan lama dibiarkan sebagai riwayat. Rincian: `docs/permintaan-user-7.md` §52.
+
+**Dicabut 15 Des 2026 (keputusan pemilik, arahan Pak Rohman: tim mau cepat)**: pengesahan versi data acuan, formulir, rumus, dan penetapan metode oleh orang kedua (BR-08, `PemisahanWewenang::periksaPengesahanVersiAcuan`) tidak lagi ditegakkan. Tetap berlaku: Setujui sesi oleh Master Data, `PemisahanWewenang::periksaPersetujuan` (teknisi tidak menyetujui sesinya sendiri), persetujuan akun mendaftar sendiri, status `menunggu_pengesahan`, `kalibrasi:pindahkan-pengesahan`.
 `GERBANG_PENGESAHAN` di `.env.example`/`render.yaml`: lihat catatan serah terima §52
 (berkas itu tidak boleh disentuh sesi ini).
 

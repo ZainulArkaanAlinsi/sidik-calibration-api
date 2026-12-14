@@ -158,10 +158,10 @@ class StudioSetelanRumusApiTest extends TestCase
 
         $this->studio($this->pemilik, 'GET', '/api/studio/rumus')->assertOk();
 
-        // Buat: selalu draf walau langsung_aktif dikirim.
+        // Buat: draf bila langsung_aktif tidak dikirim (jalur setujui lama tetap hidup).
         $res = $this->studio($this->pemilik, 'POST', "/api/studio/rumus/{$rumus->id}/versi", [
             'sumber' => 'kode', 'berlaku_dari' => '2026-12-15', 'parameter' => ['a' => 1],
-            'langsung_aktif' => true, 'alasan' => self::ALASAN,
+            'alasan' => self::ALASAN,
         ])->assertCreated()->assertJsonPath('data.status', 'draft');
         $v2 = $res->json('data.id');
 
@@ -265,5 +265,23 @@ class StudioSetelanRumusApiTest extends TestCase
         }
 
         $this->assertSame(11, $ditemukan);
+    }
+
+    public function test_satu_super_admin_membuat_versi_rumus_langsung_aktif_tanpa_persetujuan_kedua(): void
+    {
+        // Keputusan pemilik 15 Des 2026: simpan = berlaku seketika oleh yang menyimpan.
+        $rumus = Formula::factory()->create(['organization_id' => $this->lab->id]);
+        $v1 = FormulaVersion::factory()->create([
+            'formula_id' => $rumus->id, 'organization_id' => $this->lab->id, 'nomor_versi' => 1,
+            'sumber' => FormulaVersion::SUMBER_KODE, 'status' => FormulaVersion::STATUS_AKTIF,
+            'effective_from' => '2026-01-01', 'effective_until' => null,
+        ]);
+
+        $this->studio($this->pemilik, 'POST', "/api/studio/rumus/{$rumus->id}/versi", [
+            'sumber' => 'kode', 'berlaku_dari' => '2026-12-15', 'parameter' => ['a' => 1],
+            'langsung_aktif' => true, 'alasan' => self::ALASAN,
+        ])->assertCreated()->assertJsonPath('data.status', 'aktif');
+
+        $this->assertSame('2026-12-14', $v1->fresh()->effective_until->toDateString());
     }
 }

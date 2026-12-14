@@ -213,20 +213,20 @@ class StudioFormulirController extends Controller
         });
     }
 
-    /** `POST .../aktifkan` — `berlaku_mulai` (YYYY-MM-DD, >= hari ini), `simulasi_id`, `alasan`, `pengakuan{butir:alasan}`. */
+    /** `POST .../aktifkan` — `berlaku_mulai` (YYYY-MM-DD, >= hari ini), `alasan`, `simulasi_id` + `pengakuan{butir:alasan}` (opsional, info; 15 Des 2026). */
     public function aktifkan(Request $request, PaketAcuanVersi $versiFormulir): JsonResponse
     {
         $this->pastikan($request, $versiFormulir);
         $data = $request->validate([
             'berlaku_mulai' => ['required', 'date_format:Y-m-d'],
-            'simulasi_id' => ['required', 'integer'],
+            'simulasi_id' => ['nullable', 'integer'],
             'alasan' => ['required', 'string', 'min:3', 'max:'.AlasanAksi::MAKS],
             'pengakuan' => ['sometimes', 'array'],
             'pengakuan.*' => ['string', 'max:'.AlasanAksi::MAKS],
         ], ['alasan.required' => 'Alasan wajib diisi.', 'alasan.min' => 'Alasan minimal 3 karakter.', 'berlaku_mulai.date_format' => 'Tanggal berlaku harus berformat YYYY-MM-DD.']);
 
         return $this->jalankan(fn (): JsonResponse => $this->json(['data' => $this->bentukVersi(
-            $this->alur->aktifkan($versiFormulir, $request->user(), $data['berlaku_mulai'], (int) $data['simulasi_id'], $data['alasan'], $data['pengakuan'] ?? []),
+            $this->alur->aktifkan($versiFormulir, $request->user(), $data['berlaku_mulai'], isset($data['simulasi_id']) ? (int) $data['simulasi_id'] : null, $data['alasan'], $data['pengakuan'] ?? []),
         )]));
     }
 

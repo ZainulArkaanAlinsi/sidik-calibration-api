@@ -94,9 +94,6 @@ class StudioAcuanAlurApiTest extends TestCase
 
         $this->ajukan($this->sa2, $v)->assertOk()->assertJsonPath('data.status', 'diajukan');
 
-        // Aktifkan tanpa simulasi → ditolak, kode sama dengan jalur lab.
-        $this->aktifkan($this->pemilik, $v)->assertStatus(422)->assertJsonPath('kode', 'simulasi_belum_ada');
-
         $sim = $this->simulasi($this->pemilik, $v)->assertCreated();
         $this->assertSame('terbaru', $sim->json('data.status'));
 
@@ -111,23 +108,17 @@ class StudioAcuanAlurApiTest extends TestCase
         );
     }
 
-    public function test_pembuat_draf_tidak_bisa_mengesahkan_sendiri_kode_sama_dengan_jalur_lab(): void
+    public function test_pembuat_draf_boleh_mengaktifkan_sendiri_tanpa_simulasi_dan_pengakuan(): void
     {
+        // Keputusan pemilik 15 Des 2026: tidak ada pengesah orang kedua dan simulasi tidak memblokir.
         $v = $this->drafDisunting($this->pemilik);
         $this->ajukan($this->pemilik, $v)->assertOk();
-        $sim = $this->simulasi($this->pemilik, $v)->assertCreated();
 
-        $studio = $this->aktifkan($this->pemilik, $v, $this->pengakuanUntuk($sim))
-            ->assertStatus(422)->assertJsonPath('kode', 'pengesah_ikut_menyunting');
+        $this->aktifkan($this->pemilik, $v)->assertOk()->assertJsonPath('data.status', 'aktif');
 
-        $lab = $this->actingAs($this->pemilik)->postJson("/api/data-acuan/versi/{$v->id}/aktifkan", [
-            'berlaku_mulai' => now()->toDateString(), 'password' => 'sandi-akun-studio-1',
-            'pengakuan' => $this->pengakuanUntuk($sim),
-        ])->assertStatus(422);
-
-        $this->assertSame($lab->json('kode'), $studio->json('kode'));
-        $this->assertSame($lab->json('message'), $studio->json('message'));
-        $this->assertSame(PaketAcuanVersi::STATUS_DIAJUKAN, $v->fresh()->status);
+        $v->refresh();
+        $this->assertSame(PaketAcuanVersi::STATUS_AKTIF, $v->status);
+        $this->assertSame($this->pemilik->id, $v->disahkan_oleh);
     }
 
     public function test_sandi_salah_dan_pengakuan_wajib_berlaku_di_pintu_studio(): void

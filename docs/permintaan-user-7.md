@@ -5340,6 +5340,9 @@ versi `aktif` — AGENTS.md §Olah data butir 3. Rujukan: `docs/studio-data-acua
 | Keputusan | Turunannya |
 |---|---|
 | Pengaktifan versi data acuan = **super admin saja**, orang KEDUA (BR-08: bukan pembuat draf, penyunting, pengaju, atau pengimpor master sumbernya). | Grup `role:super_admin`, konfirmasi sandi, `PemisahanWewenang::periksaPengesahanVersiAcuan()` → `422 pengesah_ikut_menyunting`. |
+
+> **Dicabut 15 Des 2026 (keputusan pemilik, arahan Pak Rohman: tim mau cepat)**: baris BR-08 di atas tidak lagi ditegakkan; simpan = aktif oleh satu orang, simulasi hanya info. Konfirmasi sandi pada rute `aktifkan` (baris lama `diajukan`) tetap, sebagai keamanan akun.
+
 | Path **`/aktifkan`**, bukan `/sahkan` (izin `data-acuan.aktifkan`). | Kata `sahkan` milik pengesahan SESI yang dicabut K-50-07; `PengesahanDicabutTest` tidak dilonggarkan. |
 | Simulasi kedaluwarsa bila isi versi berubah **atau** keadaan data berubah: jumlah & `updated_at` terakhir sesi profil itu, jumlah sertifikat terbitnya. | `ringkasan.jejak_data` di `simulasi_acuan`; aktifkan → `422 simulasi_kedaluwarsa`. |
 | Data bersama antar varian master (Micrometer: `balok_ukur`, `cmc[A-D].label/u95_um`, `standar.*`) yang berubah **tidak memblokir impor**, tapi wajib diakui saat aktifkan. | `DataBersamaVarian`: daun bersama yang berubah + master aktif varian lain yang tidak sepakat. |
@@ -6153,6 +6156,7 @@ yang mengikat adalah § ini. Berkas 01-PRD dan seterusnya adalah rincian. Urutan
 - **Lapis 2** (rumus, struktur budget, koefisien sensitivitas) tetap kode dan test rekonsiliasi
   master. Lapis 2 diubah lewat `prompts/P9-ubah-rumus-master.md`, tidak dari layar.
 - Tidak ada versi yang berlaku tanpa simulasi dan pengesah orang kedua.
+  (**Dicabut 15 Des 2026 (keputusan pemilik, arahan Pak Rohman: tim mau cepat)**: simulasi hanya info, tanpa pengesah kedua.)
 - Sertifikat terbit tidak pernah dihitung ulang. Stempelnya `paket_acuan_versi_id`, di samping
   `formula_version_id`.
 - Server tetap satu-satunya database.
@@ -6283,7 +6287,7 @@ UNCERTAINTY" workbook Volumetric Glassware (Pipet Ukur).
 | K-49-02 | Rumus (lapis 2) | **Boleh disunting langsung di Studio** lewat editor rumus mirip Excel dan mesin hitung di server, dengan versi, simulasi, dan pengesahan. Mengubah §48 "Lapis 2 tetap kode" dan `AGENTS.md` §Olah data butir 1. |
 | K-49-03 | Cakupan | **Semua tabel database**, bukan hanya olah data. Invarian tetap berlaku (lihat bawah). |
 | K-49-04 | Mesin rumus | `phpoffice/phpspreadsheet` (Calculation engine kompatibel Excel). |
-| K-49-05 | Pengesah versi rumus & data acuan | `super_admin`, dan wajib orang kedua: berbeda dari pembuat draf (`PemisahanWewenang`). |
+| K-49-05 | Pengesah versi rumus & data acuan | `super_admin`, dan wajib orang kedua: berbeda dari pembuat draf (`PemisahanWewenang`). **Dicabut 15 Des 2026 (keputusan pemilik, arahan Pak Rohman: tim mau cepat)** |
 | K-49-06 | Hapus dari Studio | **Tidak ada hapus permanen.** Studio hanya mengarsipkan (soft delete) dengan riwayat. Hapus permanen tetap lewat `docs/aturan-akses-database.md` butir 4. |
 | K-49-07 | Agregasi budget (u_c, veff Welch–Satterthwaite, faktor k), lantai CMC, PASS/FAIL | **Ikut bisa disunting per alat di Lembar Hitung.** Mengubah `AGENTS.md` §Profil kalibrasi ("tetap di kelas bersama") untuk alat yang punya Lembar Hitung aktif, dengan syarat di bawah. Dijawab pemilik 9 Okt 2026 lewat pilihan terstruktur; menjawab Q-49-10. |
 | K-49-08 | "Sama persis dengan Excel" | **Dua mode.** (a) **Asli Excel**: tata letak dan angka persis workbook master (nama sheet, baris/kolom, alamat sel, merge, lebar, format), untuk melihat dan mencocokkan. (b) **Rapi**: sheet standar per alat (MASUKAN/ACUAN/KONSTANTA/PERHITUNGAN/BUDGET), untuk menyunting. Isi sheet **DATABASE dan SERTIFIKAT** (data pelanggan & sertifikat) **tidak diekstrak dan tidak disimpan**; lembarnya tetap terdaftar dengan tanda `dikecualikan`, alasan, dan tautan ke tabel `customers` / `certificates`. Pemilik, 13 Okt 2026. |
@@ -6323,7 +6327,7 @@ ADR-49-02 dan §6.4.
    sesi tersimpan dan vektor master. Pemeriksaannya dilakukan pihak independen (penjaga angka).
 4. Versi berikutnya: draf, lalu simulasi ke semua sesi tersimpan (apa yang berubah, berapa, dan
    apakah angka cetak berubah), lalu pengesahan orang kedua, lalu berlaku untuk sesi baru menurut
-   `tanggal_kalibrasi`. Sertifikat terbit tetap memakai versi yang distempelkan padanya.
+   `tanggal_kalibrasi` (**Dicabut 15 Des 2026 (keputusan pemilik, arahan Pak Rohman: tim mau cepat)**: tanpa pengesahan kedua, simulasi info). Sertifikat terbit tetap memakai versi yang distempelkan padanya.
 5. Setiap versi wajib mencatat sumbernya (nomor IK, sel master, keputusan siapa dan kapan) di log
    metode append-only. Penyimpangan dari master tetap dicatat di `type_b_components`
    (`AGENTS.md` §Olah data butir 4).
@@ -6487,7 +6491,7 @@ Keputusan pemilik 9 Des 2026, menggantikan K-50-12 (satu akun `STUDIO_AKUN`): ge
   Ini mengesampingkan BR-08 (pemisahan wewenang pengesahan versi acuan) HANYA untuk jalur
   `POST /api/studio/data-acuan/versi/{v}/simpan-langsung`; jalur dua orang tetap tersedia. Syaratnya tidak
   dilonggarkan: simulasi wajib, klien mengirim balik `simulasi_id` yang ditinjau, alasan, dan pengakuan butir
-  yang wajib diakui.
+  yang wajib diakui. (**Dicabut 15 Des 2026 (keputusan pemilik, arahan Pak Rohman: tim mau cepat)**: simulasi, `simulasi_id`, dan pengakuan kini opsional dan hanya dicatat; alasan tetap wajib untuk jejak audit.)
 - **Sertifikat lama tidak berubah**: nilai beku per sesi, versi lama hanya dipensiunkan. Tiap simpan
   menyimpan versi + baris audit (siapa, kapan, apa yang berubah; log acuan diberi penanda
   `satu_orang_keputusan_pemilik_2026-12-09`).

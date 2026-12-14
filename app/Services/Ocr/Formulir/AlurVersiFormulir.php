@@ -552,13 +552,13 @@ class AlurVersiFormulir
     }
 
     /**
-     * draf|diajukan → aktif (mulai hari ini) atau terjadwal (mulai nanti). Simulasi terbaru WAJIB ada
-     * dan `simulasiId` harus yang terakhir. Untuk sesi/pindai BARU; yang sudah berstempel tetap membaca
+     * draf|diajukan → aktif (mulai hari ini) atau terjadwal (mulai nanti). Simulasi hanya info
+     * (15 Des 2026): `simulasiId` opsional, hanya dicatat. Untuk sesi/pindai BARU; yang sudah berstempel tetap membaca
      * versi stempelnya.
      *
      * @param  array<string, string>  $pengakuan  butir => alasan
      */
-    public function aktifkan(PaketAcuanVersi $versi, User $oleh, string $berlakuMulai, int $simulasiId, string $alasan, array $pengakuan = []): PaketAcuanVersi
+    public function aktifkan(PaketAcuanVersi $versi, User $oleh, string $berlakuMulai, ?int $simulasiId, string $alasan, array $pengakuan = []): PaketAcuanVersi
     {
         $hasil = DB::transaction(function () use ($versi, $oleh, $berlakuMulai, $simulasiId, $alasan, $pengakuan): PaketAcuanVersi {
             $v = $this->kunci($versi);
@@ -571,28 +571,9 @@ class AlurVersiFormulir
                 throw new AlurVersiAcuanDitolak('berlaku_mulai_lampau', 'Tanggal berlaku tidak boleh sebelum hari ini.');
             }
 
+            // Simulasi hanya INFO (15 Des 2026, keputusan pemilik): tidak ada/kedaluwarsa/beda id tidak
+            // memblokir; yang ada dicatat di log sahkan.
             ['simulasi' => $sim, 'status' => $statusSim] = self::statusSimulasi($v);
-
-            if ($sim === null) {
-                throw new AlurVersiAcuanDitolak('simulasi_belum_ada', 'Jalankan simulasi dulu; versi tidak boleh aktif sebelum dampaknya ditinjau.');
-            }
-
-            if ($statusSim === 'kedaluwarsa') {
-                throw new AlurVersiAcuanDitolak('simulasi_kedaluwarsa', 'Isi versi berubah sesudah simulasi terakhir; jalankan simulasi ulang.');
-            }
-
-            if ((int) $sim->id !== $simulasiId) {
-                throw new AlurVersiAcuanDitolak('simulasi_tidak_cocok', 'Simulasi yang kamu tinjau bukan simulasi terakhir versi ini; muat ulang dampaknya dulu.', ['simulasi_terakhir_id' => $sim->id]);
-            }
-
-            $kurang = array_values(array_filter(
-                self::butirWajibDiakui($sim),
-                static fn (string $b): bool => mb_strlen(trim((string) ($pengakuan[$b] ?? ''))) < 10,
-            ));
-
-            if ($kurang !== []) {
-                throw new AlurVersiAcuanDitolak('pengakuan_wajib', 'Simulasi menunjukkan hal yang wajib diakui dengan alasan (min. 10 karakter): '.implode(', ', $kurang).'.', ['butir' => $kurang]);
-            }
 
             $lain = PaketAcuanVersi::query()->where('paket_acuan_id', $v->paket_acuan_id)
                 ->where('jenis', PaketAcuanVersi::JENIS_BENTUK)
@@ -645,10 +626,12 @@ class AlurVersiFormulir
 
             AlurVersiAcuan::catat($v, PaketAcuanLog::AKSI_SAHKAN, $dari, $ke, $oleh->id, $alasan, rincian: [
                 'berlaku_mulai' => $mulai->toDateString(),
-                'simulasi_id' => $sim->id,
-                'simulasi_isi_sha256' => $sim->isi_sha256_saat_jalan,
-                'ringkasan_simulasi' => $sim->ringkasan,
-                'pengakuan' => array_intersect_key($pengakuan, array_flip(self::butirWajibDiakui($sim))),
+                'simulasi_id' => $sim?->id,
+                'simulasi_status' => $statusSim,
+                'simulasi_id_ditinjau' => $simulasiId,
+                'simulasi_isi_sha256' => $sim?->isi_sha256_saat_jalan,
+                'ringkasan_simulasi' => $sim?->ringkasan,
+                'pengakuan' => $pengakuan === [] || $sim === null ? [] : array_intersect_key($pengakuan, array_flip(self::butirWajibDiakui($sim))),
                 'versi_dipensiunkan' => $dipensiunkan,
                 'jalur' => AlurVersiAcuan::JALUR_SATU_ORANG,
             ]);

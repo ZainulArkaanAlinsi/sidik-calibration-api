@@ -530,12 +530,12 @@ class StudioAcuanSuntingApiTest extends TestCase
         $this->assertSame('draf', $draf->fresh()->status);
     }
 
-    public function test_penyunting_tidak_bisa_mengesahkan_versi_yang_disuntingnya(): void
+    public function test_penyunting_boleh_mengaktifkan_versi_yang_disuntingnya_sendiri(): void
     {
         $draf = $this->buatDraf();
         $this->sunting($draf)->assertOk();
 
-        // Pintu lab (token internal): orang yang sama mengajukan, lalu mencoba mengesahkan.
+        // Pintu lab (token internal): orang yang sama mengajukan, lalu mengaktifkan (15 Des 2026: boleh).
         $token = $this->pemilik->createToken('lab', ['internal'])->plainTextToken;
         $this->app['auth']->forgetGuards();
         $this->withToken($token)->postJson("/api/data-acuan/versi/{$draf->id}/ajukan", ['alasan' => 'Diajukan oleh penyunting sendiri'])->assertOk();
@@ -543,10 +543,11 @@ class StudioAcuanSuntingApiTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->withToken($token)->postJson("/api/data-acuan/versi/{$draf->id}/aktifkan", [
             'berlaku_mulai' => now()->toDateString(), 'password' => 'sandi-akun-studio-1',
-        ])->assertStatus(422)->assertJsonPath('kode', 'pengesah_ikut_menyunting');
+        ])->assertOk()->assertJsonPath('data.status', 'aktif');
 
-        $this->assertSame('diajukan', $draf->fresh()->status);
-        $this->assertSame('aktif', $this->v1->fresh()->status);
+        $this->assertSame('aktif', $draf->fresh()->status);
+        $this->assertSame($this->pemilik->id, $draf->fresh()->disahkan_oleh);
+        $this->assertSame('pensiun', $this->v1->fresh()->status);
     }
 
     public function test_paket_tetap_milik_organisasi_dan_tidak_ada_versi_baru_selain_draf(): void

@@ -755,20 +755,18 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
         // Sunting sel Data Acuan (7 Des 2026) — lapis 1 AGENTS.md §Olah data. Membuat
         // draf dan menyunting selnya. Alur ajukan/simulasi/tolak/aktifkan (9 Des 2026)
         // memakai `DataAcuanAlurController` yang SAMA dengan rute lab (satu pintu):
-        // `AlurVersiAcuan` + `PemisahanWewenang` (BR-08, pengesah != pembuat/penyunting/
-        // pengaju), simulasi-ditinjau, butir pengakuan, sandi konfirmasi, dan jejak
-        // `paket_acuan_log` berlaku persis sama. Token Studio itu SATU akun, jadi akun
-        // yang membuat/mengajukan draf tidak bisa mengesahkannya sendiri (422
-        // `pengesah_ikut_menyunting`); pengesahan butuh super admin lain lewat app lab.
+        // `AlurVersiAcuan`, sandi konfirmasi, dan jejak `paket_acuan_log` berlaku persis sama.
+        // Sejak 15 Des 2026 (keputusan pemilik) BR-08 (`pengesah_ikut_menyunting`), syarat
+        // simulasi, dan butir pengakuan DICABUT: satu akun menyimpan = aktif; simulasi hanya info.
         // BACA lewat `/api/data-acuan/*` yang sudah menerima token Studio.
         // Kontrak: docs/perintah-frontend-studio-acuan.md.
         Route::prefix('data-acuan')->group(function () {
             Route::get('/versi/{versi}/hash', [StudioAcuanSuntingController::class, 'hash'])
                 ->middleware('throttle:studio-baca');
 
-            // Simpan langsung (keputusan pemilik 9 Des 2026): simulasi dampak lewat
-            // `POST versi/{v}/simulasi` di bawah (pintu Studio #366), lalu simpan = berlaku SEKARANG oleh satu orang (BR-08 dikesampingkan
-            // di jalur ini saja; jalur dua orang di bawah `aplikasi:internal` tetap).
+            // Simpan langsung (keputusan pemilik 9 Des 2026, dilonggarkan 15 Des 2026): simpan = berlaku
+            // SEKARANG oleh satu orang; simulasi (`POST versi/{v}/simulasi`) hanya info. Rute `aktifkan`
+            // di bawah tetap untuk baris lama `diajukan`.
             // Kontrak: docs/perintah-frontend-studio-standar-alat.md.
             Route::post('/versi/{versi}/simpan-langsung', [StudioAcuanSuntingController::class, 'simpanLangsung'])
                 ->middleware('throttle:data-acuan-tulis');
@@ -948,7 +946,7 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
         });
 
         // Rumus kalibrasi berversi (11 Des 2026): `FormulaController` lab dipakai ulang;
-        // versi baru selalu draf, aktif lewat simulasi -> setujui, rollback = salin jadi draf.
+        // versi baru draf, atau langsung aktif bila `langsung_aktif=true` (15 Des 2026, tanpa orang kedua); rollback = salin jadi draf.
         // Semua aksi tulis wajib `alasan` dan menulis audit `rumus_diubah`.
         Route::prefix('rumus')->group(function () {
             Route::get('/', [StudioRumusController::class, 'index'])->middleware('throttle:studio-baca');

@@ -315,9 +315,9 @@ class StudioAcuanSuntingController extends Controller
     }
 
     /**
-     * `POST versi/{versi}/simpan-langsung` — keputusan pemilik 9 Des 2026:
-     * simpan = berlaku SEKARANG untuk sesi baru, oleh satu orang, setelah
-     * dampaknya ditinjau (`simulasi_id` yang ditampilkan dikirim balik).
+     * `POST versi/{versi}/simpan-langsung` — keputusan pemilik 9 Des 2026, dilonggarkan
+     * 15 Des 2026: simpan = berlaku SEKARANG untuk sesi baru, oleh satu orang. Simulasi
+     * dan `simulasi_id` hanya info (opsional, tidak memblokir).
      * Seluruh aturan ada di `AlurVersiAcuan::simpanLangsung`.
      */
     public function simpanLangsung(Request $request, PaketAcuanVersi $versi, AlurVersiAcuan $alur): JsonResponse
@@ -325,7 +325,7 @@ class StudioAcuanSuntingController extends Controller
         PenjagaOrganisasi::pastikanSatu($request, $versi);
 
         $data = $request->validate([
-            'simulasi_id' => ['required', 'integer', 'min:1'],
+            'simulasi_id' => ['nullable', 'integer', 'min:1'],
             'alasan' => ['required', 'string', 'min:10', 'max:'.AlasanAksi::MAKS],
             'pengakuan' => ['sometimes', 'array'],
             'pengakuan.*' => ['nullable', 'string', 'max:2000'],
@@ -335,7 +335,7 @@ class StudioAcuanSuntingController extends Controller
             $hasil = $alur->simpanLangsung(
                 $versi,
                 $request->user(),
-                (int) $data['simulasi_id'],
+                isset($data['simulasi_id']) ? (int) $data['simulasi_id'] : null,
                 $data['alasan'],
                 array_map('strval', array_filter($data['pengakuan'] ?? [], 'is_string')),
             );
@@ -351,7 +351,7 @@ class StudioAcuanSuntingController extends Controller
                 'nomor' => $hasil->nomor_versi,
                 'status' => $hasil->status,
                 'berlaku_mulai' => $hasil->berlaku_mulai?->toDateString(),
-                'simulasi_id' => (int) $data['simulasi_id'],
+                'simulasi_id' => $hasil->simulasi_terakhir_id,
                 'jalur' => AlurVersiAcuan::JALUR_SATU_ORANG,
             ],
         ]);
@@ -361,7 +361,7 @@ class StudioAcuanSuntingController extends Controller
      * `POST paket/{kode}/pulihkan` — "Kembalikan ke setelan awal" (13 Des 2026).
      *
      * `target` = `awal` (isi versi 1 paket ini) atau id versi `aktif`/`pensiun` paket yang sama.
-     * Lahir DRAF baru berisi salinan byte isi target, lalu simulasi, lalu `simpanLangsung` —
+     * Lahir DRAF baru berisi salinan byte isi target, lalu simulasi (info), lalu `simpanLangsung` —
      * jalur resmi yang sama dengan simpan biasa, jadi log, sha256, stempel, dan pensiun versi
      * lama konsisten. Versi lama TIDAK diubah/dihapus; sesi yang sudah dihitung tetap
      * memegang versi stempelnya. Log `dibuat` mencatat `jalur: pulihkan` + versi sumber, dan
@@ -493,35 +493,17 @@ class StudioAcuanSuntingController extends Controller
         }
 
         try {
-            $sim = $alur->simulasikan($draf, $request->user());
+            // Simulasi hanya info (15 Des 2026): tidak memblokir; semua butir dicatat dengan alasan pemulihan.
+            $sim = $alur->simulasikanInfo($draf, $request->user());
             $pengakuan = array_map('strval', array_filter($data['pengakuan'] ?? [], 'is_string'));
 
-            // Butir "bersama" (paket/varian lain ikut terbaca) diakui otomatis dengan alasan
-            // pemulihan. Butir yang menyentuh sertifikat terbit atau sesi gagal hitung TIDAK:
-            // klien wajib melihat ringkasannya lalu mengirim `pengakuan` sendiri.
-            $belumDiakui = [];
-
-            foreach (AlurVersiAcuan::butirWajibDiakui($sim) as $butir) {
-                if (mb_strlen(trim($pengakuan[$butir] ?? '')) >= 10) {
-                    continue;
-                }
-
-                if (in_array($butir, [AlurVersiAcuan::AKUI_TERBIT, AlurVersiAcuan::AKUI_SESI_GAGAL], true)) {
-                    $belumDiakui[] = $butir;
-                } else {
+            foreach ($sim === null ? [] : AlurVersiAcuan::butirWajibDiakui($sim) as $butir) {
+                if (mb_strlen(trim($pengakuan[$butir] ?? '')) < 10) {
                     $pengakuan[$butir] = $alasanLog;
                 }
             }
 
-            if ($belumDiakui !== []) {
-                throw new AlurVersiAcuanDitolak(
-                    'pengakuan_wajib',
-                    'Pemulihan mengubah sertifikat terbit atau ada sesi gagal dihitung. Baca ringkasan simulasi, lalu kirim ulang dengan `pengakuan` per butir (min. 10 karakter).',
-                    ['butir' => $belumDiakui, 'ringkasan' => $sim->ringkasan ?? []],
-                );
-            }
-
-            $hasil = $alur->simpanLangsung($draf, $request->user(), (int) $sim->id, $alasanLog, $pengakuan);
+            $hasil = $alur->simpanLangsung($draf, $request->user(), $sim?->id, $alasanLog, $pengakuan);
         } catch (\Throwable $e) {
             // Draf yatim menghalangi draf berikutnya; buang (baris tetap ada, tercatat di log).
             try {
@@ -547,7 +529,7 @@ class StudioAcuanSuntingController extends Controller
                 'berlaku_mulai' => $hasil->berlaku_mulai?->toDateString(),
                 'isi_sha256' => JsonKanonik::sha256((string) $hasil->isi),
                 'sumber_versi_id' => $sumber->id,
-                'simulasi_id' => (int) $sim->id,
+                'simulasi_id' => $hasil->simulasi_terakhir_id,
                 'jalur' => self::JALUR_PULIHKAN,
             ],
         ]);

@@ -181,8 +181,8 @@ class AlurVersiAcuanTest extends TestCase
         $v2->refresh();
         $this->assertSame(JsonKanonik::sha256((string) $v2->isi), $v2->isi_sha256);
 
-        // Sahkan tanpa simulasi → ditolak.
-        $this->sahkan($this->sa1, $v2)->assertStatus(422)->assertJsonPath('kode', 'simulasi_belum_ada');
+        // 15 Des 2026 (keputusan pemilik): simulasi hanya info; tanpa simulasi pun versi boleh aktif
+        // (diuji di test_satu_super_admin_membuat_mengajukan_dan_mengaktifkan_sendiri).
 
         // Simulasi: titik 1 bergeser, titik 3 tidak; angka cetak ikut.
         $sim = $this->simulasi($this->admin, $v2)->assertCreated()->json('data');
@@ -214,12 +214,8 @@ class AlurVersiAcuanTest extends TestCase
         // Simulasi tidak menulis apa pun ke sesi.
         $this->assertEquals($ulangV1, $this->angkaSesi($idV1));
 
-        // Admin (Master Data) bukan pengesah; super admin tanpa pengakuan ditolak.
+        // Admin (Master Data) bukan pengesah rute aktifkan (role:super_admin tetap).
         $this->sahkan($this->admin, $v2)->assertForbidden();
-        $this->sahkan($this->sa1, $v2)->assertStatus(422)->assertJsonPath('kode', 'pengakuan_wajib')
-            ->assertJsonPath('rincian.butir', ['terbit_cetak_berubah', 'bersama_antar_varian']);
-        $this->sahkan($this->sa1, $v2, ['bersama_antar_varian' => 'Balok 19 mm direkalibrasi; master A-D akan diselaraskan.'])
-            ->assertStatus(422)->assertJsonPath('rincian.butir', ['terbit_cetak_berubah']);
         $this->actingAs($this->sa1)->postJson("/api/data-acuan/versi/{$v2->id}/aktifkan", [
             'berlaku_mulai' => now()->toDateString(), 'password' => 'salah',
         ])->assertStatus(422)->assertJsonPath('kode', 'konfirmasi_sandi_salah');
@@ -266,21 +262,24 @@ class AlurVersiAcuanTest extends TestCase
         $sah->update(['alasan' => 'diubah']);
     }
 
-    public function test_pembuat_pengaju_atau_pengimpor_tidak_bisa_mengesahkan(): void
+    public function test_satu_super_admin_membuat_mengajukan_dan_mengaktifkan_sendiri(): void
     {
-        // Super admin 1 mengimpor master & mengajukan.
+        // Dicabut 15 Des 2026 (keputusan pemilik, arahan Pak Rohman): tidak ada pengesah orang kedua
+        // dan simulasi tidak memblokir. Super admin 1 mengimpor master, mengajukan, lalu mengaktifkan
+        // sendiri TANPA simulasi dan TANPA pengakuan; `disahkan_oleh` = dia, simulasi tercatat null.
         $v2 = $this->drafV2($this->sa1->id);
         $this->ajukan($this->sa1, $v2)->assertOk();
-        $this->simulasi($this->sa2, $v2)->assertCreated();
 
-        $this->sahkan($this->sa1, $v2, ['bersama_antar_varian' => 'Balok 19 mm direkalibrasi (uji).'])
-            ->assertStatus(422)->assertJsonPath('kode', 'pengesah_ikut_menyunting');
+        $this->sahkan($this->sa1, $v2)->assertOk()->assertJsonPath('data.status', 'aktif');
 
-        // Orang kedua boleh.
-        $this->sahkan($this->sa2, $v2, ['bersama_antar_varian' => 'Balok 19 mm direkalibrasi (uji).'])->assertOk();
+        $v2->refresh();
+        $this->assertSame($this->sa1->id, $v2->disahkan_oleh);
+        $sah = PaketAcuanLog::query()->where('paket_acuan_versi_id', $v2->id)->where('aksi', 'sahkan')->sole();
+        $this->assertNull($sah->rincian['simulasi_id']);
+        $this->assertSame('belum_ada', $sah->rincian['simulasi_status']);
     }
 
-    public function test_simulasi_kedaluwarsa_ditolak(): void
+    public function test_simulasi_kedaluwarsa_hanya_info_dan_tidak_menahan_aktivasi(): void
     {
         $v2 = $this->drafV2();
         $this->simulasi($this->admin, $v2)->assertCreated();
@@ -293,26 +292,11 @@ class AlurVersiAcuanTest extends TestCase
         $this->ajukan($this->admin, $v2)->assertOk();
         $this->actingAs($this->admin)->getJson("/api/data-acuan/versi/{$v2->id}/simulasi")
             ->assertOk()->assertJsonPath('data.status', 'kedaluwarsa');
-        $this->sahkan($this->sa1, $v2, ['bersama_antar_varian' => 'Balok 19 mm direkalibrasi (uji).'])
-            ->assertStatus(422)->assertJsonPath('kode', 'simulasi_kedaluwarsa');
 
-        // Sesi baru profil ini sesudah simulasi → kedaluwarsa.
-        $this->simulasi($this->admin, $v2)->assertCreated();
-        $id = $this->simpanSesi($this->payloadMicrometer());
-        $this->sahkan($this->sa1, $v2, ['bersama_antar_varian' => 'Balok 19 mm direkalibrasi (uji).'])
-            ->assertStatus(422)->assertJsonPath('kode', 'simulasi_kedaluwarsa');
-
-        // Sertifikat terbit sesudah simulasi → kedaluwarsa.
-        $this->simulasi($this->admin, $v2)->assertCreated();
-        Certificate::factory()->create(['calibration_session_id' => $id, 'organization_id' => $this->org->id, 'status' => Certificate::STATUS_TERBIT]);
-        $this->sahkan($this->sa1, $v2, ['bersama_antar_varian' => 'Balok 19 mm direkalibrasi (uji).'])
-            ->assertStatus(422)->assertJsonPath('kode', 'simulasi_kedaluwarsa');
-
-        $this->simulasi($this->admin, $v2)->assertCreated()->assertJsonPath('data.status', 'terbaru');
-        $this->sahkan($this->sa1, $v2, [
-            'bersama_antar_varian' => 'Balok 19 mm direkalibrasi (uji).',
-            'terbit_cetak_berubah' => 'Sertifikat terbit tetap memakai v1 (uji).',
-        ])->assertOk();
+        // Status kedaluwarsa tetap dilaporkan sebagai info, tetapi tidak memblokir.
+        $this->sahkan($this->sa1, $v2)->assertOk()->assertJsonPath('data.status', 'aktif');
+        $sah = PaketAcuanLog::query()->where('paket_acuan_versi_id', $v2->id)->where('aksi', 'sahkan')->sole();
+        $this->assertSame('kedaluwarsa', $sah->rincian['simulasi_status']);
     }
 
     public function test_tolak_dan_buang_dengan_alasan_tanpa_menghapus(): void

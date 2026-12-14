@@ -160,12 +160,13 @@ class ParameterMetodePenetapanStudioSesiTest extends TestCase
         ])->assertCreated()->json('data.id');
     }
 
+    /**
+     * Sejak keputusan pemilik 15 Des 2026 `catat` langsung `disetujui` (tanpa persetujuan kedua); helper ini
+     * tinggal memastikannya, supaya alur uji tetap terbaca "catat lalu berlaku".
+     */
     private function setujui(int $id): void
     {
-        $this->studio('POST', "/api/studio/parameter-metode/penetapan/{$id}/setujui", [
-            'keputusan_oleh' => 'TM Spektro (uji)',
-            'tanggal_keputusan' => $this->hariIni(),
-        ])->assertOk()->assertJsonPath('data.status', 'disetujui');
+        $this->assertSame(ParameterMetodePenetapan::STATUS_DISETUJUI, ParameterMetodePenetapan::query()->findOrFail($id)->status);
     }
 
     private function tarik(int $id): TestResponse
@@ -252,9 +253,13 @@ class ParameterMetodePenetapanStudioSesiTest extends TestCase
         $this->assertTrue($baris['bawaan_kode'], $pesan);
     }
 
-    public function test_penetapan_menunggu_tm_tidak_menggeser_angka_sesi(): void
+    public function test_baris_lama_menunggu_tm_tidak_menggeser_angka_sesi(): void
     {
-        $id = $this->catat($this->hariIni());
+        // Baris lama (sebelum 15 Des 2026) berstatus menunggu_tm tetap terbaca dan tidak memengaruhi angka.
+        $id = ParameterMetodePenetapan::query()->create([
+            'kunci' => self::KUNCI, 'nomor' => 1, 'nilai' => 'tanpa_titik_pertama', 'berlaku_mulai' => $this->hariIni(),
+            'dicatat_pada' => now(), 'status' => ParameterMetodePenetapan::STATUS_MENUNGGU_TM,
+        ])->id;
 
         $this->assertSame(ParameterMetodePenetapan::STATUS_MENUNGGU_TM, ParameterMetodePenetapan::query()->findOrFail($id)->status);
 

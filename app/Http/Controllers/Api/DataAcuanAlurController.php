@@ -24,8 +24,9 @@ use Illuminate\Support\Facades\Hash;
  *    untuk teknisi, 02-SRS §4 — 404, bukan 403, supaya tidak mengakui ada).
  *  - Ajukan/simulasikan/tolak draf: Master Data (admin) & super admin
  *    (`role:admin` + `lolosTulisSuperAdmin`).
- *  - Aktifkan (`POST versi/{versi}/aktifkan`, "sahkan" di 02-SRS): grup `role:super_admin` (02-SRS §3/§4) + konfirmasi sandi +
- *    `PemisahanWewenang::periksaPengesahanVersiAcuan` (BR-08).
+ *  - Aktifkan (`POST versi/{versi}/aktifkan`, "sahkan" di 02-SRS; untuk baris lama `diajukan`): grup `role:super_admin`
+ *    (02-SRS §3/§4) + konfirmasi sandi (keamanan akun). BR-08 (`periksaPengesahanVersiAcuan`) dicabut 15 Des 2026
+ *    (keputusan pemilik); simulasi dan pengakuan tidak lagi wajib.
  *  - Organisasi lain → 404 (`PenjagaOrganisasi`).
  */
 class DataAcuanAlurController extends Controller

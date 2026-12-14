@@ -162,7 +162,7 @@ class StudioPulihkanAcuanTest extends TestCase
         $this->assertSame($sebelum, $this->sha($this->aktif($this->sim)));
     }
 
-    public function test_sesi_gagal_atau_sertifikat_terbit_berubah_wajib_diakui_klien_tidak_otomatis(): void
+    public function test_sesi_gagal_di_simulasi_hanya_info_dan_pemulihan_tetap_aktif_dengan_jejak(): void
     {
         $this->ubah($this->pemilik, 0.123);
         $sebelum = $this->sha($this->aktif($this->sim));
@@ -174,21 +174,16 @@ class StudioPulihkanAcuanTest extends TestCase
             }
         });
 
-        $this->pulihkan($this->pemilik, ['target' => 'awal', 'alasan' => self::ALASAN])
-            ->assertStatus(422)
-            ->assertJsonPath('kode', 'pengakuan_wajib')
-            ->assertJsonPath('rincian.butir', [AlurVersiAcuan::AKUI_SESI_GAGAL])
-            ->assertJsonPath('rincian.ringkasan.sesi_gagal', 1);
-
-        // Ditolak tanpa jejak aktif baru, dan draf tidak yatim (pemulihan berikutnya tidak 409).
-        $this->assertSame($sebelum, $this->sha($this->aktif($this->sim)));
-        $this->assertSame(0, PaketAcuanVersi::query()->where('organization_id', $this->sim->id)->where('status', PaketAcuanVersi::STATUS_DRAF)->count());
-
-        $this->pulihkan($this->pemilik, [
-            'target' => 'awal', 'alasan' => self::ALASAN,
-            'pengakuan' => [AlurVersiAcuan::AKUI_SESI_GAGAL => 'Sesi gagal sudah dibaca, sesi uji simulasi saja'],
-        ])->assertOk()->assertJsonPath('data.sumber_versi_id', $this->v1->id);
+        // Keputusan pemilik 15 Des 2026: simulasi hanya info; sesi gagal tidak lagi menahan pemulihan.
+        $this->assertNotSame($this->sha($this->v1), $sebelum);
+        $res = $this->pulihkan($this->pemilik, ['target' => 'awal', 'alasan' => self::ALASAN])
+            ->assertOk()->assertJsonPath('data.sumber_versi_id', $this->v1->id);
         $this->assertSame($this->sha($this->v1), $this->sha($this->aktif($this->sim)));
+
+        // Dampak tetap tercatat di log sahkan (info), dengan pengakuan otomatis berisi alasan pemulihan.
+        $sah = PaketAcuanLog::query()->where('paket_acuan_versi_id', $res->json('data.versi_id'))->where('aksi', 'sahkan')->sole();
+        $this->assertSame(1, $sah->rincian['ringkasan_simulasi']['sesi_gagal']);
+        $this->assertArrayHasKey(AlurVersiAcuan::AKUI_SESI_GAGAL, $sah->rincian['pengakuan']);
     }
 
     public function test_target_versi_lab_lain_404_dan_admin_403_dan_lab_lain_tak_bisa_memulihkan(): void

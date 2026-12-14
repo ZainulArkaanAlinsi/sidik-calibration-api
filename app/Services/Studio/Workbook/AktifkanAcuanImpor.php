@@ -16,11 +16,8 @@ use Throwable;
  * lalu `AlurVersiAcuan::simpanLangsung` (ajukan + sahkan oleh satu orang,
  * pelaku = pengunggah, log acuan bertanda `satu_orang_keputusan_pemilik_2026-12-09`).
  *
- * Syarat §63 TIDAK dilonggarkan: bila simulasi menunjukkan butir yang wajib
- * diakui manusia (angka cetak terbit bergeser, daun bersama antar varian/paket
- * berubah, sesi gagal), draf TIDAK diaktifkan diam-diam dan tidak ada
- * pengakuan yang dikarang — respons memuat `simulasi_id` + `wajib_diakui`
- * supaya Studio meneruskan ke `simpan-langsung` dengan pengakuan dari orang.
+ * Dilonggarkan 15 Des 2026 (keputusan pemilik): simulasi hanya info dan butir yang
+ * dulu wajib diakui tidak lagi menahan draf; hasilnya masuk log versi.
  * Gagal apa pun di sini tidak membatalkan impor (draf tetap ada).
  *
  * Sertifikat/sesi lama tidak berubah: versi lama hanya dipensiunkan, sesi
@@ -49,21 +46,11 @@ final class AktifkanAcuanImpor
         }
 
         try {
-            $sim = $this->alur->simulasikan($versi, $pelaku);
-            $wajib = AlurVersiAcuan::butirWajibDiakui($sim);
-
-            if ($wajib !== []) {
-                return $acuan + ['aktivasi' => [
-                    'status' => 'perlu_tinjau',
-                    'simulasi_id' => $sim->id,
-                    'wajib_diakui' => $wajib,
-                ]];
-            }
-
+            // Simulasi info saja (15 Des 2026): dijalankan di dalam simpanLangsung, tidak memblokir.
             $aktif = $this->alur->simpanLangsung(
                 $versi,
                 $pelaku,
-                (int) $sim->id,
+                null,
                 mb_substr('Impor master Studio satu langkah: '.$alasan, 0, 2000),
             );
         } catch (AlurVersiAcuanDitolak $e) {
@@ -78,7 +65,7 @@ final class AktifkanAcuanImpor
             'status' => 'aktif',
             'nomor_versi' => $aktif->nomor_versi,
             'berlaku_mulai' => $aktif->berlaku_mulai?->toDateString(),
-            'simulasi_id' => $sim->id,
+            'simulasi_id' => $aktif->simulasi_terakhir_id,
         ]];
     }
 }

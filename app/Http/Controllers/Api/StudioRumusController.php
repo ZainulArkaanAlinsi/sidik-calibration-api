@@ -19,8 +19,8 @@ use Illuminate\Support\Facades\DB;
  * `FormulaController` lab (daftar, riwayat, buat versi, ubah status) — tidak ada
  * kode hitung yang disentuh. Yang ditambahkan khusus Studio:
  *
- *  - versi baru SELALU lahir `draft` (`langsung_aktif` diabaikan): aktif hanya lewat
- *    `setujui` setelah `simulasi`;
+ *  - versi baru lahir `draft` kecuali klien mengirim `langsung_aktif: true` (15 Des 2026,
+ *    keputusan pemilik: satu orang menyimpan = berlaku; `setujui` lama tetap berfungsi);
  *  - `simulasi`: uji-kering aktivasi (bentrok rentang, versi yang akan ditutup, berapa
  *    hasil hitung memakai versi berlaku). Tidak menulis apa pun;
  *  - `setujui`: aktifkan draf + tutup rentang versi berlaku sebelumnya (satu transaksi,
@@ -47,13 +47,14 @@ class StudioRumusController extends Controller
     {
         PenjagaOrganisasi::pastikanSatu($request, $formula);
         $alasan = AlasanAksi::baca($request);
-        $request->merge(['langsung_aktif' => false]);
+        $langsung = $request->boolean('langsung_aktif');
+        $request->merge(['langsung_aktif' => $langsung]);
 
         $res = $this->lab->storeVersion($request, $formula);
 
         if ($res->getStatusCode() === 201) {
             $versi = FormulaVersion::findOrFail($res->getData(true)['data']['id']);
-            $this->catat($request, $versi, 'buat_draf', null, $this->ringkas($versi), $alasan);
+            $this->catat($request, $versi, $langsung ? 'buat_aktif' : 'buat_draf', null, $this->ringkas($versi), $alasan);
         }
 
         return $res;
@@ -170,7 +171,7 @@ class StudioRumusController extends Controller
             'ekspresi' => $formulaVersion->ekspresi,
             'catatan' => mb_substr('Pulihkan dari versi '.$formulaVersion->nomor_versi
                 .($formulaVersion->catatan ? ': '.$formulaVersion->catatan : ''), 0, 2000),
-            'langsung_aktif' => false,
+            'langsung_aktif' => $request->boolean('langsung_aktif'),
         ]);
 
         $res = $this->lab->storeVersion($request, $formulaVersion->formula);

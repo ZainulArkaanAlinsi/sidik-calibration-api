@@ -118,31 +118,42 @@ class StudioSimpanLangsungTest extends TestCase
         $this->assertSame(PaketAcuanVersi::STATUS_PENSIUN, $v2->fresh()->status);
     }
 
-    public function test_tanpa_simulasi_atau_id_simulasi_salah_ditolak_dan_tak_ada_yang_aktif(): void
+    public function test_alasan_pendek_tetap_ditolak_dan_tak_ada_yang_aktif(): void
     {
         $v2 = $this->drafDisunting();
-
-        $this->simpan($v2, 1)->assertStatus(422)->assertJsonPath('kode', 'simulasi_belum_ada');
-
         $sim = $this->simulasi($v2);
-        $this->simpan($v2, $sim->json('data.id') + 999)->assertStatus(422)->assertJsonPath('kode', 'simulasi_tidak_cocok');
 
         $this->simpan($v2, $sim->json('data.id'), ['alasan' => 'pendek'])->assertStatus(422);
-        $this->simpan($v2, $sim->json('data.id'), ['simulasi_id' => null])->assertStatus(422);
 
         $this->assertSame(PaketAcuanVersi::STATUS_DRAF, $v2->fresh()->status);
         $this->assertSame(PaketAcuanVersi::STATUS_AKTIF, $this->v1->fresh()->status);
     }
 
-    public function test_isi_berubah_sesudah_simulasi_ditolak_kedaluwarsa(): void
+    public function test_satu_super_admin_menyimpan_tanpa_simulasi_atau_dengan_id_simulasi_salah_langsung_aktif(): void
+    {
+        // Keputusan pemilik 15 Des 2026: simulasi/simulasi_id hanya info. Server menjalankan simulasi
+        // sendiri bila belum ada, lalu mencatatnya di log.
+        $v2 = $this->drafDisunting();
+
+        $this->simpan($v2, 1)->assertOk()->assertJsonPath('data.status', 'aktif');
+        $v2->refresh();
+        $this->assertSame($this->pemilik->id, $v2->disahkan_oleh);
+        $this->assertSame(PaketAcuanVersi::STATUS_PENSIUN, $this->v1->fresh()->status);
+        $log = PaketAcuanLog::query()->where('paket_acuan_versi_id', $v2->id)->where('aksi', 'sahkan')->sole();
+        $this->assertNotNull($log->rincian['simulasi_id']);
+        $this->assertSame($v2->simulasi_terakhir_id, $log->rincian['simulasi_id']);
+    }
+
+    public function test_isi_berubah_sesudah_simulasi_tetap_aktif_dan_simulasi_dijalankan_ulang_sebagai_info(): void
     {
         $v2 = $this->drafDisunting();
         $sim = $this->simulasi($v2);
         $this->sunting($v2, 0.789);
 
-        $this->simpan($v2, $sim->json('data.id'))->assertStatus(422)->assertJsonPath('kode', 'simulasi_kedaluwarsa');
-        $this->assertSame(PaketAcuanVersi::STATUS_DRAF, $v2->fresh()->status);
-        $this->assertSame(PaketAcuanVersi::STATUS_AKTIF, $this->v1->fresh()->status);
+        $this->simpan($v2, $sim->json('data.id'))->assertOk();
+        $v2->refresh();
+        $this->assertSame(PaketAcuanVersi::STATUS_AKTIF, $v2->status);
+        $this->assertNotSame($sim->json('data.id'), $v2->simulasi_terakhir_id, 'simulasi baru dijalankan untuk isi terbaru');
     }
 
     public function test_hanya_draf_yang_boleh_disimpan_langsung(): void

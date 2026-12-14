@@ -18,8 +18,10 @@ use Throwable;
  *
  * Aturan (keputusan koordinator D2/D3), semuanya ditegakkan DI SINI di server:
  *
- *  - Baris baru selalu `menunggu_tm`; tidak memengaruhi angka. Cap waktu
- *    `dicatat_pada` dari jam SERVER, bukan dari klien.
+ *  - DICABUT 15 Des 2026 (keputusan pemilik, arahan Pak Rohman: tim mau cepat):
+ *    `catat` kini langsung `disetujui` (keputusan_oleh = penyimpan). Status
+ *    `menunggu_tm` tetap terbaca untuk baris lama dan `setujui` tetap berfungsi
+ *    untuknya. Cap waktu `dicatat_pada` dari jam SERVER, bukan dari klien.
  *  - `berlaku_mulai >= tanggal server` saat dicatat, DAN saat disetujui
  *    (penetapan yang dibiarkan menunggu sampai tanggalnya lewat menjadi berlaku
  *    surut: ditolak, tarik lalu catat ulang). Sesi lama dan sertifikat terbit
@@ -134,6 +136,24 @@ final class PenetapanParameterMetode
                 ]);
 
                 $this->catatJejak($baris, null, ParameterMetodePenetapan::STATUS_MENUNGGU_TM, $oleh, $sekarang, $catatan);
+
+                // 15 Des 2026 (keputusan pemilik): simpan = langsung berlaku, diputuskan oleh penyimpannya.
+                // Lewat transisi menunggu_tm -> disetujui (aturan append-only/trigger DB tetap utuh);
+                // tanggal berlaku_mulai >= hari ini sudah dijaga di atas, jadi tidak berlaku surut.
+                $pemutus = trim((string) ($oleh->name ?? '')) !== '' ? (string) $oleh->name : (string) $oleh->email;
+                $baris->status = ParameterMetodePenetapan::STATUS_DISETUJUI;
+                $baris->keputusan_oleh = mb_substr($pemutus, 0, 150);
+                $baris->tanggal_keputusan = self::hariIni();
+                $baris->save();
+
+                $this->catatJejak(
+                    $baris,
+                    ParameterMetodePenetapan::STATUS_MENUNGGU_TM,
+                    ParameterMetodePenetapan::STATUS_DISETUJUI,
+                    $oleh,
+                    $sekarang,
+                    "Disimpan langsung oleh {$pemutus} (tanpa persetujuan kedua), tanggal keputusan ".self::hariIni().'.',
+                );
 
                 return $baris->load('jejak');
             });
