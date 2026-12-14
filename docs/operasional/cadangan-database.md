@@ -1,7 +1,9 @@
 # Cadangan database harian (`db:cadangkan`) dan pemulihan (`db:pulihkan`)
 
-Produksi jalan di Aiven Free MySQL (dimatikan dan datanya dihapus **21 Des 2026**). Cadangan ini
-satu-satunya salinan di luar Aiven, sekaligus bahan migrasi ke TiDB Cloud.
+Produksi sudah jalan di TiDB Cloud Starter (diperiksa 14 Des 2026: `DB_HOST` Render berakhiran
+`tidbcloud.com`, database `sidik_kalibrasi`, token dan audit terisi hari itu). Aiven Free MySQL yang dipakai
+sebelumnya dimatikan dan datanya dihapus 21 Des 2026; tidak ada data produksi yang bergantung padanya lagi.
+Cadangan ini satu-satunya salinan di luar TiDB.
 
 ## Apa yang terjadi
 
