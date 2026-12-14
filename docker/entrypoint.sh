@@ -310,6 +310,19 @@ else
     ( php artisan acuan:impor-awal --dry-run --ringkasan-json=storage/app/acuan-dry-run.json >/tmp/acuan-dry-run.log 2>&1 || true ) &
 fi
 
+# >>> tugas-sekali
+# Tugas sekali-jalan per versi deploy (samakan-dengan-json, formulir, kemampuan, direktori x2).
+#
+# Semuanya bergantung HANYA pada kode (SHA deploy) + isi database, jadi cukup jalan sekali per SHA.
+# Penanda disimpan di database (cache store `database`, `php artisan boot:penanda`) — disk container
+# Render free sementara, penanda berkas tidak bertahan melewati tidur/bangun. Kunci = SHA + saklar
+# yang memengaruhi tugas ini. Tanpa SHA (mis. lokal) tidak ada penanda: selalu jalan. Penanda ditulis
+# HANYA bila semua tugas keluar 0; satu gagal = boot berikutnya mengulang. Database direset = penanda
+# ikut hilang. Yang TETAP tiap boot (bukan di sini): migrate, trigger, akun:*, dry-run acuan
+# (berkas ringkasannya di disk sementara), storage:link, config/view:cache.
+jalankan_tugas_sekali() {
+    GAGAL_SEKALI=0
+
 # Samakan DB dengan JSON sebelum sumber acuan pindah ke `db` (rollout tahap 3; keputusan pemilik 10-11 Des 2026).
 #
 # Paket yang v1-nya (hasil impor awal) ketinggalan dari berkas JSON diberi versi baru lewat alur Studio
@@ -321,7 +334,7 @@ fi
 # Bawaan: jalan bila DATA_ACUAN_SUMBER=db, kecuali ACUAN_SAMAKAN_JSON_ON_BOOT=false.
 if [ "${DATA_ACUAN_SUMBER:-json}" = "db" ] && [ "${ACUAN_SAMAKAN_JSON_ON_BOOT:-true}" != "false" ]; then
     tahap "samakan data acuan DB dengan JSON"
-    php artisan acuan:samakan-dengan-json || echo "!! acuan:samakan-dengan-json kode keluar $? — boot TETAP lanjut; baca baris galat di atas." >&2
+    php artisan acuan:samakan-dengan-json || { GAGAL_SEKALI=1; echo "!! acuan:samakan-dengan-json gagal — boot TETAP lanjut; baca baris galat di atas." >&2; }
 fi
 
 # Semai formulir asli (peta + draf) ke paket versi Studio Formulir (11 Des 2026). Idempoten dan tidak pernah
@@ -329,7 +342,7 @@ fi
 # Bawaan jalan; matikan dengan FORMULIR_SEMAI_ON_BOOT=false.
 if [ "${FORMULIR_SEMAI_ON_BOOT:-true}" != "false" ]; then
     tahap "semai formulir asli ke Studio Formulir"
-    php artisan formulir:impor-awal || echo "!! formulir:impor-awal kode keluar $? — boot TETAP lanjut; formulir dibaca dari berkas repo." >&2
+    php artisan formulir:impor-awal || { GAGAL_SEKALI=1; echo "!! formulir:impor-awal gagal — boot TETAP lanjut; formulir dibaca dari berkas repo." >&2; }
 fi
 
 # Direktori perusahaan rujukan (10.320 PT) dimuat di sini, bukan lewat shell.
@@ -380,13 +393,35 @@ fi
 # lebih murah daripada SELURUH server nggak nyala. Gagalnya tetap kelihatan di
 # log deploy.
 tahap "pastikan baris kemampuan tiap profil (dilewati kalau sudah lengkap)"
-php artisan kemampuan:pastikan || true
+php artisan kemampuan:pastikan || GAGAL_SEKALI=1
 
 tahap "muat direktori perusahaan (dilewati kalau sudah terisi)"
 php artisan direktori:impor-lokal database/direktori/jababeka.csv \
-    --sumber=jababeka --lewati-kalau-terisi || true
+    --sumber=jababeka --lewati-kalau-terisi || GAGAL_SEKALI=1
 php artisan direktori:impor-lokal database/direktori/indonetwork.csv \
-    --sumber=indonetwork --lewati-kalau-terisi || true
+    --sumber=indonetwork --lewati-kalau-terisi || GAGAL_SEKALI=1
+
+    return 0
+}
+
+kunci_tugas_sekali() {
+    VERSI_DEPLOY="${RENDER_GIT_COMMIT:-${APP_COMMIT:-}}"
+    [ -n "${VERSI_DEPLOY}" ] || { echo ""; return 0; }
+    echo "${VERSI_DEPLOY}|${DATA_ACUAN_SUMBER:-json}|${ACUAN_SAMAKAN_JSON_ON_BOOT:-true}|${FORMULIR_SEMAI_ON_BOOT:-true}"
+}
+
+KUNCI_SEKALI="$(kunci_tugas_sekali)"
+if [ -n "${KUNCI_SEKALI}" ] && php artisan boot:penanda cek --kunci="${KUNCI_SEKALI}" >/dev/null 2>&1; then
+    tahap "tugas sekali-jalan sudah beres untuk versi ini — dilewati"
+else
+    jalankan_tugas_sekali
+    if [ "${GAGAL_SEKALI}" -eq 0 ]; then
+        [ -z "${KUNCI_SEKALI}" ] || php artisan boot:penanda tandai --kunci="${KUNCI_SEKALI}" >/dev/null 2>&1 || true
+    else
+        echo "!! ada tugas sekali-jalan yang gagal — penanda tidak ditulis, boot berikutnya mengulang." >&2
+    fi
+fi
+# <<< tugas-sekali
 
 php artisan storage:link >/dev/null 2>&1 || true
 
