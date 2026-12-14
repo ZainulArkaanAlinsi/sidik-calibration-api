@@ -129,6 +129,7 @@ class BatasAntarLabTest extends TestCase
         // sapuan ini bertindak sebagai admin lab (403 sebelum organisasi ditanya),
         // jadi hijau karena alasan yang salah. Alat lab lain → 404 untuk super admin
         // diuji `StudioAlatApiTest` dengan data nyata di dua lab.
+        'api/studio/bayangan-lembar/{calibration}' => 'hanya sesi Micrometer (selain itu 404, juga buat pemiliknya) dan butuh super_admin — isolasi diuji BayanganLembarMicrometerTest::test_rute_hanya_super_admin_lab_pemilik_sesi',
         'api/studio/equipments/{equipment}' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioAlatApiTest',
 
         // Studio P1 pengelolaan (6 Des 2026): sama — gerbang `role:super_admin`, sapuan ini
