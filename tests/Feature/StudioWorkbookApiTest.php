@@ -101,6 +101,65 @@ class StudioWorkbookApiTest extends TestCase
         }
     }
 
+    public function test_get_workbook_membawa_etag_dan_dijawab_304_saat_tidak_berubah(): void
+    {
+        $admin = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
+        $lembar = $this->micro->lembar()->where('nama', 'PERHITUNGAN')->sole();
+
+        foreach (['/api/studio/workbook', "/api/studio/workbook/{$this->micro->id}", "/api/studio/workbook/{$this->micro->id}/lembar/{$lembar->id}"] as $uri) {
+            $r = $this->sebagaiStudio($admin)->getJson($uri)->assertOk();
+            $etag = $r->headers->get('ETag');
+            $this->assertNotEmpty($etag, $uri);
+            $this->assertStringContainsString('no-cache', (string) $r->headers->get('Cache-Control'));
+            $this->assertStringContainsString('private', (string) $r->headers->get('Cache-Control'));
+
+            $this->app['auth']->forgetGuards();
+            $r304 = $this->sebagaiStudio($admin)->getJson($uri, ['If-None-Match' => $etag])->assertStatus(304);
+            $this->assertSame('', $r304->getContent());
+            $this->assertSame($etag, $r304->headers->get('ETag'));
+
+            $this->app['auth']->forgetGuards();
+            $this->sebagaiStudio($admin)->getJson($uri, ['If-None-Match' => '"lain"'])->assertOk();
+            $this->app['auth']->forgetGuards();
+        }
+    }
+
+    public function test_etag_lembar_berubah_bila_sel_atau_rentang_berubah(): void
+    {
+        $admin = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
+        $lembar = $this->micro->lembar()->where('nama', 'PERHITUNGAN')->sole();
+        $uri = "/api/studio/workbook/{$this->micro->id}/lembar/{$lembar->id}";
+
+        $awal = $this->sebagaiStudio($admin)->getJson($uri)->assertOk()->headers->get('ETag');
+
+        $this->app['auth']->forgetGuards();
+        $this->assertNotSame($awal, $this->sebagaiStudio($admin)->getJson($uri.'?baris_dari=2')->assertOk()->headers->get('ETag'));
+
+        $this->app['auth']->forgetGuards();
+        $sel = $lembar->daftarSel();
+        $sel[0]['v'] = 'DIUBAH';
+        WorkbookMasterLembar::query()->whereKey($lembar->id)->update(['sel' => json_encode($sel)]);
+
+        $this->sebagaiStudio($admin)->getJson($uri, ['If-None-Match' => $awal])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->assertNotSame($awal, $this->sebagaiStudio($admin)->getJson($uri)->headers->get('ETag'));
+    }
+
+    public function test_etag_daftar_berubah_bila_data_berubah_dan_304_tidak_bocor_antar_lab(): void
+    {
+        $admin = $this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN);
+        $awal = $this->sebagaiStudio($admin)->getJson('/api/studio/workbook')->assertOk()->headers->get('ETag');
+
+        $this->app['auth']->forgetGuards();
+        $this->micro->update(['nama' => 'Micrometer Diganti']);
+        $this->sebagaiStudio($admin)->getJson('/api/studio/workbook', ['If-None-Match' => $awal])->assertOk();
+
+        // Lab lain dengan ETag lab 1: isinya beda -> 200, bukan 304.
+        $this->app['auth']->forgetGuards();
+        $admin2 = $this->pengguna($this->lab2, User::ROLE_SUPER_ADMIN);
+        $this->sebagaiStudio($admin2)->getJson('/api/studio/workbook', ['If-None-Match' => $awal])->assertOk();
+    }
+
     public function test_pelanggan_ditolak_dan_tanpa_token_401(): void
     {
         $pelanggan = $this->pengguna($this->lab1, User::ROLE_PELANGGAN);

@@ -57,7 +57,7 @@ class WorkbookController extends Controller
     /** Panjang halaman bila `baris_sampai` tidak dikirim: `baris_dari .. baris_dari + 199`. */
     public const BARIS_HALAMAN_BAWAAN = 200;
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|Response
     {
         $data = $request->validate([
             'kode_profil' => ['sometimes', 'nullable', 'string', 'max:64'],
@@ -91,7 +91,7 @@ class WorkbookController extends Controller
 
         $daftar = WorkbookMasterResource::daftar($workbook, (int) $request->user()->organization_id, $request);
 
-        return $this->json([
+        return $this->jsonDenganEtag($request, [
             'data' => $daftar,
             // 11 Des 2026: satu baris per jenis alat — yang utama + "versi lain".
             'kelompok' => self::kelompok($daftar),
@@ -140,11 +140,11 @@ class WorkbookController extends Controller
         return array_values($hasil);
     }
 
-    public function show(Request $request, WorkbookMaster $workbook): JsonResponse
+    public function show(Request $request, WorkbookMaster $workbook): JsonResponse|Response
     {
         self::pastikanDiStudio($request, $workbook);
 
-        return $this->json(['data' => WorkbookMasterResource::detail($workbook, $request)]);
+        return $this->jsonDenganEtag($request, ['data' => WorkbookMasterResource::detail($workbook, $request)]);
     }
 
     /**
@@ -192,7 +192,7 @@ class WorkbookController extends Controller
      * > 500 baris dipangkas ke 500 dan `baris_sampai` di jawaban menyebut
      * batas yang benar-benar dipakai.
      */
-    public function lembar(Request $request, WorkbookMaster $workbook, WorkbookMasterLembar $lembarWorkbook): JsonResponse
+    public function lembar(Request $request, WorkbookMaster $workbook, WorkbookMasterLembar $lembarWorkbook): JsonResponse|Response
     {
         // Organisasi dulu, baru validasi: lembar lab lain dijawab 404 apa pun query-nya.
         self::pastikanDiStudio($request, $workbook);
@@ -222,6 +222,18 @@ class WorkbookController extends Controller
 
         $sampai = min($sampai, $dari + self::MAKS_BARIS_HALAMAN - 1);
 
+        // ETag dari isi mentah `sel` + rentang + penanda lembar: dihitung SEBELUM json_decode &
+        // saring (yang mahal di CPU 0,15), jadi permintaan ulang yang sama dijawab 304 murah.
+        $etag = self::buatEtag([
+            $workbook->id, $workbook->sha256, $lembarWorkbook->id, $lembarWorkbook->updated_at?->getTimestamp(),
+            $lembarWorkbook->dikecualikan, $lembarWorkbook->jumlah_baris, $dari, $sampai,
+            md5((string) $lembarWorkbook->getAttribute('sel')),
+        ]);
+
+        if (self::cocokEtag($request, $etag)) {
+            return self::jawab304($etag);
+        }
+
         $sel = array_values(array_filter(
             $lembarWorkbook->daftarSel(),
             static fn (array $s): bool => $s['b'] >= $dari && $s['b'] <= $sampai,
@@ -232,7 +244,7 @@ class WorkbookController extends Controller
             'baris_dari' => $dari,
             'baris_sampai' => $sampai,
             'jumlah_baris' => $lembarWorkbook->jumlah_baris,
-        ]]);
+        ]])->withHeaders(self::headerEtag($etag));
     }
 
     /**
@@ -448,5 +460,59 @@ class WorkbookController extends Controller
     private function json(array $data, int $status = 200): JsonResponse
     {
         return response()->json($data, $status, [], JSON_PRESERVE_ZERO_FRACTION);
+    }
+
+    /**
+     * JSON + `ETag` (md5 isi) + `Cache-Control: private, no-cache` (selalu divalidasi ulang)
+     * + 304 bila `If-None-Match` cocok. Untuk GET Studio yang besar dan jarang berubah.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function jsonDenganEtag(Request $request, array $data): JsonResponse|Response
+    {
+        $jawaban = $this->json($data);
+        $etag = '"'.md5((string) $jawaban->getContent()).'"';
+
+        if (self::cocokEtag($request, $etag)) {
+            return self::jawab304($etag);
+        }
+
+        return $jawaban->withHeaders(self::headerEtag($etag));
+    }
+
+    /** @param  list<mixed>  $bagian */
+    private static function buatEtag(array $bagian): string
+    {
+        return '"'.md5(json_encode($bagian, JSON_PARTIAL_OUTPUT_ON_ERROR)).'"';
+    }
+
+    /** @return array<string, string> */
+    private static function headerEtag(string $etag): array
+    {
+        return ['ETag' => $etag, 'Cache-Control' => 'private, no-cache'];
+    }
+
+    private static function jawab304(string $etag): Response
+    {
+        return response('', 304, self::headerEtag($etag));
+    }
+
+    private static function cocokEtag(Request $request, string $etag): bool
+    {
+        $kirim = trim((string) $request->header('If-None-Match'));
+
+        if ($kirim === '') {
+            return false;
+        }
+
+        foreach (explode(',', $kirim) as $kandidat) {
+            $kandidat = trim($kandidat);
+
+            if ($kandidat === '*' || preg_replace('/^W\//', '', $kandidat) === $etag) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
