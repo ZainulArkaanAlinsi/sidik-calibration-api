@@ -17,7 +17,10 @@ use Illuminate\Support\Facades\DB;
  *  b. nama yang sama setelah dinormalkan (huruf besar-kecil, spasi, tanda baca) bila tepat satu baris, lalu serial persis bila tepat satu baris;
  *  c. nilai master: baris standar di organisasi master (`kalibrasi.organisasi_master_id`, hasil
  *     seeder dari workbook master), lalu berkas data master (`thermohygro-lab.json`,
- *     `kalibrasi-ph-meter.json`) — angka yang sama dengan yang dipakai Excel;
+ *     `kalibrasi-ph-meter.json`, dan `standar-master.json` = salinan baris standar seeder, dibuat
+ *     `docs/skrip/gen-standar-master.php`) — angka yang sama dengan yang dipakai Excel. Berkas
+ *     terakhir itu yang menolong saat lab pemanggil ADALAH organisasi master dan baris seeder tidak
+ *     tertanam di sana (produksi: uji alur hanya lulus untuk alat yang standarnya sudah diketik lab);
  *  d. salin nilai master itu jadi baris di organisasi, `perlu_dilengkapi = true`, `sumber = 'master'`.
  *     Idempoten: satu baris per nama+organisasi, juga saat dipanggil bersamaan (kunci baris organisasi).
  *
@@ -168,7 +171,33 @@ class PenyediaStandarMaster
             }
         }
 
-        return null;
+        return $this->dariSalinanSeeder($nama, $kunci);
+    }
+
+    /**
+     * `standar-master.json`: kolom isi standar seeder, apa adanya. Nama (dinormalkan) menang; serial hanya
+     * dipakai bila tepat satu baris yang cocok.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function dariSalinanSeeder(string $nama, string $kunci): ?array
+    {
+        $semua = (array) ($this->baca('standar-master.json')['standards'] ?? []);
+
+        $cocok = array_values(array_filter($semua, fn (array $s): bool => self::normalkan((string) $s['nama']) === $kunci));
+
+        if ($cocok === []) {
+            $cocok = array_values(array_filter($semua, fn (array $s): bool => trim((string) ($s['serial_number'] ?? '')) === $nama));
+
+            if (count($cocok) !== 1) {
+                return null;
+            }
+        }
+
+        return array_intersect_key((array) $cocok[0], array_flip([
+            'nama', 'merk', 'model', 'serial_number', 'no_sertifikat', 'tertelusur_ke', 'berlaku_sampai',
+            'ketidakpastian', 'satuan_ketidakpastian', 'faktor_cakupan', 'drift', 'koefisien_suhu', 'parameter_kondisi',
+        ]));
     }
 
     /** @return array<string, mixed> */

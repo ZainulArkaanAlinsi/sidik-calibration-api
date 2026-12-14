@@ -1,0 +1,2172 @@
+{
+    "_sumber": "Baris `standards` organisasi 1 hasil DatabaseSeeder (jam beku 2024-01-01); dibuat docs/skrip/gen-standar-master.php. Jangan disunting tangan.",
+    "_catatan": "Nilai master untuk PenyediaStandarMaster saat lab tidak punya standar bernama itu. berlaku_sampai kosong = tanggal master tidak diketahui seeder (dilengkapi di Studio).",
+    "standards": [
+        {
+            "nama": "Additel ADT681-05-DP5-MBAR",
+            "merk": "Additel",
+            "model": "ADT681-05-DP5-MBAR",
+            "serial_number": "211H18280008",
+            "no_sertifikat": null,
+            "tertelusur_ke": "BSN-SNSU",
+            "berlaku_sampai": "2027-08-19",
+            "ketidakpastian": 0.003,
+            "satuan_ketidakpastian": "mbar",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Anak Timbangan E2",
+            "merk": "-",
+            "model": "E2",
+            "serial_number": "2434",
+            "no_sertifikat": "2434",
+            "tertelusur_ke": "LK-023-IDN",
+            "berlaku_sampai": "2027-08-21",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "g",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Anak Timbangan E2 1 kg",
+            "merk": "Want Ballance",
+            "model": "E2",
+            "serial_number": "120015",
+            "no_sertifikat": "120015",
+            "tertelusur_ke": "LK-045-IDN",
+            "berlaku_sampai": "2029-02-23",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "mg",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Anak Timbangan E2 200 g",
+            "merk": "Accurate",
+            "model": "Stainless",
+            "serial_number": "75870",
+            "no_sertifikat": "0518/25/KAL/01/2026",
+            "tertelusur_ke": "LK-045-IDN",
+            "berlaku_sampai": "2029-01-22",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "mg",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Anak Timbangan E2 500 g",
+            "merk": "Accurate",
+            "model": "Stainless",
+            "serial_number": "100636",
+            "no_sertifikat": "0221/25/KAL/01/2026",
+            "tertelusur_ke": "LK-045-IDN",
+            "berlaku_sampai": "2029-01-13",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "mg",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Anak Timbangan F1",
+            "merk": "Excellent",
+            "model": "F1",
+            "serial_number": "113106",
+            "no_sertifikat": "113106",
+            "tertelusur_ke": "LK-279-IDN",
+            "berlaku_sampai": "2026-09-18",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "g",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Anak Timbangan F1-10",
+            "merk": "Excellent",
+            "model": "F1",
+            "serial_number": "4321",
+            "no_sertifikat": "4321",
+            "tertelusur_ke": "LK-022-IDN",
+            "berlaku_sampai": "2026-10-21",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "mg",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Anak Timbangan F1-2",
+            "merk": "Accurate",
+            "model": "F1",
+            "serial_number": "45723",
+            "no_sertifikat": "45723",
+            "tertelusur_ke": "LK-045-IDN",
+            "berlaku_sampai": "2028-02-04",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "mg",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Anak Timbangan F1-20",
+            "merk": "Want Ballance",
+            "model": "F1",
+            "serial_number": "130016",
+            "no_sertifikat": "130016",
+            "tertelusur_ke": "LK-045-IDN",
+            "berlaku_sampai": "2028-02-23",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "mg",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Anak Timbangan F1-5",
+            "merk": "Accurate",
+            "model": "F1",
+            "serial_number": "111962",
+            "no_sertifikat": "111962",
+            "tertelusur_ke": "LK-045-IDN",
+            "berlaku_sampai": "2028-02-04",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "mg",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Anak Timbangan F21",
+            "merk": "Sonic",
+            "model": "F2",
+            "serial_number": "A 3659",
+            "no_sertifikat": "A 3659",
+            "tertelusur_ke": "LK-279-IDN",
+            "berlaku_sampai": "2026-09-18",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "g",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Anak Timbangan F22",
+            "merk": "Sonic",
+            "model": "F2",
+            "serial_number": "A 3660",
+            "no_sertifikat": "A 3660",
+            "tertelusur_ke": "LK-279-IDN",
+            "berlaku_sampai": "2026-09-18",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "g",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Anak Timbangan F25",
+            "merk": "Sonic",
+            "model": "F2",
+            "serial_number": "A 3661",
+            "no_sertifikat": "A 3661",
+            "tertelusur_ke": "LK-279-IDN",
+            "berlaku_sampai": "2026-09-18",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "g",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Anak Timbangan M2",
+            "merk": "RC",
+            "model": "M2",
+            "serial_number": "A-J",
+            "no_sertifikat": "A-J",
+            "tertelusur_ke": "LK-279-IDN",
+            "berlaku_sampai": "2026-09-18",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "g",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Analytical Balance",
+            "merk": "Mettler Toledo",
+            "model": "XS204",
+            "serial_number": "1129063525",
+            "no_sertifikat": "1129063525",
+            "tertelusur_ke": "LK-305-IDN",
+            "berlaku_sampai": "2026-01-19",
+            "ketidakpastian": 0.0011,
+            "satuan_ketidakpastian": "g",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Analytical Balance Fujitsu FS-AR210",
+            "merk": "Fujitsu",
+            "model": "FS-AR210",
+            "serial_number": "INS-N1600555",
+            "no_sertifikat": "INS-N1600555",
+            "tertelusur_ke": "LK-285-IDN",
+            "berlaku_sampai": null,
+            "ketidakpastian": 0.00074,
+            "satuan_ketidakpastian": "g",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Caliper Checker",
+            "merk": "Metrology",
+            "model": "CMG-9060C",
+            "serial_number": "800035",
+            "no_sertifikat": "800035",
+            "tertelusur_ke": "LK-404-IDN",
+            "berlaku_sampai": "2028-01-09",
+            "ketidakpastian": 4.1,
+            "satuan_ketidakpastian": "µm",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Chlorine Standar Cuvettes 1.83 mg/L",
+            "merk": "Supelco/Merck",
+            "model": null,
+            "serial_number": "LRAD8911",
+            "no_sertifikat": "LRAD8911",
+            "tertelusur_ke": "Merck KGaA",
+            "berlaku_sampai": "2027-04-30",
+            "ketidakpastian": 0.06,
+            "satuan_ketidakpastian": "mg/L",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Chlorine Standard Solution 1.74 mg/L",
+            "merk": "Supelco/Merck",
+            "model": null,
+            "serial_number": "QC1065-2ML",
+            "no_sertifikat": "QC1065-2ML",
+            "tertelusur_ke": "Merck KGaA",
+            "berlaku_sampai": "2027-04-30",
+            "ketidakpastian": 0.09,
+            "satuan_ketidakpastian": "mg/L",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Conductivity Std Solution 111 mS/cm",
+            "merk": "Supelco/Merck",
+            "model": null,
+            "serial_number": "HC56824055",
+            "no_sertifikat": "HC56824055",
+            "tertelusur_ke": "Merck KGaA",
+            "berlaku_sampai": "2028-04-30",
+            "ketidakpastian": 1.6,
+            "satuan_ketidakpastian": "mS/cm",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": {
+                "a": 0.0042,
+                "b": 1.732,
+                "c": 64.88
+            },
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Conductivity Std Solution 1412 µS/cm",
+            "merk": "Supelco/Merck",
+            "model": null,
+            "serial_number": "LRAD9052",
+            "no_sertifikat": "LRAD9052",
+            "tertelusur_ke": "Merck KGaA",
+            "berlaku_sampai": "2027-06-10",
+            "ketidakpastian": 8,
+            "satuan_ketidakpastian": "µS/cm",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": {
+                "a": 0,
+                "b": 0,
+                "c": 1412
+            },
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Conductivity Std Solution 25 µS/cm",
+            "merk": "Supelco/Merck",
+            "model": null,
+            "serial_number": "LRAD7693",
+            "no_sertifikat": "LRAD7693",
+            "tertelusur_ke": "Merck KGaA",
+            "berlaku_sampai": "2027-02-01",
+            "ketidakpastian": 0.5,
+            "satuan_ketidakpastian": "µS/cm",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": {
+                "a": 0,
+                "b": 0,
+                "c": 25
+            },
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Digital Caliper",
+            "merk": "Tesa",
+            "model": "Cal-IP67",
+            "serial_number": "LPI-0368",
+            "no_sertifikat": "LPI-0368",
+            "tertelusur_ke": "LK-285-IDN",
+            "berlaku_sampai": "2026-07-25",
+            "ketidakpastian": 0.015,
+            "satuan_ketidakpastian": "mm",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Digital Microscope",
+            "merk": "Dino-Lite",
+            "model": "AF3113",
+            "serial_number": "B1401068",
+            "no_sertifikat": "B1401068",
+            "tertelusur_ke": "LK-410-IDN",
+            "berlaku_sampai": "2028-02-13",
+            "ketidakpastian": 0.0064,
+            "satuan_ketidakpastian": "mm",
+            "faktor_cakupan": 2.02,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Druck DPI611-07G",
+            "merk": "GE",
+            "model": "Druck DPI611-07G",
+            "serial_number": "5568079",
+            "no_sertifikat": null,
+            "tertelusur_ke": "LK-045-IDN",
+            "berlaku_sampai": "2027-04-29",
+            "ketidakpastian": 0.09,
+            "satuan_ketidakpastian": "kPa",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Druck DPI611-13G",
+            "merk": "GE",
+            "model": "Druck DPI611-13G",
+            "serial_number": "5608066",
+            "no_sertifikat": null,
+            "tertelusur_ke": "LK-460-IDN",
+            "berlaku_sampai": "2028-04-02",
+            "ketidakpastian": 0.079,
+            "satuan_ketidakpastian": "psi",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Electronic Balance  Mettler",
+            "merk": "Mettler Toledo",
+            "model": "IND690",
+            "serial_number": "3127471",
+            "no_sertifikat": "3127471",
+            "tertelusur_ke": "LK-305-IDN",
+            "berlaku_sampai": "2026-01-19",
+            "ketidakpastian": 0.32,
+            "satuan_ketidakpastian": "g",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Electronic Balance Excellent",
+            "merk": "Excellent",
+            "model": "DJ",
+            "serial_number": "HSEX1403752",
+            "no_sertifikat": "HSEX1403752",
+            "tertelusur_ke": "LK-305-IDN",
+            "berlaku_sampai": "2026-01-19",
+            "ketidakpastian": 0.007,
+            "satuan_ketidakpastian": "g",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Electronic Balance Fujitsu",
+            "merk": "Fujitsu",
+            "model": "FSR-A",
+            "serial_number": "SIDIK/134/2024",
+            "no_sertifikat": "SIDIK/134/2024",
+            "tertelusur_ke": "LK-305-IDN",
+            "berlaku_sampai": "2026-01-19",
+            "ketidakpastian": 0.0019,
+            "satuan_ketidakpastian": "g",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Filter Standard 1",
+            "merk": "PG.Instrument/Holmium Oxide",
+            "model": null,
+            "serial_number": "SPG080982.A",
+            "no_sertifikat": "SPG080982.A",
+            "tertelusur_ke": "BSN-SNSU",
+            "berlaku_sampai": "2027-04-15",
+            "ketidakpastian": 0.1,
+            "satuan_ketidakpastian": "nm",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Filter Standard 2",
+            "merk": "PG.Instrument/Didynium",
+            "model": null,
+            "serial_number": "SPG080982.B",
+            "no_sertifikat": "SPG080982.B",
+            "tertelusur_ke": "BSN-SNSU",
+            "berlaku_sampai": "2027-04-15",
+            "ketidakpastian": 0.2,
+            "satuan_ketidakpastian": "nm",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Filter Standard 3",
+            "merk": "PG.Instrument/Filter1,2,3",
+            "model": null,
+            "serial_number": "SPG080982.C",
+            "no_sertifikat": "SPG080982.C",
+            "tertelusur_ke": "BSN-SNSU",
+            "berlaku_sampai": "2027-04-15",
+            "ketidakpastian": 0.5,
+            "satuan_ketidakpastian": "%T",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Gauge Block Set Grade 0",
+            "merk": "Mitutoyo",
+            "model": "516-905",
+            "serial_number": "GB-STD-001",
+            "no_sertifikat": "SNSU/2025/P-0142",
+            "tertelusur_ke": "SNSU-BSN",
+            "berlaku_sampai": null,
+            "ketidakpastian": 0.0004,
+            "satuan_ketidakpastian": "mm",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Gauge Block Standard",
+            "merk": "Metrology",
+            "model": "GB-9122-0",
+            "serial_number": "160006",
+            "no_sertifikat": "160006",
+            "tertelusur_ke": "LK-410-IDN",
+            "berlaku_sampai": "2026-01-24",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "µm",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Infrared Tachometer NK-300",
+            "merk": "NKTECH",
+            "model": "NK-300",
+            "serial_number": "1186.01.23-1",
+            "no_sertifikat": "1186.01.23-1",
+            "tertelusur_ke": "LK-305-IDN",
+            "berlaku_sampai": "2026-07-04",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "rpm",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Load Cell 100 kN",
+            "merk": "Uscell",
+            "model": "ST2-C3-10+",
+            "serial_number": "J10CC13283",
+            "no_sertifikat": null,
+            "tertelusur_ke": "LK-057-IDN",
+            "berlaku_sampai": "2026-12-17",
+            "ketidakpastian": 0.13,
+            "satuan_ketidakpastian": "% reading",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Load Cell 3000 kN",
+            "merk": "Matest",
+            "model": "C-140-08",
+            "serial_number": "C-140-BZ/0008",
+            "no_sertifikat": null,
+            "tertelusur_ke": "LK-013-IDN",
+            "berlaku_sampai": "2027-09-10",
+            "ketidakpastian": 0.36,
+            "satuan_ketidakpastian": "% reading",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Load Cell 5 kN",
+            "merk": "Usscell/STI-C3-500kg",
+            "model": "STI-C3-500kg",
+            "serial_number": "LC-01-SDK",
+            "no_sertifikat": null,
+            "tertelusur_ke": "LK-057-IDN",
+            "berlaku_sampai": "2027-06-13",
+            "ketidakpastian": 0.4,
+            "satuan_ketidakpastian": "% reading",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Oxygen Standard Solution 5.51 mg/L",
+            "merk": "Supelco/Merck",
+            "model": null,
+            "serial_number": "LRAD9311",
+            "no_sertifikat": "LRAD9311",
+            "tertelusur_ke": "Merck KGaA",
+            "berlaku_sampai": "2026-06-28",
+            "ketidakpastian": 0.08,
+            "satuan_ketidakpastian": "mg/L",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Oxygen Standard Solution 8.77 mg/L",
+            "merk": "Supelco/Merck",
+            "model": null,
+            "serial_number": "LRAD6897",
+            "no_sertifikat": "LRAD6897",
+            "tertelusur_ke": "Merck KGaA",
+            "berlaku_sampai": "2025-09-30",
+            "ketidakpastian": 0.15,
+            "satuan_ketidakpastian": "mg/L",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "PRT Pt-100",
+            "merk": null,
+            "model": "PT100",
+            "serial_number": "SH1/20",
+            "no_sertifikat": "SH1/20",
+            "tertelusur_ke": "SNSU-BSN",
+            "berlaku_sampai": "2027-02-14",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "°C",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Pressure Disk Logger",
+            "merk": "Tecnosoft",
+            "model": "PressureDisk",
+            "serial_number": "3501009550",
+            "no_sertifikat": "3501009550",
+            "tertelusur_ke": "SNSU-BSN",
+            "berlaku_sampai": "2025-11-14",
+            "ketidakpastian": 0.0046,
+            "satuan_ketidakpastian": "Bar",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Refractometer Std Solution 1.33659 n20D",
+            "merk": "Bellingham+Stanley/AG2.5",
+            "model": null,
+            "serial_number": "BSAG2.5-0034",
+            "no_sertifikat": "BSAG2.5-0034",
+            "tertelusur_ke": "B+S",
+            "berlaku_sampai": "2027-03-18",
+            "ketidakpastian": 2.6e-5,
+            "satuan_ketidakpastian": "n20D",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Refractometer Std Solution 1.39986 n20D",
+            "merk": "Bellingham+Stanley/AG40",
+            "model": null,
+            "serial_number": "BSAG40-0071",
+            "no_sertifikat": "BSAG40-0071",
+            "tertelusur_ke": "B+S",
+            "berlaku_sampai": "2026-12-23",
+            "ketidakpastian": 3.7e-5,
+            "satuan_ketidakpastian": "n20D",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Refractometer Std Solution 2.5 oBrix",
+            "merk": "Bellingham+Stanley/AG2.5",
+            "model": null,
+            "serial_number": "BSAG2.5-0034",
+            "no_sertifikat": "BSAG2.5-0034",
+            "tertelusur_ke": "B+S",
+            "berlaku_sampai": "2027-03-18",
+            "ketidakpastian": 0.018,
+            "satuan_ketidakpastian": "°Brix",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Refractometer Std Solution 40 oBrix",
+            "merk": "Bellingham+Stanley/AG40",
+            "model": null,
+            "serial_number": "BSAG40-0071",
+            "no_sertifikat": "BSAG40-0071",
+            "tertelusur_ke": "B+S",
+            "berlaku_sampai": "2026-12-23",
+            "ketidakpastian": 0.019,
+            "satuan_ketidakpastian": "°Brix",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "SPMK 700",
+            "merk": "SPMK",
+            "model": "SPMK 700",
+            "serial_number": "223180480",
+            "no_sertifikat": null,
+            "tertelusur_ke": "LK-025-IDN",
+            "berlaku_sampai": "2026-08-05",
+            "ketidakpastian": 0.12,
+            "satuan_ketidakpastian": "bar",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Semi Micro Balance",
+            "merk": "OHAUS",
+            "model": "PIONEER/PX85",
+            "serial_number": "C543502629",
+            "no_sertifikat": "C543502629",
+            "tertelusur_ke": "LK-064-IDN",
+            "berlaku_sampai": "2026-01-26",
+            "ketidakpastian": 9.7e-5,
+            "satuan_ketidakpastian": "g",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Standar Gas Mixture (CH4)",
+            "merk": "Rigas",
+            "model": "Methane (CH4) 2.5%(50%LEL)",
+            "serial_number": "WO0125576",
+            "no_sertifikat": "WO0125576",
+            "tertelusur_ke": "Rigas",
+            "berlaku_sampai": "2028-10-16",
+            "ketidakpastian": 2.5,
+            "satuan_ketidakpastian": "%LEL",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Standar Gas Mixture (CO)",
+            "merk": "Rigas",
+            "model": "Carbon Monoxide (CO) 101 Ppm",
+            "serial_number": "WO0125576",
+            "no_sertifikat": "WO0125576",
+            "tertelusur_ke": "Rigas",
+            "berlaku_sampai": "2028-10-16",
+            "ketidakpastian": 5.05,
+            "satuan_ketidakpastian": "ppm",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Standar Gas Mixture (H₂S)",
+            "merk": "Rigas",
+            "model": "Hydrogen Sulfide (H₂S) 25 Ppm",
+            "serial_number": "WO0125576",
+            "no_sertifikat": "WO0125576",
+            "tertelusur_ke": "Rigas",
+            "berlaku_sampai": "2028-10-16",
+            "ketidakpastian": 1.25,
+            "satuan_ketidakpastian": "ppm",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Standar Gas Mixture (O2)",
+            "merk": "Rigas",
+            "model": "Oxygen (O2) 17.9%",
+            "serial_number": "WO0125576",
+            "no_sertifikat": "WO0125576",
+            "tertelusur_ke": "Rigas",
+            "berlaku_sampai": "2028-10-16",
+            "ketidakpastian": 0.895,
+            "satuan_ketidakpastian": "%",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Stopwatch SW-1",
+            "merk": "CASIO",
+            "model": "Digital",
+            "serial_number": "SW-1",
+            "no_sertifikat": "SW-1",
+            "tertelusur_ke": "LK-361-IDN",
+            "berlaku_sampai": "2026-12-15",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "s",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "TH-1",
+            "merk": null,
+            "model": null,
+            "serial_number": "TH-1",
+            "no_sertifikat": "LK-285-IDN",
+            "tertelusur_ke": "LK-285-IDN",
+            "berlaku_sampai": "2027-09-12",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": null,
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": {
+                "suhu": {
+                    "u95": 1.7,
+                    "titik": [
+                        {
+                            "indexed_value": 15.42,
+                            "instrument": 15,
+                            "correction": 0.46,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 19.3,
+                            "instrument": 19.5,
+                            "correction": -0.16,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 29.69,
+                            "instrument": 29.1,
+                            "correction": 0.55,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 39.48,
+                            "instrument": 39.3,
+                            "correction": 0.14,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 49.21,
+                            "instrument": 49.9,
+                            "correction": -0.71,
+                            "u95": 1.7
+                        }
+                    ]
+                },
+                "kelembaban": {
+                    "u95": 4.8,
+                    "titik": [
+                        {
+                            "indexed_value": 29.6,
+                            "instrument": 30,
+                            "correction": -0.4,
+                            "u95": 4.9
+                        },
+                        {
+                            "indexed_value": 48.04,
+                            "instrument": 50,
+                            "correction": -1.96,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 68.74,
+                            "instrument": 70,
+                            "correction": -0.86,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 77.58,
+                            "instrument": 80,
+                            "correction": -2.02,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 87.31,
+                            "instrument": 89,
+                            "correction": -1.29,
+                            "u95": 4.8
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "nama": "TH-2",
+            "merk": null,
+            "model": null,
+            "serial_number": "TH-2",
+            "no_sertifikat": "LK-285-IDN",
+            "tertelusur_ke": "LK-285-IDN",
+            "berlaku_sampai": "2027-09-12",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": null,
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": {
+                "suhu": {
+                    "u95": 1.7,
+                    "titik": [
+                        {
+                            "indexed_value": 14.81,
+                            "instrument": 15,
+                            "correction": -0.15,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 19.77,
+                            "instrument": 20.2,
+                            "correction": -0.39,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 29.81,
+                            "instrument": 30,
+                            "correction": -0.23,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 39.53,
+                            "instrument": 40.1,
+                            "correction": -0.53,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 49.74,
+                            "instrument": 50,
+                            "correction": -0.22,
+                            "u95": 1.7
+                        }
+                    ]
+                },
+                "kelembaban": {
+                    "u95": 4.8,
+                    "titik": [
+                        {
+                            "indexed_value": 30.02,
+                            "instrument": 30,
+                            "correction": -0.38,
+                            "u95": 4.9
+                        },
+                        {
+                            "indexed_value": 49,
+                            "instrument": 50,
+                            "correction": -1,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 68.32,
+                            "instrument": 70,
+                            "correction": -1.28,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 78.07,
+                            "instrument": 79,
+                            "correction": -0.93,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 86.97,
+                            "instrument": 88,
+                            "correction": -1.43,
+                            "u95": 4.8
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "nama": "TH-3",
+            "merk": null,
+            "model": null,
+            "serial_number": "TH-3",
+            "no_sertifikat": "LK-285-IDN",
+            "tertelusur_ke": "LK-285-IDN",
+            "berlaku_sampai": "2027-09-12",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": null,
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": {
+                "suhu": {
+                    "u95": 1.7,
+                    "titik": [
+                        {
+                            "indexed_value": 14.72,
+                            "instrument": 15,
+                            "correction": -0.32,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 19.83,
+                            "instrument": 20.3,
+                            "correction": -0.43,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 29.87,
+                            "instrument": 30.5,
+                            "correction": -0.59,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 39.64,
+                            "instrument": 40.2,
+                            "correction": -0.52,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 50.14,
+                            "instrument": 50.3,
+                            "correction": -0.2,
+                            "u95": 1.7
+                        }
+                    ]
+                },
+                "kelembaban": {
+                    "u95": 4.8,
+                    "titik": [
+                        {
+                            "indexed_value": 29.02,
+                            "instrument": 30,
+                            "correction": -1.38,
+                            "u95": 4.9
+                        },
+                        {
+                            "indexed_value": 47.05,
+                            "instrument": 50,
+                            "correction": -2.55,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 67.94,
+                            "instrument": 70,
+                            "correction": -2.06,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 77.06,
+                            "instrument": 80,
+                            "correction": -2.94,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 86.28,
+                            "instrument": 90,
+                            "correction": -3.32,
+                            "u95": 4.8
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "nama": "TH-4",
+            "merk": null,
+            "model": null,
+            "serial_number": "TH-4",
+            "no_sertifikat": "LK-285-IDN",
+            "tertelusur_ke": "LK-285-IDN",
+            "berlaku_sampai": "2027-09-12",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": null,
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": {
+                "suhu": {
+                    "u95": 1.7,
+                    "titik": [
+                        {
+                            "indexed_value": 14.39,
+                            "instrument": 15,
+                            "correction": -0.65,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 19.37,
+                            "instrument": 20,
+                            "correction": -0.59,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 29.14,
+                            "instrument": 30,
+                            "correction": -0.82,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 39.63,
+                            "instrument": 40,
+                            "correction": -0.41,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 50.13,
+                            "instrument": 50,
+                            "correction": 0.13,
+                            "u95": 1.7
+                        }
+                    ]
+                },
+                "kelembaban": {
+                    "u95": 4.8,
+                    "titik": [
+                        {
+                            "indexed_value": 28.77,
+                            "instrument": 30,
+                            "correction": -0.83,
+                            "u95": 4.9
+                        },
+                        {
+                            "indexed_value": 47.1,
+                            "instrument": 50,
+                            "correction": -2.5,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 69.18,
+                            "instrument": 70,
+                            "correction": -1.22,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 78.4,
+                            "instrument": 80,
+                            "correction": -1.8,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 87.26,
+                            "instrument": 85,
+                            "correction": -2.34,
+                            "u95": 4.8
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "nama": "TH-5",
+            "merk": null,
+            "model": null,
+            "serial_number": "TH-5",
+            "no_sertifikat": "LK-285-IDN",
+            "tertelusur_ke": "LK-285-IDN",
+            "berlaku_sampai": "2026-06-18",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": null,
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": {
+                "suhu": {
+                    "u95": 1.8,
+                    "titik": [
+                        {
+                            "indexed_value": 21.51,
+                            "instrument": 20.6,
+                            "correction": 0.91,
+                            "u95": 1.8
+                        },
+                        {
+                            "indexed_value": 26.61,
+                            "instrument": 25.8,
+                            "correction": 0.81,
+                            "u95": 1.8
+                        },
+                        {
+                            "indexed_value": 31.71,
+                            "instrument": 30.9,
+                            "correction": 0.81,
+                            "u95": 1.8
+                        },
+                        {
+                            "indexed_value": 40.46,
+                            "instrument": 40,
+                            "correction": 0.46,
+                            "u95": 1.8
+                        },
+                        {
+                            "indexed_value": 51.24,
+                            "instrument": 50.8,
+                            "correction": 0.44,
+                            "u95": 1.8
+                        }
+                    ]
+                },
+                "kelembaban": {
+                    "u95": 4.8,
+                    "titik": [
+                        {
+                            "indexed_value": 29.8,
+                            "instrument": 31,
+                            "correction": -1.2,
+                            "u95": 4.9
+                        },
+                        {
+                            "indexed_value": 49.5,
+                            "instrument": 50,
+                            "correction": -0.5,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 59.41,
+                            "instrument": 60,
+                            "correction": -0.59,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 79.52,
+                            "instrument": 80,
+                            "correction": -0.48,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 84.81,
+                            "instrument": 85,
+                            "correction": -0.19,
+                            "u95": 4.8
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "nama": "TH-6",
+            "merk": null,
+            "model": null,
+            "serial_number": "TH-6",
+            "no_sertifikat": "LK-285-IDN",
+            "tertelusur_ke": "LK-285-IDN",
+            "berlaku_sampai": "2027-09-12",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": null,
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": {
+                "suhu": {
+                    "u95": 1.7,
+                    "titik": [
+                        {
+                            "indexed_value": 14.64,
+                            "instrument": 15,
+                            "correction": -0.32,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 19.33,
+                            "instrument": 19.6,
+                            "correction": -0.23,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 29.75,
+                            "instrument": 29.4,
+                            "correction": 0.35,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 39.34,
+                            "instrument": 39.1,
+                            "correction": 0.2,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 49.95,
+                            "instrument": 49.2,
+                            "correction": 0.73,
+                            "u95": 1.7
+                        }
+                    ]
+                },
+                "kelembaban": {
+                    "u95": 4.8,
+                    "titik": [
+                        {
+                            "indexed_value": 28.67,
+                            "instrument": 30,
+                            "correction": -1.33,
+                            "u95": 4.9
+                        },
+                        {
+                            "indexed_value": 46.83,
+                            "instrument": 50,
+                            "correction": -3.17,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 67.23,
+                            "instrument": 69,
+                            "correction": -2.17,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 76.79,
+                            "instrument": 80,
+                            "correction": -2.81,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 86.52,
+                            "instrument": 89,
+                            "correction": -2.88,
+                            "u95": 4.8
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "nama": "TH-7",
+            "merk": null,
+            "model": null,
+            "serial_number": "TH-7",
+            "no_sertifikat": "LK-285-IDN",
+            "tertelusur_ke": "LK-285-IDN",
+            "berlaku_sampai": "2027-09-12",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": null,
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": {
+                "suhu": {
+                    "u95": 1.7,
+                    "titik": [
+                        {
+                            "indexed_value": 15.32,
+                            "instrument": 15,
+                            "correction": 0.36,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 20.36,
+                            "instrument": 20,
+                            "correction": 0.4,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 30.27,
+                            "instrument": 30,
+                            "correction": 0.31,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 40.78,
+                            "instrument": 40,
+                            "correction": 0.78,
+                            "u95": 1.7
+                        },
+                        {
+                            "indexed_value": 50.49,
+                            "instrument": 50,
+                            "correction": 0.51,
+                            "u95": 1.7
+                        }
+                    ]
+                },
+                "kelembaban": {
+                    "u95": 4.8,
+                    "titik": [
+                        {
+                            "indexed_value": 29.27,
+                            "instrument": 30,
+                            "correction": -0.73,
+                            "u95": 4.9
+                        },
+                        {
+                            "indexed_value": 48.72,
+                            "instrument": 50,
+                            "correction": -0.88,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 69.06,
+                            "instrument": 70,
+                            "correction": -0.54,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 77.54,
+                            "instrument": 80,
+                            "correction": -2.06,
+                            "u95": 4.8
+                        },
+                        {
+                            "indexed_value": 86.4,
+                            "instrument": 89,
+                            "correction": -2.2,
+                            "u95": 4.8
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "nama": "Temperature Calibrator 1",
+            "merk": "Tecnosoft",
+            "model": "SterilDisk",
+            "serial_number": "1011001961",
+            "no_sertifikat": "1011001961",
+            "tertelusur_ke": "SNSU-BSN",
+            "berlaku_sampai": "2025-11-14",
+            "ketidakpastian": 0.43,
+            "satuan_ketidakpastian": "°C",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Temperature Calibrator 2",
+            "merk": "Tecnosoft",
+            "model": "TS01SD",
+            "serial_number": "1011004038",
+            "no_sertifikat": "1011004038",
+            "tertelusur_ke": "SNSU-BSN",
+            "berlaku_sampai": "2025-11-14",
+            "ketidakpastian": 0.44,
+            "satuan_ketidakpastian": "°C",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Temperature Calibrator 3",
+            "merk": "Tecnosoft",
+            "model": "TS01SD",
+            "serial_number": "1011004063",
+            "no_sertifikat": "1011004063",
+            "tertelusur_ke": "SNSU-BSN",
+            "berlaku_sampai": "2025-11-14",
+            "ketidakpastian": 0.44,
+            "satuan_ketidakpastian": "°C",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Temperature Calibrator Constant 40T",
+            "merk": "Constant",
+            "model": "40T",
+            "serial_number": "99875850",
+            "no_sertifikat": "99875850",
+            "tertelusur_ke": "LK-202-IDN",
+            "berlaku_sampai": "2025-08-28",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "°C",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Temperature Calibrator Yokogawa CA 150 Handy Cal",
+            "merk": "Yokogawa",
+            "model": "CA 150 Handy Cal",
+            "serial_number": "23P1005",
+            "no_sertifikat": "23P1005",
+            "tertelusur_ke": "LK-202-IDN",
+            "berlaku_sampai": "2026-08-12",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "°C",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Temperature Humidity Meter",
+            "merk": null,
+            "model": "-",
+            "serial_number": "201701023483",
+            "no_sertifikat": "201701023483",
+            "tertelusur_ke": "LK-361-IDN",
+            "berlaku_sampai": "2027-01-09",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "°C",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Temperature Recorder Graphtech GL840",
+            "merk": "Graphtech",
+            "model": "GL840",
+            "serial_number": "C305B1470",
+            "no_sertifikat": "C305B1470",
+            "tertelusur_ke": "LK-285-IDN",
+            "berlaku_sampai": "2025-06-08",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "°C",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Temperature Recorder Graptech GL840",
+            "merk": "Graptech",
+            "model": "GL840",
+            "serial_number": "C305B1470",
+            "no_sertifikat": "C305B1470",
+            "tertelusur_ke": "LK-285-IDN",
+            "berlaku_sampai": "2027-02-18",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "°C",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Termometer & Sensor Std.",
+            "merk": "Yokogawa",
+            "model": "CA 150 Handy Cal",
+            "serial_number": "23P1005",
+            "no_sertifikat": "23P1005",
+            "tertelusur_ke": "LK-285-IDN",
+            "berlaku_sampai": "2026-08-12",
+            "ketidakpastian": 0.72,
+            "satuan_ketidakpastian": "°C",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Thermobarometer Lutron",
+            "merk": null,
+            "model": null,
+            "serial_number": "AM02225",
+            "no_sertifikat": "LK-172-IDN",
+            "tertelusur_ke": "LK-172-IDN",
+            "berlaku_sampai": "2026-06-26",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": null,
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": {
+                "suhu": {
+                    "u95": 1.2,
+                    "titik": [
+                        {
+                            "indexed_value": 20.1,
+                            "instrument": 20,
+                            "correction": 0.1,
+                            "u95": 1.2
+                        },
+                        {
+                            "indexed_value": 26,
+                            "instrument": 25,
+                            "correction": 1,
+                            "u95": 1.2
+                        },
+                        {
+                            "indexed_value": 29.7,
+                            "instrument": 30,
+                            "correction": -0.3,
+                            "u95": 1.2
+                        },
+                        {
+                            "indexed_value": 34.7,
+                            "instrument": 35,
+                            "correction": -0.3,
+                            "u95": 1.2
+                        },
+                        {
+                            "indexed_value": 39.8,
+                            "instrument": 40,
+                            "correction": -0.2,
+                            "u95": 1.2
+                        }
+                    ]
+                },
+                "kelembaban": {
+                    "u95": 3,
+                    "titik": [
+                        {
+                            "indexed_value": 38,
+                            "instrument": 40,
+                            "correction": -2,
+                            "u95": 3
+                        },
+                        {
+                            "indexed_value": 48.5,
+                            "instrument": 50,
+                            "correction": -1.5,
+                            "u95": 3
+                        },
+                        {
+                            "indexed_value": 59.2,
+                            "instrument": 60,
+                            "correction": -0.8,
+                            "u95": 3
+                        },
+                        {
+                            "indexed_value": 70,
+                            "instrument": 70,
+                            "correction": 0,
+                            "u95": 3
+                        },
+                        {
+                            "indexed_value": 81.1,
+                            "instrument": 80,
+                            "correction": 1.1,
+                            "u95": 3
+                        }
+                    ]
+                },
+                "tekanan": {
+                    "u95": 2,
+                    "titik": [
+                        {
+                            "indexed_value": 931,
+                            "instrument": 930,
+                            "correction": 1,
+                            "u95": 2
+                        },
+                        {
+                            "indexed_value": 941.1,
+                            "instrument": 940,
+                            "correction": 1.1,
+                            "u95": 2
+                        },
+                        {
+                            "indexed_value": 950.9,
+                            "instrument": 950,
+                            "correction": 0.9,
+                            "u95": 2
+                        },
+                        {
+                            "indexed_value": 961.2,
+                            "instrument": 960,
+                            "correction": 1.2,
+                            "u95": 2
+                        },
+                        {
+                            "indexed_value": 971,
+                            "instrument": 970,
+                            "correction": 1,
+                            "u95": 2
+                        },
+                        {
+                            "indexed_value": 981.1,
+                            "instrument": 980,
+                            "correction": 1.1,
+                            "u95": 2
+                        },
+                        {
+                            "indexed_value": 990.6,
+                            "instrument": 990,
+                            "correction": 0.6,
+                            "u95": 2
+                        },
+                        {
+                            "indexed_value": 1001,
+                            "instrument": 1000,
+                            "correction": 1,
+                            "u95": 2
+                        },
+                        {
+                            "indexed_value": 1006,
+                            "instrument": 1005,
+                            "correction": 1,
+                            "u95": 2
+                        }
+                    ]
+                }
+            }
+        },
+        {
+            "nama": "Thermocouple Type K",
+            "merk": null,
+            "model": "Type K",
+            "serial_number": "TC-01,02",
+            "no_sertifikat": "TC-01,02",
+            "tertelusur_ke": "LK-064-IDN",
+            "berlaku_sampai": "2026-09-06",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "°C",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Thermocouple Type N",
+            "merk": null,
+            "model": "Type N",
+            "serial_number": "TCN-06,11",
+            "no_sertifikat": "TCN-06,11",
+            "tertelusur_ke": "LK-064-IDN",
+            "berlaku_sampai": "2026-09-06",
+            "ketidakpastian": null,
+            "satuan_ketidakpastian": "°C",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Timbangan Elektronik Dini Argeo",
+            "merk": "Dini Argeo",
+            "model": "DFWLB-3",
+            "serial_number": "0792531584",
+            "no_sertifikat": "0792531584",
+            "tertelusur_ke": "LK-285-IDN",
+            "berlaku_sampai": "2026-08-08",
+            "ketidakpastian": 0.52,
+            "satuan_ketidakpastian": "kg",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Timbangan Elektronik Mettler",
+            "merk": "Mettler",
+            "model": "DFWLB-3",
+            "serial_number": "0792531584",
+            "no_sertifikat": "0792531584",
+            "tertelusur_ke": "LK-305-IDN",
+            "berlaku_sampai": "2027-01-19",
+            "ketidakpastian": 0.00017,
+            "satuan_ketidakpastian": "kg",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Turbidity Standard 1 NTU",
+            "merk": "Supelco/Merck",
+            "model": null,
+            "serial_number": "LRAD7304",
+            "no_sertifikat": "LRAD7304",
+            "tertelusur_ke": "Merck KGaA",
+            "berlaku_sampai": "2025-12-04",
+            "ketidakpastian": 0.04,
+            "satuan_ketidakpastian": "NTU",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Turbidity Standard 100 NTU",
+            "merk": "Supelco/Merck",
+            "model": null,
+            "serial_number": "LRAD7305",
+            "no_sertifikat": "LRAD7305",
+            "tertelusur_ke": "Merck KGaA",
+            "berlaku_sampai": "2025-11-03",
+            "ketidakpastian": 3,
+            "satuan_ketidakpastian": "NTU",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Turbidity Standard 1000 NTU",
+            "merk": "Supelco/Merck",
+            "model": null,
+            "serial_number": "LRAD7089",
+            "no_sertifikat": "LRAD7089",
+            "tertelusur_ke": "Merck KGaA",
+            "berlaku_sampai": "2025-12-19",
+            "ketidakpastian": 21,
+            "satuan_ketidakpastian": "NTU",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Ultrasonic Flowmeter",
+            "merk": "Krohne",
+            "model": "UFC300",
+            "serial_number": "A18P045140",
+            "no_sertifikat": "A18P045140",
+            "tertelusur_ke": "LK-285-IDN",
+            "berlaku_sampai": "2026-08-08",
+            "ketidakpastian": 1.5,
+            "satuan_ketidakpastian": "% of reading",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Ultrasonic Thickness Gauge",
+            "merk": null,
+            "model": "TM-8812",
+            "serial_number": "N889479",
+            "no_sertifikat": "N889479",
+            "tertelusur_ke": null,
+            "berlaku_sampai": "2026-08-01",
+            "ketidakpastian": 0.0096,
+            "satuan_ketidakpastian": "mm",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": null,
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Viscosity Standard Solution 100 cP",
+            "merk": "Paragon Scientific/S60",
+            "model": null,
+            "serial_number": "1241202088",
+            "no_sertifikat": "1241202088",
+            "tertelusur_ke": "Paragon Scientific Limited",
+            "berlaku_sampai": "2028-08-19",
+            "ketidakpastian": 0.169405,
+            "satuan_ketidakpastian": "cP",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": {
+                "tabel": [
+                    {
+                        "suhu": 20,
+                        "nilai": 134,
+                        "u_persen": 0.17
+                    },
+                    {
+                        "suhu": 25,
+                        "nilai": 99.65,
+                        "u_persen": 0.17
+                    },
+                    {
+                        "suhu": 37.78,
+                        "nilai": 51.1,
+                        "u_persen": 0.15
+                    },
+                    {
+                        "suhu": 40,
+                        "nilai": 45.97,
+                        "u_persen": 0.15
+                    },
+                    {
+                        "suhu": 50,
+                        "nilai": 29.75,
+                        "u_persen": 0.13
+                    },
+                    {
+                        "suhu": 60,
+                        "nilai": 20.32,
+                        "u_persen": 0.13
+                    },
+                    {
+                        "suhu": 80,
+                        "nilai": 10.75,
+                        "u_persen": 0.13
+                    },
+                    {
+                        "suhu": 98.89,
+                        "nilai": 6.638,
+                        "u_persen": 0.08
+                    },
+                    {
+                        "suhu": 100,
+                        "nilai": 6.47,
+                        "u_persen": 0.08
+                    }
+                ]
+            },
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Viscosity Standard Solution 1000 cP",
+            "merk": "Paragon Scientific/D1000",
+            "model": null,
+            "serial_number": "1252905118",
+            "no_sertifikat": "1252905118",
+            "tertelusur_ke": "Paragon Scientific Limited",
+            "berlaku_sampai": "2028-11-25",
+            "ketidakpastian": 2.3414,
+            "satuan_ketidakpastian": "cP",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": {
+                "tabel": [
+                    {
+                        "suhu": 20,
+                        "nilai": 1504,
+                        "u_persen": 0.23
+                    },
+                    {
+                        "suhu": 25,
+                        "nilai": 1018,
+                        "u_persen": 0.23
+                    },
+                    {
+                        "suhu": 37.78,
+                        "nilai": 419.5,
+                        "u_persen": 0.19
+                    },
+                    {
+                        "suhu": 40,
+                        "nilai": 364.6,
+                        "u_persen": 0.19
+                    },
+                    {
+                        "suhu": 50,
+                        "nilai": 203.2,
+                        "u_persen": 0.19
+                    },
+                    {
+                        "suhu": 60,
+                        "nilai": 121.3,
+                        "u_persen": 0.17
+                    },
+                    {
+                        "suhu": 80,
+                        "nilai": 51.27,
+                        "u_persen": 0.15
+                    },
+                    {
+                        "suhu": 98.89,
+                        "nilai": 26.8,
+                        "u_persen": 0.13
+                    },
+                    {
+                        "suhu": 100,
+                        "nilai": 25.9,
+                        "u_persen": 0.13
+                    }
+                ]
+            },
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Viscosity Standard Solution 100000 cP",
+            "merk": "Paragon Scientific/RT100000",
+            "model": null,
+            "serial_number": "1251704078",
+            "no_sertifikat": "1251704078",
+            "tertelusur_ke": "Paragon Scientific Limited",
+            "berlaku_sampai": "2028-07-09",
+            "ketidakpastian": 458.2198,
+            "satuan_ketidakpastian": "cP",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": {
+                "tabel": [
+                    {
+                        "suhu": 20,
+                        "nilai": 110487,
+                        "u_persen": 0.46
+                    },
+                    {
+                        "suhu": 25,
+                        "nilai": 99613,
+                        "u_persen": 0.46
+                    },
+                    {
+                        "suhu": 37.78,
+                        "nilai": 71819.056,
+                        "u_persen": 0.46
+                    }
+                ]
+            },
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Viscosity Standard Solution 3000 cP",
+            "merk": "Paragon Scientific/N1400",
+            "model": null,
+            "serial_number": "2241502068",
+            "no_sertifikat": "2241502068",
+            "tertelusur_ke": "Paragon Scientific Limited",
+            "berlaku_sampai": "2028-06-19",
+            "ketidakpastian": 9.9675,
+            "satuan_ketidakpastian": "cP",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": {
+                "tabel": [
+                    {
+                        "suhu": 20,
+                        "nilai": 5082,
+                        "u_persen": 0.25
+                    },
+                    {
+                        "suhu": 25,
+                        "nilai": 3987,
+                        "u_persen": 0.25
+                    },
+                    {
+                        "suhu": 37.78,
+                        "nilai": 1613,
+                        "u_persen": 0.23
+                    },
+                    {
+                        "suhu": 40,
+                        "nilai": 1419,
+                        "u_persen": 0.23
+                    },
+                    {
+                        "suhu": 50,
+                        "nilai": 781.9,
+                        "u_persen": 0.21
+                    },
+                    {
+                        "suhu": 60,
+                        "nilai": 458.9,
+                        "u_persen": 0.19
+                    },
+                    {
+                        "suhu": 80,
+                        "nilai": 185.7,
+                        "u_persen": 0.19
+                    },
+                    {
+                        "suhu": 98.89,
+                        "nilai": 92.55,
+                        "u_persen": 0.17
+                    },
+                    {
+                        "suhu": 100,
+                        "nilai": 89.18,
+                        "u_persen": 0.17
+                    }
+                ]
+            },
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "Viscosity Standard Solution 60000 cP",
+            "merk": "Paragon Scientific/N18000",
+            "model": null,
+            "serial_number": "4230901097",
+            "no_sertifikat": "4230901097",
+            "tertelusur_ke": "Paragon Scientific Limited",
+            "berlaku_sampai": "2027-09-24",
+            "ketidakpastian": 135.7069,
+            "satuan_ketidakpastian": "cP",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": {
+                "tabel": [
+                    {
+                        "suhu": 20,
+                        "nilai": 95192,
+                        "u_persen": 0.23
+                    },
+                    {
+                        "suhu": 25,
+                        "nilai": 59003,
+                        "u_persen": 0.23
+                    },
+                    {
+                        "suhu": 37.78,
+                        "nilai": 19259,
+                        "u_persen": 0.23
+                    },
+                    {
+                        "suhu": 40,
+                        "nilai": 16096,
+                        "u_persen": 0.23
+                    },
+                    {
+                        "suhu": 50,
+                        "nilai": 7489,
+                        "u_persen": 0.22
+                    },
+                    {
+                        "suhu": 60,
+                        "nilai": 3732,
+                        "u_persen": 0.22
+                    },
+                    {
+                        "suhu": 80,
+                        "nilai": 1117,
+                        "u_persen": 0.2
+                    },
+                    {
+                        "suhu": 98.89,
+                        "nilai": 432.7,
+                        "u_persen": 0.17
+                    },
+                    {
+                        "suhu": 100,
+                        "nilai": 411.3,
+                        "u_persen": 0.17
+                    }
+                ]
+            },
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "pH Buffer Solution 10",
+            "merk": "Supelco/Merck",
+            "model": null,
+            "serial_number": "HC45400338",
+            "no_sertifikat": "HC45400338",
+            "tertelusur_ke": "Merck KGaA",
+            "berlaku_sampai": "2027-07-31",
+            "ketidakpastian": 0.03,
+            "satuan_ketidakpastian": "pH",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": {
+                "a": 9.0e-5,
+                "b": -0.0148,
+                "c": 10.262
+            },
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "pH Buffer Solution 4",
+            "merk": "Supelco/Merck",
+            "model": null,
+            "serial_number": "HC32513535",
+            "no_sertifikat": "HC32513535",
+            "tertelusur_ke": "Merck KGaA",
+            "berlaku_sampai": "2026-07-31",
+            "ketidakpastian": 0.02,
+            "satuan_ketidakpastian": "pH",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": {
+                "a": 3.0e-5,
+                "b": -0.0023,
+                "c": 4.0455
+            },
+            "parameter_kondisi": null
+        },
+        {
+            "nama": "pH Buffer Solution 7",
+            "merk": "Supelco/Merck",
+            "model": null,
+            "serial_number": "HC46341939",
+            "no_sertifikat": "HC46341939",
+            "tertelusur_ke": "Merck KGaA",
+            "berlaku_sampai": "2027-12-17",
+            "ketidakpastian": 0.02,
+            "satuan_ketidakpastian": "pH",
+            "faktor_cakupan": 2,
+            "drift": null,
+            "koefisien_suhu": {
+                "a": 8.0e-5,
+                "b": -0.0076,
+                "c": 7.1182
+            },
+            "parameter_kondisi": null
+        }
+    ]
+}
