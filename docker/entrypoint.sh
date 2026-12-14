@@ -315,7 +315,7 @@ fi
 #
 # Semuanya bergantung HANYA pada kode (SHA deploy) + isi database, jadi cukup jalan sekali per SHA.
 # Penanda disimpan di database (cache store `database`, `php artisan boot:penanda`) — disk container
-# Render free sementara, penanda berkas tidak bertahan melewati tidur/bangun. Kunci = SHA + saklar
+# Render free sementara, penanda berkas tidak bertahan melewati tidur/bangun. Kunci = SHA + tanggal UTC (paling banyak sekali sehari, supaya baris kemampuan/DB hasil pulih pulih sendiri) + saklar
 # yang memengaruhi tugas ini. Tanpa SHA (mis. lokal) tidak ada penanda: selalu jalan. Penanda ditulis
 # HANYA bila semua tugas keluar 0; satu gagal = boot berikutnya mengulang. Database direset = penanda
 # ikut hilang. Yang TETAP tiap boot (bukan di sini): migrate, trigger, akun:*, dry-run acuan
@@ -407,7 +407,7 @@ php artisan direktori:impor-lokal database/direktori/indonetwork.csv \
 kunci_tugas_sekali() {
     VERSI_DEPLOY="${RENDER_GIT_COMMIT:-${APP_COMMIT:-}}"
     [ -n "${VERSI_DEPLOY}" ] || { echo ""; return 0; }
-    echo "${VERSI_DEPLOY}|${DATA_ACUAN_SUMBER:-json}|${ACUAN_SAMAKAN_JSON_ON_BOOT:-true}|${FORMULIR_SEMAI_ON_BOOT:-true}"
+    echo "${VERSI_DEPLOY}|$(date -u +%Y-%m-%d)|${DATA_ACUAN_SUMBER:-json}|${ACUAN_SAMAKAN_JSON_ON_BOOT:-true}|${FORMULIR_SEMAI_ON_BOOT:-true}"
 }
 
 KUNCI_SEKALI="$(kunci_tugas_sekali)"

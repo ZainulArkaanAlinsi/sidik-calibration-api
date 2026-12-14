@@ -74,6 +74,8 @@ Urutan migrasi Aiven → TiDB: (1) `db:cadangkan` terakhir (atau `--koneksi=prod
 (5) `acuan:pasang-trigger` bila tujuannya MySQL. Uji pemulihan ke MySQL/TiDB kosong minimal sekali sebelum
 21 Des; cadangan yang belum pernah dipulihkan belum terbukti.
 
+Sesudah `db:pulihkan`, hapus kunci cache `boot.tugas_sekali.kunci` (atau tunggu hari UTC berikutnya / deploy baru) supaya tugas sekali-jalan boot (kemampuan, formulir, direktori) jalan lagi.
+
 ## Variabel
 
 `CADANGAN_KUNCI` (opsional, format `base64:...`), `CADANGAN_DISK` (bawaan `arsip`), `DB_TIDB_*` (hanya untuk

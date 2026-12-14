@@ -319,6 +319,12 @@ class BerkasPdfSertifikat
             return null;
         }
 
+        // Berkas di path yang sama berganti isi: naikkan updated_at supaya ETag unduhan (path+ukuran+updated_at)
+        // ikut berubah walau ukurannya sama. Lewat query (tanpa event/audit model).
+        $sekarang = now();
+        Certificate::query()->whereKey($sertifikat->getKey())->update(['updated_at' => $sekarang]);
+        $sertifikat->updated_at = $sekarang;
+
         if ($paksa) {
             // Bukan `warning`: dicetak ulang atas permintaan, bukan karena ada
             // yang rusak. Tapi tetap DICATAT — berkas yang dipegang pelanggan

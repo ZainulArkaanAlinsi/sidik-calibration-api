@@ -11,6 +11,7 @@ use App\Models\EquipmentCategory;
 use App\Models\Organization;
 use App\Models\Standard;
 use App\Models\User;
+use App\Services\BerkasPdfSertifikat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -110,6 +111,22 @@ class CertificateApiTest extends TestCase
         $this->actingAs($this->teknisi)
             ->get("/api/certificates/{$sertifikat->id}/download", ['If-None-Match' => $etag])
             ->assertOk();
+    }
+
+    public function test_cetak_ulang_paksa_dengan_ukuran_sama_mengubah_etag(): void
+    {
+        $sertifikat = $this->terbitkanSertifikat($this->teknisi);
+        $sertifikat->forceFill(['updated_at' => now()->subHour()])->saveQuietly();
+        $etag = $this->actingAs($this->teknisi)->get("/api/certificates/{$sertifikat->id}/download")->headers->get('ETag');
+
+        $isi = Storage::disk('arsip')->get($sertifikat->pdf_path);
+        $this->assertNotNull(app(BerkasPdfSertifikat::class)->cetakUlang($sertifikat->fresh()));
+        Storage::disk('arsip')->put($sertifikat->pdf_path, $isi); // ukuran identik
+
+        $baru = $this->actingAs($this->teknisi)
+            ->get("/api/certificates/{$sertifikat->id}/download", ['If-None-Match' => $etag])
+            ->assertOk()->headers->get('ETag');
+        $this->assertNotSame($etag, $baru);
     }
 
     public function test_unduh_berkas_raib_tetap_dibangun_ulang_dari_snapshot(): void

@@ -42,6 +42,8 @@ esac
 [ "$1" = "$GAGAL_PERINTAH" ] && exit 1
 exit 0
 SH;
+        file_put_contents($this->dir.'/bin/date', "#!/bin/sh\necho \"\${FAKE_TGL:-2026-12-14}\"\n");
+        chmod($this->dir.'/bin/date', 0755);
         file_put_contents($this->dir.'/bin/php', str_replace("\r", '', $fake));
         chmod($this->dir.'/bin/php', 0755);
     }
@@ -75,6 +77,16 @@ SH;
         $this->assertSame(4, $this->hitung('direktori:impor-lokal'));
     }
 
+    public function test_hari_baru_dengan_sha_sama_menjalankan_tugas_lagi(): void
+    {
+        $this->boot('ddd', '', '2026-12-14');
+        $this->boot('ddd', '', '2026-12-14');
+        $this->assertSame(1, $this->hitung('kemampuan:pastikan'));
+
+        $this->boot('ddd', '', '2026-12-15');
+        $this->assertSame(2, $this->hitung('kemampuan:pastikan'));
+    }
+
     public function test_tugas_gagal_tidak_menulis_penanda_dan_boot_berikutnya_mengulang(): void
     {
         $this->boot('ccc', 'formulir:impor-awal');
@@ -104,7 +116,7 @@ SH;
         $this->artisan('boot:penanda cek --kunci=')->assertExitCode(1);
     }
 
-    private function boot(string $sha, string $gagal = ''): void
+    private function boot(string $sha, string $gagal = '', string $tgl = '2026-12-14'): void
     {
         $p = new Process(['sh', '-c', '. '.escapeshellarg($this->dir.'/blok.sh')], null, [
             'PATH' => $this->dir.'/bin:'.getenv('PATH'),
@@ -114,6 +126,7 @@ SH;
             'APP_COMMIT' => '',
             'GAGAL_PERINTAH' => $gagal,
             'DATA_ACUAN_SUMBER' => 'db',
+            'FAKE_TGL' => $tgl,
         ]);
         $p->run();
         $this->assertSame(0, $p->getExitCode(), $p->getErrorOutput());

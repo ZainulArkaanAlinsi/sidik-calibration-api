@@ -508,7 +508,7 @@ class WorkbookController extends Controller
         foreach (explode(',', $kirim) as $kandidat) {
             $kandidat = trim($kandidat);
 
-            if ($kandidat === '*' || preg_replace('/^W\//', '', $kandidat) === $etag) {
+            if (preg_replace('/^W\//', '', $kandidat) === $etag) {
                 return true;
             }
         }
