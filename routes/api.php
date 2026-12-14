@@ -54,6 +54,7 @@ use App\Http\Controllers\Api\Studio\BayanganLembarController;
 use App\Http\Controllers\Api\Studio\HitungWorkbookController;
 use App\Http\Controllers\Api\Studio\ImporWorkbookController;
 use App\Http\Controllers\Api\Studio\ParameterMetodeController;
+use App\Http\Controllers\Api\Studio\RingkasanStudioController;
 use App\Http\Controllers\Api\Studio\StudioAcuanSuntingController;
 use App\Http\Controllers\Api\Studio\StudioAlatStandarController;
 use App\Http\Controllers\Api\Studio\StudioDataController;
@@ -646,6 +647,10 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
     // sudah punya jatah di Lab memakai jatah yang sama itu juga.
     // Kontrak: docs/perintah-frontend-studio-pengguna.md.
     Route::middleware('role:super_admin')->group(function () {
+        // Angka lencana Beranda dalam satu request (cache 30 dtk per organisasi); pengganti 9 GET paralel.
+        Route::get('/ringkasan', RingkasanStudioController::class)
+            ->middleware('throttle:studio-baca');
+
         // Pengguna lab. `storeStudio` membuat akun semua peran lab (admin/teknisi/viewer; keputusan 9 Des).
         // Aturan Lab (`POST /api/users`) tetap admin saja.
         Route::prefix('users')->group(function () {

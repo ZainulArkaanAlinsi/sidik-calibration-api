@@ -4419,6 +4419,30 @@ per kolom, `kategori_kode` bukan id) tidak berubah bentuk.
 - Baris `akreditasi`: mengubah identitas juga butuh `konfirmasi_lampiran: true` (sama dengan angka lampiran).
 - Sertifikat terbit, `uncertainty_calculations`, dan sesi tersimpan tidak disentuh.
 
+## 22D. Studio: ringkasan Beranda — `GET /api/studio/ringkasan` (14 Des 2026)
+
+Satu request menggantikan 9 GET paralel `per_page=1` yang dipakai Beranda hanya untuk angka lencana. Token Studio,
+`role:super_admin` (peran lain `403`, tanpa token `401`), throttle `studio-baca`. Hanya organisasi pemanggil;
+hasil di-cache 30 detik per organisasi (cache store bawaan; `meta.cache_detik`). Tidak ada parameter.
+
+```json
+{ "data": { "akun_menunggu": 1, "pengajuan_akun": 0, "penetapan_menunggu": 0, "pengguna": 5, "pelanggan": 12,
+            "alat": 80, "kemampuan": 40, "sesi_disetujui": 33, "sesi_menunggu_approval": 4 },
+  "meta": { "cache_detik": 30 } }
+```
+
+Tiap angka = `meta.total` daftar aslinya tanpa saringan lain: `akun_menunggu` (`/studio/akun-menunggu`),
+`pengajuan_akun` (`/studio/admin/pengajuan-akun`, status menunggu), `penetapan_menunggu` (penetapan `menunggu_tm` di
+`/studio/parameter-metode`), `pengguna`, `pelanggan` (`/studio/customers`), `alat` (`/studio/equipments`), `kemampuan`,
+`sesi_disetujui` / `sesi_menunggu_approval` (`/studio/sesi?status=`). Satu hitungan gagal = `null` untuk angka itu saja
+(hasil tidak di-cache). Angka bisa tertinggal sampai 30 detik dari daftar aslinya. Kontrak lama tidak berubah.
+
+### 22D.1 `ETag` pada GET workbook (14 Des 2026)
+
+`GET /api/studio/workbook`, `/workbook/{id}`, dan `/workbook/{id}/lembar/{lembar}` kini membawa `ETag` dan
+`Cache-Control: private, no-cache`. Klien yang mengirim `If-None-Match` dengan ETag itu mendapat `304` tanpa isi bila data
+tidak berubah (ETag lembar mencakup isi sel + rentang baris). Bentuk `200` tidak berubah.
+
 ## 23. Studio: standar acuan per alat & Simpan langsung Data Acuan (9 Des 2026)
 
 Keputusan pemilik 9 Des 2026 (`docs/permintaan-user-7.md` §63). Semua di grup Studio (`studio` +
