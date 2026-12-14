@@ -4438,6 +4438,25 @@ Tabel baru `standar_profil` (N:N standar ↔ `kode_profil`). Tanpa baris untuk s
 berubah. Perintah `php artisan standar-profil:semai [--jalankan]` mengisi tabel dari daftar bawaan
 tiap profil (dry-run bawaan).
 
+## 24. Studio: lembar bayangan Micrometer (Lembar Hitung fase 1)
+
+Membandingkan hitungan PHP dengan workbook master untuk satu sesi tersimpan. **Tidak menulis apa
+pun** dan tidak dipakai jalur store/preview/hitung-ulang/validator.
+
+- `GET /api/studio/bayangan-lembar/{calibration}` — `super_admin`, throttle `studio-baca`.
+  Sesi lab lain atau alat bukan Micrometer → 404.
+- `php artisan studio:bayangan-lembar micrometer {--sesi=*} {--json}` — keluar gagal bila ada sesi `gagal`.
+
+Balasan per sesi: `sesi_id`, `nomor_sesi`, `status` (`lolos`|`gagal`), `selisih[]`
+`{titik_ke, kolom, php, lembar, jenis, status, penyimpangan}`. Bila workbook bisa dihitung: `workbook`,
+`varian`, `titik_dibandingkan`, `catatan[]`, `penyimpangan_tercatat[]` (`lantai_cmc_cek_range`,
+`panjang_sensitivitas_f61`, `umur_drift_negatif`: tanggal sesi lebih awal dari tanggal sertifikat
+balok ukur, PHP memakai drift 0, master memakai umur negatif; dimaafkan hanya bila u drift lembar
+persis hasil umur negatif dan turunannya cocok). Bila tidak: `kode` + `alasan`; kode: `varian_tidak_dikenali`,
+`workbook_tidak_ada`, `workbook_ganda`, `struktur_tidak_cocok`, `sel_masukan_berumus`, `sel_galat`
+(termasuk nilai galat Excel dan sel yang hanya punya cache Excel karena nama terdefinisi hilang),
+serta kode gagal mesin hitung Studio.
+
 ## Operasional: kesehatan dan saklar fitur (19 Nov 2026)
 
 Semuanya **aditif**: kunci, rute, dan izin lama tidak berubah. Latar dan keputusan:

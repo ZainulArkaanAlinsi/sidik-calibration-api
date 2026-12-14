@@ -1,0 +1,93 @@
+{
+  "format": 1,
+  "kode_profil": "micrometer",
+  "bukti": [
+    "Alamat dicek 14 Des 2026 ke rumus keempat .xlsm master Micrometer (ModelHitung): PERHITUNGAN!C/D(31+3n) membaca INPUT DATA!D/E(37+3n), I..M membaca G..K, C25..M25 membaca D31,E31,G31..N31, H22..M22 membaca I29..N29, G8/G9 mengalikan F15/F16 dengan faktor satuan, DATABASE!X11 = NOW().",
+    "Sel D(37+3n)/E(37+3n) sebagian master berisi rumus pra-isi ke Standar_GB; itu sel masukan dan satu-satunya rumus yang boleh ditimpa."
+  ],
+  "varian": {
+    "A": "(^| )0 ?25( ?mm)?( |$)",
+    "B": "(^| )25 ?50( ?mm)?( |$)",
+    "C": "(^| )50 ?75( ?mm)?( |$)",
+    "D": "(^| )75 ?100( ?mm)?( |$)"
+  },
+  "jangkar": {
+    "INPUT DATA!D29": "Nominal Balok Ukur (mm)",
+    "PERHITUNGAN!C22": "Nominal Balok Ukur (mm)",
+    "PERHITUNGAN!C29": "Nominal Balok Ukur",
+    "PERHITUNGAN!H29": "Total Nominal",
+    "PERHITUNGAN!AD29": "Koreksi"
+  },
+  "satuan": {
+    "sumber": "spek.micrometer.satuan",
+    "bawaan": "mm",
+    "sel": "INPUT DATA!H14",
+    "kode": {"mm": 1, "inch": 2, "µm": 3},
+    "faktor_ke_mm": {"mm": 1, "inch": 25.4, "µm": 0.001}
+  },
+  "masukan": [
+    {"sel": "INPUT DATA!F15", "sumber": "spek.micrometer.kapasitas_mm", "bagi_faktor_satuan": true},
+    {"sel": "INPUT DATA!F16", "sumber": "spek.micrometer.resolusi_mm", "bagi_faktor_satuan": true},
+    {"sel": "INPUT DATA!F21", "sumber": "sesi.suhu_awal"},
+    {"sel": "INPUT DATA!G21", "sumber": "sesi.suhu_akhir"},
+    {"sel": "INPUT DATA!F22", "sumber": "sesi.kelembaban_awal"},
+    {"sel": "INPUT DATA!G22", "sumber": "sesi.kelembaban_akhir"},
+    {"sel": "INPUT DATA!F23", "sumber": "sesi.nomor_thermohygro"},
+    {"sel": "INPUT DATA!P15", "sumber": "sesi.tanggal_terima"},
+    {"sel": "INPUT DATA!P16", "sumber": "sesi.tanggal_kalibrasi"},
+    {"sel": "INPUT DATA!W24", "sumber": "sesi.kerataan_baik"},
+    {"sel": "INPUT DATA!W28", "sumber": "sesi.kesejajaran_baik"}
+  ],
+  "deret": [
+    {
+      "sumber": "varian.balok_pra_evaluasi_mm",
+      "sel": ["INPUT DATA!I29", "INPUT DATA!J29", "INPUT DATA!K29", "INPUT DATA!L29", "INPUT DATA!M29", "INPUT DATA!N29"]
+    },
+    {
+      "sumber": "spek.micrometer.pra_evaluasi",
+      "sel": ["INPUT DATA!D31", "INPUT DATA!E31", "INPUT DATA!G31", "INPUT DATA!H31", "INPUT DATA!I31", "INPUT DATA!J31", "INPUT DATA!K31", "INPUT DATA!L31", "INPUT DATA!M31", "INPUT DATA!N31"]
+    }
+  ],
+  "titik": {
+    "jumlah": 11,
+    "langkah": 3,
+    "masukan": {
+      "lembar": "INPUT DATA",
+      "baris_awal": 37,
+      "balok": {"peran": "mikro_balok", "kolom": ["D", "E"], "baris": 3, "boleh_timpa_rumus": true},
+      "pembacaan": {"peran": "mikro_pembacaan", "kolom": ["G", "H", "I", "J", "K"], "baris": 3}
+    },
+    "keluaran": {
+      "lembar": "PERHITUNGAN",
+      "baris_awal": 31,
+      "kolom": {"titik_ukur": "AB", "rata_rata": "N", "koreksi": "AD", "standar_deviasi": "AC"},
+      "ada_bila": ["H", "N"],
+      "hitung_pembacaan": {"kolom": ["I", "J", "K", "L", "M"], "baris": 3}
+    }
+  },
+  "budget": {
+    "lembar": "PERHITUNGAN U95%",
+    "kolom": {"u_baku": "T", "ci": "V", "vi": "Q"},
+    "baris": {
+      "pengulangan": 5,
+      "resolusi_uut": 6,
+      "ketidakpastian_standar": 7,
+      "suhu_ruang": 8,
+      "koefisien_muai": 9,
+      "drift_standar": 10,
+      "wringing": 11,
+      "geometri": 12,
+      "selisih_suhu": 13
+    },
+    "kolom_kontribusi": "X"
+  },
+  "sesi": {
+    "ketidakpastian_gabungan": "PERHITUNGAN U95%!X15",
+    "derajat_kebebasan_efektif": "PERHITUNGAN U95%!AC15",
+    "faktor_cakupan_k": "PERHITUNGAN U95%!X16",
+    "u95_hitung": "PERHITUNGAN U95%!X17",
+    "cmc": "PERHITUNGAN U95%!X18",
+    "u95_sertifikat": "PERHITUNGAN U95%!X19",
+    "panjang_sensitivitas": "PERHITUNGAN!F61"
+  }
+}

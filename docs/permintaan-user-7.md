@@ -6452,6 +6452,17 @@ semua workbook kalibrasi. Kontrak `docs/kontrak-api.md` §16 "Tahap C". Belum co
 - **Perlu impor ulang** (`--ganti`) supaya master yang ada mendapat kunci format 5; sampai itu,
   semua lembar dianggap tidak dilindungi. Dijaga `StudioProteksiLembarTest`.
 
+### §49 K-49-02 — Lembar Hitung Micrometer, fase 1 BAYANGAN (sisi API, 14 Des 2026)
+
+- **Status: bayangan saja, BELUM aktif** untuk angka resmi. Gerbang paritas belum lolos.
+- `GET /api/studio/bayangan-lembar/{calibration}` + `studio:bayangan-lembar` (kontrak §24). Pengikat:
+  `database/data/lembar-hitung/micrometer.json`. Tanpa migrasi, tanpa tulis DB.
+- Penyimpangan yang dimaafkan hanya `lantai_cmc_cek_range`, `panjang_sensitivitas_f61`, dan
+  `umur_drift_negatif`.
+- **Keputusan pemilik:** sesi bertanggal sebelum sertifikat balok tetap drift 0 seperti PHP. Fase 2
+  (lembar resmi) wajib memberi drift 0 pada kasus ini.
+- **Belum:** jalur satuan inch belum diuji dengan data nyata. Dijaga `BayanganLembarMicrometerTest`.
+
 ## §62 — Sidik Studio untuk banyak akun super admin — 9 Des 2026
 
 Keputusan pemilik 9 Des 2026, menggantikan K-50-12 (satu akun `STUDIO_AKUN`): gerbang `studio` (`PastikanAkunStudio`, login `X-Klien: sidik-studio`, `PastikanAplikasi`) meloloskan setiap pengguna `super_admin` berstatus aktif; peran lain dan akun nonaktif/pending 403. Env `STUDIO_AKUN` diabaikan (boleh dihapus dari Render). Tidak berubah: token `studio` ditolak di rute lab, token lab ditolak di rute Studio, blok `role:super_admin`, isolasi per `organization_id`, pemisahan wewenang (kini dua super admin bisa menuntaskan pengesahan Data Acuan lewat Studio). Konsekuensi: "hak penuh" (sel terkunci workbook) berlaku untuk tiap super admin aktif. AGENTS.md terkunci untuk agen; bagian aturan satu-akun di sana perlu disesuaikan oleh pemilik. Dijaga `StudioBanyakAkunTest`.

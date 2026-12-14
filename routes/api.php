@@ -50,6 +50,7 @@ use App\Http\Controllers\Api\RiwayatSertifikatAlatController;
 use App\Http\Controllers\Api\RoomController;
 use App\Http\Controllers\Api\SimulasiController;
 use App\Http\Controllers\Api\StandardController;
+use App\Http\Controllers\Api\Studio\BayanganLembarController;
 use App\Http\Controllers\Api\Studio\HitungWorkbookController;
 use App\Http\Controllers\Api\Studio\ImporWorkbookController;
 use App\Http\Controllers\Api\Studio\ParameterMetodeController;
@@ -557,6 +558,10 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
         // Tahap C: byte gambar lembar (PNG/JPEG; lain → 415).
         Route::get('/{workbook}/gambar/{gambar}', [WorkbookController::class, 'gambar']);
     });
+
+    // Lembar Hitung fase bayangan: adu workbook master ke profil PHP satu sesi. Baca saja.
+    Route::get('/bayangan-lembar/{calibration}', BayanganLembarController::class)
+        ->middleware(['role:super_admin', 'throttle:studio-baca']);
 
     // Satu jenis alat = satu workbook UTAMA (11 Des 2026). Tulis: ember jatah
     // `studio-kelola-tulis`, `alasan` wajib, jejak audit lewat model.
