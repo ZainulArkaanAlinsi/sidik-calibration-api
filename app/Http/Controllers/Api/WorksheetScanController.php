@@ -84,6 +84,9 @@ class WorksheetScanController extends Controller
                 $konteks,
                 fn (CalibrationProfile $profil, array $template): array => [
                     'asli' => $this->formulirAsli->ringkasanUntukDaftar($profil, $konteks, $template),
+                    // ADDITIVE (14 Des 2026): jalur AI (`POST /v1/pindai-lembar`) tidak butuh peta
+                    // formulir — semua jenis yang punya lembar boleh dipindai lewatnya.
+                    'boleh_ai' => $template['sel'] !== [],
                 ],
             ),
         ]);

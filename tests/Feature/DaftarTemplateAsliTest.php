@@ -37,7 +37,7 @@ class DaftarTemplateAsliTest extends TestCase
     ];
 
     private const KUNCI_ASLI = [
-        'ada', 'kode_dokumen', 'revisi', 'siap_pindai', 'mode_uji', 'perlu_konfirmasi_lab',
+        'ada', 'kode_dokumen', 'revisi', 'siap_pindai', 'mode_uji', 'perlu_konfirmasi_lab', 'mode',
     ];
 
     private Organization $lab;
@@ -79,6 +79,8 @@ class DaftarTemplateAsliTest extends TestCase
             $asli = $entri['asli'];
 
             $this->assertSame(self::KUNCI_ASLI, array_keys($asli), "{$id}: kunci/urutan `asli`.");
+            $this->assertSame($asli['ada'] ? 'peta' : 'ai', $asli['mode'], $id);
+            $this->assertTrue($entri['boleh_ai'], "{$id}: semua jenis berlembar boleh dipindai lewat AI.");
             $this->assertIsBool($asli['ada'], $id);
             $this->assertIsBool($asli['siap_pindai'], $id);
             $this->assertIsBool($asli['mode_uji'], $id);
@@ -120,9 +122,9 @@ class DaftarTemplateAsliTest extends TestCase
         $this->assertCount(count($lama), $baru);
 
         foreach ($baru as $i => $entri) {
-            $this->assertSame([...self::KUNCI_LAMA, 'asli'], array_keys($entri), "entri {$i}: kunci/urutan.");
+            $this->assertSame([...self::KUNCI_LAMA, 'asli', 'boleh_ai'], array_keys($entri), "entri {$i}: kunci/urutan.");
 
-            unset($entri['asli']);
+            unset($entri['asli'], $entri['boleh_ai']);
             $this->assertSame($lama[$i], $entri, "entri {$i}: nilai kunci lama berubah.");
             $this->assertSame(self::KUNCI_LAMA, array_keys($lama[$i]), "entri {$i}: `daftar()` tanpa tambahan bergeser.");
 
@@ -161,7 +163,7 @@ class DaftarTemplateAsliTest extends TestCase
                 $tidakAda++;
                 $this->assertFalse($asli['ada'], "{$kode}: `?kertas=asli` 404 tapi daftar bilang ada.");
                 $this->assertSame(
-                    ['ada' => false, 'kode_dokumen' => null, 'revisi' => null, 'siap_pindai' => false, 'mode_uji' => false, 'perlu_konfirmasi_lab' => false],
+                    ['ada' => false, 'kode_dokumen' => null, 'revisi' => null, 'siap_pindai' => false, 'mode_uji' => false, 'perlu_konfirmasi_lab' => false, 'mode' => 'ai'],
                     $asli,
                     $kode,
                 );
@@ -181,6 +183,7 @@ class DaftarTemplateAsliTest extends TestCase
                     'siap_pindai' => $template['siap_pindai'],
                     'mode_uji' => $template['mode_uji'],
                     'perlu_konfirmasi_lab' => $template['perlu_konfirmasi_lab'],
+                    'mode' => 'peta',
                 ],
                 $asli,
                 "{$kode}: `asli` di daftar beda dari `?kertas=asli`.",
@@ -271,7 +274,7 @@ class DaftarTemplateAsliTest extends TestCase
             $satu = $this->actingAs($this->teknisi)->getJson(self::URL.'/ph_meter?kertas=asli')->assertOk()->json('data');
 
             $this->assertSame(
-                ['ada' => true, 'kode_dokumen' => 'SIDIK-FM-CAL-0509', 'revisi' => '4', 'siap_pindai' => true, 'mode_uji' => $saklar, 'perlu_konfirmasi_lab' => false],
+                ['ada' => true, 'kode_dokumen' => 'SIDIK-FM-CAL-0509', 'revisi' => '4', 'siap_pindai' => true, 'mode_uji' => $saklar, 'perlu_konfirmasi_lab' => false, 'mode' => 'peta'],
                 $per['ph_meter'],
             );
             $this->assertTrue($satu['siap_pindai']);

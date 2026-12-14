@@ -133,7 +133,9 @@ class FormulirAsli
      * dengan [cari] karena `cari()` memulai dari pemanggilan yang sama.
      *
      * @param  array<string, mixed>  $cetak  template bawaan profil untuk `$konteks`
-     * @return array{ada: bool, kode_dokumen: string|null, revisi: string|null, siap_pindai: bool, mode_uji: bool, perlu_konfirmasi_lab: bool}
+     *                                       `mode` (ADDITIVE, 14 Des 2026): `peta` = ada formulir asli terpetakan,
+     *                                       `ai` = tanpa peta, dibaca jalur AI (`POST /v1/pindai-lembar`) tanpa geometri.
+     * @return array{ada: bool, kode_dokumen: string|null, revisi: string|null, siap_pindai: bool, mode_uji: bool, perlu_konfirmasi_lab: bool, mode: string}
      */
     public function ringkasanUntukDaftar(CalibrationProfile $profil, Equipment $konteks, array $cetak): array
     {
@@ -147,6 +149,7 @@ class FormulirAsli
                 'siap_pindai' => false,
                 'mode_uji' => false,
                 'perlu_konfirmasi_lab' => false,
+                'mode' => 'ai',
             ];
         }
 
@@ -157,6 +160,7 @@ class FormulirAsli
             'siap_pindai' => $hasil['siap_pindai'],
             'mode_uji' => $hasil['mode_uji'],
             'perlu_konfirmasi_lab' => $hasil['perlu_konfirmasi_lab'],
+            'mode' => 'peta',
         ];
     }
 
