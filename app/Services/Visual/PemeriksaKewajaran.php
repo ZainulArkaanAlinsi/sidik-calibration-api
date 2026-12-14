@@ -75,7 +75,9 @@ class PemeriksaKewajaran
         $grup = [];
         foreach ($sel as $i => $s) {
             if ($s['nilai'] !== null && is_float($s['nilai'])) {
-                $grup[$s['kolom'].'|'.($s['titik_ukur'] ?? 'null')][] = $i;
+                // Tanpa titik angka (grid termokopel): satu kelompok PER BARIS, bukan satu untuk seluruh kolom.
+                $baris = $s['titik_ukur'] ?? (isset($s['baris_ke']) ? 'B:'.$s['baris_ke'] : 'T:'.($s['titik_teks'] ?? ''));
+                $grup[$s['kolom'].'|'.$baris][] = $i;
             }
         }
         foreach ($grup as $indeks) {

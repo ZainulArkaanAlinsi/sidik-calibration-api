@@ -333,6 +333,83 @@ class PindaiSemantikUnitTest extends TestCase
         }
     }
 
+    // ---- Baris grid tanpa titik angka (Termokopel n / Indikator / Suhu Ruang)
+
+    /** @return array<string, array{string, string, bool}> */
+    public static function labelBarisGrid(): array
+    {
+        return [
+            'angka telanjang' => ['1', 'Termokopel 1', true],
+            'TC 1' => ['TC 1', 'Termokopel 1', true],
+            'T1' => ['T1', 'Termokopel 1', true],
+            'CH01' => ['CH01', 'Termokopel 3', false],
+            'CH03' => ['CH03', 'Termokopel 3', true],
+            'Thermocouple 7' => ['Thermocouple 7', 'Termokopel 7', true],
+            'TC 1 bukan 11' => ['TC 11', 'Termokopel 1', false],
+            '10 bukan 1' => ['10', 'Termokopel 1', false],
+            '1 bukan 10' => ['1', 'Termokopel 10', false],
+            'TC 2 bukan 12' => ['12', 'Termokopel 2', false],
+            'kosong' => ['', 'Termokopel 1', false],
+            'kosong indikator' => ['', 'Indikator', false],
+            'Indicator' => ['Indicator', 'Indikator', true],
+            'Indikator Suhu' => ['Indikator Suhu', 'Indikator', true],
+            'Display' => ['Display', 'Indikator', true],
+            'angka bukan indikator' => ['3', 'Indikator', false],
+            'Suhu ruang' => ['Suhu ruang', 'Suhu Ruang', true],
+            'Suhu Ruangan' => ['Suhu Ruangan', 'Suhu Ruang', true],
+            'T. Ruang' => ['T. Ruang', 'Suhu Ruang', true],
+            'Room' => ['Room Temp', 'Suhu Ruang', true],
+            'Ambient' => ['Ambient', 'Suhu Ruang', true],
+            'indikator bukan suhu ruang' => ['Indikator', 'Suhu Ruang', false],
+            'suhu ruang bukan indikator' => ['Suhu ruang', 'Indikator', false],
+        ];
+    }
+
+    #[DataProvider('labelBarisGrid')]
+    public function test_label_baris_grid_sinonim_ketat(string $cetak, string $skema, bool $harap): void
+    {
+        $this->assertSame($harap, PembacaSemantik::labelBarisCocok($cetak, $skema));
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function selGrid(string $teks, int $barisKe, array $nilai): array
+    {
+        $sel = [];
+        foreach ($nilai as $i => $v) {
+            $sel[] = ['kolom' => 'pembacaan', 'titik_ukur' => null, 'titik_teks' => $teks, 'baris_ke' => $barisKe, 'pengulangan' => $i + 1,
+                'nilai' => $v, 'raw_text' => (string) $v, 'ragu' => false, 'alasan' => [], 'peringatan' => []];
+        }
+
+        return $sel;
+    }
+
+    public function test_grid_suhu_ruang_di_antara_nilai_50_tidak_dianggap_pencilan(): void
+    {
+        $sel = array_merge(
+            $this->selGrid('1', 1, [50.2, 50.2, 50.0, 50.1, 50.0]),
+            $this->selGrid('2', 2, [50.0, 49.9, 50.0, 50.1, 50.2]),
+            $this->selGrid('Indikator', 3, [50.0, 50.1, 50.1, 50.0, 50.2]),
+            $this->selGrid('Suhu ruang', 4, [23.6, 23.7, 23.8, 23.7, 23.6]),
+        );
+        PemeriksaKewajaran::periksa($sel, ['kolom' => []], [], null);
+        foreach ($sel as $s) {
+            $this->assertFalse($s['ragu'], $s['titik_teks'].' '.$s['nilai']);
+        }
+    }
+
+    public function test_grid_pencilan_sungguhan_dalam_satu_baris_tetap_ditandai(): void
+    {
+        $sel = array_merge(
+            $this->selGrid('1', 1, [50.2, 50.2, 50.0, 50.1, 40.9]),
+            $this->selGrid('Suhu ruang', 2, [23.6, 23.7, 23.8, 23.7, 23.6]),
+        );
+        PemeriksaKewajaran::periksa($sel, ['kolom' => []], [], null);
+        $this->assertTrue($sel[4]['ragu']);
+        $this->assertSame(40.9, $sel[4]['nilai']);
+        $this->assertFalse($sel[0]['ragu']);
+        $this->assertFalse($sel[7]['ragu']);
+    }
+
     // ---- BacaUlangNilai::gabung
 
     public function test_nilai_yakin_tanpa_tanda_coretan_tetap_diperiksa_potongan_dan_beda_jadi_ragu(): void

@@ -65,14 +65,52 @@ class PembacaSemantik
         ];
     }
 
-    /** Label cetak baris cocok dengan label skema (sama, atau salah satunya memuat yang lain, tanpa spasi/tanda/huruf besar). */
-    private static function labelBarisCocok(string $cetak, string $skema): bool
+    /**
+     * Label cetak baris cocok dengan label skema. Baris grid tanpa titik angka dicocokkan secara KETAT:
+     * - "Termokopel n": hanya label yang angkanya persis n (kosong, "n", atau awalan Termokopel/TC/T/CH/Sensor/No);
+     *   "Termokopel 1" TIDAK cocok dengan "10" atau "TC 11".
+     * - "Indikator" dan "Suhu Ruang": tabel sinonim cetak (Indicator, Display, Suhu Ruangan, Room, Ambient, ...).
+     * - Lainnya: sama, atau salah satunya memuat yang lain (tanpa spasi/tanda/huruf besar).
+     * Label cetak kosong/tak dikenal tetap tidak cocok (sel ditandai ragu).
+     */
+    public static function labelBarisCocok(string $cetak, string $skema): bool
     {
         $n = fn (string $t): string => preg_replace('/[^a-z0-9]+/', '', strtolower($t)) ?? '';
         $a = $n($cetak);
         $b = $n($skema);
         if ($a === '' || $b === '') {
             return false;
+        }
+
+        if (preg_match('/^(?:termokopel|thermocouple)(\d+)$/', $b, $m) === 1) {
+            if (preg_match('/^(?:termokopel|thermocouple|tc|t|ch|sensor|no|probe|kanal|channel)?0*(\d+)$/', $a, $c) !== 1) {
+                return false;
+            }
+
+            return (int) $c[1] === (int) $m[1];
+        }
+
+        $sinonim = [
+            'indikator' => ['indikator', 'indicator', 'display', 'tampilan'],
+            'suhuruang' => ['suhuruang', 'ruang', 'room', 'ambient', 'lingkungan', 'troom'],
+        ];
+        $pendek = [
+            'indikator' => ['ind', 'disp', 'ti'],
+            'suhuruang' => ['sr', 'tr', 'tamb'],
+        ];
+        foreach ($sinonim as $kunci => $daftar) {
+            if (str_contains($b, $kunci) && ! str_contains($b, 'termokopel')) {
+                if (in_array($a, $pendek[$kunci], true)) {
+                    return true;
+                }
+                foreach ($daftar as $kata) {
+                    if (str_contains($a, $kata)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
         }
 
         return $a === $b || str_contains($b, $a) || str_contains($a, $b);

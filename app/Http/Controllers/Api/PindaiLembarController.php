@@ -284,6 +284,7 @@ class PindaiLembarController extends Controller
                 'token_masuk' => $hasil['input_tokens'] ?? null,
                 'token_keluar' => $hasil['output_tokens'] ?? null,
                 ...self::hitungSel($data),
+                ...self::hitungSelSemantik($data),
                 ...self::hitunganHarian(),
                 'user_id' => $userId,
             ]);
@@ -332,6 +333,30 @@ class PindaiLembarController extends Controller
         } catch (Throwable) {
             return [];
         }
+    }
+
+    /**
+     * Hitungan sel lapisan semantik (grid termokopel dll). Kunci hanya ada bila hasil memuat `semantik`,
+     * supaya bentuk log lama tidak berubah.
+     *
+     * @param  array<string, mixed>|null  $data
+     * @return array<string, int>
+     */
+    private static function hitungSelSemantik(?array $data): array
+    {
+        if (! is_array($data['semantik']['tabel'] ?? null)) {
+            return [];
+        }
+        $sel = 0;
+        $ragu = 0;
+        foreach ($data['semantik']['tabel'] as $t) {
+            foreach ($t['sel'] ?? [] as $s) {
+                $sel++;
+                $ragu += ($s['ragu'] ?? false) ? 1 : 0;
+            }
+        }
+
+        return ['jumlah_sel_semantik' => $sel, 'jumlah_sel_ragu_semantik' => $ragu];
     }
 
     /**
