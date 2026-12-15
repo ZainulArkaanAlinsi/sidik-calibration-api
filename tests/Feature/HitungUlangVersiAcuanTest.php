@@ -218,6 +218,33 @@ class HitungUlangVersiAcuanTest extends TestCase
         $this->assertNotContains('versi_acuan_tanpa_stempel', self::kode($this->periksa($lama)));
     }
 
+    /**
+     * G2 (12 Des 2026): paket tanpa versi berlaku jatuh ke JSON — dulu cuma log, sekarang PERINGATAN
+     * `acuan_fallback_json` supaya penyetuju melihatnya. Angka tidak berubah.
+     */
+    public function test_validator_peringatan_acuan_fallback_json_bila_paket_tanpa_versi_berlaku(): void
+    {
+        $sebelumV1 = $this->v1->berlaku_mulai->copy()->subDay()->toDateString();
+
+        // Sumber json: JSON memang sumbernya, diam.
+        config(['acuan.sumber' => 'json']);
+        $id = $this->simpanSesi($this->payloadBerstandar(['tanggal_kalibrasi' => $sebelumV1]));
+        $this->assertNotContains(CalibrationValidator::KODE_ACUAN_FALLBACK_JSON, self::kode($this->periksa($id)));
+
+        // Sumber db, tidak ada versi berlaku pada tanggal sesi: peringatan, tanpa mengubah hasil lain.
+        config(['acuan.sumber' => 'db']);
+        $angkaDulu = $this->angkaSesi($id);
+        $hasil = $this->periksa($id);
+        $this->assertContains(CalibrationValidator::KODE_ACUAN_FALLBACK_JSON, self::kode($hasil, CalibrationValidator::PERINGATAN));
+        $this->assertSame('acuan_fallback_json', CalibrationValidator::KODE_ACUAN_FALLBACK_JSON);
+        $this->assertSame('micrometer', collect($hasil['temuan'])->firstWhere('kode', 'acuan_fallback_json')['konteks']['paket']);
+        $this->assertSame($angkaDulu, $this->angkaSesi($id));
+
+        // Sesi yang punya versi berlaku: tidak ada peringatan itu.
+        $adaVersi = $this->simpanSesi($this->payloadBerstandar());
+        $this->assertNotContains(CalibrationValidator::KODE_ACUAN_FALLBACK_JSON, self::kode($this->periksa($adaVersi)));
+    }
+
     public function test_validator_peringatan_bila_stempel_menunjuk_versi_ditarik(): void
     {
         $id = $this->simpanSesi($this->payloadBerstandar(['tanggal_kalibrasi' => '2025-07-01']));

@@ -21,9 +21,10 @@ use Tests\TestCase;
  *
  *  - `PUT /studio/kemampuan/{id}` TIDAK menulis `uncertainty_calculations` mana pun, dan
  *    melaporkan `dampak` (hitungan sesi belum disetujui yang akan membaca CMC baru).
- *  - `kalibrasi:hitung-ulang` pada sesi yang SUDAH punya sertifikat MENIMPA angka tersimpannya
- *    dengan CMC baru (lantai CMC ikut berubah). Itu jalur koreksi yang disengaja; yang dijaga
- *    di sini: dia tidak diam (PERINGATAN) dan sertifikatnya sendiri tidak disentuh.
+ *  - `kalibrasi:hitung-ulang` pada sesi yang punya snapshot CMC (`SnapshotCmc`, direkam saat sesi dihitung)
+ *    memakai snapshot itu: angka sesi/sertifikat lama TIDAK bergeser walau CMC diubah di Studio. Sesi lama
+ *    tanpa snapshot dan bersertifikat ditolak kecuali `--tanpa-snapshot-cmc` (lalu menimpa dengan CMC sekarang,
+ *    dengan PERINGATAN). Sertifikatnya sendiri tidak disentuh.
  *
  * Memakai Hydrometer: lantai CMC-nya dibaca dari `calibration_capabilities` (DB). Profil yang
  * lantainya dari tabel data acuan/JSON (mis. Dial Indicator) TIDAK terpengaruh sunting CMC di DB
@@ -69,7 +70,7 @@ class StudioKemampuanDampakTest extends TestCase
             ->map(fn ($v): float => (float) $v)->all();
     }
 
-    public function test_ubah_cmc_dilaporkan_dampaknya_dan_hitung_ulang_sesi_terbit_menimpa_angka_dengan_peringatan(): void
+    public function test_ubah_cmc_dilaporkan_dampaknya_dan_hitung_ulang_sesi_terbit_memakai_snapshot_tidak_bergeser(): void
     {
         $org = Organization::factory()->create();
         $kategori = EquipmentCategory::factory()->create(['organization_id' => $org->id, 'kode' => 'densitas', 'nama' => 'Densitas']);
@@ -119,14 +120,25 @@ class StudioKemampuanDampakTest extends TestCase
         $this->assertSame($sebelum, $this->angkaTersimpan($idTerbit));
         $this->assertSame($sebelumMenunggu, $this->angkaTersimpan($idMenunggu));
 
-        // Hitung-ulang pada sesi TERBIT: dry-run memperingatkan dan tidak menulis...
-        $this->artisan('kalibrasi:hitung-ulang', ['sesi' => [$sesiTerbit->nomor_sesi], '--dry-run' => true])
+        // G3: sesi TERBIT punya snapshot CMC (direkam saat dihitung), jadi hitung-ulang memakai CMC LAMA.
+        $this->assertNotNull(CalibrationSession::findOrFail($idTerbit)->cmc_snapshot, 'snapshot direkam saat sesi dihitung');
+        $this->artisan('kalibrasi:hitung-ulang', ['sesi' => [$sesiTerbit->nomor_sesi]])->assertSuccessful();
+        $this->assertSame($sebelum, $this->angkaTersimpan($idTerbit), 'hitung ulang sesi lama tidak membaca CMC baru');
+
+        // Sesi lama TANPA snapshot dan bersertifikat: ditolak, angka utuh (tidak dikarang, tidak jalan otomatis).
+        DB::table('calibration_sessions')->where('id', $idTerbit)->update(['cmc_snapshot' => null]);
+        $this->artisan('kalibrasi:hitung-ulang', ['sesi' => [$sesiTerbit->nomor_sesi]])
+            ->expectsOutputToContain('TANPA snapshot CMC')
+            ->assertFailed();
+        $this->assertSame($sebelum, $this->angkaTersimpan($idTerbit));
+
+        // Dengan sengaja (`--tanpa-snapshot-cmc`): perilaku lama, dry-run memperingatkan lalu eksekusi menimpa.
+        $this->artisan('kalibrasi:hitung-ulang', ['sesi' => [$sesiTerbit->nomor_sesi], '--dry-run' => true, '--tanpa-snapshot-cmc' => true])
             ->expectsOutputToContain('PERINGATAN: sesi ini sudah punya sertifikat')
             ->assertSuccessful();
         $this->assertSame($sebelum, $this->angkaTersimpan($idTerbit));
 
-        // ...dan eksekusinya MENIMPA angka tersimpan: U95 naik ke lantai CMC baru.
-        $this->artisan('kalibrasi:hitung-ulang', ['sesi' => [$sesiTerbit->nomor_sesi]])
+        $this->artisan('kalibrasi:hitung-ulang', ['sesi' => [$sesiTerbit->nomor_sesi], '--tanpa-snapshot-cmc' => true])
             ->expectsOutputToContain('PERINGATAN: sesi ini sudah punya sertifikat')
             ->assertSuccessful();
 
@@ -200,5 +212,73 @@ class StudioKemampuanDampakTest extends TestCase
         }
 
         $this->assertSame($a, $this->angkaTersimpan($idA), 'sesi lama tetap sesudah sesi baru disimpan');
+    }
+
+    /**
+     * G3 (12 Des 2026): sesi lama tidak boleh bergeser walau CMC diubah di Studio, sesi baru memakai CMC baru.
+     * Angka e2e: Hydrometer pita 0,60-1,00 g/mL U95 0,00051 -> 0,0015.
+     */
+    public function test_hitung_ulang_sesi_lama_memakai_snapshot_dan_sesi_baru_memakai_cmc_baru(): void
+    {
+        $org = Organization::factory()->create();
+        $kategori = EquipmentCategory::factory()->create(['organization_id' => $org->id, 'kode' => 'densitas', 'nama' => 'Densitas']);
+        $pita = null;
+
+        foreach ([[1.10, 1.70, 0.00070], [0.60, 1.00, 0.00051]] as [$min, $maks, $cmc]) {
+            $baris = CalibrationCapability::factory()->create([
+                'organization_id' => $org->id, 'equipment_category_id' => $kategori->id, 'nama_alat' => 'Hydrometer',
+                'range_min' => $min, 'range_max' => $maks, 'satuan' => 'g/mL', 'ketidakpastian_terbaik' => $cmc,
+                'satuan_ketidakpastian' => 'g/mL', 'faktor_cakupan' => 2, 'metode' => 'SIDIK-IK-CAL-0525 (Metode Cuckcow)',
+            ]);
+            $pita = $min === 0.60 ? $baris : $pita;
+        }
+
+        $alat = Equipment::factory()->create([
+            'organization_id' => $org->id, 'equipment_category_id' => $kategori->id,
+            'nama_alat' => 'Hydrometer Alla France L50', 'nama_alat_kemampuan' => 'Hydrometer',
+            'serial_number' => '350015', 'satuan' => 'g/ml', 'range_min' => 0.600, 'range_max' => 0.650, 'resolusi' => 0.0005,
+        ]);
+        Standard::factory()->create(['organization_id' => $org->id, 'nama' => 'Analytical Balance Fujitsu', 'satuan_ketidakpastian' => 'g']);
+        $teknisi = User::factory()->create(['organization_id' => $org->id, 'role' => User::ROLE_TEKNISI, 'status' => User::STATUS_AKTIF]);
+        $pemilik = $this->akunLab($org, User::ROLE_SUPER_ADMIN, 'pemilik@sidik.test');
+
+        $idLama = $this->actingAs($teknisi)->postJson('/api/calibrations', $this->payload($alat))->assertSuccessful()->json('data.id');
+        $this->app['auth']->forgetGuards();
+        $lama = $this->angkaTersimpan($idLama);
+        $this->assertCount(3, $lama);
+
+        foreach ($lama as $u) {
+            $this->assertEqualsWithDelta(0.00051, $u, 1e-8, 'prasyarat: lantai v1 mengikat');
+        }
+
+        $snapshot = CalibrationSession::findOrFail($idLama)->cmc_snapshot;
+        $this->assertSame(1, $snapshot['versi']);
+        $this->assertContains($pita->id, array_column($snapshot['baris'], 'id'));
+
+        $sesiLama = CalibrationSession::findOrFail($idLama);
+        Certificate::factory()->create(['organization_id' => $org->id, 'calibration_session_id' => $idLama]);
+        DB::table('calibration_sessions')->where('id', $idLama)->update(['status' => CalibrationSession::STATUS_DISETUJUI]);
+
+        $this->studio($pemilik, 'PUT', "/api/studio/kemampuan/{$pita->id}", [
+            'ketidakpastian_terbaik' => 0.0015, 'konfirmasi_lampiran' => true, 'alasan' => 'uji snapshot CMC',
+        ])->assertOk();
+
+        // Sesi lama dihitung ulang SESUDAH CMC diubah: angkanya tetap (snapshot), bukan 0,0015.
+        $this->artisan('kalibrasi:hitung-ulang', ['sesi' => [$sesiLama->nomor_sesi]])->assertSuccessful();
+        $this->assertSame($lama, $this->angkaTersimpan($idLama));
+
+        // Sesi BARU memakai CMC yang baru.
+        $idBaru = $this->actingAs($teknisi)->postJson('/api/calibrations', $this->payload($alat))->assertSuccessful()->json('data.id');
+        $this->app['auth']->forgetGuards();
+
+        foreach ($this->angkaTersimpan($idBaru) as $ke => $u) {
+            $this->assertEqualsWithDelta(0.0015, $u, 1e-8, "titik {$ke}: sesi baru memakai CMC baru");
+        }
+
+        // Sesi baru juga membawa snapshot dengan nilai baru; sesi lama tetap membawa yang lama.
+        $baruSnap = collect(CalibrationSession::findOrFail($idBaru)->cmc_snapshot['baris'])->firstWhere('id', $pita->id);
+        $lamaSnap = collect(CalibrationSession::findOrFail($idLama)->cmc_snapshot['baris'])->firstWhere('id', $pita->id);
+        $this->assertEqualsWithDelta(0.0015, (float) $baruSnap['ketidakpastian_terbaik'], 1e-12);
+        $this->assertEqualsWithDelta(0.00051, (float) $lamaSnap['ketidakpastian_terbaik'], 1e-12);
     }
 }

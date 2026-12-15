@@ -11,6 +11,7 @@ use App\Services\GumCalculator;
 use App\Services\RumusKalibrasi;
 use App\Support\Angka;
 use App\Support\SiapHitungSesi;
+use App\Support\SnapshotCmc;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -51,7 +52,8 @@ class HitungUlangSesi extends Command
 {
     protected $signature = 'kalibrasi:hitung-ulang
         {sesi* : id atau nomor sesi}
-        {--dry-run : cuma tampilkan yang bakal berubah}';
+        {--dry-run : cuma tampilkan yang bakal berubah}
+        {--tanpa-snapshot-cmc : izinkan hitung ulang sesi BERSERTIFIKAT yang tidak punya snapshot CMC (memakai CMC sekarang)}';
 
     protected $description = 'Hitung ulang hasil GUM satu sesi dari pembacaan mentahnya';
 
@@ -96,17 +98,54 @@ class HitungUlangSesi extends Command
                 continue;
             }
 
+            // CMC jalur kemampuan tidak berversi; sesi menyimpan snapshot-nya (`SnapshotCmc`) dan hitung ulang
+            // memakai snapshot itu, bukan CMC yang sedang berlaku. Sesi lama TANPA snapshot tidak dikarang
+            // snapshot-nya: sesi bersertifikat ditolak kecuali pemilik sengaja memintanya, sesi lain jalan
+            // dengan CMC sekarang dan itu dicatat.
+            $snapshotCmc = $sesi->cmc_snapshot;
+
+            if ($snapshotCmc === null) {
+                if ($sesi->certificate !== null && ! $this->option('tanpa-snapshot-cmc')) {
+                    $this->error(
+                        "{$sesi->nomor_sesi}: sesi ini sudah punya sertifikat tetapi TANPA snapshot CMC (dihitung sebelum "
+                        .'snapshot ada). Hitung ulang akan membaca CMC yang berlaku SEKARANG dan bisa menggeser angka '
+                        .'yang sudah terbit, jadi dibatalkan. Kalau memang disengaja, jalankan lagi dengan '
+                        .'`--tanpa-snapshot-cmc`.'
+                    );
+                    $gagal++;
+
+                    continue;
+                }
+
+                $this->warn("{$sesi->nomor_sesi}: TANPA snapshot CMC — hitungan memakai CMC yang berlaku sekarang.");
+            }
+
             // Data acuan: stempel hasil tersimpan menang selama versinya masih
             // aktif/pensiun; selain itu versi yang berlaku pada tanggal sesi
             // (`PenentuVersiAcuan::untukSesiTersimpan`). Versi yang jadi
             // lingkup hitungan ini yang distempel ulang di bawah.
             $pilihanAcuan = $acuan->untukSesiTersimpan($sesi);
 
-            ['hasil' => $perGrup, 'versi' => $versiAcuan] = $acuan->jalankanDengan(
-                $pilihanAcuan['versi'],
-                fn (): ?array => $profil->untukAlat($alat)->hitungPerGrup($siapHitung, $alat),
-                $sesi,
+            ['hasil' => ['hasil' => $perGrup, 'versi' => $versiAcuan], 'utuh' => $snapshotUtuh, 'tidak_ada_di_snapshot' => $luarSnapshot] = SnapshotCmc::putar(
+                $snapshotCmc,
+                fn (): array => $acuan->jalankanDengan(
+                    $pilihanAcuan['versi'],
+                    fn (): ?array => $profil->untukAlat($alat)->hitungPerGrup($siapHitung, $alat),
+                    $sesi,
+                ),
             );
+
+            // Hitungan membaca baris CMC yang tidak ada di snapshot (baris baru / rentang diubah): angkanya
+            // campuran snapshot dan CMC sekarang. Berhenti sebelum menulis.
+            if ($snapshotUtuh === false) {
+                $this->error(
+                    "{$sesi->nomor_sesi}: hitungan membaca baris CMC (id ".implode(', ', $luarSnapshot).') yang tidak ada di '
+                    .'snapshot sesi — dibatalkan supaya angka tidak bercampur CMC lama dan baru.'
+                );
+                $gagal++;
+
+                continue;
+            }
 
             if ($perGrup === null) {
                 $this->error(
