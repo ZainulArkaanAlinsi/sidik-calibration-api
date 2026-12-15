@@ -1601,7 +1601,7 @@ class TimbanganProfile extends CalibrationProfile
         return [
             'kode' => 'usage_check',
             'halaman' => 1,
-            'judul' => 'STANDARD',
+            'judul' => 'Standar Used',
             'baris' => self::STANDARD_TERCETAK,
             'field' => [
                 $this->f('standar_dicek.*.dipakai', 'Usage Check', 'centang'),

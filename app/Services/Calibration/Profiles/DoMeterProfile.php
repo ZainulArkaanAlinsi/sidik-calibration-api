@@ -475,7 +475,7 @@ class DoMeterProfile extends CalibrationProfile
                 [
                     'kode' => 'usage_check',
                     'halaman' => 1,
-                    'judul' => 'STANDARD',
+                    'judul' => 'Standar Used',
                     'baris' => self::STANDARD_TERCETAK,
                     'field' => [
                         // Kertas 0532 menulis "Standard Used :" di atas daftar

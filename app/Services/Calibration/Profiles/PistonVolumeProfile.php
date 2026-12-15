@@ -1092,7 +1092,7 @@ abstract class PistonVolumeProfile extends CalibrationProfile
                 [
                     'kode' => 'usage_check',
                     'halaman' => 1,
-                    'judul' => 'Standard',
+                    'judul' => 'Standar Used',
                     'baris' => static::STANDARD_TERCETAK,
                     // Timbangan lahir dari baris yang dicentang — lihat
                     // `kolomDariCentang()`. Dropdown keduanya dicabut 6 Okt 2026.

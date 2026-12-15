@@ -1279,7 +1279,7 @@ abstract class TekananProfile extends CalibrationProfile
         return [
             'kode' => 'usage_check',
             'halaman' => 1,
-            'judul' => 'Standard',
+            'judul' => 'Standar Used',
             'baris' => static::STANDARD_TERCETAK,
             'field' => $field,
         ];

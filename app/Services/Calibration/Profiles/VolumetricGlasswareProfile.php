@@ -1257,7 +1257,7 @@ abstract class VolumetricGlasswareProfile extends CalibrationProfile
         return [
             'kode' => 'usage_check',
             'halaman' => 1,
-            'judul' => 'Standard',
+            'judul' => 'Standar Used',
             // `static::` — profil Rev.7 menimpa daftarnya (neraca Fujitsu &
             // termometer standar workbook).
             'baris' => static::STANDARD_TERCETAK,
