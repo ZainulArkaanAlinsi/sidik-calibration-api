@@ -206,9 +206,10 @@ class PindaiLembarController extends Controller
             return [null, null, false];
         }
         $registry = app(CalibrationProfileRegistry::class);
+        $organisasiId = request()->user()?->organization_id;
         $kodeKosong = $kodeProfil === null || trim($kodeProfil) === '';
-        $kode = ! $kodeKosong ? trim($kodeProfil) : $registry->kodeProfilDariNama((string) $petunjuk);
-        $profil = $kode !== null ? $registry->untukKode($kode) : null;
+        $kode = ! $kodeKosong ? trim($kodeProfil) : $registry->kodeProfilDariNama((string) $petunjuk, $organisasiId);
+        $profil = $kode !== null ? $registry->untukKode($kode, $organisasiId) : null;
         if ($profil === null) {
             return [null, null, $kodeKosong && trim((string) $petunjuk) === ''];
         }

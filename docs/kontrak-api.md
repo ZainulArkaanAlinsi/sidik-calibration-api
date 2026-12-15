@@ -4605,3 +4605,20 @@ Teknisi/viewer yang nembak dua endpoint itu dapat `403` — udah dites, termasuk
 Tiap entri membawa `boleh_ai` (bool; `true` untuk setiap jenis yang punya lembar) dan `asli.mode` (`"peta"` bila formulir asli
 terpetakan, `"ai"` bila tidak). Jenis `"ai"` dipindai lewat `POST /v1/pindai-lembar` tanpa geometri formulir; server mengenali
 jenisnya dari foto (`kode_profil_terdeteksi`). Semantik `asli.boleh`/`siap_pindai`/`mode_uji` tidak berubah (aplikasi lama aman).
+
+### `GET /api/worksheet-templates` + `/{kode}` — jenis alat dari workbook Studio (15 Des 2026, ADDITIVE)
+
+Master Excel yang diimpor lewat `POST /api/studio/workbook/impor` dengan `kunci_jenis` dan TANPA profil kode (`kode_profil` dan
+`keluarga` null) kini muncul sebagai satu entri di daftar template, `template_id` = `kunci_jenis` (mis. `tanpa-profil:nama-alat`;
+pakai `rawurlencode` di path). Hanya milik organisasi pemanggil (organisasi lain tidak melihatnya; `/{kode}` = 404).
+
+Kunci tambahan (hanya pada entri jenis ini; entri 48 profil kode TIDAK membawanya): `sumber: "workbook"`, `perlu_dicek: true`.
+`GET /{kode}` juga membawa `asal_workbook` (`workbook_id`, `baris`, `kolom_titik`, `kolom_pembacaan`, `dipotong`). Klien harus
+menampilkan lembar ini sebagai "turunan workbook, cek dulu": titik ukur dan jumlah pengulangan adalah tebakan dari sheet INPUT
+(tabel angka konstan terpanjang; kolom angka terkiri = titik, sisanya pengulangan 1..m, satuan hanya bila judul kolom titik
+memuat "(satuan)"). `siap_pindai` selalu `false` (`geometri_belum_diukur`); `boleh_ai` `true` bila ada sel. Tidak ada tabel INPUT
+terbaca = `sel: []`, `boleh_ai: false`.
+
+Perhitungan: TIDAK ada rumus resmi baru. Sesi jenis ini dihitung seperti alat tanpa profil (`ProfilGenerik`): jalur CMC generik,
+rumus `gum-generik`; `GET /calibrations/lembar-kerja?profil=<kunci_jenis>` menjawab 200 dengan lembar turunan workbook
+(`sumber: "workbook"`, `perlu_dicek: true`), bukan 422. Organisasi lain: 422 `profil_tidak_dikenal`.

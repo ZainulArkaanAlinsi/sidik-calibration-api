@@ -192,7 +192,7 @@ class EquipmentController extends Controller
         // (salah ketik) memulangkan SELURUH alat lab — persis daftar tak
         // tersaring yang mau dihilangkan, tapi sekarang kelihatan seperti
         // jawaban yang benar.
-        if ($registry->untukKode($kode) === null) {
+        if ($registry->untukKode($kode, $organisasi) === null) {
             abort(422, "Kode lembar kerja `{$kode}` nggak dikenal. Lihat `profil` di GET /api/categories/{kode}.");
         }
 
@@ -200,7 +200,7 @@ class EquipmentController extends Controller
         $namaKosongIkut = false;
 
         foreach ($this->namaAlatTerdaftar($organisasi) as $nama) {
-            $profil = $registry->untukNamaAlat($nama);
+            $profil = $registry->untukNamaAlat($nama, $organisasi);
 
             if ($profil->kode() !== $kode) {
                 continue;

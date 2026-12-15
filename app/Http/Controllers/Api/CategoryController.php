@@ -139,7 +139,7 @@ class CategoryController extends Controller
                     // null di sini BUKAN kegagalan: itu jawaban "pakai form
                     // generik". Registry-nya sengaja nggak jatuh ke pH —
                     // lihat `CalibrationProfileRegistry::kodeProfilDariNama()`.
-                    'profil' => $registry->kodeProfilDariNama((string) $c->nama_alat),
+                    'profil' => $registry->kodeProfilDariNama((string) $c->nama_alat, $organizationId),
                     // Penerbitan sertifikat jenis alat ini ditahan menunggu
                     // keputusan Technical Manager? Aditif. Dikirim di sini supaya
                     // layar teknisi tahu SEBELUM mengirim lembar (yang ditahan
@@ -147,7 +147,7 @@ class CategoryController extends Controller
                     // `varian` terisi bila hanya sebagian varian yang ditahan
                     // (Timbangan: `["kg"]`). Aturannya satu: `PenahananProfil`.
                     'penerbitan_ditahan' => PenahananProfil::ringkasanProfil(
-                        $registry->kodeProfilDariNama((string) $c->nama_alat),
+                        $registry->kodeProfilDariNama((string) $c->nama_alat, $organizationId),
                     ),
 
                     // Apakah jenis alat ini DIVONIS PASS/FAIL — dan ini bukan
@@ -186,7 +186,7 @@ class CategoryController extends Controller
                     'punya_toleransi' => app(ParameterKeputusanMetode::class)->untukTanggal(
                         now(),
                         fn (): bool => $registry
-                            ->untukNamaAlat((string) $c->nama_alat)
+                            ->untukNamaAlat((string) $c->nama_alat, $organizationId)
                             ->punyaToleransi(),
                     ),
                 ]),

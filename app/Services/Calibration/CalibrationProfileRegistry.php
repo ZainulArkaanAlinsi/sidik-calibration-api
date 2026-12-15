@@ -54,6 +54,7 @@ use App\Services\Calibration\Profiles\UtmProfile;
 use App\Services\Calibration\Profiles\VacuumGaugeProfile;
 use App\Services\Calibration\Profiles\ViscometerProfile;
 use App\Services\Standar\PenyediaKemampuanMaster;
+use App\Services\Studio\Workbook\PenyediaProfilWorkbook;
 use LogicException;
 
 /**
@@ -309,6 +310,7 @@ class CalibrationProfileRegistry
     {
         $profil = $this->untukNamaAlat(
             $equipment->nama_alat_kemampuan ?? $equipment->nama_alat ?? '',
+            $equipment->organization_id === null ? null : (int) $equipment->organization_id,
         );
 
         // CMC yang belum ada di lab disalin dari master (profil suhu/spektro) — tidak boleh menahan hitung.
@@ -352,12 +354,20 @@ class CalibrationProfileRegistry
      *    dapat lima komponen budget pH. U95-nya sendiri nggak geser — lihat
      *    docblock `ProfilGenerik`.
      */
-    public function untukNamaAlat(string $nama): CalibrationProfile
+    public function untukNamaAlat(string $nama, ?int $organizationId = null): CalibrationProfile
     {
         $cocok = $this->cocokkanNama($nama);
 
         if ($cocok !== null) {
             return $cocok;
+        }
+
+        // Jenis berbasis workbook Studio (organisasi pemanggil saja) — SESUDAH
+        // 48 profil gagal, jadi tak satu pun nama yang sudah punya jawaban bergeser.
+        $workbook = $this->profilWorkbook()->untukNama($organizationId, $nama);
+
+        if ($workbook !== null) {
+            return $workbook;
         }
 
         return self::rapikanNama($nama) === '' ? $this->default() : new ProfilGenerik;
@@ -368,7 +378,7 @@ class CalibrationProfileRegistry
      * atau null kalau
      * nggak ada. Dipakai routing yang ngirim kode eksplisit, bukan nama alat.
      */
-    public function untukKode(string $kode): ?CalibrationProfile
+    public function untukKode(string $kode, ?int $organizationId = null): ?CalibrationProfile
     {
         foreach ($this->profil as $p) {
             if ($p->kode() === $kode) {
@@ -376,7 +386,23 @@ class CalibrationProfileRegistry
             }
         }
 
-        return null;
+        return $this->profilWorkbook()->untukKode($organizationId, $kode);
+    }
+
+    /**
+     * 48 profil terdaftar + jenis berbasis workbook Studio milik SATU organisasi.
+     * `semua()` tetap hanya yang terdaftar; hanya daftar template yang memakai ini.
+     *
+     * @return list<CalibrationProfile>
+     */
+    public function semuaUntukOrganisasi(?int $organizationId): array
+    {
+        return [...$this->profil, ...array_values($this->profilWorkbook()->untukOrganisasi($organizationId))];
+    }
+
+    private function profilWorkbook(): PenyediaProfilWorkbook
+    {
+        return app(PenyediaProfilWorkbook::class);
     }
 
     /**
@@ -429,9 +455,10 @@ class CalibrationProfileRegistry
      * `null` ("pakai form generik", jawaban yang bener, bukan kegagalan),
      * di sana `ProfilGenerik` / pH buat nama kosong. Lihat [untukNamaAlat].
      */
-    public function kodeProfilDariNama(string $nama): ?string
+    public function kodeProfilDariNama(string $nama, ?int $organizationId = null): ?string
     {
-        return $this->cocokkanNama($nama)?->kode();
+        return $this->cocokkanNama($nama)?->kode()
+            ?? $this->profilWorkbook()->untukNama($organizationId, $nama)?->kode();
     }
 
     /**

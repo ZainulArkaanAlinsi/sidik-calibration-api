@@ -18,6 +18,7 @@ use App\Services\Push\FcmPengirimPush;
 use App\Services\Push\PengirimPush;
 use App\Services\Push\PengirimPushMati;
 use App\Services\Standar\PenyediaKemampuanMaster;
+use App\Services\Studio\Workbook\PenyediaProfilWorkbook;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Client\Factory as HttpFactory;
@@ -176,6 +177,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(ParameterKeputusanMetode::class);
         // Studio Formulir: cache versi berlaku per permintaan (bukan lintas permintaan).
         $this->app->scoped(SumberFormulir::class);
+        // Jenis alat berbasis workbook Studio: satu query per organisasi per request.
+        $this->app->scoped(PenyediaProfilWorkbook::class);
     }
 
     /**

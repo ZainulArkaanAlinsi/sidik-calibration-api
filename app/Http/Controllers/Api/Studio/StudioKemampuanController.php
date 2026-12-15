@@ -573,7 +573,7 @@ class StudioKemampuanController extends Controller
      */
     private function sumberCmc(CalibrationCapability $k): array
     {
-        $profil = app(CalibrationProfileRegistry::class)->untukNamaAlat((string) $k->nama_alat);
+        $profil = app(CalibrationProfileRegistry::class)->untukNamaAlat((string) $k->nama_alat, $k->organization_id === null ? null : (int) $k->organization_id);
         $sumber = $profil->sumberCmc();
 
         return [

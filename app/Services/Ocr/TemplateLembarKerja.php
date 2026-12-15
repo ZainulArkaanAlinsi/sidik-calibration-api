@@ -5,6 +5,7 @@ namespace App\Services\Ocr;
 use App\Models\Equipment;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\CalibrationProfile;
+use App\Services\Calibration\Profiles\ProfilWorkbook;
 
 /**
  * Definisi TEMPLATE OCR satu lembar kerja: daftar sel yang boleh dibaca dari
@@ -40,7 +41,10 @@ class TemplateLembarKerja
         ?Equipment $alat = null,
         ?int $jumlahPengulangan = null,
     ): ?array {
-        $profil = $this->registry->untukKode($kode);
+        $profil = $this->registry->untukKode(
+            $kode,
+            $alat?->organization_id === null ? null : (int) $alat->organization_id,
+        );
 
         if ($profil === null) {
             return null;
@@ -109,7 +113,9 @@ class TemplateLembarKerja
     {
         $hasil = [];
 
-        foreach ($this->registry->semua() as $profil) {
+        $organisasiId = $konteks->organization_id === null ? null : (int) $konteks->organization_id;
+
+        foreach ($this->registry->semuaUntukOrganisasi($organisasiId) as $profil) {
             $template = $this->dariProfil($profil, $konteks);
 
             $baris = [
@@ -121,6 +127,13 @@ class TemplateLembarKerja
                 'siap_pindai' => $template['siap_pindai'],
                 'alasan_belum_siap' => $template['alasan_belum_siap'],
             ];
+
+            // ADDITIVE: jenis turunan workbook Studio memberi tahu klien bahwa
+            // lembarnya heuristik dan perlu dicek manusia. Profil kode tidak
+            // membawa kunci ini, jadi keluarannya tak berubah.
+            if ($profil instanceof ProfilWorkbook) {
+                $baris += ['sumber' => 'workbook', 'perlu_dicek' => true];
+            }
 
             // `+`, bukan `array_merge`: kunci bawaan menang kalau ada tabrakan.
             $hasil[] = $tambahan === null ? $baris : $baris + $tambahan($profil, $template);
@@ -177,7 +190,11 @@ class TemplateLembarKerja
         // bisa dipindai padahal berkasnya ada.
         [$siap, $alasanBelumSiap] = $this->kesiapan($geometri, array_keys($sel));
 
-        return [
+        $workbook = $profil instanceof ProfilWorkbook
+            ? ['sumber' => 'workbook', 'perlu_dicek' => true, 'asal_workbook' => $bentuk['asal_workbook'] ?? null]
+            : [];
+
+        return $workbook + [
             'template_id' => $profil->kode(),
             // Versi template = versi FORMULIR CETAKNYA, bukan versi kode. Yang
             // bikin sel geser itu revisi kertas, dan itu yang harus dicocokin

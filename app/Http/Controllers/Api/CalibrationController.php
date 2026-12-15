@@ -33,6 +33,7 @@ use App\Services\Calibration\Profiles\GayaProfile;
 use App\Services\Calibration\Profiles\HydrometerProfile;
 use App\Services\Calibration\Profiles\JangkaSorongProfile;
 use App\Services\Calibration\Profiles\ProfilGenerik;
+use App\Services\Calibration\Profiles\ProfilWorkbook;
 use App\Services\Calibration\TabelStandarHeightGauge;
 use App\Services\Calibration\TabelStandarHydrometer;
 use App\Services\Calibration\TabelStandarMicrometer;
@@ -305,7 +306,7 @@ class CalibrationController extends Controller
         // daripada nama jenis alat yang diketik pemanggil.
         $kode = (string) $request->string('profil', '');
         $profil = ($alat !== null ? $registry->untukAlat($alat) : null)
-            ?? ($kode !== '' ? $registry->untukKode($kode) : null);
+            ?? ($kode !== '' ? $registry->untukKode($kode, $request->user()->organization_id) : null);
 
         // Kode profil yang DIKIRIM tetapi tidak dikenal, tanpa alat dan tanpa nama
         // instrumen sebagai cadangan, dulu jatuh diam-diam ke lembar pH (S-5, uji
@@ -319,7 +320,7 @@ class CalibrationController extends Controller
             ], 422);
         }
 
-        $profil ??= $registry->untukNamaAlat((string) $request->string('instrumen', 'pH Meter'));
+        $profil ??= $registry->untukNamaAlat((string) $request->string('instrumen', 'pH Meter'), $request->user()->organization_id);
 
         // Alatnya nggak punya lembar khusus — ditolak dengan alasan, BUKAN
         // dikasih lembar pH.
@@ -332,7 +333,9 @@ class CalibrationController extends Controller
         // `GET /api/categories/{kode}` buat alat yang sama udah lama jawab
         // `profil: null` alias "pakai form generik" — dua jawaban yang saling
         // bertentangan dari server yang sama.
-        if ($profil instanceof ProfilGenerik) {
+        // Jenis berbasis workbook Studio (ProfilWorkbook) JUGA ProfilGenerik, tapi punya
+        // lembar turunan sheet INPUT-nya: dilayani, bukan ditolak.
+        if ($profil instanceof ProfilGenerik && ! $profil instanceof ProfilWorkbook) {
             return response()->json([
                 'message' => 'Alat ini nggak punya lembar kerja khusus di server — pakai form generik. '
                     .'Kalau mestinya punya, betulin "Jenis alat" di data Alat biar cocok sama daftar '
