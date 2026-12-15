@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\WorkbookMaster;
 use App\Services\CalibrationValidator;
 use App\Services\LembarHitung\GerbangLembarWorkbook;
+use App\Services\LembarHitung\PengikatWorkbook;
 use App\Services\Studio\Hitung\PagarMemori;
 use App\Services\Studio\Hitung\SumberModelHitung;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -297,6 +298,18 @@ class WorkbookLembarResmiTest extends TestCase
 
         $h = $this->simpanSesi(now()->toDateString(), [10.1, 10.2, 10.1])->uncertaintyCalculations->sole();
         $this->assertEqualsWithDelta(0.000001 * (1 + 0.057735026918963), (float) $h->ketidakpastian_diperluas, 1e-8);
+    }
+
+    public function test_sidik_pengikat_tidak_bergantung_urutan_kunci_objek_kolom_json_mysql(): void
+    {
+        $a = ['format' => 1, 'masukan' => ['lembar' => 'X', 'baris' => [7, 8]], 'keluaran' => ['kolom' => ['u95' => 'E', 'koreksi' => 'C']]];
+        // Susunan kunci seperti yang dikembalikan kolom JSON MySQL (panjang kunci, lalu abjad); daftar tetap berurutan.
+        $b = ['format' => 1, 'masukan' => ['baris' => [7, 8], 'lembar' => 'X'], 'keluaran' => ['kolom' => ['u95' => 'E', 'koreksi' => 'C']]];
+        $c = ['keluaran' => ['kolom' => ['koreksi' => 'C', 'u95' => 'E']], 'masukan' => ['lembar' => 'X', 'baris' => [7, 8]], 'format' => 1];
+
+        $this->assertSame(PengikatWorkbook::sidik($a), PengikatWorkbook::sidik($b));
+        $this->assertSame(PengikatWorkbook::sidik($a), PengikatWorkbook::sidik($c));
+        $this->assertNotSame(PengikatWorkbook::sidik($a), PengikatWorkbook::sidik(['format' => 1, 'masukan' => ['lembar' => 'X', 'baris' => [8, 7]], 'keluaran' => $a['keluaran']]));
     }
 
     public function test_toleransi_gerbang_relatif_murni_dengan_lantai_absolut_sangat_kecil(): void

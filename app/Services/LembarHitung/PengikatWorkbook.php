@@ -90,7 +90,30 @@ final class PengikatWorkbook
     /** Sidik isi pengikat — dibekukan di versi rumus; berubah = versi harus diaktifkan ulang. */
     public static function sidik(array $pengikat): string
     {
-        return hash('sha256', (string) json_encode($pengikat, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        return hash('sha256', (string) json_encode(self::kanonik($pengikat), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * Urutan kunci objek dibakukan (daftar tetap berurutan). Kolom JSON MySQL menyusun ulang kunci objek
+     * (panjang, lalu abjad) sedangkan SQLite menyimpan teks apa adanya; tanpa ini sidik yang dibekukan saat
+     * aktivasi tidak sama dengan sidik pengikat yang dibaca ulang dari `formula_versions` di MySQL.
+     *
+     * @param  array<array-key, mixed>  $nilai
+     * @return array<array-key, mixed>
+     */
+    private static function kanonik(array $nilai): array
+    {
+        foreach ($nilai as $k => $v) {
+            if (is_array($v)) {
+                $nilai[$k] = self::kanonik($v);
+            }
+        }
+
+        if (! array_is_list($nilai)) {
+            ksort($nilai, SORT_STRING);
+        }
+
+        return $nilai;
     }
 
     /** @return array{lembar: string, kolom_titik: string, kolom_pembacaan: list<string>, baris: list<int>} */
