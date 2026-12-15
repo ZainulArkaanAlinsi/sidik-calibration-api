@@ -372,3 +372,20 @@ Urutannya wajib begini — kalau OCR dijalankan sebelum warp, atau seluruh halam
 ## KALAU ADA YANG BELUM JELAS
 
 Tanya sebelum menebak. Tiga hal yang paling sering salah dipahami dan paling mahal akibatnya: kunci sel disusun sendiri, hasil 422 dipakai sebagian, dan koma ditambahkan supaya angkanya "kelihatan wajar".
+
+## ADDENDUM 15 DES 2026 — pindai-lembar berbasis daftar field (`daftar_field`, `teks_mentah`, `pembacaan_teks`)
+
+Kontrak lengkap: `docs/kontrak-api.md` bagian "pemetaan semantik berbasis daftar field". Yang harus diikuti klien:
+
+1. **Kirim `daftar_field`** (JSON string di multipart) bila jenis alat/workbook tidak punya `kode_profil` yang dikenal server, atau bila ada field
+   lembar yang tidak ada di skema profil. Bentuk butir: `{kunci, label, satuan, tipe, kelompok, titik, pengulangan, peran, tahap, urutan}`.
+   Jawabannya di `data.semantik.bidang[kunci]`; AI memetakan menurut makna, bukan posisi. Jangan mengandalkan geometri tabel untuk memutuskan
+   "nilai ini untuk field mana".
+2. **Pakai `teks_mentah`** (bukan `nilai`) untuk menampilkan angka di kolom isian: "25,50" tidak boleh menjadi "25,5". `nilai` hanya untuk hitungan.
+3. **Kirim kembali teks aslinya saat simpan**: `measurements[].ocr[i].raw_text` = `teks_mentah` yang dikonfirmasi. GET sesi mengembalikan
+   `pembacaan_mentah[].pembacaan_teks` untuk membuka ulang lembar dengan nol di belakang koma utuh.
+4. **`ragu` = hanya tulisan sulit dibaca / dicoret.** Jangan memberi tanda bahaya sendiri karena jumlah desimal, posisi, atau peran. `catatan` boleh
+   ditampilkan sebagai info netral.
+5. **Foto apa pun**: `data.bukan_lembar == true` -> tampilkan "ini bukan lembar kerja, foto ulang"; `data.alasan_kosong` (`jawaban_tak_terbaca`,
+   `bacaan_tabel_gagal`) -> tampilkan alasannya dan tawarkan foto ulang/isi manual. `data.profil_beda == true` -> beri tahu teknisi bahwa lembar
+   tampaknya jenis `kode_profil_terdeteksi`; `daftar_field_terdeteksi` bisa dipakai untuk menawarkan ganti lembar. Tidak ada lagi 4xx/5xx untuk isi foto.

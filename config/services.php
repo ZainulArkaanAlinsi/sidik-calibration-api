@@ -184,6 +184,10 @@ return [
         // server baru atau env yang terhapus tidak boleh diam-diam mulai menagih.
         'kuota_harian' => is_numeric(env('GEMINI_KUOTA_HARIAN')) ? (int) env('GEMINI_KUOTA_HARIAN') : 0,
         'kuota_bulanan' => is_numeric(env('GEMINI_KUOTA_BULANAN')) ? (int) env('GEMINI_KUOTA_BULANAN') : 0,
+        // Serendah yang diizinkan API (docs ai.google.dev/gemini-api/docs/thinking, dicek 15 Des 2026): gemini-3.5-flash-lite
+        // minimal|low|medium|high (bawaan model minimal); gemini-3.8-flash low|medium|high (bawaan model medium; `minimal`
+        // ditolak 400). Karena itu bawaan `minimal`, dan `PembacaLembarGemini::tingkatBerpikir()` menurunkannya ke `low`
+        // otomatis untuk model yang menolaknya (jalur eskalasi ke 3.8). `GEMINI_PINDAI_THINKING` menimpa untuk KEDUA model.
         'pindai_thinking' => (string) env('GEMINI_PINDAI_THINKING', 'minimal'),
         // Batas waktu per panggilan pindai: env `GEMINI_TIMEOUT` yang SAMA, tetapi bawaan 30 s (bukan 60 s
         // jalur lain, yang tidak diubah). Dijepit 5..30 s di `PembacaLembarGemini` supaya dua percobaan +
@@ -216,9 +220,25 @@ return [
         // bersama `num_threads` FrankenPHP (sisakan minimal satu thread di luar slot). Minimal 1.
         'maks_paralel' => is_numeric(env('GEMINI_MAKS_PARALEL')) ? (int) env('GEMINI_MAKS_PARALEL') : 1,
         // Model KHUSUS jalur pindai, terpisah dari `GEMINI_MODEL` (dipakai jalur vision lain dan dipatok
-        // blueprint). Bawaan gemini-3.5-flash-lite: uji nyata 4 Des 2026 foto UV-Vis 68/68 benar di dua
-        // run, ~40% lebih murah dari gemini-3.6-flash, menerima thinking `minimal` (docs: Stable).
+        // blueprint). Bawaan gemini-3.5-flash-lite (uji nyata 4 Des 2026 foto UV-Vis 68/68 benar di dua run, ~40% lebih
+        // murah dari gemini-3.6-flash). Hasil yang buruk dieskalasi OTOMATIS ke `pindai_model_standar` (hybrid, 15 Des 2026).
         'pindai_model' => trim((string) env('GEMINI_PINDAI_MODEL')) !== '' ? trim((string) env('GEMINI_PINDAI_MODEL')) : 'gemini-3.5-flash-lite',
+        // Model eskalasi (standar, 1-pass dengan prompt yang sama). ID dicek di ai.google.dev/gemini-api/docs/models/gemini-3.8-flash
+        // (input 1.048.576 / output 65.536 token). Sama dengan `pindai_model` = eskalasi tidak ada artinya (dimatikan).
+        'pindai_model_standar' => trim((string) env('GEMINI_PINDAI_MODEL_STANDAR')) !== '' ? trim((string) env('GEMINI_PINDAI_MODEL_STANDAR')) : 'gemini-3.8-flash',
+        // Eskalasi otomatis, diukur dari JAWABAN lite (bukan dari daftar jenis lembar): nilai tertulis yang menemukan field
+        // < `pindai_eskalasi_min_terpetakan` (bawaan 0,8), ATAU nilai ragu > `pindai_eskalasi_maks_ragu` (bawaan 0,2), ATAU
+        // jawaban lite rusak/tak valid/gagal HTTP. Hanya `false`/`0`/`off`/`no` pada GEMINI_PINDAI_ESKALASI yang mematikan.
+        'pindai_eskalasi' => ! in_array(strtolower(trim((string) env('GEMINI_PINDAI_ESKALASI'))), ['0', 'off', 'no', 'false'], true),
+        'pindai_eskalasi_min_terpetakan' => is_numeric(env('GEMINI_PINDAI_ESKALASI_MIN_TERPETAKAN')) ? (float) env('GEMINI_PINDAI_ESKALASI_MIN_TERPETAKAN') : 0.8,
+        'pindai_eskalasi_maks_ragu' => is_numeric(env('GEMINI_PINDAI_ESKALASI_MAKS_RAGU')) ? (float) env('GEMINI_PINDAI_ESKALASI_MAKS_RAGU') : 0.2,
+        // Jenis (kode_profil, atau kunci daftar_field) yang LANGSUNG ke model standar tanpa lite; pisahkan dengan koma. Kosong bawaan.
+        // Server juga mengingat jenis yang tereskalasi 2x berturut-turut (cache 12 jam, tanpa kolom DB).
+        'pindai_langsung_standar' => array_values(array_filter(array_map('trim', explode(',', (string) env('GEMINI_PINDAI_LANGSUNG_STANDAR'))), fn (string $k): bool => $k !== '')),
+        // MODE 1-PASS (15 Des 2026): satu panggilan per foto (baca semua nilai + peta ke daftar field). Bawaan hidup dan
+        // MENANG atas `GEMINI_PINDAI_SEMANTIK` / `GEMINI_PINDAI_BACA_ULANG` / `GEMINI_BACA_GANDA`: nilai lama di dashboard
+        // tidak membuat panggilan tambahan. Hanya `false`/`0`/`off`/`no` yang mematikan (kembali ke mode banyak panggilan).
+        'pindai_satu_pass' => ! in_array(strtolower(trim((string) env('GEMINI_PINDAI_SATU_PASS'))), ['0', 'off', 'no', 'false'], true),
         'pindai_maks_token' => is_numeric(env('GEMINI_PINDAI_MAKS_TOKEN')) ? (int) env('GEMINI_PINDAI_MAKS_TOKEN') : 8192,
     ],
 

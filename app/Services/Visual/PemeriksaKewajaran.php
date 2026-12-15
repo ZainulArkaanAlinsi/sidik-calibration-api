@@ -6,7 +6,9 @@ use App\Services\Calibration\Profiles\CalibrationProfile;
 
 /**
  * Cek kewajaran hasil baca di server, MEMAKAI info yang ada (profil, satuan skema). Hanya
- * MENANDAI (`peringatan` + `ragu`); tidak pernah mengubah, membetulkan, atau membuang nilai.
+ * MENCATAT (`peringatan` + `catatan`); tidak pernah mengubah, membetulkan, atau membuang nilai.
+ * TIDAK PERNAH menyalakan `ragu` (keputusan pemilik 15 Des 2026): `ragu` hanya soal keterbacaan tulisan,
+ * bukan jumlah desimal, pencilan statistik, atau posisi. Catatan hanya informasi untuk teknisi.
  *
  *  - `desimal_melebihi_resolusi`: kolom `pembacaan` bertulis lebih banyak desimal daripada resolusi titik itu;
  *  - `urutan_titik_tidak_monoton` (tabel): titik ukur yang tercetak tidak naik / turun;
@@ -101,8 +103,7 @@ class PemeriksaKewajaran
     /** @param  array<string, mixed>  $sel */
     private static function tandai(array &$sel, string $kode): void
     {
-        $sel['ragu'] = true;
-        $sel['alasan'][] = $kode;
+        $sel['catatan'][] = $kode;
         $sel['peringatan'][] = $kode;
     }
 

@@ -190,6 +190,10 @@ class PembacaLembarGemini
     public function reservasiUtama(bool $inginSemantik): ?array
     {
         $this->paksaTunggal = false;
+        if ($inginSemantik && $this->semantikAktif() && $this->satuPass()) {
+            // 1-pass: satu panggilan = satu jatah.
+            return $this->ambilJatah(1, ['utama' => 1]) ? ['semantik' => true] : null;
+        }
         if ($inginSemantik && $this->semantikAktif() && $this->ambilJatah(2, ['utama' => 1, 'semantik' => 1])) {
             return ['semantik' => true];
         }
@@ -229,12 +233,30 @@ class PembacaLembarGemini
         ];
     }
 
+    /** Model untuk SATU panggilan (eskalasi ke model standar); null = `model()`. Hanya dipakai selama badan permintaan dibangun. */
+    private ?string $modelOverride = null;
+
+    /** Permintaan Gemini yang dikirim untuk foto yang sedang diproses (tanpa coba ulang HTTP); dicatat di log. */
+    private int $hitungPanggilan = 0;
+
     /** Diset [reservasiUtama] bila jatah hanya cukup satu panggilan: [baca] memakai baca tunggal. */
     private bool $paksaTunggal = false;
 
+    /**
+     * MODE 1-PASS (keputusan pemilik 15 Des 2026): SATU panggilan Gemini per foto membaca semua nilai tertulis dan
+     * memetakannya ke daftar field. Tanpa panggilan semantik terpisah, tanpa baca ulang, tanpa baca ganda. Bawaan
+     * hidup dan MENANG atas flag lama (`GEMINI_PINDAI_SEMANTIK`/`_BACA_ULANG`/`GEMINI_BACA_GANDA`, termasuk override
+     * Studio), jadi nilai lama di dashboard tidak diam-diam membuat tiga panggilan. Mati hanya lewat
+     * `GEMINI_PINDAI_SATU_PASS=false/0/off/no`.
+     */
+    public function satuPass(): bool
+    {
+        return (bool) config('services.gemini.pindai_satu_pass', true);
+    }
+
     private function bacaGanda(): bool
     {
-        if ($this->paksaTunggal) {
+        if ($this->paksaTunggal || $this->satuPass()) {
             return false;
         }
 
@@ -275,7 +297,7 @@ class PembacaLembarGemini
     {
         // Kode profil + mode semantik mengubah isi jawaban (kunci `semantik`), jadi ikut kunci cache.
         $mode = $kodeProfil !== null && $this->semantikAktif()
-            ? "\0".$kodeProfil."\0".($this->bacaUlangAktif() ? '1' : '0')
+            ? "\0".$kodeProfil."\0".($this->bacaUlangAktif() ? '1' : '0')."\0p3".($this->satuPass() ? 's' : 'm')
             : '';
 
         return 'pindai-lembar-gemini:hasil:'.hash('sha256', $this->model()."\0".trim((string) $petunjukAlat).$mode."\0".$isiGambar);
@@ -291,6 +313,7 @@ class PembacaLembarGemini
     public function bacaUlangAktif(): bool
     {
         return $this->semantikAktif()
+            && ! $this->satuPass()
             && SetelanStudio::geminiNyala('pindai_baca_ulang');
     }
 
@@ -356,6 +379,7 @@ class PembacaLembarGemini
         }
 
         $model = $this->model();
+        $this->hitungPanggilan = 0;
         $jumlahGanda = $this->bacaGanda() ? 2 : 1;
         $url = '/v1beta/models/'.rawurlencode($model).':generateContent';
         $badan = [
@@ -382,6 +406,13 @@ class PembacaLembarGemini
         $jumlah = $semantik ? 1 : $jumlahGanda;
         $mulai = hrtime(true);
 
+        if ($semantik && $this->satuPass()) {
+            return $this->bacaSatuPass(
+                fn (): array => $this->badanSemantik($isiGambar, $mimeType, $petunjukAlat, $skema),
+                $skema, $profil, $apiKey, $model, $mulai,
+            );
+        }
+
         // Paralel lewat pool (juga untuk satu panggilan, supaya jalurnya satu): total tetap
         // ~30 + 1 + 30 s seperti satu panggilan, di bawah batas klien mobile 75 s.
         // Hanya NAIKKAN batas bila ada batasnya (FPM/web). CLI (queue, PHPUnit) tanpa batas (0): memanggil
@@ -395,6 +426,10 @@ class PembacaLembarGemini
             $respons = $this->kirimPool(['run1' => $badan], $apiKey, $url);
             $utama = $this->olahSatu($respons['run1'] ?? null);
             if ($utama['data'] === null) {
+                if (self::jawabanRusak([$utama['sebab']])) {
+                    return $this->jawabanKosong('jawaban_tak_terbaca', $model, $this->durasi($mulai), $utama['input_tokens'], $utama['output_tokens'], $utama['sebab']);
+                }
+
                 throw new PembacaAwanGagal($utama['sebab'], $model, $this->durasi($mulai));
             }
             $deteksi = app(DeteksiProfilDariBacaan::class)->deteksi($utama['data']['nama_alat'] ?? null, $utama['data']['judul'] ?? null);
@@ -402,7 +437,11 @@ class PembacaLembarGemini
             if ($profil === null) {
                 $deteksi = ['kode' => null, 'sumber' => null];
             }
-            if ($profil !== null) {
+            if ($profil !== null && $this->satuPass()) {
+                // 1-pass: HP tidak memberi profil, jadi satu panggilan transkripsi cukup untuk MENGENALI lembarnya;
+                // pemetaan ke daftar field butuh `kode_profil` (HP mengirim ulang dengan `kode_profil_terdeteksi`).
+                $jumlah = 1;
+            } elseif ($profil !== null) {
                 // Panggilan kedua (semantik), serial, foto yang sama.
                 $skema = app(SkemaLembarPindai::class)->dariProfil($profil);
                 $semantik = true;
@@ -446,16 +485,35 @@ class PembacaLembarGemini
             }
         }
 
-        if ($sukses === []) {
-            throw new PembacaAwanGagal($sebab[0] ?? 'tidak_diketahui', $model, $durasi);
-        }
-
         $hasilSem = ['data' => null, 'input_tokens' => null, 'output_tokens' => null, 'sebab' => null];
         if ($semantik) {
             $hasilSem = $this->olahSemantik($respons['sem'] ?? null, $skema, $profil);
             $tokenMasuk = $hasilSem['input_tokens'] === null ? $tokenMasuk : (int) $tokenMasuk + $hasilSem['input_tokens'];
             $tokenKeluar = $hasilSem['output_tokens'] === null ? $tokenKeluar : (int) $tokenKeluar + $hasilSem['output_tokens'];
         }
+
+        $alasanKosong = null;
+        if ($sukses === []) {
+            if ($hasilSem['data'] !== null) {
+                // Bacaan tabel lama gagal tetapi peta semantik jadi: yang valid dikembalikan, bacaan lama kosong.
+                $sukses[] = self::rapikan([]);
+                $alasanKosong = 'bacaan_tabel_gagal';
+            } else {
+                $semuaSebab = [...$sebab, ...($semantik ? [(string) $hasilSem['sebab']] : [])];
+                if (! self::jawabanRusak($semuaSebab)) {
+                    throw new PembacaAwanGagal($sebab[0] ?? 'tidak_diketahui', $model, $durasi);
+                }
+
+                // Gemini menjawab tetapi isinya rusak / terpotong / bukan skema: 200 kosong dengan alasan, bukan galat.
+                return $this->jawabanKosong('jawaban_tak_terbaca', $model, $durasi, $tokenMasuk, $tokenKeluar, $sebab[0] ?? null);
+            }
+        }
+        $bukanLembar = ($hasilSem['data']['bukan_lembar'] ?? false) === true
+            || array_filter($sukses, fn (array $d): bool => ($d['bukan_lembar'] ?? false) === true) !== [];
+        foreach ($sukses as $i => $d) {
+            unset($sukses[$i]['bukan_lembar']);
+        }
+        $sukses = array_values($sukses);
 
         $data = match (true) {
             count($sukses) === 2 => self::gabung($sukses[0], $sukses[1]),
@@ -467,9 +525,22 @@ class PembacaLembarGemini
             default => $sukses[0],
         };
 
-        if ($semantik) {
+        if ($bukanLembar) {
+            // Foto bukan lembar kerja: tidak ada sel (tabel lama dikosongkan: isinya karangan model), tanpa baca ulang.
+            $data = self::rapikan([]);
+            $data['bukan_lembar'] = true;
+            $data['alasan_kosong'] = 'bukan_lembar_kerja';
             if ($hasilSem['data'] !== null) {
-                // Dua bacaan penuh: nilai yang tidak disepakati keduanya ditandai (dan dibaca ulang di bawah).
+                $hasilSem['data'] = ['bidang' => [], 'tabel' => [], 'tak_terpetakan' => []] + $hasilSem['data'];
+            }
+        } elseif ($alasanKosong !== null) {
+            $data['alasan_kosong'] = $alasanKosong;
+        }
+
+        if ($semantik && ! $bukanLembar) {
+            if ($hasilSem['data'] !== null) {
+                // Dua bacaan penuh (mode banyak panggilan, `GEMINI_PINDAI_SATU_PASS=false`): nilai yang tidak disepakati
+                // keduanya ditandai (dan dibaca ulang di bawah). Mode 1-pass tidak lewat sini (satu bacaan saja).
                 $hasilSem['data'] = PembacaSemantik::silangkan($hasilSem['data'], self::barisTeks($data), self::teksIdentitas($data));
                 $data = self::tandaiLegacyTakSepakat($data, $hasilSem['data']);
             }
@@ -482,6 +553,11 @@ class PembacaLembarGemini
             // Kunci TAMBAHAN. Gagal = null; kunci lama tidak terpengaruh.
             $data['semantik'] = $hasilSem['data'];
             $durasi = $this->durasi($mulai);
+            if ($deteksi === null && $hasilSem['data'] !== null) {
+                $data = $this->tandaiProfilBeda($data, $hasilSem['data'], $skema);
+            }
+        } elseif ($semantik) {
+            $data['semantik'] = $hasilSem['data'];
         }
         if ($deteksi !== null) {
             // Kunci TAMBAHAN: profil yang dikenali server dari isi foto (null = transkripsi mentah saja).
@@ -499,7 +575,342 @@ class PembacaLembarGemini
             'sebab' => $sebab === [] ? null : 'satu_run_gagal:'.$sebab[0],
             // Kode pendek kenapa lapisan semantik kosong padahal diminta (null = berhasil / tidak diminta).
             'sebab_semantik' => $semantik ? $hasilSem['sebab'] : null,
+            'jumlah_panggilan' => $this->hitungPanggilan,
         ];
+    }
+
+    /** Eskalasi dilewati bila panggilan pertama sudah memakan lebih dari ini (ms): batas klien mobile (130 s) dijaga. */
+    private const MS_MAKS_SEBELUM_ESKALASI = 45_000;
+
+    /**
+     * MODE 1-PASS: satu panggilan membaca semua nilai tertulis dan memetakannya ke daftar field. Kontrak lama
+     * (`nama_alat`, `judul`, `identitas`, `tabel`) DISUSUN dari jawaban yang sama.
+     *
+     * HYBRID (15 Des 2026): panggilan pertama ke model pindai (lite). Mutu jawabannya diukur dari jawabannya sendiri
+     * ([alasanEskalasi]: rasio nilai tertulis yang menemukan field, rasio ragu, jawaban rusak), BUKAN dari daftar jenis
+     * lembar; bila buruk, SATU panggilan lagi ke model standar dengan prompt yang sama dan hasilnya yang dipakai.
+     * Jenis yang di-override (`GEMINI_PINDAI_LANGSUNG_STANDAR`) atau tereskalasi 2x berturut-turut langsung ke model standar.
+     *
+     * @param  \Closure(): array<string, mixed>  $bangunBadan  membangun badan permintaan (bergantung model aktif: thinking)
+     * @param  array<string, mixed>  $skema
+     * @return array<string, mixed>
+     */
+    private function bacaSatuPass(\Closure $bangunBadan, array $skema, ?CalibrationProfile $profil, string $apiKey, string $model, int|float $mulai): array
+    {
+        $batasPhp = (int) ini_get('max_execution_time');
+        if ($batasPhp !== 0 && $batasPhp < 180) {
+            @set_time_limit(180);
+        }
+        $jenis = (string) ($skema['kunci_cache'] ?? $skema['profil'] ?? '');
+        $standar = trim((string) config('services.gemini.pindai_model_standar', 'gemini-3.8-flash'));
+        $bisaEskalasi = (bool) config('services.gemini.pindai_eskalasi', true) && $standar !== '' && $standar !== $model;
+        $langsung = $bisaEskalasi && $this->jenisLangsungStandar($jenis);
+
+        $rincian = [];
+        $awal = $langsung ? $standar : $model;
+        $a = $this->panggilSatuPass($awal, $bangunBadan, $apiKey, $skema, $profil);
+        $rincian[] = $this->rincianPanggilan($awal, $a);
+        $pakai = ['model' => $awal, 'hasil' => $a];
+        $alasan = $langsung ? 'jenis_langsung_standar' : null;
+        $eskalasi = $langsung;
+        $dibatalkan = null;
+
+        if (! $langsung && $bisaEskalasi) {
+            $alasan = $this->alasanEskalasi($a);
+            if ($alasan !== null) {
+                if ($this->durasi($mulai) > self::MS_MAKS_SEBELUM_ESKALASI) {
+                    $dibatalkan = 'waktu';
+                } elseif (! $this->ambilJatah(1, ['utama' => 1])) {
+                    $dibatalkan = 'kuota';
+                } else {
+                    $eskalasi = true;
+                    $b = $this->panggilSatuPass($standar, $bangunBadan, $apiKey, $skema, $profil);
+                    $rincian[] = $this->rincianPanggilan($standar, $b);
+                    // Hasil standar yang dipakai; hanya bila standar sendiri gagal, hasil lite yang masih valid dipertahankan.
+                    if ($b['data'] !== null || $a['data'] === null) {
+                        $pakai = ['model' => $standar, 'hasil' => $b];
+                    }
+                }
+            }
+            $this->catatRiwayatEskalasi($jenis, $eskalasi);
+        }
+
+        $durasi = $this->durasi($mulai);
+        $masuk = array_sum(array_map(fn (array $r): int => (int) $r['token_masuk'], $rincian));
+        $keluar = array_sum(array_map(fn (array $r): int => (int) $r['token_keluar'], $rincian));
+        $tambahan = [
+            'model_awal' => $awal,
+            'eskalasi' => $eskalasi,
+            'alasan_eskalasi' => $alasan,
+            'eskalasi_dibatalkan' => $dibatalkan,
+            'panggilan_rinci' => $rincian,
+            'jumlah_panggilan' => $this->hitungPanggilan,
+        ];
+        $hasilSem = $pakai['hasil'];
+        $modelPakai = $pakai['model'];
+
+        if ($hasilSem['data'] === null) {
+            if (self::jawabanRusak(array_map(fn (array $r): string => (string) $r['sebab'], $rincian))) {
+                return $this->jawabanKosong('jawaban_tak_terbaca', $modelPakai, $durasi, $masuk, $keluar, $hasilSem['sebab']) + $tambahan;
+            }
+
+            throw new PembacaAwanGagal((string) ($hasilSem['sebab'] ?? 'tidak_diketahui'), $modelPakai, $durasi);
+        }
+
+        $semantik = $hasilSem['data'];
+        unset($semantik['statistik']);
+        if (($semantik['bukan_lembar'] ?? false) === true) {
+            $data = self::rapikan([]);
+            $data['bukan_lembar'] = true;
+            $data['alasan_kosong'] = 'bukan_lembar_kerja';
+            $semantik = ['bidang' => [], 'tabel' => [], 'tak_terpetakan' => []] + $semantik;
+        } else {
+            $data = self::dataLamaDariSemantik($semantik, $skema);
+        }
+        $data['semantik'] = $semantik;
+        if (($semantik['bukan_lembar'] ?? false) !== true) {
+            $data = $this->tandaiProfilBeda($data, $semantik, $skema);
+        }
+
+        return [
+            'data' => $data,
+            'model' => $modelPakai,
+            'durasi_ms' => $durasi,
+            'input_tokens' => $masuk,
+            'output_tokens' => $keluar,
+            'sebab' => null,
+            'sebab_semantik' => null,
+        ] + $tambahan;
+    }
+
+    /**
+     * Satu panggilan 1-pass ke model tertentu (badan dibangun ulang per model: tingkat berpikir berbeda).
+     *
+     * @param  \Closure(): array<string, mixed>  $bangunBadan
+     * @param  array<string, mixed>  $skema
+     * @return array{data: array<string, mixed>|null, input_tokens: int|null, output_tokens: int|null, sebab: string|null}
+     */
+    private function panggilSatuPass(string $modelPakai, \Closure $bangunBadan, string $apiKey, array $skema, ?CalibrationProfile $profil): array
+    {
+        $this->modelOverride = $modelPakai;
+        try {
+            $badan = $bangunBadan();
+        } finally {
+            $this->modelOverride = null;
+        }
+        $respons = $this->kirimPool(['sem' => $badan], $apiKey, '/v1beta/models/'.rawurlencode($modelPakai).':generateContent');
+
+        return $this->olahSemantik($respons['sem'] ?? null, $skema, $profil);
+    }
+
+    /**
+     * @param  array{data: array<string, mixed>|null, input_tokens: int|null, output_tokens: int|null, sebab: string|null}  $hasil
+     * @return array{model: string, token_masuk: int|null, token_keluar: int|null, sebab: string|null}
+     */
+    private function rincianPanggilan(string $modelPakai, array $hasil): array
+    {
+        return ['model' => $modelPakai, 'token_masuk' => $hasil['input_tokens'], 'token_keluar' => $hasil['output_tokens'], 'sebab' => $hasil['sebab']];
+    }
+
+    /**
+     * Kenapa hasil lite perlu diulang di model standar (kode pendek tanpa isi), atau null bila cukup baik.
+     * Hanya memakai informasi di jawaban lite: jumlah nilai tertulis vs yang menemukan field, dan rasio ragu.
+     * Waktu habis (`koneksi`) TIDAK dieskalasi: sisa waktu klien tidak cukup untuk panggilan kedua.
+     *
+     * @param  array{data: array<string, mixed>|null, sebab: string|null}  $hasil
+     */
+    private function alasanEskalasi(array $hasil): ?string
+    {
+        if ($hasil['data'] === null) {
+            return $hasil['sebab'] === 'koneksi' ? null : 'jawaban_rusak:'.$hasil['sebab'];
+        }
+        $d = $hasil['data'];
+        if (($d['bukan_lembar'] ?? false) === true) {
+            return null;
+        }
+        $st = $d['statistik'] ?? ['ditulis' => 0, 'terpetakan' => 0, 'ragu' => 0];
+        if ($st['ditulis'] === 0) {
+            $identitas = $d['identitas_lembar'] ?? [];
+
+            return ($identitas['nama_alat'] ?? null) === null && ($identitas['judul'] ?? null) === null ? 'tanpa_nilai_terbaca' : null;
+        }
+        if ((float) config('services.gemini.pindai_eskalasi_min_terpetakan', 0.8) > $st['terpetakan'] / $st['ditulis']) {
+            return 'terpetakan_rendah';
+        }
+        if ($st['terpetakan'] > 0 && (float) config('services.gemini.pindai_eskalasi_maks_ragu', 0.2) < $st['ragu'] / $st['terpetakan']) {
+            return 'ragu_tinggi';
+        }
+
+        return null;
+    }
+
+    private function jenisLangsungStandar(string $jenis): bool
+    {
+        if ($jenis === '') {
+            return false;
+        }
+        if (in_array($jenis, (array) config('services.gemini.pindai_langsung_standar', []), true)) {
+            return true;
+        }
+        try {
+            return Cache::has('pindai-lembar-gemini:langsung-standar:'.hash('sha256', $jenis));
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Ingat jenis yang tereskalasi 2x berturut-turut (cache, tanpa kolom DB): foto berikutnya (12 jam) langsung ke
+     * model standar. Satu lite yang cukup baik mereset hitungannya.
+     */
+    private function catatRiwayatEskalasi(string $jenis, bool $tereskalasi): void
+    {
+        if ($jenis === '') {
+            return;
+        }
+        try {
+            $kunci = 'pindai-lembar-gemini:eskalasi-berturut:'.hash('sha256', $jenis);
+            if (! $tereskalasi) {
+                Cache::forget($kunci);
+
+                return;
+            }
+            $n = (int) Cache::get($kunci, 0) + 1;
+            if ($n >= 2) {
+                Cache::put('pindai-lembar-gemini:langsung-standar:'.hash('sha256', $jenis), 1, now()->addHours(12));
+                Cache::forget($kunci);
+            } else {
+                Cache::put($kunci, $n, now()->addHours(24));
+            }
+        } catch (Throwable $e) {
+            report($e);
+        }
+    }
+
+    /**
+     * Kontrak lama dari jawaban semantik: identitas = bidang bertulisan; tabel = satu per tabel skema, baris = titik,
+     * kolom = (kolom skema, pengulangan) menurut urutan kemunculan; kolom pertama = label baris. Teks apa adanya
+     * (`teks_mentah`), sel tanpa tulisan = kosong, `ragu` ikut `ragu` semantik. Tidak ada nilai yang dikarang.
+     *
+     * @param  array<string, mixed>  $semantik
+     * @param  array<string, mixed>  $skema
+     * @return array<string, mixed>
+     */
+    private static function dataLamaDariSemantik(array $semantik, array $skema): array
+    {
+        $label = [];
+        foreach ($skema['field'] as $f) {
+            $label[$f['key']] = $f['label'];
+        }
+        $identitas = [];
+        foreach ($semantik['bidang'] as $k => $b) {
+            $identitas[] = ['label' => $label[$k] ?? (string) $k, 'nilai' => $b['teks_mentah'] ?? $b['raw_text'] ?? null, 'ragu' => (bool) $b['ragu']];
+        }
+
+        $kolomLabel = [];
+        $tabel = [];
+        foreach ($semantik['tabel'] as $t) {
+            foreach ($skema['tabel'] as $st) {
+                if ($st['key'] === $t['key']) {
+                    foreach ($st['kolom'] as $k) {
+                        $kolomLabel[$t['key']][$k['key']] = $k['label'];
+                    }
+                }
+            }
+            $kolom = [];
+            $baris = [];
+            foreach ($t['sel'] as $s) {
+                $kk = $s['kolom'].'|'.$s['pengulangan'];
+                $kolom[$kk] ??= ($kolomLabel[$t['key']][$s['kolom']] ?? $s['kolom']).($s['pengulangan'] > 0 ? ' '.$s['pengulangan'] : '');
+                $kb = $s['titik_ukur'] !== null ? 'T'.$s['titik_ukur'] : (isset($s['baris_ke']) ? 'B'.$s['baris_ke'] : 'L'.($s['titik_teks'] ?? ''));
+                $baris[$kb]['label'] ??= $s['titik_teks'] ?? ($s['titik_ukur'] !== null ? (string) $s['titik_ukur'] : '');
+                $baris[$kb]['sel'][$kk] = ['teks' => $s['teks_mentah'] ?? $s['raw_text'], 'kosong' => $s['status'] === 'kosong', 'dicoret' => $s['status'] === 'dicoret_diganti', 'ragu' => (bool) $s['ragu']];
+            }
+            $kosong = ['teks' => null, 'kosong' => true, 'dicoret' => false, 'ragu' => false];
+            $barisKontrak = [];
+            foreach ($baris as $b) {
+                $row = [['teks' => $b['label'] === '' ? null : $b['label'], 'kosong' => $b['label'] === '', 'dicoret' => false, 'ragu' => false]];
+                foreach (array_keys($kolom) as $kk) {
+                    $row[] = $b['sel'][$kk] ?? $kosong;
+                }
+                $barisKontrak[] = $row;
+            }
+            $tabel[] = ['judul' => $t['judul'] !== '' ? $t['judul'] : null, 'kolom' => ['Titik', ...array_values($kolom)], 'baris' => $barisKontrak];
+        }
+
+        return [
+            'nama_alat' => $semantik['identitas_lembar']['nama_alat'] ?? null,
+            'judul' => $semantik['identitas_lembar']['judul'] ?? null,
+            'identitas' => $identitas,
+            'tabel' => $tabel,
+        ];
+    }
+
+    /** Semua sebab = Gemini menjawab tetapi isinya tak terpakai (bukan galat jaringan / HTTP). */
+    private static function jawabanRusak(array $sebab): bool
+    {
+        $sebab = array_values(array_filter($sebab, fn ($s): bool => $s !== null && $s !== ''));
+
+        return $sebab !== [] && array_filter($sebab, fn ($s): bool => preg_match('/^(jawaban_bukan_skema|selesai_|max_tokens|olah_galat)/', (string) $s) !== 1) === [];
+    }
+
+    /**
+     * Jawaban 200 tanpa sel dengan alasan terbaca (foto bukan lembar, jawaban model rusak). Bentuk kontrak tetap utuh.
+     *
+     * @return array<string, mixed>
+     */
+    private function jawabanKosong(string $alasan, string $model, int $durasi, ?int $tokenMasuk, ?int $tokenKeluar, ?string $sebab): array
+    {
+        return [
+            'data' => self::rapikan([]) + ['alasan_kosong' => $alasan],
+            'model' => $model,
+            'durasi_ms' => $durasi,
+            'input_tokens' => $tokenMasuk,
+            'output_tokens' => $tokenKeluar,
+            'sebab' => $sebab,
+            'sebab_semantik' => null,
+            'jumlah_panggilan' => $this->hitungPanggilan,
+        ];
+    }
+
+    /**
+     * Lembar di foto ternyata jenis lain dari profil yang diminta: `kode_profil_terdeteksi` + `profil_beda` +
+     * `daftar_field_terdeteksi` (kunci/label/satuan lembar yang terdeteksi). Pemetaan ke field yang DIMINTA (menurut
+     * makna) tetap ada di `semantik`. Galat apa pun di sini tidak menjatuhkan jawaban.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $semantik
+     * @param  array<string, mixed>|null  $skema
+     * @return array<string, mixed>
+     */
+    private function tandaiProfilBeda(array $data, array $semantik, ?array $skema): array
+    {
+        try {
+            $nama = $semantik['identitas_lembar']['nama_alat'] ?? null;
+            $judul = $semantik['identitas_lembar']['judul'] ?? null;
+            if (($nama === null || $nama === '') && ($judul === null || $judul === '')) {
+                return $data;
+            }
+            $hasil = app(DeteksiProfilDariBacaan::class)->deteksi($nama, $judul);
+            $diminta = $skema['profil'] ?? null;
+            if ($hasil['kode'] === null || $hasil['kode'] === $diminta) {
+                return $data;
+            }
+            $data['kode_profil_terdeteksi'] = $hasil['kode'];
+            $data['sumber_deteksi'] = $hasil['sumber'];
+            if ($diminta !== null && $diminta !== 'daftar_field' && ! str_contains((string) $diminta, '+df:')) {
+                $data['profil_beda'] = true;
+                $profilDeteksi = app(CalibrationProfileRegistry::class)->untukKode($hasil['kode']);
+                $skemaDeteksi = $profilDeteksi !== null ? app(SkemaLembarPindai::class)->dariProfil($profilDeteksi) : null;
+                if ($skemaDeteksi !== null) {
+                    $data['daftar_field_terdeteksi'] = SkemaLembarPindai::ringkas($skemaDeteksi);
+                }
+            }
+        } catch (Throwable $e) {
+            report($e);
+        }
+
+        return $data;
     }
 
     /**
@@ -511,6 +922,8 @@ class PembacaLembarGemini
      */
     private function kirimPool(array $antrean, string $apiKey, string $url): array
     {
+        $this->hitungPanggilan += count($antrean);
+
         return Http::pool(function (Pool $pool) use ($antrean, $apiKey, $url): array {
             $permintaan = [];
             foreach ($antrean as $nama => $isiBadan) {
@@ -567,7 +980,13 @@ class PembacaLembarGemini
             return $gagal('jawaban_bukan_skema', $json);
         }
 
-        return ['data' => self::tandaiBentukAneh(self::rapikan($data)), 'sebab' => '', ...self::token($json)];
+        $rapi = self::tandaiBentukAneh(self::rapikan($data));
+        if (($data['bk'] ?? false) === true) {
+            // Penanda sementara (dibaca [baca], tidak ikut ke jawaban lewat jalur gabung).
+            $rapi['bukan_lembar'] = true;
+        }
+
+        return ['data' => $rapi, 'sebab' => '', ...self::token($json)];
     }
 
     /**
@@ -1010,6 +1429,7 @@ class PembacaLembarGemini
         $bagian[] = ['text' => 'Return t for each crop.'];
 
         try {
+            $this->hitungPanggilan++;
             $resp = Http::baseUrl((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com'))
                 ->withHeaders(['x-goog-api-key' => $apiKey])
                 ->acceptJson()
@@ -1144,6 +1564,21 @@ class PembacaLembarGemini
         return is_array($data) && ! array_is_list($data) ? $data : null;
     }
 
+    /**
+     * `thinkingLevel` efektif. gemini-3.8-flash mendukung low|medium|high dan MENOLAK `minimal` (400, docs
+     * ai.google.dev/gemini-api/docs/models/gemini-3.8-flash, dicek 15 Des 2026). Env lama `GEMINI_PINDAI_THINKING=minimal`
+     * yang masih hidup di dashboard dinaikkan ke `low` untuk model yang menolaknya, supaya tidak 400 diam-diam.
+     */
+    private function tingkatBerpikir(): string
+    {
+        $tingkat = strtolower(trim((string) config('services.gemini.pindai_thinking', 'minimal')));
+        if ($tingkat === 'minimal' && preg_match('/^gemini-(?:3\.(?:[89]|\d{2,})|[4-9])/', $this->modelOverride ?? $this->model()) === 1) {
+            return 'low';
+        }
+
+        return $tingkat;
+    }
+
     /** @return array<string, mixed> */
     private function konfigurasiGenerasi(?array $skemaJawaban = null, ?int $maksToken = null, bool $suhuNol = false): array
     {
@@ -1162,7 +1597,7 @@ class PembacaLembarGemini
 
         // `minimal` didukung gemini-3.6-flash, 3.5-flash-lite, 3.1-flash-lite; TIDAK oleh
         // gemini-3.8-flash / Gemini 4 (400). Env kosong = pakai bawaan model.
-        $tingkat = trim((string) config('services.gemini.pindai_thinking', 'minimal'));
+        $tingkat = $this->tingkatBerpikir();
         if ($tingkat !== '') {
             $konfig['thinkingConfig'] = ['thinkingLevel' => $tingkat];
         }
@@ -1205,6 +1640,7 @@ class PembacaLembarGemini
         return [
             'type' => 'object',
             'properties' => [
+                'bk' => ['type' => 'boolean', 'description' => 'true ONLY if the photo is clearly not a calibration worksheet at all'],
                 'a' => $teks + ['description' => 'instrument name as written, "" if none'],
                 't' => $teks + ['description' => 'sheet title / form code as printed, "" if none'],
                 'i' => [
@@ -1557,6 +1993,9 @@ Rules (all mandatory):
    you would hesitate even slightly; a flagged cell is cheap, a confident wrong digit is not. A column of
    readings that all look alike is not evidence that a cell is certain.
 10. Output only the compact JSON that matches the schema. No extra text.
+11. "bk" = true ONLY when the photo clearly is NOT a calibration worksheet / form / table at all (a landscape, a person,
+   a receipt, a blank wall, a screen, an unrelated document). A blurry, dark, cropped, rotated or partly visible worksheet
+   is NOT "bk": transcribe what you can. When "bk" is true, leave "a" and "t" empty and "i", "c", "tb" empty arrays.
 TXT;
     }
 

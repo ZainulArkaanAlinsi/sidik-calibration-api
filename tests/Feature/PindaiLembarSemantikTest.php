@@ -42,6 +42,8 @@ class PindaiLembarSemantikTest extends TestCase
         config([
             'services.gemini.api_key' => 'kunci-uji',
             'services.gemini.pindai_model' => 'gemini-3.6-flash',
+            // Mode banyak panggilan (1-pass dimatikan): berkas ini menguji jalur semantik/baca ulang/baca ganda lama.
+            'services.gemini.pindai_satu_pass' => false,
             'services.gemini.kuota_harian' => 150,
             'services.gemini.baca_ganda' => false,
             'services.gemini.pindai_semantik' => true,
@@ -636,9 +638,9 @@ class PindaiLembarSemantikTest extends TestCase
                 return false;
             }
 
-            return str_contains($sistem, 'column pembacaan = "pH"')
+            return str_contains($sistem, 'pembacaan = "pH"')
                 && str_contains($sistem, 'also printed as:')
-                && str_contains($sistem, 'by the MEANING of its printed header')
+                && str_contains($sistem, 'LIST OF FIELDS')
                 && $r->data()['generationConfig']['temperature'] === 0
                 && isset($r->data()['generationConfig']['responseJsonSchema']['properties']['tb'])
                 && $r->header('x-goog-api-key')[0] === 'kunci-uji';

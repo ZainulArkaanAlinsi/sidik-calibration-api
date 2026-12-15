@@ -45,6 +45,9 @@ class PindaiLembarController extends Controller
             'petunjuk_alat' => ['sometimes', 'nullable', 'string', 'max:120'],
             // Kode profil (mis. `ph_meter`), bila HP sudah tahu lembar mana yang aktif: skema sasaran pemetaan.
             'kode_profil' => ['sometimes', 'nullable', 'string', 'max:60'],
+            // Daftar field lengkap dari aplikasi (additive): array, atau string JSON bila dikirim lewat multipart.
+            // Butir tak sah dibuang diam-diam (hanya petunjuk, bukan 422); lihat SkemaLembarPindai::bersihkanDaftarField.
+            'daftar_field' => ['sometimes', 'nullable'],
         ], [
             'foto.required' => 'Fotonya wajib ada.',
             'foto.mimetypes' => 'Foto harus JPEG, PNG, atau WebP.',
@@ -90,7 +93,9 @@ class PindaiLembarController extends Controller
         $isi = (string) file_get_contents($file->getRealPath());
         $this->hapusSementara($file);
         $petunjuk = $data['petunjuk_alat'] ?? null;
-        [$profil, $skema, $deteksiDariFoto] = $this->skemaSasaran($data['kode_profil'] ?? null, $petunjuk, $pembaca);
+        $rawDaftar = $request->input('daftar_field');
+        $daftarField = is_string($rawDaftar) && strlen($rawDaftar) > 400_000 ? [] : SkemaLembarPindai::bersihkanDaftarField($rawDaftar);
+        [$profil, $skema, $deteksiDariFoto] = $this->skemaSasaran($data['kode_profil'] ?? null, $petunjuk, $pembaca, $daftarField);
         // Kode pendek untuk jejak (tanpa isi): kenapa lapisan semantik kosong padahal profilnya dikenal.
         $sebabSemantik = $profil !== null && $skema === null ? 'skema_kosong' : null;
         $mulai = hrtime(true);
@@ -103,7 +108,7 @@ class PindaiLembarController extends Controller
         // jadi tiap organisasi punya penanda sendiri (`kunciOrganisasi`); tanpa penanda = tidak ada hit.
         // Pemanggil tanpa organisasi: cache hasil dilewati sepenuhnya (tidak dibaca, tidak ditulis).
         $organisasi = $user->organization_id !== null ? (int) $user->organization_id : null;
-        $kunciHasil = $pembaca->kunciHasil($isi, $petunjuk, $deteksiDariFoto ? self::PENANDA_OTOMATIS : ($skema['profil'] ?? null));
+        $kunciHasil = $pembaca->kunciHasil($isi, $petunjuk, $deteksiDariFoto ? self::PENANDA_OTOMATIS : ($skema['kunci_cache'] ?? $skema['profil'] ?? null));
         $tersimpan = $organisasi !== null && Cache::has(self::kunciOrganisasi($kunciHasil, $organisasi)) ? $pembaca->hasilTersimpan($kunciHasil) : null;
         if ($tersimpan !== null) {
             $durasi = (int) round((hrtime(true) - $mulai) / 1_000_000);
@@ -158,6 +163,15 @@ class PindaiLembarController extends Controller
                     'message' => 'Pembaca awan sedang tidak bisa dipakai. Foto dibaca di HP atau isi manual.',
                     'kode' => 'pembaca_awan_gagal',
                 ], 502);
+            } catch (Throwable $e) {
+                // Galat tak terduga di pengolah jawaban: tidak pernah 500 mentah ke HP; HP jatuh ke ML Kit seperti galat Gemini.
+                report($e);
+                $this->catat($user->id, $pembaca->model(), 'gagal', 'galat_olah', $ukuran, null, null);
+
+                return response()->json([
+                    'message' => 'Pembaca awan sedang tidak bisa dipakai. Foto dibaca di HP atau isi manual.',
+                    'kode' => 'pembaca_awan_gagal',
+                ], 502);
             }
         } finally {
             // Dilepas apa pun yang terjadi; bila proses mati di tengah jalan, TTL lock yang melepasnya.
@@ -167,9 +181,12 @@ class PindaiLembarController extends Controller
         // Semantik diminta tapi kosong (waktu habis / gagal): JANGAN simpan. Kalau disimpan 30 menit,
         // foto ulang yang SAMA tidak pernah mencoba langkah semantik lagi.
         // Deteksi dari foto: semantik hanya diminta bila profilnya ketemu; tidak ketemu = transkripsi saja (sah, disimpan).
-        $semantikDiminta = $skema !== null || ($deteksiDariFoto && ($hasil['data']['kode_profil_terdeteksi'] ?? null) !== null);
+        // 1-pass + deteksi dari foto: satu panggilan hanya mengenali lembarnya (tanpa peta field), jadi semantik tidak diminta.
+        $semantikDiminta = $skema !== null || ($deteksiDariFoto && ! $pembaca->satuPass() && ($hasil['data']['kode_profil_terdeteksi'] ?? null) !== null);
         $semantikGagal = $semantikDiminta && ! is_array($hasil['data']['semantik'] ?? null);
-        $sebabSemantik = $hasil['sebab_semantik'] ?? ($deteksiDariFoto && ! $semantikDiminta ? 'profil_tak_terdeteksi' : $sebabSemantik);
+        $sebabSemantik = $hasil['sebab_semantik'] ?? ($deteksiDariFoto && ! $semantikDiminta
+            ? (($hasil['data']['kode_profil_terdeteksi'] ?? null) !== null ? 'satu_pass_perlu_kode_profil' : 'profil_tak_terdeteksi')
+            : $sebabSemantik);
         if (! $semantikGagal && $organisasi !== null) {
             $pembaca->simpanHasil($kunciHasil, $hasil['data'], $hasil['model']);
             try {
@@ -198,9 +215,13 @@ class PindaiLembarController extends Controller
      * dikenali server dari isi foto sendiri (lihat `PembacaLembarGemini::baca`). Petunjuk yang tak dikenal
      * tetap perilaku lama (bukan deteksi).
      *
+     * `$daftarField` (dari aplikasi, sudah dibersihkan): bila profil dikenal, ditambahkan ke skema profil; bila TIDAK
+     * ada profil (jenis/workbook baru), daftar itu sendiri jadi skema sasaran (`semantik.bidang[kunci]`).
+     *
+     * @param  list<array<string, mixed>>  $daftarField
      * @return array{0: CalibrationProfile|null, 1: array<string, mixed>|null, 2: bool}
      */
-    private function skemaSasaran(?string $kodeProfil, ?string $petunjuk, PembacaLembarGemini $pembaca): array
+    private function skemaSasaran(?string $kodeProfil, ?string $petunjuk, PembacaLembarGemini $pembaca, array $daftarField = []): array
     {
         if (! $pembaca->semantikAktif()) {
             return [null, null, false];
@@ -210,11 +231,20 @@ class PindaiLembarController extends Controller
         $kodeKosong = $kodeProfil === null || trim($kodeProfil) === '';
         $kode = ! $kodeKosong ? trim($kodeProfil) : $registry->kodeProfilDariNama((string) $petunjuk, $organisasiId);
         $profil = $kode !== null ? $registry->untukKode($kode, $organisasiId) : null;
+        $pembangun = app(SkemaLembarPindai::class);
         if ($profil === null) {
+            if ($daftarField !== []) {
+                return [null, $pembangun->dariDaftarField($daftarField), false];
+            }
+
             return [null, null, $kodeKosong && trim((string) $petunjuk) === ''];
         }
+        $skema = $pembangun->dariProfil($profil);
+        if ($daftarField !== []) {
+            $skema = $skema !== null ? $pembangun->tambahDaftarField($skema, $daftarField) : $pembangun->dariDaftarField($daftarField);
+        }
 
-        return [$profil, app(SkemaLembarPindai::class)->dariProfil($profil), false];
+        return [$profil, $skema, false];
     }
 
     /**
@@ -290,6 +320,16 @@ class PindaiLembarController extends Controller
                 'durasi_ms' => $durasi,
                 'token_masuk' => $hasil['input_tokens'] ?? null,
                 'token_keluar' => $hasil['output_tokens'] ?? null,
+                'jumlah_panggilan' => $hasil['jumlah_panggilan'] ?? null,
+                'satu_pass' => app(PembacaLembarGemini::class)->satuPass(),
+                // Hybrid: model awal, apakah tereskalasi + alasannya (kode pendek), token per panggilan (tanpa isi).
+                ...(isset($hasil['eskalasi']) ? [
+                    'model_awal' => $hasil['model_awal'] ?? null,
+                    'eskalasi' => $hasil['eskalasi'],
+                    'alasan_eskalasi' => $hasil['alasan_eskalasi'] ?? null,
+                    'eskalasi_dibatalkan' => $hasil['eskalasi_dibatalkan'] ?? null,
+                    'panggilan_rinci' => $hasil['panggilan_rinci'] ?? [],
+                ] : []),
                 ...self::hitungSel($data),
                 ...self::hitungSelSemantik($data),
                 ...self::hitunganHarian(),

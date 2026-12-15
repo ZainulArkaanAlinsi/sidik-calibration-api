@@ -4654,3 +4654,64 @@ Keputusan pemilik (arahan Pak Rohman: tim mau cepat). Simpan = langsung berlaku 
 - `POST /api/studio/rumus/{id}/versi`: `langsung_aktif: true` kini dihormati (sebelumnya selalu draf); `setujui` lama tetap.
 - `POST /api/studio/parameter-metode/{kunci}/penetapan`: langsung `disetujui` (`keputusan_oleh` = penyimpan); `setujui` tetap untuk baris `menunggu_tm` lama. Aturan tidak berlaku surut tetap.
 - Tidak berubah: Setujui sesi oleh Master Data, `PemisahanWewenang::periksaPersetujuan`, persetujuan akun mendaftar sendiri.
+
+## `POST /api/v1/pindai-lembar` — pemetaan semantik berbasis daftar field (15 Des 2026)
+
+Keputusan pemilik: pemetaan nilai tulisan tangan ke field TIDAK bergantung pada bentuk tabel/geometri kertas.
+Server mengirim ke model DAFTAR FIELD lengkap (dari skema profil, ditambah `daftar_field` dari aplikasi); model
+memetakan tiap nilai tertulis ke id field menurut makna (label baris/kolom, S/T, titik, pengulangan, satuan), termasuk
+tata letak selang-seling ABBA dan dua separuh berdampingan. Semua perubahan ADDITIVE: kunci lama tidak berubah.
+
+**Request (multipart), kunci baru opsional**
+
+| Kunci | Bentuk |
+|---|---|
+| `daftar_field` | JSON string (multipart) ATAU array: `[{kunci, label?, satuan?, tipe?: angka\|teks\|tanggal, kelompok?, titik?, pengulangan?, peran?, tahap?, urutan?}]`. Maks 1500 butir; butir tanpa `kunci`/kembar dibuang diam-diam (bukan 422). Dengan `kode_profil`/`petunjuk_alat` yang dikenal: butir ditambahkan ke skema profil (kunci yang sudah ada di profil dilewati). Tanpa profil: daftar ini sendiri jadi sasaran, jawabannya di `semantik.bidang[kunci]`. |
+
+**Response, kunci tambahan di `data.semantik`**: `peta: "daftar_field"`; tiap nilai (`bidang[kunci]` dan `tabel[].sel[]`) membawa
+`teks_mentah` (salinan persis `raw_text`: "25,50" tetap "25,50", nol di belakang koma utuh), `ragu`, `alasan`, dan `catatan`
+(informasi konteks: `titik_beda_cetak`, `urutan_baris`, `desimal_melebihi_resolusi`, `pencilan_pengulangan`, ... TIDAK membuat `ragu`).
+`bukan_lembar` (bool) dan `identitas_lembar {nama_alat, judul}` juga ada di `semantik`.
+
+**`ragu` hanya soal keterbacaan tulisan**: `keyakinan_rendah`, `tak_terbaca`, `dicoret_diganti`, `coretan`, `duplikat` (dua jawaban untuk satu id),
+`baca_ulang_beda`. BUKAN karena jumlah digit/desimal, posisi di tabel, peran S/T yang disimpulkan, atau pencilan. Nilai terbaca tanpa kotak (`bbox`)
+tetap dipakai.
+
+**Foto apa pun (tidak pernah 5xx karena isi foto/jawaban model)**
+
+- Foto bukan lembar kerja: 200, `data.bukan_lembar: true`, `data.alasan_kosong: "bukan_lembar_kerja"`, `tabel: []`, `identitas: []`,
+  `semantik.bidang/tabel` kosong, tanpa baca ulang. (Kuota: pembacaan utama + semantik sudah terpakai sebelum server tahu.)
+- Jawaban model rusak/terpotong/bukan skema di KEDUA bacaan: 200, `data.alasan_kosong: "jawaban_tak_terbaca"`, sel kosong.
+  Hanya bacaan tabel lama yang gagal tetapi peta semantik jadi: 200, `alasan_kosong: "bacaan_tabel_gagal"`, `tabel: []`, `semantik` terisi.
+- Lembar jenis lain dari profil yang diminta: tetap dipetakan ke field yang diminta menurut makna, plus
+  `data.kode_profil_terdeteksi`, `data.sumber_deteksi`, `data.profil_beda: true`, dan
+  `data.daftar_field_terdeteksi {profil, field[{kunci,label,satuan,tipe}], tabel[{kunci,judul,kolom[],titik[],pengulangan[]}]}`.
+- Tetap 502 `pembaca_awan_gagal` (HP jatuh ke ML Kit): koneksi/HTTP Gemini gagal, atau galat tak terduga di server (dilaporkan ke log).
+
+**Teks asli pembacaan di sesi**: `pembacaan_mentah[].pembacaan_teks` (additive, GET sesi). Terisi bila aplikasi mengirim
+`measurements[].ocr[].raw_text` berupa angka murni yang bernilai sama dengan pembacaan yang disimpan ("25,50" untuk 25.5);
+selain itu `null` (tebakan mesin yang dikoreksi teknisi bukan teks pembacaan; field `ocr_raw_text` tetap membawa tebakan mesin apa adanya).
+Perhitungan tetap memakai angka `pembacaan`. Tanpa migrasi: memakai kolom `raw_measurements.ocr_raw_text` yang sudah ada.
+**Aplikasi wajib mengirim `ocr[i].raw_text` = `teks_mentah` hasil pindai (yang sudah dikonfirmasi teknisi) agar nol di belakang koma terjaga.**
+Pembacaan yang diketik manual tanpa `raw_text` tidak punya teks asli di server (hanya angka).
+
+### Mode 1-pass + hybrid lite -> standar (15 Des 2026)
+
+- **Satu panggilan Gemini per foto** (bawaan, `GEMINI_PINDAI_SATU_PASS=true`): foto dibaca SEKALI dan tiap nilai tertulis dipetakan ke id field.
+  `nama_alat`/`judul`/`identitas`/`tabel` (kontrak lama) disusun dari jawaban yang sama; `semantik` terisi penuh. Saklar ini MENANG atas
+  `GEMINI_PINDAI_SEMANTIK` / `GEMINI_PINDAI_BACA_ULANG` / `GEMINI_BACA_GANDA` (termasuk override Studio): nilai lama di dashboard tidak lagi
+  membuat 2-3 panggilan. Mati hanya lewat `GEMINI_PINDAI_SATU_PASS=false` (kembali ke mode lama). Tanpa `kode_profil` dan tanpa `daftar_field`
+  (deteksi dari foto): satu panggilan transkripsi yang MENGENALI lembarnya (`kode_profil_terdeteksi`), tanpa `semantik`; klien mengirim ulang
+  dengan `kode_profil`.
+- **Model**: bawaan `gemini-3.5-flash-lite` (`GEMINI_PINDAI_MODEL`). Hasil lite yang buruk dieskalasi OTOMATIS ke `gemini-3.8-flash`
+  (`GEMINI_PINDAI_MODEL_STANDAR`, prompt sama, 1-pass), dan hasil standar yang dipakai. Diukur dari jawaban lite, bukan dari daftar jenis lembar:
+  rasio nilai tertulis yang menemukan field `< 0,8` (`GEMINI_PINDAI_ESKALASI_MIN_TERPETAKAN`), atau rasio ragu `> 0,2`
+  (`GEMINI_PINDAI_ESKALASI_MAKS_RAGU`), atau jawaban lite rusak/tak valid/HTTP gagal (waktu habis tidak dieskalasi). `GEMINI_PINDAI_ESKALASI=false`
+  mematikan. Eskalasi dilewati bila panggilan pertama sudah > 45 s atau kuota tak cukup (hasil lite dikembalikan, bukan 5xx).
+  `GEMINI_PINDAI_LANGSUNG_STANDAR=kode1,kode2` (kosong bawaan) = jenis yang langsung ke standar; server juga mengingat jenis yang tereskalasi 2x
+  berturut-turut selama 12 jam (cache, tanpa kolom DB).
+- **Thinking** (`GEMINI_PINDAI_THINKING`, parameter `generationConfig.thinkingConfig.thinkingLevel`): serendah yang diizinkan per model
+  (docs ai.google.dev/gemini-api/docs/thinking, 15 Des 2026): lite `minimal`; 3.8-flash `low` (`minimal` ditolak 400, otomatis diturunkan ke `low`).
+- **Kuota**: tiap panggilan (lite + eskalasi) dihitung ke kuota harian/bulanan. `data.model` = model yang hasilnya dipakai.
+- **Log `pindai-lembar-gemini`** (tanpa isi): `model`, `model_awal`, `eskalasi`, `alasan_eskalasi` (`terpetakan_rendah|ragu_tinggi|jawaban_rusak:<sebab>|tanpa_nilai_terbaca|jenis_langsung_standar`),
+  `eskalasi_dibatalkan` (`waktu|kuota`), `jumlah_panggilan`, `panggilan_rinci[{model, token_masuk, token_keluar, sebab}]`, `token_masuk`/`token_keluar` (total).

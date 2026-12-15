@@ -327,7 +327,7 @@ class PindaiSilangkanTataLetakTest extends TestCase
         }
     }
 
-    public function test_label_cetak_ambigu_atau_tak_dikenal_tidak_ditebak_dan_tetap_ragu(): void
+    public function test_label_cetak_ambigu_atau_tak_dikenal_tidak_ditebak_dan_dicatat_bukan_ragu(): void
     {
         $skema = $this->skema();
         $skema['tabel'][2]['titik'] = [
@@ -344,8 +344,9 @@ class PindaiSilangkanTataLetakTest extends TestCase
         // "1" cocok Titik 1 DAN Titik 10: tidak ditebak. "Entah" tidak cocok apa pun.
         foreach ($sel as $s) {
             $this->assertNull($s['baris_ke'] ?? null);
-            $this->assertTrue($s['ragu']);
-            $this->assertContains('titik_tak_dikenal', $s['alasan']);
+            // Tidak ditebak (tanpa `baris_ke`) dan dicatat; `ragu` hanya soal keterbacaan tulisan.
+            $this->assertFalse($s['ragu']);
+            $this->assertContains('titik_tak_dikenal', $s['catatan']);
         }
     }
 
@@ -385,7 +386,7 @@ class PindaiSilangkanTataLetakTest extends TestCase
         $sel = PembacaSemantik::olah(['f' => [], 'tb' => [$tabel]], $skema)['tabel'][0]['sel'];
 
         foreach ($sel as $s) {
-            $this->assertTrue($s['ragu']);
+            $this->assertFalse($s['ragu']);
         }
     }
 }

@@ -47,6 +47,8 @@ class PindaiLembarGeminiTest extends TestCase
         config([
             'services.gemini.api_key' => self::KUNCI,
             'services.gemini.pindai_model' => 'gemini-3.6-flash',
+            // Mode banyak panggilan (1-pass dimatikan): berkas ini menguji jalur semantik/baca ulang/baca ganda lama.
+            'services.gemini.pindai_satu_pass' => false,
             'services.gemini.base_url' => 'https://generativelanguage.googleapis.com',
             'services.gemini.pindai_timeout' => 30,
             'services.gemini.kuota_harian' => 150,
@@ -868,7 +870,7 @@ class PindaiLembarGeminiTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    public function test_jawaban_terpotong_atau_bukan_json_502(): void
+    public function test_jawaban_terpotong_atau_bukan_json_200_kosong_dengan_alasan(): void
     {
         Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()
             ->push($this->balasanGemini(finish: 'MAX_TOKENS'))
@@ -876,9 +878,10 @@ class PindaiLembarGeminiTest extends TestCase
             ->push(['candidates' => [['content' => ['parts' => [['text' => '[1,2]']]], 'finishReason' => 'STOP']]]),
         ]);
 
-        $this->kirim()->assertStatus(502);
-        $this->kirim()->assertStatus(502);
-        $this->kirim()->assertStatus(502);
+        // Keputusan pemilik 15 Des 2026: isi jawaban rusak BUKAN galat server (foto apa pun tidak 5xx); sel kosong + alasan.
+        foreach (range(1, 3) as $_) {
+            $this->kirim()->assertOk()->assertJsonPath('data.alasan_kosong', 'jawaban_tak_terbaca')->assertJsonPath('data.tabel', []);
+        }
 
         $this->assertSame(
             ['selesai_max_tokens', 'jawaban_bukan_skema', 'jawaban_bukan_skema'],
@@ -989,13 +992,14 @@ class PindaiLembarGeminiTest extends TestCase
         $rekaman = $logPindai->getRecords()[0];
         $this->assertSame('INFO', $rekaman->level->getName());
         $this->assertSame(
-            ['status', 'model', 'sebab', 'sebab_semantik', 'durasi_ms', 'token_masuk', 'token_keluar', 'jumlah_sel', 'jumlah_sel_ragu',
+            ['status', 'model', 'sebab', 'sebab_semantik', 'durasi_ms', 'token_masuk', 'token_keluar', 'jumlah_panggilan', 'satu_pass', 'jumlah_sel', 'jumlah_sel_ragu',
                 // Hitungan harian panggilan Gemini per jenis (angka saja).
                 'panggilan_hari', 'panggilan_utama_hari', 'panggilan_semantik_hari', 'panggilan_baca_ulang_hari', 'kuota_harian', 'panggilan_bulan', 'kuota_bulanan',
                 'user_id'],
             array_keys($rekaman->context),
         );
         $this->assertSame('gemini_ok', $rekaman->context['status']);
+        $this->assertSame(1, $rekaman->context['jumlah_panggilan']);
         $this->assertSame(1200, $rekaman->context['token_masuk']);
         $this->assertSame(400, $rekaman->context['token_keluar']);
         // Fixture: 3 baris (4 + 4 + 3 sel); ragu: baris 2 ada 3, baris 3 ada 3.

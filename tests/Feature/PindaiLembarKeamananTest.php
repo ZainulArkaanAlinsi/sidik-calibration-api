@@ -31,6 +31,8 @@ class PindaiLembarKeamananTest extends TestCase
         config([
             'services.gemini.api_key' => 'kunci-uji',
             'services.gemini.pindai_model' => 'gemini-3.6-flash',
+            // Mode banyak panggilan (1-pass dimatikan): berkas ini menguji jalur semantik/baca ulang/baca ganda lama.
+            'services.gemini.pindai_satu_pass' => false,
             'services.gemini.kuota_harian' => 150,
             'services.gemini.baca_ganda' => false,
             'services.gemini.pindai_semantik' => false,

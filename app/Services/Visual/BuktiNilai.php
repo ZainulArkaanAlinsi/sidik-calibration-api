@@ -38,9 +38,11 @@ class BuktiNilai
     /**
      * @param  array<string, mixed>  $mentah  {raw, st, cf, bb}
      * @param  string  $tipe  tipe field skema: angka | teks | tanggal
+     * @param  bool  $wajibBbox  false = nilai terbaca tanpa kotak sah TETAP dipakai (mode daftar field: kotak hanya
+     *                           untuk baca ulang, bukan bukti keterbacaan). Teks aslinya tidak berubah.
      * @return array{raw_text: string|null, nilai: float|string|null, status: string, confidence: float|null, bbox: array{x0: float, y0: float, x1: float, y1: float}|null, ragu: bool, alasan: list<string>}
      */
-    public static function periksa(array $mentah, string $tipe): array
+    public static function periksa(array $mentah, string $tipe, bool $wajibBbox = true): array
     {
         $status = is_string($mentah['st'] ?? null) && in_array($mentah['st'], self::STATUS, true) ? $mentah['st'] : self::TAK_TERBACA;
         $raw = is_string($mentah['raw'] ?? null) ? trim($mentah['raw']) : '';
@@ -64,7 +66,7 @@ class BuktiNilai
         if ($raw === null) {
             return self::tidakTerbaca(null, $cf, $bbox, ['tanpa_raw_text']);
         }
-        if ($bbox === null) {
+        if ($bbox === null && $wajibBbox) {
             return self::tidakTerbaca($raw, $cf, null, ['tanpa_bbox']);
         }
 

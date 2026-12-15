@@ -442,6 +442,11 @@ class CalibrationResource extends JsonResource
                         'photo_path' => $m->photo_path,
                         'ocr_confidence' => $m->ocr_confidence,
                         'ocr_raw_text' => $m->ocr_raw_text,
+                        // Teks asli pembacaan persis seperti tertulis ("25,50" bukan "25,5"): HANYA bila teks yang dikirim
+                        // aplikasi (`ocr[].raw_text`) memang angka yang sama dengan `pembacaan`; tebakan mesin yang
+                        // dikoreksi teknisi (mis. "5O.O2" -> 50,02) bukan teks pembacaan dan tidak ikut. Additive;
+                        // hitungan tetap memakai angka `pembacaan`.
+                        'pembacaan_teks' => self::teksPembacaan($m->ocr_raw_text, $m->pembacaan),
                     ]),
             ),
         ];
@@ -746,5 +751,15 @@ class CalibrationResource extends JsonResource
             && in_array(VolumetricGlasswareCalculator::BACAAN_SUHU_AWAL_AKHIR, $profil->jumlahBacaanSuhuDiterima(), true)
                 ? VolumetricGlasswareMentah::kotakSajianSuhuTigaBacaan($this->rawMeasurements)
                 : [];
+    }
+
+    /** Teks angka murni yang bernilai sama dengan `$pembacaan` (koma = titik), atau null. Teks tidak pernah diubah. */
+    private static function teksPembacaan(?string $teks, mixed $pembacaan): ?string
+    {
+        if ($teks === null || $pembacaan === null || preg_match('/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/', trim($teks)) !== 1) {
+            return null;
+        }
+
+        return abs((float) str_replace(',', '.', trim($teks)) - (float) $pembacaan) < 1e-7 ? trim($teks) : null;
     }
 }

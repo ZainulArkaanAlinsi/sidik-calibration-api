@@ -20,6 +20,145 @@ class SkemaLembarPindai
 
     public function __construct(private readonly SinonimPindai $sinonim) {}
 
+    public const MAKS_DAFTAR_FIELD = 1500;
+
+    /**
+     * Daftar field kiriman aplikasi (`daftar_field`, additive) -> daftar bersih. Setiap butir:
+     * `kunci` (wajib, unik, dikembalikan apa adanya sebagai kunci `semantik.bidang`), `label`, `satuan`, `tipe`
+     * (angka|teks|tanggal, bawaan teks), `kelompok`, `titik`, `pengulangan`, `peran`, `tahap`, `urutan`.
+     * Butir tak sah dibuang diam-diam (bukan 422: daftar ini hanya petunjuk).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function bersihkanDaftarField(mixed $daftar): array
+    {
+        if (is_string($daftar)) {
+            $daftar = json_decode($daftar, true);
+        }
+        if (! is_array($daftar)) {
+            return [];
+        }
+        $teks = static fn (mixed $v, int $maks = 120): ?string => (is_string($v) || is_int($v) || is_float($v)) && trim((string) $v) !== ''
+            ? mb_substr(trim((string) $v), 0, $maks)
+            : null;
+        $hasil = [];
+        foreach (array_slice(array_values($daftar), 0, self::MAKS_DAFTAR_FIELD) as $b) {
+            if (! is_array($b)) {
+                continue;
+            }
+            $kunci = $teks($b['kunci'] ?? ($b['key'] ?? null), 80);
+            if ($kunci === null || isset($hasil[$kunci])) {
+                continue;
+            }
+            $tipe = $teks($b['tipe'] ?? null, 12);
+            $hasil[$kunci] = [
+                'kunci' => $kunci,
+                'label' => $teks($b['label'] ?? null) ?? $kunci,
+                'satuan' => $teks($b['satuan'] ?? null, 24),
+                'tipe' => in_array($tipe, self::TIPE_FIELD, true) ? $tipe : 'teks',
+                'kelompok' => $teks($b['kelompok'] ?? null),
+                'titik' => $teks($b['titik'] ?? null, 40),
+                'pengulangan' => $teks($b['pengulangan'] ?? null, 12),
+                'peran' => $teks($b['peran'] ?? null, 40),
+                'tahap' => $teks($b['tahap'] ?? null, 40),
+                'urutan' => $teks($b['urutan'] ?? null, 12),
+            ];
+        }
+
+        return array_values($hasil);
+    }
+
+    /**
+     * Skema SASARAN dari daftar field kiriman aplikasi saja (jenis/workbook yang tidak punya profil). Semua butir
+     * jadi `field` datar; jawaban modelnya masuk `semantik.bidang[kunci]`. Tidak ada tabel yang dikarang.
+     *
+     * @param  list<array<string, mixed>>  $daftar  hasil [bersihkanDaftarField]
+     * @return array<string, mixed>|null
+     */
+    public function dariDaftarField(array $daftar): ?array
+    {
+        $field = self::butirDaftar($daftar, []);
+
+        return $field === [] ? null : [
+            'profil' => 'daftar_field',
+            'field' => $field,
+            'tabel' => [],
+            'kunci_cache' => 'df:'.hash('sha256', (string) json_encode($daftar)),
+        ];
+    }
+
+    /**
+     * Ringkasan skema untuk aplikasi (`daftar_field_terdeteksi`): field + tabel (kolom, titik, pengulangan).
+     *
+     * @param  array<string, mixed>  $skema
+     * @return array{profil: string, field: list<array<string, mixed>>, tabel: list<array<string, mixed>>}
+     */
+    public static function ringkas(array $skema): array
+    {
+        return [
+            'profil' => (string) $skema['profil'],
+            'field' => array_map(fn (array $f): array => ['kunci' => $f['key'], 'label' => $f['label'], 'satuan' => $f['satuan'], 'tipe' => $f['tipe']], $skema['field']),
+            'tabel' => array_map(fn (array $t): array => [
+                'kunci' => $t['key'],
+                'judul' => $t['judul'],
+                'kolom' => array_map(fn (array $k): array => ['kunci' => $k['key'], 'label' => $k['label'], 'satuan' => $k['satuan'], 'tipe' => $k['tipe']], $t['kolom']),
+                'titik' => array_map(fn (array $b): array => ['titik_ukur' => $b['titik_ukur'], 'label' => $b['label']], $t['titik']),
+                'pengulangan' => $t['pengulangan'],
+            ], $skema['tabel']),
+        ];
+    }
+
+    /**
+     * Daftar field aplikasi ditambahkan ke skema profil (kunci yang sudah ada di profil dilewati).
+     *
+     * @param  array<string, mixed>  $skema
+     * @param  list<array<string, mixed>>  $daftar
+     * @return array<string, mixed>
+     */
+    public function tambahDaftarField(array $skema, array $daftar): array
+    {
+        $ada = array_column($skema['field'], 'key');
+        $tambahan = self::butirDaftar($daftar, $ada);
+        if ($tambahan === []) {
+            return $skema;
+        }
+        $skema['field'] = [...$skema['field'], ...$tambahan];
+        $skema['kunci_cache'] = $skema['profil'].'+df:'.hash('sha256', (string) json_encode($daftar));
+
+        return $skema;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $daftar
+     * @param  list<string>  $lewati
+     * @return list<array<string, mixed>>
+     */
+    private static function butirDaftar(array $daftar, array $lewati): array
+    {
+        $field = [];
+        foreach ($daftar as $b) {
+            if (in_array($b['kunci'], $lewati, true)) {
+                continue;
+            }
+            $info = [];
+            foreach (['kelompok' => 'group', 'titik' => 'set point', 'pengulangan' => 'repeat', 'peran' => 'role', 'tahap' => 'stage', 'urutan' => 'order'] as $k => $nama) {
+                if (($b[$k] ?? null) !== null) {
+                    $info[] = $nama.' '.$b[$k];
+                }
+            }
+            $field[] = [
+                'key' => $b['kunci'],
+                'label' => $b['label'],
+                'tipe' => $b['tipe'],
+                'satuan' => $b['satuan'],
+                'sinonim' => [],
+                'info' => implode(', ', $info),
+            ];
+        }
+
+        return $field;
+    }
+
     /**
      * @return array{
      *     profil: string,
