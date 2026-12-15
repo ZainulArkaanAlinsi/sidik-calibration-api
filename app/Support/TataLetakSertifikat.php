@@ -439,9 +439,9 @@ final class TataLetakSertifikat
                 continue;
             }
 
-            if (! is_string($kode) || preg_match('/^(General|0(\.0+)?)$/', $kode) !== 1) {
+            if (! is_string($kode) || (preg_match('/^(General|0(\.0+)?)$/', $kode) !== 1 && ! self::formatExcel($kode))) {
                 throw new InvalidArgumentException("Format kolom sertifikat `{$kolom}`: kode `".var_export($kode, true)
-                    .'` tidak didukung. Pakai `General`, `0`, `0.0`, `0.00`, …');
+                    .'` tidak didukung. Pakai `General`, `0`, `0.0`, `0.00`, … atau `xl:<format Excel>` (sertifikat workbook)');
             }
 
             $hasil[$kolom] = $kode;
@@ -450,9 +450,20 @@ final class TataLetakSertifikat
         return $hasil;
     }
 
+    /** Kode `xl:<format Excel>` (sertifikat workbook) yang dapat dicetak [FormatAngkaExcel]. */
+    private static function formatExcel(string $kode): bool
+    {
+        return str_starts_with($kode, FormatAngkaExcel::AWALAN)
+            && FormatAngkaExcel::dukung(substr($kode, strlen(FormatAngkaExcel::AWALAN)));
+    }
+
     /** `0.000` → 3, `0` → 0, `General` → null (presisi tampilan General). */
     public static function desimalFormat(string $kode): ?int
     {
+        if (str_starts_with($kode, FormatAngkaExcel::AWALAN)) {
+            return FormatAngkaExcel::desimal(substr($kode, strlen(FormatAngkaExcel::AWALAN)));
+        }
+
         if ($kode === 'General') {
             return null;
         }
@@ -473,6 +484,10 @@ final class TataLetakSertifikat
     {
         if ($nilai === null) {
             return $kosong;
+        }
+
+        if (self::formatExcel($kode)) {
+            return FormatAngkaExcel::tampil($nilai, substr($kode, strlen(FormatAngkaExcel::AWALAN)), $kosong);
         }
 
         $desimal = self::desimalFormat($kode);
@@ -600,7 +615,14 @@ final class TataLetakSertifikat
      */
     public static function angka(string $teks, array $tataLetak): string
     {
-        return ($tataLetak['pemisah_desimal'] ?? ',') === '.' ? Angka::keTitik($teks) : $teks;
+        $titik = ($tataLetak['pemisah_desimal'] ?? ',') === '.';
+        $hasil = $titik ? Angka::keTitik($teks) : $teks;
+
+        // Penanda ribuan hanya lahir dari format Excel sertifikat workbook.
+        // Gaya angka tata letak: `.` → `1,234.50`; `,` → `1.234,50`.
+        return str_contains($hasil, FormatAngkaExcel::RIBUAN) || str_contains($hasil, FormatAngkaExcel::DESIMAL)
+            ? str_replace([FormatAngkaExcel::RIBUAN, FormatAngkaExcel::DESIMAL], $titik ? [',', '.'] : ['.', ','], $hasil)
+            : $hasil;
     }
 
     /**
@@ -622,7 +644,7 @@ final class TataLetakSertifikat
             return match (true) {
                 $nilai === null || $nilai === '' => '—',
                 is_string($nilai) && ! is_numeric($nilai) => $nilai,
-                default => self::angka(self::formatAngka((float) $nilai, $spek['format'] ?? 'General'), self::untuk($snapshot)),
+                default => self::angka(self::formatAngka((float) $nilai, ($kolom === 'tambahan:k' ? $baris['format']['k'] ?? null : null) ?? $spek['format'] ?? 'General'), self::untuk($snapshot)),
             };
         }
 

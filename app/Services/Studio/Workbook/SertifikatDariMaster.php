@@ -3,6 +3,8 @@
 namespace App\Services\Studio\Workbook;
 
 use App\Models\WorkbookMasterLembar;
+use App\Support\FormatAngkaExcel;
+use App\Support\TataLetakSertifikat;
 
 /**
  * Bentuk sertifikat jenis workbook, dibaca dari sheet `SERTIFIKAT` workbook
@@ -20,7 +22,8 @@ use App\Models\WorkbookMasterLembar;
  *    dikenali (judul kolom Standard/UUT/Correction ...), selain itu `generik`
  *    (tata letak bawaan tidak diubah) beserta `alasan`-nya.
  *  - `tata_letak` timpaan siap `TataLetakSertifikat::normalisasi()`.
- *  - `format` kolom => kode format sel (`0.000`), hanya yang didukung cetak.
+ *  - `format` kolom => kode format sel baris data pertama (`0.000`, `xl:0.0E+00`);
+ *    `format_baris` = daftar yang sama PER baris data master.
  *  - `rusak` kolom => teks galat sel master (`#REF!`), dicetak apa adanya.
  *  - `kolom_k` true bila master mencetak `k` sebagai kolom tabel.
  *  - `dilewati` format sel yang tidak didukung (jatuh ke desimal bawaan).
@@ -55,13 +58,13 @@ final class SertifikatDariMaster
     private const MINIMAL_KEPALA = 8;
 
     /**
-     * @return array{status: string, alasan: ?string, lembar: ?string, tata_letak: array<string, mixed>, format: array<string, string>, rusak: array<string, string>, kolom_k: bool, dilewati: list<string>}
+     * @return array{status: string, alasan: ?string, lembar: ?string, tata_letak: array<string, mixed>, format: array<string, string>, format_baris: list<array<string, string>>, rusak: array<string, string>, kolom_k: bool, dilewati: list<string>}
      */
     public static function baca(int $workbookId): array
     {
         $generik = static fn (string $alasan, ?string $lembar = null): array => [
             'status' => 'generik', 'alasan' => $alasan, 'lembar' => $lembar,
-            'tata_letak' => [], 'format' => [], 'rusak' => [], 'kolom_k' => false, 'dilewati' => [],
+            'tata_letak' => [], 'format' => [], 'format_baris' => [], 'rusak' => [], 'kolom_k' => false, 'dilewati' => [],
         ];
 
         $baris = self::pilihLembar($workbookId);
@@ -75,6 +78,24 @@ final class SertifikatDariMaster
         } catch (\JsonException) {
             return $generik('sel sheet SERTIFIKAT rusak, tidak terbaca', $baris['nama']);
         }
+
+        return self::dariSel($sel, $baris['nama']);
+    }
+
+    /**
+     * Inti [baca] tanpa basis data: daftar sel kanonik (`b`, `k`, `t`, `s`, `f`)
+     * satu sheet SERTIFIKAT → bentuk sertifikat.
+     *
+     * @param  list<array<string, mixed>>  $sel
+     * @return array{status: string, alasan: ?string, lembar: ?string, tata_letak: array<string, mixed>, format: array<string, string>, format_baris: list<array<string, string>>, rusak: array<string, string>, kolom_k: bool, dilewati: list<string>}
+     */
+    public static function dariSel(array $sel, string $namaLembar): array
+    {
+        $baris = ['nama' => $namaLembar];
+        $generik = static fn (string $alasan, ?string $lembar = null): array => [
+            'status' => 'generik', 'alasan' => $alasan, 'lembar' => $lembar,
+            'tata_letak' => [], 'format' => [], 'format_baris' => [], 'rusak' => [], 'kolom_k' => false, 'dilewati' => [],
+        ];
 
         $peta = [];
 
@@ -92,29 +113,56 @@ final class SertifikatDariMaster
         $format = [];
         $rusak = [];
         $kolomHasil = [];
+        $barisFormat = [];
+
+        // Format PER BARIS data master (Gas Detector U95 `0.0/0.0/0.0/0.00`);
+        // baris yang tak punya sel memakai format baris sebelumnya.
+        foreach ($tabel['baris_data_semua'] as $i => $r) {
+            $barisFormat[$i] = $i > 0 ? $barisFormat[$i - 1] : [];
+
+            foreach ($tabel['kolom'] as $kolom => $kol) {
+                $data = $peta[$r][$kol['k']] ?? null;
+
+                if ($data === null || self::galat($data) !== null || ! in_array($kolom, TataLetakSertifikat::KOLOM_FORMAT, true)) {
+                    continue;
+                }
+
+                $kode = self::normalkanFormat(isset($data['f']) ? (string) $data['f'] : null, $kolom === 'sebaran');
+
+                if ($kode === false) {
+                    $dilewati[$kolom.':'.$data['f']] = $kolom.': format sel `'.$data['f'].'` tidak didukung cetak';
+                    unset($barisFormat[$i][$kolom]);
+                } else {
+                    $barisFormat[$i][$kolom] = $kode;
+                }
+            }
+        }
+
+        $format = $barisFormat[0] ?? [];
 
         foreach ($tabel['kolom'] as $kolom => $kol) {
             $data = $peta[$tabel['baris_data']][$kol['k']] ?? null;
             $nama = $kolom === 'k' ? 'tambahan:k' : $kolom;
             $spek = ['kolom' => $nama, 'judul' => $kol['judul']];
 
+            if (str_starts_with($kolom, 'ekstra')) {
+                // Kolom master di luar Standard/UUT/Correction/U95/k: nilainya tidak
+                // dikarang. Galat sel dicetak apa adanya; tanpa sumber hasil = "—".
+                $spek['kolom'] = $kol['kolom'];
+            }
+
             if ($data !== null && self::galat($data) !== null) {
                 // Sel rusak di master tampil apa adanya (#REF! dst.), bukan angka karangan.
                 $rusak[$kolom] = (string) self::galat($data);
                 $spek['kolom'] = 'tambahan:master_'.$kolom;
-            } elseif ($data !== null) {
-                $kode = self::normalkanFormat(isset($data['f']) ? (string) $data['f'] : null);
-
-                if ($kode === false) {
-                    $dilewati[] = $kolom.': format sel `'.$data['f'].'` tidak didukung cetak';
-                } elseif ($kode !== null) {
-                    $format[$kolom] = $kode;
-                    $spek['format'] = $kode;
-                }
+            } elseif (isset($format[$kolom])) {
+                $spek['format'] = $format[$kolom];
             }
 
             $kolomHasil[] = $spek;
         }
+
+        $dilewati = array_values($dilewati);
 
         $tata = ['kolom_hasil' => $kolomHasil, 'satuan_baris_sendiri' => $tabel['baris_satuan']];
 
@@ -148,7 +196,7 @@ final class SertifikatDariMaster
 
         return [
             'status' => 'master', 'alasan' => null, 'lembar' => $baris['nama'],
-            'tata_letak' => $tata, 'format' => $format, 'rusak' => $rusak,
+            'tata_letak' => $tata, 'format' => $format, 'format_baris' => $barisFormat, 'rusak' => $rusak,
             'kolom_k' => isset($tabel['kolom']['k']), 'dilewati' => $dilewati,
         ];
     }
@@ -180,7 +228,7 @@ final class SertifikatDariMaster
 
     /**
      * @param  array<int, array<int, array<string, mixed>>>  $peta
-     * @return array{baris_header: int, baris_data: int, baris_satuan: bool, kolom: array<string, array{k: int, judul: string}>}|null
+     * @return array{baris_header: int, baris_data: int, baris_data_semua: list<int>, baris_satuan: bool, kolom: array<string, array{k: int, judul: string, kolom?: string}>}|null
      */
     private static function cariTabel(array $peta): ?array
     {
@@ -231,7 +279,12 @@ final class SertifikatDariMaster
                     }
 
                     if (in_array($c['t'] ?? '', ['n', 'f', 'e'], true) || self::galat($c) !== null) {
-                        return ['baris_header' => $b, 'baris_data' => $r, 'baris_satuan' => $satuan, 'kolom' => $ketemu];
+                        $semua = self::barisData($peta, $r, $ketemu);
+
+                        return [
+                            'baris_header' => $b, 'baris_data' => $r, 'baris_data_semua' => $semua, 'baris_satuan' => $satuan,
+                            'kolom' => self::tambahEkstra($peta, $b, $r, $ketemu),
+                        ];
                     }
 
                     if (($c['t'] ?? '') === 's' && self::teks($c) !== '') {
@@ -242,6 +295,87 @@ final class SertifikatDariMaster
         }
 
         return null;
+    }
+
+    /**
+     * Baris data berurutan dari `$awal` selama ada sel angka/rumus/galat di kolom
+     * yang dikenali (baris titik ke-1, ke-2, … di master).
+     *
+     * @param  array<int, array<int, array<string, mixed>>>  $peta
+     * @param  array<string, array{k: int, judul: string}>  $kolom
+     * @return list<int>
+     */
+    private static function barisData(array $peta, int $awal, array $kolom): array
+    {
+        $hasil = [];
+
+        for ($r = $awal; ; $r++) {
+            $ada = false;
+
+            foreach ($kolom as $kol) {
+                $c = $peta[$r][$kol['k']] ?? null;
+
+                if ($c !== null && (in_array($c['t'] ?? '', ['n', 'f', 'e'], true) || self::galat($c) !== null)) {
+                    $ada = true;
+
+                    break;
+                }
+            }
+
+            if (! $ada) {
+                return $hasil;
+            }
+
+            $hasil[] = $r;
+        }
+    }
+
+    /**
+     * Kolom judul tambahan di baris header yang sama (RRPE/sebaran, Remark,
+     * kolom lain) antara kolom paling kiri yang dikenali dan sel data paling
+     * kanan. `remark`/`sebaran` dikenali nama kolom hasilnya; sisanya
+     * `ekstra<kolom>` — dicetak dari galat sel master atau "—", tidak pernah
+     * dari angka sel master (itu data contoh master, bukan data sesi ini).
+     *
+     * @param  array<int, array<int, array<string, mixed>>>  $peta
+     * @param  array<string, array{k: int, judul: string}>  $kolom
+     * @return array<string, array{k: int, judul: string, kolom?: string}>
+     */
+    private static function tambahEkstra(array $peta, int $header, int $data, array $kolom): array
+    {
+        $dipakai = array_column($kolom, 'k');
+        $kiri = min($dipakai);
+        $kanan = max($dipakai);
+
+        foreach ($peta[$data] ?? [] as $k => $c) {
+            if (in_array($c['t'] ?? '', ['n', 'f', 'e', 's'], true) && (self::teks($c) !== '' || self::galat($c) !== null)) {
+                $kanan = max($kanan, (int) $k);
+            }
+        }
+
+        $baris = $peta[$header] ?? [];
+        ksort($baris);
+
+        foreach ($baris as $k => $c) {
+            $teks = self::teks($c);
+
+            if ($teks === '' || $k < $kiri || $k > $kanan || in_array($k, $dipakai, true) || ! in_array($c['t'] ?? 's', ['s', 'f'], true)) {
+                continue;
+            }
+
+            $nama = match (true) {
+                preg_match('/^remarks?\b/i', $teks) === 1 && ! isset($kolom['remark']) => 'remark',
+                preg_match('/^(rrpe|sebaran|repeatab)/i', $teks) === 1 && ! isset($kolom['sebaran']) => 'sebaran',
+                default => 'ekstra'.$k,
+            };
+
+            $kolom[$nama] = ['k' => (int) $k, 'judul' => $teks]
+                + ($nama === 'ekstra'.$k ? ['kolom' => 'tambahan:master_'.$nama] : []);
+        }
+
+        uasort($kolom, static fn (array $x, array $y): int => $x['k'] <=> $y['k']);
+
+        return $kolom;
     }
 
     /**
@@ -355,20 +489,31 @@ final class SertifikatDariMaster
     }
 
     /**
-     * Kode format sel → kode yang didukung cetak (`General`, `0`, `0.00`, …).
-     * `null` = General/tak diketahui (ikut aturan bawaan), `false` = tidak didukung.
+     * Number format sel → kode cetak. Kode polos `0` / `0.00` tetap seperti
+     * semula (jalur [Angka]); format Excel lain yang didukung
+     * [FormatAngkaExcel] berawalan `xl:`. Tanpa format / `General` → `xl:General`
+     * (Excel General, bukan desimal profil). `false` = tidak didukung cetak.
+     *
+     * `$persenSudahDikali`: nilai hasil sudah dalam persen (kolom sebaran/RRPE
+     * snapshot) — tanda `%` hanya dicetak, tidak mengalikan 100.
      */
-    private static function normalkanFormat(?string $f): string|false|null
+    private static function normalkanFormat(?string $f, bool $persenSudahDikali = false): string|false
     {
-        if ($f === null || $f === '' || strcasecmp($f, 'General') === 0) {
-            return null;
+        $f = $f === null ? '' : trim($f);
+
+        if ($f === '' || strcasecmp($f, 'General') === 0) {
+            return FormatAngkaExcel::AWALAN.'General';
         }
 
-        $bagian = explode(';', $f)[0];
-        $bagian = str_replace(['_)', '_(', '\\', '"'], '', $bagian);
-        $bagian = str_replace(['#,##0', '#,###'], '0', $bagian);
+        if (preg_match('/^0(\.0+)?$/', $f) === 1) {
+            return $f;
+        }
 
-        return preg_match('/^0(\.0+)?$/', $bagian) === 1 ? $bagian : false;
+        if ($persenSudahDikali && str_contains($f, '%') && ! str_contains($f, '"')) {
+            $f = str_replace('%', '"%"', $f);
+        }
+
+        return FormatAngkaExcel::dukung($f) ? FormatAngkaExcel::AWALAN.$f : false;
     }
 
     /** @param  array<string, mixed>  $c */

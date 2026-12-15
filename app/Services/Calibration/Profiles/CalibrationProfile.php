@@ -2796,6 +2796,18 @@ abstract class CalibrationProfile
     }
 
     /**
+     * [formatKolomSertifikat] untuk titik ke-`$titikKe` — yang dipanggil
+     * `CertificateSnapshotBuilder`. Bawaannya meneruskan, jadi hanya profil yang
+     * formatnya berbeda per BARIS master (sertifikat workbook) yang menimpanya.
+     *
+     * @return array<string, string>
+     */
+    public function formatKolomSertifikatTitik(CalibrationSession $sesi, float $titikUkur, int $titikKe, ?string $satuan = null): array
+    {
+        return $this->formatKolomSertifikat($sesi, $titikUkur, $satuan);
+    }
+
+    /**
      * Format sel lembar SERTIFIKAT master (K-50-15, sertifikat = lembar
      * SERTIFIKAT master persis) untuk varian master `$varian` di titik ini:
      * `kolom => kode format`. Sumbernya [FormatSertifikatAcuan] (versi data

@@ -483,7 +483,7 @@ class CertificateSnapshotBuilder
                 $formatKolom = $profil === null
                     ? []
                     : TataLetakSertifikat::normalisasiFormat(
-                        $profil->formatKolomSertifikat($sesi, (float) $titik->titik_ukur, $satuanCetak),
+                        $profil->formatKolomSertifikatTitik($sesi, (float) $titik->titik_ukur, (int) $titik->titik_ke, $satuanCetak),
                     );
                 $dicetak = $profil?->titikDicetakSertifikat($sesi, (float) $titik->titik_ukur, (int) $titik->titik_ke) ?? true;
 

@@ -360,7 +360,25 @@ class ProfilWorkbook extends ProfilGenerik implements ProfilLembarTurunan
     {
         $id = $this->workbookSesi($sesi);
 
-        return $this->sertifikatMaster[$id] ??= SertifikatDariMaster::baca($id);
+        // Kunci menyertakan sha256 & updated_at berkas master: workbook yang
+        // diganti/diperbarui tidak dilayani dari cache instance yang basi.
+        $berkas = WorkbookMaster::query()->whereKey($id)->first(['sha256', 'updated_at']);
+        $kunci = $id.'|'.($berkas?->sha256 ?? '').'|'.($berkas?->updated_at?->getTimestamp() ?? '');
+
+        return $this->sertifikatMaster[$kunci] ??= SertifikatDariMaster::baca($id);
+    }
+
+    /** Catat sekali per proses per kunci (bukan tiap sesi/render). */
+    private function catatSekali(string $kunci, string $pesan, array $konteks): void
+    {
+        static $sudah = [];
+
+        if (isset($sudah[$kunci])) {
+            return;
+        }
+
+        $sudah[$kunci] = true;
+        Log::debug($pesan, $konteks);
     }
 
     /** Workbook yang disahkan di versi rumus sesi; bila tak ada, workbook aktif jenis ini. */
@@ -389,13 +407,13 @@ class ProfilWorkbook extends ProfilGenerik implements ProfilLembarTurunan
         $master = $this->sertifikatMaster($sesi);
 
         if ($master['status'] !== 'master') {
-            Log::info('sertifikat workbook: tata letak generik', ['kunci_jenis' => $this->kunciJenis, 'sesi' => $sesi->id, 'alasan' => $master['alasan']]);
+            $this->catatSekali('generik|'.$this->kunciJenis.'|'.$master['alasan'], 'sertifikat workbook: tata letak generik', ['kunci_jenis' => $this->kunciJenis, 'alasan' => $master['alasan']]);
 
             return $dasar;
         }
 
         if ($master['dilewati'] !== []) {
-            Log::info('sertifikat workbook: sebagian master tidak ditiru', ['kunci_jenis' => $this->kunciJenis, 'sesi' => $sesi->id, 'dilewati' => $master['dilewati']]);
+            $this->catatSekali('lewat|'.$this->kunciJenis.'|'.implode('|', $master['dilewati']), 'sertifikat workbook: sebagian master tidak ditiru', ['kunci_jenis' => $this->kunciJenis, 'dilewati' => $master['dilewati']]);
         }
 
         return [...$dasar, ...$master['tata_letak']];
@@ -408,6 +426,24 @@ class ProfilWorkbook extends ProfilGenerik implements ProfilLembarTurunan
         return $master['status'] === 'master'
             ? array_diff_key($master['format'], $master['rusak'])
             : parent::formatKolomSertifikat($sesi, $titikUkur, $satuan);
+    }
+
+    public function formatKolomSertifikatTitik(CalibrationSession $sesi, float $titikUkur, int $titikKe, ?string $satuan = null): array
+    {
+        $master = $this->sertifikatMaster($sesi);
+
+        if ($master['status'] !== 'master') {
+            return parent::formatKolomSertifikat($sesi, $titikUkur, $satuan);
+        }
+
+        // Baris titik ke-n memakai format baris data ke-n master; titik yang
+        // lebih banyak dari baris master memakai baris master terakhir.
+        $urut = $sesi->uncertaintyCalculations->pluck('titik_ke')->map(fn ($k): int => (int) $k)->unique()->sort()->values();
+        $posisi = $urut->search($titikKe);
+        $baris = $master['format_baris'] === [] ? [$master['format']] : $master['format_baris'];
+        $format = $baris[min($posisi === false ? 0 : (int) $posisi, count($baris) - 1)];
+
+        return array_diff_key($format, $master['rusak']);
     }
 
     public function kolomTambahanTitik(CalibrationSession $sesi, float $titikUkur, int $titikKe): array

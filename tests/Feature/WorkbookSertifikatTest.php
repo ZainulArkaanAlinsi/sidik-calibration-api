@@ -124,14 +124,50 @@ class WorkbookSertifikatTest extends TestCase
         $this->assertNull(app(SertifikatSatuHalaman::class)->terbuktiTidakMuat($sertifikat->fresh()));
     }
 
-    /** @return array{0: array<string, mixed>, 1: string, 2: Certificate} */
-    private function terbit(): array
+    public function test_format_per_baris_titik_dan_baris_terakhir_dipakai_untuk_titik_berlebih(): void
+    {
+        $this->impor(true, null, '0.0');
+        [$snap, $html] = $this->terbit([
+            ['titik_ukur' => 10.0, 'satuan' => 'kN', 'pembacaan' => [10.1, 10.2, 10.1]],
+            ['titik_ukur' => 20.0, 'satuan' => 'kN', 'pembacaan' => [20.1, 20.2, 20.1]],
+            ['titik_ukur' => 30.0, 'satuan' => 'kN', 'pembacaan' => [30.1, 30.2, 30.1]],
+        ]);
+
+        // Baris master 1: U95 `0.00000`; baris master 2: `0.0`; titik ke-3 memakai baris terakhir.
+        $this->assertSame(['0.00000', '0.0', '0.0'], array_map(fn (array $h): ?string => $h['format']['u95'] ?? null, $snap['hasil']));
+        $this->assertSame(['0.000', '0.000', '0.000'], array_map(fn (array $h): ?string => $h['format']['standar'] ?? null, $snap['hasil']));
+    }
+
+    public function test_sel_general_tidak_jatuh_ke_desimal_profil(): void
+    {
+        $this->impor(true, null, null, 'General');
+        [$snap, $html] = $this->terbit();
+
+        $this->assertSame('xl:General', $snap['hasil'][0]['format']['u95'] ?? null);
+        $this->assertStringContainsString('0.0696', $this->teks($html));
+        $this->assertStringNotContainsString('0.07 ', $this->teks($html));
+    }
+
+    public function test_format_ilmiah_persen_dan_ribuan_tercetak_seperti_excel(): void
+    {
+        $this->impor(true, null, null, '0.00E+00');
+        [$snap, $html] = $this->terbit();
+
+        $this->assertSame('xl:0.00E+00', $snap['hasil'][0]['format']['u95']);
+        $this->assertStringContainsString('6.96E-02', $this->teks($html));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>|null  $ukur
+     * @return array{0: array<string, mixed>, 1: string, 2: Certificate}
+     */
+    private function terbit(?array $ukur = null): array
     {
         $alat = $this->siapkanAlat();
         $standar = Standard::factory()->create(['organization_id' => $this->lab->id]);
         $this->actingAs($this->teknisi)->postJson('/api/calibrations', [
             'equipment_id' => $alat->id, 'standard_id' => $standar->id, 'tanggal_kalibrasi' => now()->toDateString(),
-            'measurements' => [['titik_ukur' => 10.0, 'satuan' => 'kN', 'pembacaan' => [10.1, 10.2, 10.1]]],
+            'measurements' => $ukur ?? [['titik_ukur' => 10.0, 'satuan' => 'kN', 'pembacaan' => [10.1, 10.2, 10.1]]],
         ])->assertCreated();
 
         $sesi = CalibrationSession::query()->where('equipment_id', $alat->id)->firstOrFail();
@@ -164,7 +200,7 @@ class WorkbookSertifikatTest extends TestCase
         ]);
     }
 
-    private function impor(bool $adaSertifikat, ?string $rumusU95Sertifikat = null): void
+    private function impor(bool $adaSertifikat, ?string $rumusU95Sertifikat = null, ?string $formatU95Baris2 = null, ?string $formatU95 = null): void
     {
         $ss = new Spreadsheet;
         $a = $ss->getActiveSheet();
@@ -214,7 +250,16 @@ class WorkbookSertifikatTest extends TestCase
             $s->setCellValue('B16', '=PERHITUNGAN!A4')->getStyle('B16')->getNumberFormat()->setFormatCode('0.000');
             $s->setCellValue('D16', '=PERHITUNGAN!B4')->getStyle('D16')->getNumberFormat()->setFormatCode('0.00');
             $s->setCellValue('F16', '=PERHITUNGAN!C4')->getStyle('F16')->getNumberFormat()->setFormatCode('0.0000');
-            $s->setCellValue('H16', $rumusU95Sertifikat ?? '=PERHITUNGAN!E4')->getStyle('H16')->getNumberFormat()->setFormatCode('0.00000');
+            $s->setCellValue('H16', $rumusU95Sertifikat ?? '=PERHITUNGAN!E4')->getStyle('H16')->getNumberFormat()->setFormatCode($formatU95 ?? '0.00000');
+
+            if ($formatU95Baris2 !== null) {
+                // Baris master kedua: format U95 berbeda (Gas Detector `0.0/0.0/0.0/0.00`).
+                $s->setCellValue('B17', '=PERHITUNGAN!A5')->getStyle('B17')->getNumberFormat()->setFormatCode('0.000');
+                $s->setCellValue('D17', '=PERHITUNGAN!B5')->getStyle('D17')->getNumberFormat()->setFormatCode('0.00');
+                $s->setCellValue('F17', '=PERHITUNGAN!C5')->getStyle('F17')->getNumberFormat()->setFormatCode('0.0000');
+                $s->setCellValue('H17', '=PERHITUNGAN!E5')->getStyle('H17')->getNumberFormat()->setFormatCode($formatU95Baris2);
+                $s->setCellValue('J17', 2)->getStyle('J17')->getNumberFormat()->setFormatCode('0');
+            }
             $s->setCellValue('J16', 2)->getStyle('J16')->getNumberFormat()->setFormatCode('0');
             $s->setCellValue('B18', 'The Uncertainty is taken at a Convidence Level 95 % and Coverage Factor ( k ) = 2');
             $s->setCellValue('B19', '- Calibration results are not to be announced and only apply to related tools -');
