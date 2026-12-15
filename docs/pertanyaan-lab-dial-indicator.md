@@ -112,3 +112,29 @@ Baja ~11,5·10⁻⁶. Karena δϴ = 0 dan δα = 0 suku ini nol hari ini. **Pert
 
 `SERTIFIKAT!D18:L27` berformat `0.00`: koreksi −0,00011 tercetak `0,00`, standar 1,09989 tercetak `1,10`.
 Sistem mencetak lima desimal. **Pertanyaan:** betulkan format master juga?
+
+## §14 — Cek ulang independen 11 Des 2026 dan sisa beda dengan Excel
+
+Hitung ulang dari `Master Olah Data_Dial Indicator.xlsm` (Decimal untuk koreksi, SciPy untuk k), diadu ke
+cache Excel: 10 koreksi cocok (selisih maks 2,3·10⁻¹⁵ mm); uc = 0,0044844133, v_eff = 492,67,
+k = 1,964797355654, U = 0,0088110 mm, U95 sertifikat = max(U; CMC 0,0065) = 0,0088 mm, semuanya cocok.
+
+`TINV(0,05; 492,67)` di Excel memotong v_eff ke 492. `GumCalculator::agregasiBudget` memakai
+`floor($veff)`, jadi k API = k Excel. Dengan v_eff pecahan k = 1,964790762 (beda di digit ke-6).
+
+Pembagi drift: saklar `dial_indicator.pembagi_umur_drift` sudah `master_12` sejak 10 Des 2026 (= Excel).
+
+**Keputusan yang dibutuhkan.** Keputusan pemilik 9 dan 11 Des 2026 meminta hitungan sama persis dengan
+Excel. Beda berikut masih ada di kode, bukan saklar:
+
+| § | Kode sekarang | Excel |
+|---|---|---|
+| 6 | Repeatability ÷√6, vi = 9, plus komponen histeresis | ÷√5, vi = 4, tanpa histeresis |
+| 8 | L sensitivitas = tumpukan terpanjang (24,5 mm) | `C61` = keping terbesar (21 mm) |
+| 9 | Umur drift dari tanggal sesi | `NOW()` − tanggal standar |
+| 13 | Koreksi lima desimal | Format `0.00` |
+| — | Suku termal dihitung di semua titik | Hanya baris 31 |
+
+§9 butuh keputusan tersendiri: meniru `NOW()` membuat U95 sesi yang sama berubah menurut hari dihitung.
+Sesi contoh 2024-05-06: U95 0,0088 mm (cache 19 Des 2025), 0,0090 mm (dihitung 11 Des 2026),
+0,0086 mm (umur dari tanggal sesi).
