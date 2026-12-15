@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\WorkbookMaster;
 use App\Services\CalibrationValidator;
 use App\Services\LembarHitung\GerbangLembarWorkbook;
+use App\Services\Studio\Hitung\PagarMemori;
 use App\Services\Studio\Hitung\SumberModelHitung;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -52,6 +53,14 @@ class WorkbookLembarResmiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The Studio soft memory guard compares absolute process memory to 0.8 x memory_limit.
+        // In a CI shard the PHPUnit process already holds memory from thousands of earlier tests,
+        // so the guard tripped (hitung_terlalu_berat) inside the parity gate. Anchor it to this
+        // test's own usage instead, as StudioPagarHitungTest does; the guard itself is tested there.
+        $batas = PagarMemori::byte((string) ini_get('memory_limit'));
+        if ($batas > 0) {
+            config(['studio.hitung.ambang_memori' => min(1.0, (memory_get_usage(true) + 256 * 1024 * 1024) / $batas)]);
+        }
         Storage::fake('local');
         config(['studio.disk_berkas' => 'arsip']);
         SumberModelHitung::lupakan();
