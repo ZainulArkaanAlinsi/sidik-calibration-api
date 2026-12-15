@@ -4729,3 +4729,28 @@ Menggantikan keterangan sebelumnya di atas (yang bergantung pada `ocr[].raw_text
 - **Simpan**: kolom baru `raw_measurements.pembacaan_teks` (varchar 64, nullable, migrasi additive). Tidak memakai `ocr_raw_text`: itu tebakan mesin
   (dibandingkan dengan angka akhir oleh `ocr:akurasi-kamera`) dan tidak pernah ditimpa. Hitungan tetap memakai angka.
 - **GET sesi**: `pembacaan_mentah[].pembacaan_teks` = teks tersimpan; baris lama tanpa kolom ini memakai `ocr_raw_text` bila angkanya sama; selain itu `null`.
+
+## 25. Studio: Lembar kerja alat — `/api/studio/lembar-kerja` (16 Des 2026)
+
+Studio menampilkan lembar tiap alat persis seperti di HP dan mengubah teks tampilannya; HP langsung memakainya (tanpa update app).
+Gerbang: token Studio + `role:super_admin` (selain itu 403). Lab lain tidak pernah terlihat. Simpan = berlaku langsung untuk lembar yang
+dibuka sesudahnya (tanpa pengesah kedua, keputusan 15 Des); sesi yang sudah dibuat tidak diubah. Bentuk HP tetap `GET /api/calibrations/lembar-kerja`
+(`perubahan aktif` diterapkan sebelum penyusunan dua halaman). `kode` field/bagian dan semua angka tidak pernah berubah.
+
+- `GET /studio/lembar-kerja` → `{data:[{profil, nama, kode_dokumen, jumlah_perubahan, diubah_pada|null, diubah_oleh|null}]}` (urut nama).
+- `GET /studio/lembar-kerja/{profil}` → `{data:{profil, nama, bentuk, asli, perubahan, bisa_diubah, versi}}`. `bentuk` = yang diterima teknisi (sudah
+  memakai perubahan), `asli` = tanpa perubahan, `perubahan` = objek aktif (`{}` bila belum ada), `versi` = nomor versi aktif atau `null`. 404 bila profil tak dikenal.
+  `bisa_diubah`: `field_terkunci` (semua `kode` field; tidak boleh dihapus/disembunyikan), `titik` (selalu `false`), `pengulangan` + `pengulangan_min/maks`
+  (`true` hanya bila `batas_titik` profil menyatakan rentang min < maks: ph_meter, turbidimeter, chlorine_meter, refractometer, viscometer, do_meter,
+  gas_detector, timer_stopwatch; selain itu `false`/`null`).
+- `PUT /studio/lembar-kerja/{profil}` body `{perubahan:{judul?, bagian?:{kode:{judul}}, field?:{kode:{label?, satuan?}}, jumlah_pengulangan?}, catatan?}`.
+  `perubahan` MENGGANTIKAN set sebelumnya (kirim set lengkap; `{}` = semua asli). Nilai yang sama dengan asli tidak dihitung. `satuan` hanya teks tampilan
+  (null/kosong = tanpa satuan). Respons 200 = detail baru. 422 `{message, errors}`, kunci galat `perubahan.<jalur>` (mis. `perubahan.field.<kode>.label`): label/judul kosong atau
+  >200 huruf, id bagian/field tak ada, kunci tak dikenal, `titik` (belum/tak diizinkan), `jumlah_pengulangan` di luar batas atau profil tak mengizinkan,
+  `hapus`/`sembunyi` pada field terkunci.
+- `GET /studio/lembar-kerja/{profil}/riwayat` → `{data:[{versi, diubah_pada, diubah_oleh, catatan, ringkas:[string]}]}` (terbaru dulu).
+- `POST /studio/lembar-kerja/{profil}/kembalikan` body `{versi:int|null}` (`null` = bentuk asli; `versi` wajib dikirim). Melahirkan versi BARU berisi perubahan
+  versi target; versi lama tidak ditimpa. 422 bila nomor versi tak ada di lab ini. Respons 200 = detail baru.
+
+Penyimpanan: paket `lembar.<profil>` + versi `jenis = bentuk` di tabel versi acuan (tanpa migrasi); satu versi `aktif`, sisanya `pensiun`; tiap
+simpan tercatat di `paket_acuan_log` (pelaku, waktu, catatan, perubahan sebelum/sesudah). Belum tercakup: `GET /worksheet-templates/{kode}` (pindai foto) memakai judul/label bawaan.

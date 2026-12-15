@@ -53,6 +53,7 @@ use App\Services\PenjagaOrganisasi;
 use App\Services\PerhitunganBuilder;
 use App\Services\PraPeriksaSatuHalaman;
 use App\Services\RumusKalibrasi;
+use App\Services\Studio\LembarKerja\PerubahanLembarKerja;
 use App\Services\TarikSertifikat;
 use App\Support\AlasanHitunganKosong;
 use App\Support\AnakTimbanganMentah;
@@ -398,6 +399,15 @@ class CalibrationController extends Controller
             // tautan untuk profil ini bentuknya tidak berubah sama sekali.
             $bentuk = $profil->terapkanStandarProfil($bentuk, $konteksAlat);
 
+            // Teks tampilan yang diatur dari Studio "Lembar kerja alat" (lapis 3): judul, label, satuan
+            // tampilan, jumlah ulangan. `kode` field/bagian tidak pernah berubah, jadi payload sesi dan
+            // hitung aman. Berlaku untuk lembar yang dibuka SESUDAH disimpan; sesi lama tidak menarik ulang
+            // bentuknya. Studio meminta bentuk `asli` lewat atribut request (jalur yang sama, tanpa perubahan).
+            $perubahanLembar = $request->attributes->get(PerubahanLembarKerja::ATTR_LEWATI)
+                ? []
+                : app(PerubahanLembarKerja::class)->aktif((int) $request->user()->organization_id, $profil->kode());
+            $bentuk = PerubahanLembarKerja::terapkan($bentuk, $perubahanLembar);
+
             // Alat udah ditunjuk tapi lembarnya MASIH nyodorin dua varian satuan
             // buat titik yang sama — artinya master alatnya belum bilang varian
             // mana yang dipakai, dan yang bakal milih jadinya teknisi.
@@ -423,7 +433,7 @@ class CalibrationController extends Controller
             // (Anak Timbangan: 3, keputusan 20 Okt 2026), atau bentuk apa adanya.
             $pengulangan = $request->filled('pengulangan')
                 ? $request->integer('pengulangan')
-                : $profil->pengulanganLembarBawaan();
+                : ($perubahanLembar['jumlah_pengulangan'] ?? $profil->pengulanganLembarBawaan());
 
             if ($pengulangan !== null) {
                 $bentuk = CalibrationProfile::setelKolomPengulangan($bentuk, $pengulangan, $profil->minPengulanganIK());

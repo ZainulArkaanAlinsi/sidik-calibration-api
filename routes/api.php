@@ -61,6 +61,7 @@ use App\Http\Controllers\Api\Studio\StudioBarengController;
 use App\Http\Controllers\Api\Studio\StudioDataController;
 use App\Http\Controllers\Api\Studio\StudioFormulirController;
 use App\Http\Controllers\Api\Studio\StudioKemampuanController;
+use App\Http\Controllers\Api\Studio\StudioLembarKerjaController;
 use App\Http\Controllers\Api\Studio\StudioPayloadSesiController;
 use App\Http\Controllers\Api\Studio\StudioSertifikatController;
 use App\Http\Controllers\Api\Studio\StudioSesiController;
@@ -802,6 +803,19 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
                 ->middleware('throttle:studio-acuan-alur');
             Route::post('/versi/{versi}/aktifkan', [DataAcuanAlurController::class, 'sahkan'])
                 ->middleware('throttle:studio-acuan-alur');
+        });
+
+        // Studio "Lembar kerja alat" (16 Des 2026): lembar seperti di HP, teks tampilannya bisa diubah
+        // (judul, label, satuan-tampilan, jumlah ulangan bila profil mengizinkan). Simpan = berlaku langsung
+        // untuk sesi baru; versi lama tetap (riwayat). Kontrak: docs/kontrak-api.md.
+        Route::prefix('lembar-kerja')->group(function () {
+            $profil = StudioLembarKerjaController::POLA_PROFIL;
+
+            Route::get('/', [StudioLembarKerjaController::class, 'index'])->middleware('throttle:studio-baca');
+            Route::get('/{profil}', [StudioLembarKerjaController::class, 'show'])->where('profil', $profil)->middleware('throttle:studio-baca');
+            Route::get('/{profil}/riwayat', [StudioLembarKerjaController::class, 'riwayat'])->where('profil', $profil)->middleware('throttle:studio-baca');
+            Route::put('/{profil}', [StudioLembarKerjaController::class, 'simpan'])->where('profil', $profil)->middleware('throttle:studio-kelola-tulis');
+            Route::post('/{profil}/kembalikan', [StudioLembarKerjaController::class, 'kembalikan'])->where('profil', $profil)->middleware('throttle:studio-kelola-tulis');
         });
 
         // Studio Formulir (11 Des 2026): revisi lembar kerja asli (peta + draf) sebagai versi di tabel
