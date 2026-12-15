@@ -2654,6 +2654,11 @@ class CalibrationController extends Controller
                     // sejak lembar TIDS; tanpa baris ini kedua jalur memberi
                     // budget yang berbeda untuk sesi yang sama.
                     'spesifikasi_alat' => (array) $request->input('spesifikasi_alat', []),
+                    // Jenis alat berbasis workbook: versi Lembar Hitung dipilih menurut
+                    // tanggal kalibrasi, sama seperti jalur hitung ulang (SiapHitungSesi).
+                    ...($this->profil->untukAlat($alat) instanceof ProfilLembarTurunan
+                        ? ['tanggal_kalibrasi' => $request->input('tanggal_kalibrasi')]
+                        : []),
                 ],
             ];
         }

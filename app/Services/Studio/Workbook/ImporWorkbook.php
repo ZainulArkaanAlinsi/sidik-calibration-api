@@ -6,6 +6,7 @@ use App\Models\Organization;
 use App\Models\WorkbookMaster;
 use App\Models\WorkbookMasterLembar;
 use App\Services\Calibration\CalibrationProfileRegistry;
+use App\Services\LembarHitung\GerbangLembarWorkbook;
 use App\Services\Studio\Hitung\ModelHitung;
 use App\Services\Studio\Hitung\SumberModelHitung;
 use App\Services\Studio\PetaSel\DataBersamaPaket;
@@ -416,7 +417,15 @@ final class ImporWorkbook
             $this->sumberHitung->simpan($meta['sha256'], $model);
         }
 
-        return $this->ringkasan($lama !== null ? 'diganti' : 'baru', $workbook->nama, $meta['sumber'], $meta['sha256'], $meta['kode_profil'], $meta['keluarga'], $lembar, $workbook->fresh() ?? $workbook, $lama !== null ? 1 : 0, kunci: (string) $workbook->kunci_jenis, menggantikan: $menggantikan, petaSel: $statusPeta, acuan: $acuan);
+        // Jenis alat baru tanpa profil kode: gerbang paritas Lembar Hitung terhadap nilai Excel
+        // tersimpan di master. Lolos = langsung berlaku; tidak lolos = catatan, impor tetap berhasil.
+        $segar = $workbook->fresh() ?? $workbook;
+        $lembarHitung = $model !== null ? app(GerbangLembarWorkbook::class)->jalankanDariImpor($segar, $userId) : null;
+
+        $ringkasan = $this->ringkasan($lama !== null ? 'diganti' : 'baru', $workbook->nama, $meta['sumber'], $meta['sha256'], $meta['kode_profil'], $meta['keluarga'], $lembar, $workbook->fresh() ?? $workbook, $lama !== null ? 1 : 0, kunci: (string) $workbook->kunci_jenis, menggantikan: $menggantikan, petaSel: $statusPeta, acuan: $acuan);
+
+        // null = jenis ini tidak berhak Lembar Hitung workbook (punya profil kode, csv, atau riwayat).
+        return $lembarHitung === null ? $ringkasan : $ringkasan + ['lembar_hitung' => $lembarHitung];
     }
 
     /**

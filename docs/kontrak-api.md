@@ -4619,9 +4619,30 @@ menampilkan lembar ini sebagai "turunan workbook, cek dulu": titik ukur dan juml
 memuat "(satuan)"). `siap_pindai` selalu `false` (`geometri_belum_diukur`); `boleh_ai` `true` bila ada sel. Tidak ada tabel INPUT
 terbaca = `sel: []`, `boleh_ai: false`.
 
-Perhitungan: TIDAK ada rumus resmi baru. Sesi jenis ini dihitung seperti alat tanpa profil (`ProfilGenerik`): jalur CMC generik,
-rumus `gum-generik`; `GET /calibrations/lembar-kerja?profil=<kunci_jenis>` menjawab 200 dengan lembar turunan workbook
-(`sumber: "workbook"`, `perlu_dicek: true`), bukan 422. Organisasi lain: 422 `profil_tidak_dikenal`.
+Perhitungan (diperbarui 15 Des 2026, ADDITIVE): bawaannya sesi jenis ini dihitung seperti alat tanpa profil (`ProfilGenerik`):
+jalur CMC generik, rumus `gum-generik`; `GET /calibrations/lembar-kerja?profil=<kunci_jenis>` menjawab 200 dengan lembar turunan
+workbook (`sumber: "workbook"`, `perlu_dicek: true`), bukan 422. Organisasi lain: 422 `profil_tidak_dikenal`.
+
+**Lembar Hitung resmi.** Begitu impor selesai (jenis aktif, `.xlsm`/`.xlsx`, tanpa profil kode/keluarga), server menjalankan
+gerbang paritas: mesin hitung menghitung SEMUA rumus workbook lalu mengadu hasilnya ke nilai Excel TERSIMPAN (cache) di berkas itu
+sendiri, dan menjalankan jalur produksi (tulis tabel INPUT → baca kolom hasil) dengan data contoh sheet INPUT. Respons impor
+`POST /api/studio/workbook/impor` mendapat kunci tambahan `lembar_hitung` (hanya untuk jenis tanpa profil kode):
+
+- `{"status":"aktif","versi":N,"berlaku_mulai":"YYYY-MM-DD", "ringkasan":{titik, sel_dibandingkan, sel_beda, sel_rusak, sel_bergantung_waktu, sel_dilewati_mesin, ...}}`
+  = lolos, langsung berlaku (tanpa pengesah kedua; `formula_versions.created_by` = pengimpor). Rumus `wb-<hash kunci_jenis>`,
+  `ekspresi.mesin = "lembar_hitung"`, `ekspresi.pengikat` (sel masukan/hasil yang diturunkan) dan `ekspresi.paritas` tersimpan.
+- `{"status":"tidak_lolos","kode":"paritas_beda|keluaran_tidak_ditemukan|keluaran_ambigu|...","alasan":"…","ringkasan":{…,"contoh_beda":[{sel,cache,hitung}]}}`
+  = TIDAK menahan apa pun: impor tetap 201, jenis tetap `gum-generik`, versi lembar lama (bila ada) dimatikan, dan alasannya
+  ditambahkan ke `catatan` workbook (diawali `PERINGATAN Lembar Hitung:`; perubahan tercatat di audit).
+
+Berlaku untuk sesi ber-`tanggal_kalibrasi` ≥ `berlaku_mulai` milik organisasi pengimpor; sesi lebih lama dan organisasi lain tidak
+berubah (angka maupun stempel `formula_version_id`). Simpan, pratinjau, `CalibrationValidator`, dan `kalibrasi:hitung-ulang` memakai
+satu fungsi (`ProfilWorkbook::hitungPerGrup`) sehingga angkanya sama. Pengikat hanya mengisi kolom titik + pembacaan tabel INPUT
+(sel lain tetap seperti di master) dan membaca kolom hasil berjudul rata-rata, koreksi, U95 (opsional: simpangan baku, u gabungan,
+k, veff). Sel hasil rusak (#REF!, #DIV/0!, ...) tidak diperbaiki: titiknya masuk `belum_dihitung` dengan alasan, tidak jadi 0.
+Workbook tidak merinci komponen budget, jadi `type_b_components` memuat satu baris `lembar_hitung`; `GumCalculator` jadi pengawas
+(peringatan sesi `agregasi_beda_dari_gum` bila U95 berbeda). Jalankan ulang gerbang / matikan:
+`php artisan studio:aktifkan-lembar <kunci_jenis> --organisasi=ID --oleh=EMAIL_SUPER_ADMIN [--jalankan] [--matikan] [--mulai=]`.
 
 ## Perubahan perilaku 15 Des 2026: tanpa pengesahan orang kedua
 

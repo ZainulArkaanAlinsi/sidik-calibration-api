@@ -11,6 +11,7 @@ use App\Models\WorkbookMaster;
 use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Services\Calibration\TabelStandarMicrometer;
 use App\Services\GumCalculator;
+use App\Services\Studio\Workbook\ProfilWorkbook;
 use App\Support\MicrometerMentah;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -57,7 +58,8 @@ class LembarResmi
 
         $formula = Formula::query()
             ->where('organization_id', $alat->organization_id)
-            ->where('kode', $profil->kodeFormula())
+            // Jenis workbook: kode formula lembar-nya sendiri, bukan `gum-generik` bersama.
+            ->where('kode', $profil instanceof ProfilWorkbook ? $profil->kodeFormulaLembar() : $profil->kodeFormula())
             ->first();
 
         if ($formula === null) {

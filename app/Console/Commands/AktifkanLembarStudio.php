@@ -6,9 +6,11 @@ use App\Models\CalibrationSession;
 use App\Models\Formula;
 use App\Models\FormulaVersion;
 use App\Models\User;
+use App\Models\WorkbookMaster;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Services\LembarHitung\BayanganLembar;
+use App\Services\LembarHitung\GerbangLembarWorkbook;
 use App\Services\LembarHitung\LembarResmi;
 use App\Services\LembarHitung\PenghitungLembar;
 use App\Services\RumusKalibrasi;
@@ -25,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 class AktifkanLembarStudio extends Command
 {
     protected $signature = 'studio:aktifkan-lembar
-        {kode_profil : Saat ini hanya micrometer}
+        {kode_profil : `micrometer`, atau kunci_jenis workbook tanpa profil kode (mis. tanpa-profil:alat-baru)}
         {--organisasi= : organization_id}
         {--oleh= : id/email super admin lab itu}
         {--mulai= : Berlaku untuk tanggal kalibrasi mulai tanggal ini (bawaan hari ini)}
@@ -43,7 +45,7 @@ class AktifkanLembarStudio extends Command
         $kode = (string) $this->argument('kode_profil');
 
         if ($kode !== 'micrometer') {
-            return $this->tolak('Baru micrometer yang punya Lembar Hitung.');
+            return $this->handleWorkbook($kode, app(GerbangLembarWorkbook::class));
         }
 
         $organisasi = (int) $this->option('organisasi');
@@ -182,6 +184,86 @@ class AktifkanLembarStudio extends Command
         }
 
         $this->info("Versi {$versi->nomor_versi} ({$versi->sumber}) berlaku mulai {$mulai->toDateString()}.");
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Jenis alat berbasis workbook (tanpa profil PHP): gerbang paritas terhadap nilai Excel
+     * tersimpan di master, lalu aktif langsung (tanpa pengesah kedua; 15 Des 2026).
+     * Tanpa `--jalankan` tidak menulis apa pun. `--matikan` = kembali ke gum-generik.
+     */
+    private function handleWorkbook(string $kunci, GerbangLembarWorkbook $gerbang): int
+    {
+        $organisasi = (int) $this->option('organisasi');
+        $siapa = (string) $this->option('oleh');
+        $oleh = User::query()
+            ->where('organization_id', $organisasi)
+            ->where(ctype_digit($siapa) ? 'id' : 'email', $siapa)
+            ->first();
+
+        if ($oleh === null || ! $oleh->isSuperAdmin()) {
+            return $this->tolak('--oleh wajib super admin di --organisasi.');
+        }
+
+        $mulai = Carbon::parse($this->option('mulai') ?: now())->startOfDay();
+
+        if ($mulai->lt(now()->startOfDay())) {
+            return $this->tolak('--mulai tidak boleh tanggal lampau.');
+        }
+
+        $wb = WorkbookMaster::query()
+            ->where('organization_id', $organisasi)
+            ->where('kunci_jenis', $kunci)
+            ->where('aktif', true)
+            ->whereNull('diarsipkan_pada')
+            ->first();
+
+        if ($wb === null || ! GerbangLembarWorkbook::berlaku($wb)) {
+            return $this->tolak("Tidak ada workbook master aktif ber-kunci '{$kunci}' (xlsm, tanpa profil kode/keluarga) di lab ini.");
+        }
+
+        ini_set('memory_limit', '1024M');
+        Auth::setUser($oleh);
+
+        if ($this->option('matikan')) {
+            if (! $this->option('jalankan')) {
+                $this->info('Dry-run: tidak ada yang ditulis. Ulangi dengan --jalankan.');
+
+                return self::SUCCESS;
+            }
+
+            $this->info($gerbang->matikanBilaAda($wb, (int) $oleh->id, $mulai) ? 'Lembar dimatikan; kembali ke gum-generik.' : 'Tidak ada versi lembar aktif yang bisa dimatikan.');
+
+            return self::SUCCESS;
+        }
+
+        $laporan = $gerbang->periksa($wb, 600.0);
+        $r = $laporan['ringkasan'];
+        $this->line(sprintf('Titik: %d · sel dibandingkan: %d · beda: %d · sel rusak (ikut Excel): %d · bergantung waktu (dilewati): %d · dilewati mesin: %d',
+            $r['titik'] ?? 0, $r['sel_dibandingkan'] ?? 0, $r['sel_beda'] ?? 0, $r['sel_rusak'] ?? 0, $r['sel_bergantung_waktu'] ?? 0, $r['sel_dilewati_mesin'] ?? 0));
+
+        foreach (array_slice($r['contoh_beda'] ?? [], 0, 10) as $c) {
+            $this->line("  {$c['sel']}: Excel={$c['cache']} hitung={$c['hitung']}");
+        }
+
+        if (! $laporan['lolos']) {
+            // Hasil tercatat juga bila --jalankan (catatan workbook), tanpa menahan sesi.
+            if ($this->option('jalankan')) {
+                $gerbang->terapkan($wb, (int) $oleh->id, $laporan, $mulai, true);
+            }
+
+            return $this->tolak("Gerbang paritas gagal ({$laporan['kode']}): {$laporan['alasan']}");
+        }
+
+        if (! $this->option('jalankan')) {
+            $this->info('Dry-run: gerbang lolos, tidak ada yang ditulis. Ulangi dengan --jalankan.');
+
+            return self::SUCCESS;
+        }
+
+        $hasil = $gerbang->terapkan($wb, (int) $oleh->id, $laporan, $mulai, true);
+        $this->info("Versi {$hasil['versi']} berlaku mulai {$hasil['berlaku_mulai']}.");
 
         return self::SUCCESS;
     }

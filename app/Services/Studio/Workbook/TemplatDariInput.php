@@ -47,7 +47,7 @@ final class TemplatDariInput
      * @param  list<array<string, mixed>>  $sel  sel kanonik satu lembar (`KanonikWorkbook`)
      * @return array{
      *     baris_awal: int, baris_akhir: int, kolom_titik: string, kolom_pembacaan: list<string>,
-     *     titik: list<float>, label_kolom: array<string, string>, satuan: ?string, dipotong: bool
+     *     titik: list<float>, baris_titik: list<int>, label_kolom: array<string, string>, satuan: ?string, dipotong: bool
      * }|null
      */
     public static function turunkan(array $sel): ?array
@@ -106,15 +106,18 @@ final class TemplatDariInput
         $dipotong = count($kolom) - 1 > self::MAKS_PENGULANGAN;
 
         $titik = [];
+        $barisTitik = [];
 
         foreach ($baris as $b) {
             if (isset($angka[$b][$kolomTitik])) {
                 $titik[] = $angka[$b][$kolomTitik];
+                $barisTitik[] = $b;
             }
         }
 
         if (count($titik) > self::MAKS_BARIS) {
             $titik = array_slice($titik, 0, self::MAKS_BARIS);
+            $barisTitik = array_slice($barisTitik, 0, self::MAKS_BARIS);
             $dipotong = true;
         }
 
@@ -137,6 +140,9 @@ final class TemplatDariInput
             'kolom_titik' => $huruf($kolomTitik),
             'kolom_pembacaan' => array_map($huruf, $pembacaan),
             'titik' => $titik,
+            // Nomor baris sheet tiap titik (sejajar `titik`): jalur hitung resmi
+            // menulis masukan sesi ke baris ini.
+            'baris_titik' => $barisTitik,
             'label_kolom' => array_combine(
                 array_map($huruf, array_keys($label)),
                 array_values($label),
