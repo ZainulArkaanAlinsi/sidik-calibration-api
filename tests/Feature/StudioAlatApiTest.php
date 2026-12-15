@@ -369,7 +369,7 @@ class StudioAlatApiTest extends TestCase
 
         // Sejak 9 Des 2026 gerbang `studio` sendiri hanya meloloskan super admin aktif:
         // admin yang memegang token `studio` ditolak di rute Studio mana pun, bukan hanya alat.
-        $this->studio('GET', '/api/studio/me', [], $admin)->assertForbidden()->assertJsonPath('kode', 'bukan_akun_studio');
+        $this->studio('GET', '/api/studio/parameter-metode', [], $admin)->assertForbidden()->assertJsonPath('kode', 'bukan_akun_studio');
         $this->studio('GET', '/api/studio/equipments', [], $admin)->assertForbidden();
     }
 

@@ -91,7 +91,7 @@ class StudioProteksiLembarTest extends TestCase
             ->assertJsonPath('data.boleh_edit_sel_terkunci', true);
         $this->app['auth']->forgetGuards();
 
-        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER] as $role) {
+        foreach ([User::ROLE_VIEWER] as $role) {
             $this->sebagaiStudio($this->pengguna($role))->getJson("/api/studio/workbook/{$this->wb->id}")->assertForbidden();
             $this->app['auth']->forgetGuards();
         }

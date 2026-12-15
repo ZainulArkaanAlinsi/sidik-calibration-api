@@ -38,6 +38,17 @@ final class AkunStudio
      * memuat `internal` (wildcard memuat semuanya), sehingga token yang
      * dikeluarkan login Studio tidak pernah ikut membuka rute lab.
      */
+    /**
+     * Boleh MASUK Studio untuk kerja bareng (keputusan pemilik 15 Des 2026): semua akun
+     * lab aktif yang bisa mengubah. Hak penuh tetap `cocok()` = super admin saja.
+     */
+    public static function bisaMasuk(?User $user): bool
+    {
+        return $user !== null
+            && $user->status === User::STATUS_AKTIF
+            && in_array($user->role, [User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_SUPER_ADMIN], true);
+    }
+
     public static function tokenStudio(mixed $token): bool
     {
         if (! $token instanceof PersonalAccessToken) {

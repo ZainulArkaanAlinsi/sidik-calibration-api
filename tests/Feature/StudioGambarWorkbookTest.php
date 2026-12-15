@@ -89,11 +89,11 @@ class StudioGambarWorkbookTest extends TestCase
         $id = $this->wb->lembar()->where('nama', 'INPUT DATA')->sole()->tata_letak['gambar'][0]['id'];
         $uri = "/api/studio/workbook/{$this->wb->id}/gambar/{$id}";
 
-        // 9 Des 2026: hanya super admin aktif yang lolos gerbang `studio`.
+        // 15 Des 2026: admin & teknisi ikut membaca (StudioBarengTest); viewer tetap ditolak.
         $this->sebagaiStudio($this->pengguna($this->lab1, User::ROLE_SUPER_ADMIN))->get($uri)->assertOk();
         $this->app['auth']->forgetGuards();
 
-        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER] as $role) {
+        foreach ([User::ROLE_VIEWER] as $role) {
             $this->sebagaiStudio($this->pengguna($this->lab1, $role))->getJson($uri)->assertForbidden();
             $this->app['auth']->forgetGuards();
         }

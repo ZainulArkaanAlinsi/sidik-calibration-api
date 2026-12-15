@@ -1097,8 +1097,8 @@ class AlurPelatihanEmpatPeranTest extends TestCase
         $token = PersonalAccessToken::findToken((string) $respons->json('data.token'));
         $this->assertSame(['studio'], $token->abilities);
 
-        // Peran selain super admin: 403 tanpa token.
-        foreach (['admin', 'teknisi', 'viewer'] as $peran) {
+        // Admin & teknisi ikut kerja bareng (15 Des 2026); viewer tetap 403 tanpa token.
+        foreach (['viewer'] as $peran) {
             $this->loginStudio($peran)
                 ->assertForbidden()
                 ->assertJsonPath('kode', 'bukan_akun_studio')
@@ -1305,6 +1305,7 @@ class AlurPelatihanEmpatPeranTest extends TestCase
     public function test_08d_studio_akun_kosong_menutup_semuanya(): void
     {
         config(['studio.akun' => '']);
+        $this->akun['studio']->forceFill(['role' => User::ROLE_VIEWER])->save();
 
         $this->loginStudio('studio')->assertForbidden()->assertJsonPath('kode', 'bukan_akun_studio');
         $this->assertSame(0, WorkbookMaster::query()->count());

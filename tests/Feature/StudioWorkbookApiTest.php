@@ -68,7 +68,7 @@ class StudioWorkbookApiTest extends TestCase
 
     public function test_hanya_super_admin_aktif_boleh_membaca_peran_lain_403(): void
     {
-        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER] as $role) {
+        foreach ([User::ROLE_VIEWER] as $role) {
             $this->sebagaiStudio($this->pengguna($this->lab1, $role))->getJson('/api/studio/workbook')->assertForbidden();
             $this->app['auth']->forgetGuards();
         }

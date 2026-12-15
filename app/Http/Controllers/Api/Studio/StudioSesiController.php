@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Studio;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Services\MatriksIzin;
+use App\Services\Studio\AkunStudio;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -21,7 +22,7 @@ class StudioSesiController extends Controller
     {
         return response()->json(['data' => [
             'user' => new UserResource($request->user()),
-            'izin' => $matriks->untukStudio(),
+            'izin' => $matriks->untukStudio(AkunStudio::cocok($request->user())),
         ]]);
     }
 

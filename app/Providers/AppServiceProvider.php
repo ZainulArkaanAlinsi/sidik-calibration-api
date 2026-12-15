@@ -602,6 +602,8 @@ class AppServiceProvider extends ServiceProvider
         // Studio — unggah master lewat API (K-50-12). Tiap impor membaca seluruh
         // workbook (ratusan MB RAM di container 512 MB bersama worker), jadi
         // ketat; ditambah kunci satu-impor-sekali-jalan di controller.
+        // Sinkron kerja bareng: klien memanggil tiap beberapa detik.
+        RateLimiter::for('studio-bareng', fn (Request $request) => Limit::perMinute(40)->by('studio-bareng|'.$request->user()?->id));
         RateLimiter::for('studio-impor', fn (Request $request) => Limit::perMinute(6)
             ->by('studio-impor|'.($request->user()?->getAuthIdentifier() ?? $request->ip()))
             ->response(fn (Request $request, array $header) => response()->json([

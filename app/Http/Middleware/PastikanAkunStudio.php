@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class PastikanAkunStudio
 {
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, ?string $mode = null): Response
     {
         $user = $request->user();
 
@@ -46,7 +46,7 @@ class PastikanAkunStudio
             return $this->tolak('bukan_token_studio');
         }
 
-        if (! AkunStudio::cocok($user)) {
+        if (! ($mode === 'bersama' ? AkunStudio::bisaMasuk($user) : AkunStudio::cocok($user))) {
             return $this->tolak('bukan_akun_studio');
         }
 

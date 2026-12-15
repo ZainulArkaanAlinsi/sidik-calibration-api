@@ -89,7 +89,7 @@ class AuthController extends Controller
         // cocok, pesan sama untuk "bukan akun Studio" dan peran selain super admin.
         // Aplikasi lapangan (tanpa header itu) tidak tersentuh.
         if (IdentitasKlien::dariStudio($request)) {
-            if (! AkunStudio::cocok($user)) {
+            if (! AkunStudio::bisaMasuk($user)) {
                 return response()->json([
                     'kode' => 'bukan_akun_studio',
                     'message' => 'Akun ini tidak punya akses ke Sidik Studio.',
