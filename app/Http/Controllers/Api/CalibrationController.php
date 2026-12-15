@@ -33,7 +33,7 @@ use App\Services\Calibration\Profiles\GayaProfile;
 use App\Services\Calibration\Profiles\HydrometerProfile;
 use App\Services\Calibration\Profiles\JangkaSorongProfile;
 use App\Services\Calibration\Profiles\ProfilGenerik;
-use App\Services\Calibration\Profiles\ProfilWorkbook;
+use App\Services\Calibration\ProfilLembarTurunan;
 use App\Services\Calibration\TabelStandarHeightGauge;
 use App\Services\Calibration\TabelStandarHydrometer;
 use App\Services\Calibration\TabelStandarMicrometer;
@@ -333,9 +333,9 @@ class CalibrationController extends Controller
         // `GET /api/categories/{kode}` buat alat yang sama udah lama jawab
         // `profil: null` alias "pakai form generik" — dua jawaban yang saling
         // bertentangan dari server yang sama.
-        // Jenis berbasis workbook Studio (ProfilWorkbook) JUGA ProfilGenerik, tapi punya
+        // Jenis berbasis workbook Studio (ProfilLembarTurunan) JUGA ProfilGenerik, tapi punya
         // lembar turunan sheet INPUT-nya: dilayani, bukan ditolak.
-        if ($profil instanceof ProfilGenerik && ! $profil instanceof ProfilWorkbook) {
+        if ($profil instanceof ProfilGenerik && ! $profil instanceof ProfilLembarTurunan) {
             return response()->json([
                 'message' => 'Alat ini nggak punya lembar kerja khusus di server — pakai form generik. '
                     .'Kalau mestinya punya, betulin "Jenis alat" di data Alat biar cocok sama daftar '

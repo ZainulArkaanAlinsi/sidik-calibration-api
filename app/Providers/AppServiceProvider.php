@@ -6,6 +6,7 @@ use App\Models\CalibrationSession;
 use App\Observers\SesiKabarTahapAlat;
 use App\Services\Acuan\ParameterKeputusanMetode;
 use App\Services\Acuan\SumberAcuan;
+use App\Services\Calibration\PenyediaProfilTambahan;
 use App\Services\Direktori\DirektoriBercache;
 use App\Services\Direktori\DirektoriBerlapis;
 use App\Services\Direktori\DirektoriLokalDb;
@@ -179,6 +180,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(SumberFormulir::class);
         // Jenis alat berbasis workbook Studio: satu query per organisasi per request.
         $this->app->scoped(PenyediaProfilWorkbook::class);
+        $this->app->alias(PenyediaProfilWorkbook::class, PenyediaProfilTambahan::class);
     }
 
     /**

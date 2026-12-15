@@ -54,7 +54,6 @@ use App\Services\Calibration\Profiles\UtmProfile;
 use App\Services\Calibration\Profiles\VacuumGaugeProfile;
 use App\Services\Calibration\Profiles\ViscometerProfile;
 use App\Services\Standar\PenyediaKemampuanMaster;
-use App\Services\Studio\Workbook\PenyediaProfilWorkbook;
 use LogicException;
 
 /**
@@ -400,9 +399,9 @@ class CalibrationProfileRegistry
         return [...$this->profil, ...array_values($this->profilWorkbook()->untukOrganisasi($organizationId))];
     }
 
-    private function profilWorkbook(): PenyediaProfilWorkbook
+    private function profilWorkbook(): PenyediaProfilTambahan
     {
-        return app(PenyediaProfilWorkbook::class);
+        return app(PenyediaProfilTambahan::class);
     }
 
     /**

@@ -3,7 +3,7 @@
 namespace App\Services\Studio\Workbook;
 
 use App\Models\WorkbookMaster;
-use App\Services\Calibration\Profiles\ProfilWorkbook;
+use App\Services\Calibration\PenyediaProfilTambahan;
 
 /**
  * Jenis alat berbasis workbook per organisasi — satu query per organisasi per
@@ -15,7 +15,7 @@ use App\Services\Calibration\Profiles\ProfilWorkbook;
  * terdaftar. Selalu disaring `organization_id` — organisasi lain tidak
  * pernah terlihat, dan organisasi null (tanpa konteks) tidak mendapat apa pun.
  */
-class PenyediaProfilWorkbook
+class PenyediaProfilWorkbook implements PenyediaProfilTambahan
 {
     /** @var array<int, array<string, ProfilWorkbook>> */
     private array $cache = [];

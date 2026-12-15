@@ -1,11 +1,12 @@
 <?php
 
-namespace App\Services\Calibration\Profiles;
+namespace App\Services\Studio\Workbook;
 
 use App\Models\Equipment;
 use App\Models\WorkbookMaster;
 use App\Models\WorkbookMasterLembar;
-use App\Services\Studio\Workbook\TemplatDariInput;
+use App\Services\Calibration\Profiles\ProfilGenerik;
+use App\Services\Calibration\ProfilLembarTurunan;
 
 /**
  * Profil untuk jenis alat yang HANYA ada sebagai workbook master di Studio
@@ -32,7 +33,7 @@ use App\Services\Studio\Workbook\TemplatDariInput;
  * per organisasi oleh `PenyediaProfilWorkbook`, supaya sapuan 48 profil, indeks
  * ejaan, dan paket acuan tidak berubah.
  */
-class ProfilWorkbook extends ProfilGenerik
+class ProfilWorkbook extends ProfilGenerik implements ProfilLembarTurunan
 {
     /** @var array<int, array<string, mixed>> */
     private array $bentuk = [];

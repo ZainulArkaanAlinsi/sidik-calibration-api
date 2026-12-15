@@ -5,7 +5,7 @@ namespace App\Services\Ocr;
 use App\Models\Equipment;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\CalibrationProfile;
-use App\Services\Calibration\Profiles\ProfilWorkbook;
+use App\Services\Studio\Workbook\ProfilWorkbook;
 
 /**
  * Definisi TEMPLATE OCR satu lembar kerja: daftar sel yang boleh dibaca dari
