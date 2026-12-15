@@ -223,7 +223,7 @@ class LembarKerjaTemplate
                 [
                     'kode' => 'usage_check',
                     'halaman' => 1,
-                    'judul' => 'STANDARD',
+                    'judul' => 'Standar Used',
                     // BARISNYA TERCETAK, bukan tarikan seluruh master standar.
                     //
                     // Sebelumnya bagian ini `sumber: master_standar` — mobile

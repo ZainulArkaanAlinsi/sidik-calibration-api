@@ -916,7 +916,7 @@ class SieveProfile extends CalibrationProfile
         return [
             'kode' => 'usage_check',
             'halaman' => 1,
-            'judul' => 'Standard',
+            'judul' => 'Standar Used',
             'baris' => self::STANDARD_TERCETAK,
             'field' => [
                 // Tidak tercetak (kertas cuma centang Usage Check), tapi dia

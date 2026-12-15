@@ -491,7 +491,7 @@ class TurbidimeterProfile extends CalibrationProfile
                 [
                     'kode' => 'usage_check',
                     'halaman' => 1,
-                    'judul' => 'STANDARD',
+                    'judul' => 'Standar Used',
                     'baris' => self::STANDARD_TERCETAK,
                     'field' => [
                         // Kertas 0530 menulis "Standard Used :" di atas daftar

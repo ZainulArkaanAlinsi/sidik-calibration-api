@@ -955,7 +955,7 @@ class GasDetectorProfile extends CalibrationProfile
                 [
                     'kode' => 'usage_check',
                     'halaman' => 1,
-                    'judul' => 'STANDARD',
+                    'judul' => 'Standar Used',
                     'baris' => self::STANDARD_TERCETAK,
                     'field' => [
                         $this->field('standar_dicek.*.dipakai', 'Usage Check', 'centang'),

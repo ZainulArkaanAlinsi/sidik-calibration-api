@@ -229,7 +229,7 @@ class LembarKerjaIkutKertasKimiaTest extends TestCase
         $timer = $this->bentuk('timer_stopwatch');
         $this->assertSame('Calibration Worksheet - Stop Watch/Timer', $timer['judul']);
         $this->assertSame(
-            ['EQUIPMENT', 'OWNER', 'STANDARD', 'CALIBRATION DATA', 'CALIBRATION RESULT', 'Di luar kertas', 'Catatan & Tanda Tangan'],
+            ['EQUIPMENT', 'OWNER', 'Standar Used', 'CALIBRATION DATA', 'CALIBRATION RESULT', 'Di luar kertas', 'Catatan & Tanda Tangan'],
             array_column($timer['bagian'], 'judul'),
         );
         $this->assertSame(['Standard', 'UUT'], array_column($this->tabel($timer), 'judul'));
@@ -240,7 +240,7 @@ class LembarKerjaIkutKertasKimiaTest extends TestCase
             $putaran = $this->bentuk($kode);
             $this->assertSame('Calibration Worksheet - Centrifuge/Tachometer', $putaran['judul']);
             $this->assertSame(
-                ['EQUIPMENT IDENTITY AND CUSTOMER DATA', 'OWNER', 'STANDARD', 'CALIBRATION DATA', 'CALIBRATION RESULT', 'Di luar kertas', 'Catatan & Tanda Tangan'],
+                ['EQUIPMENT IDENTITY AND CUSTOMER DATA', 'OWNER', 'Standar Used', 'CALIBRATION DATA', 'CALIBRATION RESULT', 'Di luar kertas', 'Catatan & Tanda Tangan'],
                 array_column($putaran['bagian'], 'judul'),
             );
             $this->assertSame(['Before adjustment Reading', 'After adjustment Reading'], array_column($this->tabel($putaran), 'judul'));
