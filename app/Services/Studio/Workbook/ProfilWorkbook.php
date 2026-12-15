@@ -15,6 +15,7 @@ use App\Services\LembarHitung\HitungLembarWorkbook;
 use App\Services\LembarHitung\LembarResmi;
 use App\Services\LembarHitung\PengikatWorkbook;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -182,6 +183,7 @@ class ProfilWorkbook extends ProfilGenerik implements ProfilLembarTurunan
             return $tolak($e->getMessage());
         }
 
+        $adaSertifikat = SertifikatDariMaster::adaLembar((int) $wb->id);
         $hitungan = [];
         $belumDihitung = [];
         $sekarang = Carbon::now();
@@ -211,6 +213,10 @@ class ProfilWorkbook extends ProfilGenerik implements ProfilLembarTurunan
             if ($uc === null) {
                 $catatan[] = 'u gabungan tidak ada di master (dikosongkan)';
             }
+
+            $catatan[] = $adaSertifikat
+                ? 'sertifikat mengikuti sheet SERTIFIKAT master'
+                : 'master tanpa sheet SERTIFIKAT: sertifikat memakai tata letak generik';
 
             // Type A/B bukan budget master: turunan informatif, hanya bila u gabungan dan simpangan baku ada.
             $typeA = null;
@@ -336,6 +342,95 @@ class ProfilWorkbook extends ProfilGenerik implements ProfilLembarTurunan
         }
 
         return [];
+    }
+
+    // ---- Sertifikat = sheet SERTIFIKAT master (keputusan pemilik) ------------
+    //
+    // Label, urutan & judul kolom, number format sel data, dan sel rusak dibaca
+    // dari sheet SERTIFIKAT workbook yang dipakai sesi ([SertifikatDariMaster]);
+    // angkanya tetap dari `uncertainty_calculations`. Tanpa sheet itu (atau tabel
+    // hasilnya tak dikenali) bentuknya generik seperti sebelumnya. Dibekukan ke
+    // snapshot waktu terbit oleh `CertificateSnapshotBuilder`.
+
+    /** @var array<int, array<string, mixed>> */
+    private array $sertifikatMaster = [];
+
+    /** @return array<string, mixed> */
+    private function sertifikatMaster(CalibrationSession $sesi): array
+    {
+        $id = $this->workbookSesi($sesi);
+
+        return $this->sertifikatMaster[$id] ??= SertifikatDariMaster::baca($id);
+    }
+
+    /** Workbook yang disahkan di versi rumus sesi; bila tak ada, workbook aktif jenis ini. */
+    private function workbookSesi(CalibrationSession $sesi): int
+    {
+        $alat = $sesi->equipment;
+
+        if ($alat === null || $sesi->tanggal_kalibrasi === null) {
+            return $this->workbookId;
+        }
+
+        try {
+            $id = (int) (app(LembarResmi::class)->versi($alat, Carbon::parse($sesi->tanggal_kalibrasi), $this)?->ekspresi['workbook']['id'] ?? 0);
+        } catch (Throwable) {
+            return $this->workbookId;
+        }
+
+        return $id > 0 && WorkbookMaster::query()->where('organization_id', $alat->organization_id)->whereKey($id)->exists()
+            ? $id
+            : $this->workbookId;
+    }
+
+    public function tataLetakSertifikat(CalibrationSession $sesi): array
+    {
+        $dasar = parent::tataLetakSertifikat($sesi);
+        $master = $this->sertifikatMaster($sesi);
+
+        if ($master['status'] !== 'master') {
+            Log::info('sertifikat workbook: tata letak generik', ['kunci_jenis' => $this->kunciJenis, 'sesi' => $sesi->id, 'alasan' => $master['alasan']]);
+
+            return $dasar;
+        }
+
+        if ($master['dilewati'] !== []) {
+            Log::info('sertifikat workbook: sebagian master tidak ditiru', ['kunci_jenis' => $this->kunciJenis, 'sesi' => $sesi->id, 'dilewati' => $master['dilewati']]);
+        }
+
+        return [...$dasar, ...$master['tata_letak']];
+    }
+
+    public function formatKolomSertifikat(CalibrationSession $sesi, float $titikUkur, ?string $satuan = null): array
+    {
+        $master = $this->sertifikatMaster($sesi);
+
+        return $master['status'] === 'master'
+            ? array_diff_key($master['format'], $master['rusak'])
+            : parent::formatKolomSertifikat($sesi, $titikUkur, $satuan);
+    }
+
+    public function kolomTambahanTitik(CalibrationSession $sesi, float $titikUkur, int $titikKe): array
+    {
+        $master = $this->sertifikatMaster($sesi);
+
+        if ($master['status'] !== 'master') {
+            return parent::kolomTambahanTitik($sesi, $titikUkur, $titikKe);
+        }
+
+        $nilai = [];
+
+        foreach ($master['rusak'] as $kolom => $galat) {
+            $nilai['master_'.$kolom] = $galat;
+        }
+
+        if ($master['kolom_k'] && ! isset($master['rusak']['k'])) {
+            // k hanya dari hasil tersimpan; null = "—", tidak pernah dikarang.
+            $k = $sesi->uncertaintyCalculations->firstWhere('titik_ke', $titikKe)?->faktor_cakupan_k;
+            $nilai['k'] = $k === null ? null : (float) $k;
+        }
+
+        return $nilai;
     }
 
     public function kode(): string
