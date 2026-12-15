@@ -198,11 +198,46 @@ class ProfilWorkbook extends ProfilGenerik implements ProfilLembarTurunan
 
             $n = count($t['pembacaan']);
             $u95 = (float) $l['u95'];
-            $k = (float) ($l['k'] ?? 2.0);
-            $uc = (float) ($l['uc'] ?? ($k > 0 ? $u95 / $k : 0.0));
+            // Persis master: k dan u gabungan hanya ada bila kolomnya ada; tidak dikarang (U/2, k=2).
+            $k = $l['k'] ?? null;
+            $uc = $l['uc'] ?? null;
             $sd = $l['standar_deviasi'] ?? null;
-            $typeA = $sd !== null && $n > 0 ? $sd / sqrt($n) : 0.0;
-            $typeB = sqrt(max(0.0, $uc ** 2 - $typeA ** 2));
+            $catatan = [];
+
+            if ($k === null) {
+                $catatan[] = 'k tidak ada di master (dikosongkan)';
+            }
+
+            if ($uc === null) {
+                $catatan[] = 'u gabungan tidak ada di master (dikosongkan)';
+            }
+
+            // Type A/B bukan budget master: turunan informatif, hanya bila u gabungan dan simpangan baku ada.
+            $typeA = null;
+            $typeB = null;
+
+            if ($uc !== null && $sd !== null && $n > 0) {
+                $typeA = $sd / sqrt($n);
+                $catatan[] = 'type A = s/√n (turunan, bukan budget master)';
+
+                if ($uc >= $typeA) {
+                    $typeB = sqrt($uc ** 2 - $typeA ** 2);
+                    $catatan[] = 'type B = √(uc² − type A²) (turunan, bukan budget master)';
+                } else {
+                    $catatan[] = 'type B tidak dihitung: u gabungan master lebih kecil dari type A turunan';
+                }
+            } else {
+                $catatan[] = 'type A/B tidak ada di master dan tidak diturunkan (butuh u gabungan dan simpangan baku)';
+            }
+
+            if (isset($l['error'])) {
+                $error = $l['error'];
+                $catatan[] = 'error dari kolom error master';
+            } else {
+                $error = -$l['koreksi'];
+                $catatan[] = 'ASUMSI: master tidak punya kolom error, error = −koreksi';
+            }
+
             $gum = $this->pengawas($t, $equipment, $konteks);
             $beda = $gum !== null && abs($gum['ketidakpastian_diperluas'] - $u95) > 1e-6 * max(1.0, abs($u95));
             $toleransi = $gum['toleransi'] ?? null;
@@ -212,7 +247,7 @@ class ProfilWorkbook extends ProfilGenerik implements ProfilLembarTurunan
                 'titik_ke' => $ke,
                 'titik_ukur' => (float) $t['titik_ukur'],
                 'rata_rata' => $l['rata_rata'],
-                'error' => -$l['koreksi'],
+                'error' => $error,
                 'koreksi' => $l['koreksi'],
                 'standar_deviasi' => $sd,
                 'jumlah_pengulangan' => $n,
@@ -220,15 +255,18 @@ class ProfilWorkbook extends ProfilGenerik implements ProfilLembarTurunan
                 'type_b_components' => [[
                     'sumber' => LembarResmi::MESIN,
                     'keterangan' => sprintf(
-                        'Dihitung Lembar Hitung versi %d (workbook %s, sha %s). U95 lembar %s, GumCalculator %s. '
-                        .'Workbook tidak merinci komponen budget: type A = s/√n bila ada simpangan baku, type B = sisa dari u gabungan%s.',
+                        'Dihitung Lembar Hitung versi %d (workbook %s, sha %s). U95 lembar %s, GumCalculator %s. Catatan: %s.',
                         (int) $versi->nomor_versi,
                         $lembar['workbook']['nama'],
                         substr($lembar['workbook']['sha256'], 0, 12),
                         $u95,
                         $gum === null ? 'tidak tersedia' : $gum['ketidakpastian_diperluas'],
-                        isset($l['k']) && isset($l['uc']) ? '' : '; k dan/atau u gabungan tidak ada di workbook (k=2, uc=U/k)',
+                        implode('; ', $catatan),
                     ),
+                    'catatan' => $catatan,
+                    'k_ada_di_master' => $k !== null,
+                    'uc_ada_di_master' => $uc !== null,
+                    'error_dari_master' => isset($l['error']),
                     'agregasi_beda_dari_gum' => $beda,
                     'workbook_sha256' => $lembar['workbook']['sha256'],
                     'versi' => (int) $versi->nomor_versi,
@@ -240,7 +278,7 @@ class ProfilWorkbook extends ProfilGenerik implements ProfilLembarTurunan
                 'ketidakpastian_diperluas' => $u95,
                 'toleransi' => $toleransi,
                 // Aturan GumCalculator: |error| + U <= toleransi.
-                'keputusan' => $toleransi === null || $toleransi <= 0 ? null : (abs($l['koreksi']) + $u95 <= $toleransi ? 'PASS' : 'FAIL'),
+                'keputusan' => $toleransi === null || $toleransi <= 0 ? null : (abs($error) + $u95 <= $toleransi ? 'PASS' : 'FAIL'),
                 'metode' => null,
                 'calculated_at' => $sekarang,
             ];

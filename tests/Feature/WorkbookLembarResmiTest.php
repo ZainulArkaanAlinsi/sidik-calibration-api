@@ -14,6 +14,7 @@ use App\Models\Standard;
 use App\Models\User;
 use App\Models\WorkbookMaster;
 use App\Services\CalibrationValidator;
+use App\Services\LembarHitung\GerbangLembarWorkbook;
 use App\Services\Studio\Hitung\SumberModelHitung;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -213,8 +214,97 @@ class WorkbookLembarResmiTest extends TestCase
         $this->assertNull(collect($sesi->uncertaintyCalculations->sole()->type_b_components)->firstWhere('sumber', 'lembar_hitung'));
     }
 
+    public function test_tanpa_kolom_k_uc_error_dikosongkan_dan_asumsi_error_tercatat(): void
+    {
+        $this->impor();
+        $sesi = $this->simpanSesi(now()->toDateString(), [10.1, 10.2, 10.1]);
+        $h = $sesi->uncertaintyCalculations->sole();
+        $jejak = collect($h->type_b_components)->firstWhere('sumber', 'lembar_hitung');
+
+        $this->assertNull($h->faktor_cakupan_k);
+        $this->assertNull($h->ketidakpastian_gabungan);
+        $this->assertNull($h->type_a);
+        $this->assertNull($h->type_b);
+        $this->assertEqualsWithDelta(-(float) $h->koreksi, (float) $h->error, 1e-12);
+        $this->assertFalse($jejak['k_ada_di_master']);
+        $this->assertFalse($jejak['uc_ada_di_master']);
+        $this->assertFalse($jejak['error_dari_master']);
+        $this->assertStringContainsString('k tidak ada di master', $jejak['keterangan']);
+        $this->assertStringContainsString('ASUMSI: master tidak punya kolom error', $jejak['keterangan']);
+    }
+
+    public function test_master_ber_k_dan_uc_dipakai_apa_adanya_type_ab_turunan_bertanda(): void
+    {
+        $this->impor(null, true, null, ['k' => '=2', 'uc' => '=E{OUT}/2']);
+        $h = $this->simpanSesi(now()->toDateString(), [10.1, 10.2, 10.1])->uncertaintyCalculations->sole();
+        $jejak = collect($h->type_b_components)->firstWhere('sumber', 'lembar_hitung');
+
+        $this->assertEqualsWithDelta(2.0, (float) $h->faktor_cakupan_k, 1e-9);
+        $this->assertEqualsWithDelta((float) $h->ketidakpastian_diperluas / 2, (float) $h->ketidakpastian_gabungan, 1e-8);
+        $sd = 0.057735026918963;
+        $this->assertEqualsWithDelta($sd / sqrt(3), (float) $h->type_a, 1e-8);
+        $this->assertEqualsWithDelta(0.01, (float) $h->type_b, 1e-7);
+        $this->assertStringContainsString('turunan, bukan budget master', $jejak['keterangan']);
+    }
+
+    public function test_uc_lebih_kecil_dari_type_a_type_b_null_bukan_diklem(): void
+    {
+        $this->impor(null, true, null, ['k' => '=2', 'uc' => '=D{OUT}/10']);
+        $h = $this->simpanSesi(now()->toDateString(), [10.1, 10.2, 10.1])->uncertaintyCalculations->sole();
+        $jejak = collect($h->type_b_components)->firstWhere('sumber', 'lembar_hitung');
+
+        $this->assertNotNull($h->type_a);
+        $this->assertNull($h->type_b);
+        $this->assertStringContainsString('type B tidak dihitung', $jejak['keterangan']);
+    }
+
+    public function test_ber_uc_tanpa_k_k_tetap_null(): void
+    {
+        $this->impor(null, true, null, ['uc' => '=E{OUT}/2']);
+        $h = $this->simpanSesi(now()->toDateString(), [10.1, 10.2, 10.1])->uncertaintyCalculations->sole();
+
+        $this->assertNull($h->faktor_cakupan_k);
+        $this->assertNotNull($h->ketidakpastian_gabungan);
+    }
+
+    public function test_kolom_error_master_dipakai_bukan_minus_koreksi(): void
+    {
+        $this->impor(null, true, null, ['error' => '=2*(B{OUT}-A{OUT})']);
+        $h = $this->simpanSesi(now()->toDateString(), [10.1, 10.2, 10.1])->uncertaintyCalculations->sole();
+        $jejak = collect($h->type_b_components)->firstWhere('sumber', 'lembar_hitung');
+
+        $this->assertEqualsWithDelta(-2 * (float) $h->koreksi, (float) $h->error, 1e-8);
+        $this->assertTrue($jejak['error_dari_master']);
+        $this->assertStringContainsString('error dari kolom error master', $jejak['keterangan']);
+    }
+
+    public function test_u_kecil_mikro_tetap_dihitung_dan_gerbang_menyebut_definisi_koreksi(): void
+    {
+        $ringkasan = $this->impor(null, true, null, ['u95' => '=0.000001*(1+D{OUT})']);
+
+        $this->assertSame('aktif', $ringkasan['lembar_hitung']['status']);
+        $this->assertStringContainsString('=A4-B4', $ringkasan['lembar_hitung']['ringkasan']['definisi_sel']['koreksi']);
+        $this->assertStringContainsString('Definisi kolom koreksi', (string) WorkbookMaster::query()->sole()->catatan);
+
+        $h = $this->simpanSesi(now()->toDateString(), [10.1, 10.2, 10.1])->uncertaintyCalculations->sole();
+        $this->assertEqualsWithDelta(0.000001 * (1 + 0.057735026918963), (float) $h->ketidakpastian_diperluas, 1e-8);
+    }
+
+    public function test_toleransi_gerbang_relatif_murni_dengan_lantai_absolut_sangat_kecil(): void
+    {
+        $sama = new \ReflectionMethod(GerbangLembarWorkbook::class, 'sama');
+
+        // U dalam µm (1e-6): selisih relatif 5e-7 harus TERTANGKAP (dulu lolos karena lantai 1.0).
+        $this->assertFalse($sama->invoke(null, 1.0e-6, 1.0000005e-6));
+        $this->assertTrue($sama->invoke(null, 1.0e-6, 1.0e-6 * (1 + 1e-10)));
+        $this->assertTrue($sama->invoke(null, 12345.678, 12345.678 * (1 + 5e-10)));
+        $this->assertFalse($sama->invoke(null, 12345.678, 12345.678 * (1 + 5e-9)));
+        $this->assertTrue($sama->invoke(null, 0.0, 1e-16));
+        $this->assertFalse($sama->invoke(null, 0.0, 1e-12));
+    }
+
     /** @param  (callable(string): string)|null  $ubahXmlHasil  ubah XML sheet PERHITUNGAN (nilai tersimpan) */
-    private function impor(?callable $ubahXmlHasil = null, bool $adaKolomHasil = true, ?string $rumusU95Titik2 = null): array
+    private function impor(?callable $ubahXmlHasil = null, bool $adaKolomHasil = true, ?string $rumusU95Titik2 = null, array $opsi = []): array
     {
         $ss = new Spreadsheet;
         $a = $ss->getActiveSheet();
@@ -234,6 +324,11 @@ class WorkbookLembarResmiTest extends TestCase
             foreach (['A3' => 'Titik', 'B3' => 'Rata-rata', 'C3' => 'Koreksi', 'D3' => 'Standar Deviasi', 'E3' => 'U95%'] as $k => $v) {
                 $p->setCellValue($k, $v);
             }
+            foreach (['k' => ['F3', 'Faktor Cakupan'], 'uc' => ['G3', 'Ketidakpastian Gabungan'], 'error' => ['H3', 'Error']] as $kunci => [$sel, $judul]) {
+                if (isset($opsi[$kunci])) {
+                    $p->setCellValue($sel, $judul);
+                }
+            }
         } else {
             $p->setCellValue('A3', 'Nilai');
         }
@@ -249,7 +344,14 @@ class WorkbookLembarResmiTest extends TestCase
             $p->setCellValue("B{$out}", "=AVERAGE('INPUT DATA'!C{$in}:E{$in})");
             $p->setCellValue("C{$out}", "=A{$out}-B{$out}");
             $p->setCellValue("D{$out}", "=STDEV('INPUT DATA'!C{$in}:E{$in})");
-            $p->setCellValue("E{$out}", $rumusU95Titik2 !== null && $out === 5 ? $rumusU95Titik2 : "=2*SQRT((D{$out}/SQRT(3))^2+0.0001)");
+            $p->setCellValue("E{$out}", $rumusU95Titik2 !== null && $out === 5 ? $rumusU95Titik2 : ($opsi['u95'] ?? '=2*SQRT((D{OUT}/SQRT(3))^2+0.0001)'));
+            $p->setCellValue("E{$out}", str_replace('{OUT}', (string) $out, (string) $p->getCell("E{$out}")->getValue()));
+
+            foreach (['k' => 'F', 'uc' => 'G', 'error' => 'H'] as $kunci => $kolom) {
+                if (isset($opsi[$kunci])) {
+                    $p->setCellValue("{$kolom}{$out}", str_replace('{OUT}', (string) $out, $opsi[$kunci]));
+                }
+            }
         }
 
         $ss->createSheet()->setTitle('DATABASE');

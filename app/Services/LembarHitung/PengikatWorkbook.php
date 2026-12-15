@@ -37,6 +37,7 @@ final class PengikatWorkbook
     private const JUDUL = [
         'rata_rata' => '/^(rata[\s\-]?rata|rerata|average|mean)(\s|\(|$)/u',
         'koreksi' => '/^(koreksi|correction)(\s|\(|$)/u',
+        'error' => '/^(error|kesalahan)(\s|\(|$)/u',
         'u95' => '/^(u\s*\(?\s*95|ketidakpastian\s+(diperluas|terentang)|expanded\s+uncertainty)/u',
         'standar_deviasi' => '/^(standar\s+deviasi|std\.?\s*dev|stdev|simpangan\s+baku|standard\s+deviation)/u',
         'uc' => '/^(ketidakpastian\s+gabungan|combined\s+uncertainty)/u',

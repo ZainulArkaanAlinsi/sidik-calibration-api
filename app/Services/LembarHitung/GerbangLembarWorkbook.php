@@ -42,6 +42,9 @@ final class GerbangLembarWorkbook
     /** Selisih relatif yang dianggap sama; mesin dan Excel sama-sama IEEE, selisihnya ULP. */
     public const TOLERANSI_RELATIF = 1e-9;
 
+    /** Lantai absolut sangat kecil: nilai kecil (U dalam µm) tetap diuji ketat. */
+    public const LANTAI_ABSOLUT = 1e-15;
+
     private const GALAT_EXCEL = ['#NULL!', '#DIV/0!', '#VALUE!', '#REF!', '#NAME?', '#NUM!', '#N/A', '#SPILL!', '#CALC!', '#GETTING_DATA'];
 
     public function __construct(
@@ -91,6 +94,7 @@ final class GerbangLembarWorkbook
             $sisa = $this->hitung->sisaCache($graf, $hasil, []);
             $banding = $this->bandingkanSemua($model, $hasil->nilai, $hasil->galat, $waktu, $sisa);
             $ringkasan += $banding['ringkasan'];
+            $ringkasan['definisi_sel'] = $this->definisi($model, $pengikat);
 
             $this->periksaKeluaran($pengikat, $waktu, $hasil->galat, $sisa);
             $selModel = $this->hitung->selModel($model);
@@ -278,6 +282,10 @@ final class GerbangLembarWorkbook
             : sprintf('PERINGATAN Lembar Hitung: gerbang paritas TIDAK LOLOS (%s: %s). Jenis ini tetap dihitung gum-generik%s.',
                 $laporan['kode'], $laporan['alasan'], $dimatikan ? '; versi lembar sebelumnya dimatikan' : '');
 
+        if ($laporan['lolos'] && isset($r['definisi_sel']['koreksi'])) {
+            $teks .= ' Definisi kolom koreksi — '.$r['definisi_sel']['koreksi'].'.';
+        }
+
         if (! $laporan['lolos'] && ($r['contoh_beda'] ?? []) !== []) {
             $teks .= ' Contoh: '.implode('; ', array_map(
                 static fn (array $c): string => "{$c['sel']} Excel={$c['cache']} hitung={$c['hitung']}",
@@ -405,7 +413,6 @@ final class GerbangLembarWorkbook
 
         $hasil = $this->hitung->hitungModel($model, $graf, $pengikat, $titik, null, max($sisaDetik, 5.0));
         $k = $pengikat['keluaran'];
-        $kunciKolom = ['rata_rata' => 'rata_rata', 'koreksi' => 'koreksi', 'u95' => 'u95', 'standar_deviasi' => 'standar_deviasi', 'uc' => 'uc', 'k' => 'k', 'veff' => 'veff'];
         $beda = [];
 
         foreach ($hasil['titik'] as $ke => $h) {
@@ -431,13 +438,34 @@ final class GerbangLembarWorkbook
                 $alamat = $kolom.($k['baris_awal'] + $ke - 1);
                 $cache = $sheet[$alamat][2] ?? null;
 
-                if (! self::sama($cache, $h[$kunciKolom[$bidang]] ?? null)) {
+                if (! self::sama($cache, $h[$bidang] ?? null)) {
                     $beda[] = "{$k['lembar']}!{$alamat}";
                 }
             }
         }
 
         return $beda;
+    }
+
+    /**
+     * Rumus sel hasil baris pertama tiap kolom terikat, supaya definisi "koreksi", "error", U95 terbaca
+     * di ringkasan gerbang (judul kolom saja bisa ambigu: koreksi = titik − rata-rata, atau sebaliknya).
+     *
+     * @param  array<string, mixed>  $pengikat
+     * @return array<string, string>
+     */
+    private function definisi(ModelHitung $model, array $pengikat): array
+    {
+        $k = $pengikat['keluaran'];
+        $sheet = $model->lembar[array_search($k['lembar'], array_column($model->lembar, 'judul'), true)]['sel'];
+        $hasil = [];
+
+        foreach ($k['kolom'] as $bidang => $kolom) {
+            $alamat = $kolom.$k['baris_awal'];
+            $hasil[$bidang] = "{$k['lembar']}!{$alamat}: ".(string) ($sheet[$alamat][1] ?? '');
+        }
+
+        return $hasil;
     }
 
     /** @return array<string, mixed> */
@@ -452,7 +480,7 @@ final class GerbangLembarWorkbook
             $a = (float) $cache;
             $b = (float) $hitung;
 
-            return abs($a - $b) <= self::TOLERANSI_RELATIF * max(1.0, abs($a), abs($b));
+            return abs($a - $b) <= max(self::TOLERANSI_RELATIF * max(abs($a), abs($b)), self::LANTAI_ABSOLUT);
         }
 
         if (($cache === null || $cache === '') && ($hitung === null || $hitung === '')) {
