@@ -57,6 +57,7 @@ use App\Http\Controllers\Api\Studio\ParameterMetodeController;
 use App\Http\Controllers\Api\Studio\RingkasanStudioController;
 use App\Http\Controllers\Api\Studio\StudioAcuanSuntingController;
 use App\Http\Controllers\Api\Studio\StudioAlatStandarController;
+use App\Http\Controllers\Api\Studio\StudioBarengController;
 use App\Http\Controllers\Api\Studio\StudioDataController;
 use App\Http\Controllers\Api\Studio\StudioFormulirController;
 use App\Http\Controllers\Api\Studio\StudioKemampuanController;
@@ -501,6 +502,44 @@ Route::prefix('simulasi')->middleware([PintuSimulasi::class, 'throttle:simulasi'
     Route::post('/bersihkan', [SimulasiController::class, 'bersihkan']);
 });
 
+// Kerja bareng (15 Des 2026): admin, teknisi, dan super admin. Rute lain tetap super admin.
+Route::middleware(['auth:sanctum', 'studio:bersama'])->prefix('studio')->group(function () {
+    Route::get('/me', [StudioSesiController::class, 'me']);
+    // Ganti sandi akun Studio sendiri (9 Des 2026): `AuthController::gantiSandi` +
+    // `GantiSandiSendiriRequest` yang SAMA dengan `/api/me/ganti-sandi` (aturan sandi,
+    // `sandi_lama_salah`, token lain dicabut, audit lewat `Diaudit`). Ember sendiri.
+    Route::post('/me/ganti-sandi', [AuthController::class, 'gantiSandi'])
+        ->middleware('throttle:studio-ganti-sandi');
+    Route::post('/logout', [StudioSesiController::class, 'keluar']);
+
+    Route::prefix('workbook')->middleware('throttle:studio-baca')->group(function () {
+        Route::get('/', [WorkbookController::class, 'index']);
+        Route::get('/{workbook}', [WorkbookController::class, 'show']);
+        // K-49-13: semua versi (aktif + riwayat) di jenis workbook ini — baca saja.
+        Route::get('/{workbook}/riwayat', [WorkbookController::class, 'riwayat']);
+        Route::get('/{workbook}/lembar/{lembarWorkbook}', [WorkbookController::class, 'lembar']);
+        // Tahap C: byte gambar lembar (PNG/JPEG; lain → 415).
+        Route::get('/{workbook}/gambar/{gambar}', [WorkbookController::class, 'gambar']);
+    });
+
+    // Berkas Excel ASLI master (byte-persis) untuk penambal sel di Studio. Berkasnya
+    // berat → ember `studio-impor`, bukan `studio-baca`. Didaftarkan di luar grup
+    // `workbook` di atas supaya tidak ikut jatah baca.
+    Route::get('/workbook/{workbook}/berkas', [WorkbookController::class, 'berkas'])
+        ->middleware('throttle:studio-impor');
+    // Sama, tapi berkas bersandi pemilik didekripsi di server: sandi lewat badan POST
+    // (bukan URL, supaya tidak masuk log akses). Jatah `studio-impor` yang sama.
+    Route::post('/workbook/{workbook}/berkas', [WorkbookController::class, 'berkasDekripsi'])
+        ->middleware('throttle:studio-impor');
+
+    // Satu draf bersama per workbook: sel yang diubah + siapa sedang di mana.
+    Route::post('/workbook/{workbook}/bareng', [StudioBarengController::class, 'sinkron'])
+        ->middleware('throttle:studio-bareng');
+    // Menutup draf sesudah disahkan atau dibuang: super admin saja (dicek di controller).
+    Route::delete('/workbook/{workbook}/bareng', [StudioBarengController::class, 'selesai'])
+        ->middleware('throttle:studio-kelola-tulis');
+});
+
 /*
 |--------------------------------------------------------------------------
 | Sidik Studio — semua super admin AKTIF (K-50-12, diubah 9 Des 2026)
@@ -524,13 +563,6 @@ Route::prefix('simulasi')->middleware([PintuSimulasi::class, 'throttle:simulasi'
 |
 */
 Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function () {
-    Route::get('/me', [StudioSesiController::class, 'me']);
-    // Ganti sandi akun Studio sendiri (9 Des 2026): `AuthController::gantiSandi` +
-    // `GantiSandiSendiriRequest` yang SAMA dengan `/api/me/ganti-sandi` (aturan sandi,
-    // `sandi_lama_salah`, token lain dicabut, audit lewat `Diaudit`). Ember sendiri.
-    Route::post('/me/ganti-sandi', [AuthController::class, 'gantiSandi'])
-        ->middleware('throttle:studio-ganti-sandi');
-    Route::post('/logout', [StudioSesiController::class, 'keluar']);
 
     // Unggah master (Render tanpa shell). Didaftarkan SEBELUM `/{workbook}`
     // supaya "impor" tidak terbaca sebagai id. Dua ember jatah: `studio-impor`
@@ -550,16 +582,6 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
     Route::get('/sertifikat/{certificate}/unduh', [CertificateController::class, 'download'])
         ->middleware(['role:super_admin', 'throttle:studio-baca']);
 
-    Route::prefix('workbook')->middleware('throttle:studio-baca')->group(function () {
-        Route::get('/', [WorkbookController::class, 'index']);
-        Route::get('/{workbook}', [WorkbookController::class, 'show']);
-        // K-49-13: semua versi (aktif + riwayat) di jenis workbook ini — baca saja.
-        Route::get('/{workbook}/riwayat', [WorkbookController::class, 'riwayat']);
-        Route::get('/{workbook}/lembar/{lembarWorkbook}', [WorkbookController::class, 'lembar']);
-        // Tahap C: byte gambar lembar (PNG/JPEG; lain → 415).
-        Route::get('/{workbook}/gambar/{gambar}', [WorkbookController::class, 'gambar']);
-    });
-
     // Lembar Hitung fase bayangan: adu workbook master ke profil PHP satu sesi. Baca saja.
     Route::get('/bayangan-lembar/{calibration}', BayanganLembarController::class)
         ->middleware(['role:super_admin', 'throttle:studio-baca']);
@@ -568,16 +590,6 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
     // `studio-kelola-tulis`, `alasan` wajib, jejak audit lewat model.
     Route::post('/workbook/{workbook}/utama', [WorkbookController::class, 'jadikanUtama'])
         ->middleware('throttle:studio-kelola-tulis');
-
-    // Berkas Excel ASLI master (byte-persis) untuk penambal sel di Studio. Berkasnya
-    // berat → ember `studio-impor`, bukan `studio-baca`. Didaftarkan di luar grup
-    // `workbook` di atas supaya tidak ikut jatah baca.
-    Route::get('/workbook/{workbook}/berkas', [WorkbookController::class, 'berkas'])
-        ->middleware('throttle:studio-impor');
-    // Sama, tapi berkas bersandi pemilik didekripsi di server: sandi lewat badan POST
-    // (bukan URL, supaya tidak masuk log akses). Jatah `studio-impor` yang sama.
-    Route::post('/workbook/{workbook}/berkas', [WorkbookController::class, 'berkasDekripsi'])
-        ->middleware('throttle:studio-impor');
 
     // Tahap C: hitung ulang "bagaimana jika" (stateless; tidak menulis data lab).
     Route::post('/workbook/{workbook}/hitung', HitungWorkbookController::class)

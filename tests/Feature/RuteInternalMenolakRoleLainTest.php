@@ -392,8 +392,8 @@ class RuteInternalMenolakRoleLainTest extends TestCase
             $punyaGerbang = false;
 
             foreach ($rute->gatherMiddleware() as $middleware) {
-                // `studio` (K-50-12): gerbang SATU akun Studio -- lebih sempit dari `role:`.
-                if (is_string($middleware) && (str_starts_with($middleware, 'role:') || $middleware === 'studio')) {
+                // `studio` (K-50-12) dan `studio:bersama` (§64): gerbang akun Studio -- lebih sempit dari `role:`.
+                if (is_string($middleware) && (str_starts_with($middleware, 'role:') || $middleware === 'studio' || $middleware === 'studio:bersama')) {
                     $punyaGerbang = true;
                     break;
                 }

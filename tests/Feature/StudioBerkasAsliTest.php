@@ -90,11 +90,12 @@ class StudioBerkasAsliTest extends TestCase
         $this->assertSame(0, AuditLog::query()->where('action', AuditLog::ACTION_BERKAS_DIUNDUH)->count());
     }
 
-    public function test_admin_dan_teknisi_403_tanpa_token_401(): void
+    public function test_viewer_403_tanpa_token_401(): void
     {
         $uri = "/api/studio/workbook/{$this->wb->id}/berkas";
 
-        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI] as $role) {
+        // Admin & teknisi ikut kerja bareng (15 Des 2026): yang tetap ditolak viewer.
+        foreach ([User::ROLE_VIEWER] as $role) {
             $this->sebagaiStudio($this->pengguna($this->lab1, $role))->getJson($uri)->assertForbidden();
             $this->app['auth']->forgetGuards();
         }
@@ -192,7 +193,8 @@ class StudioBerkasAsliTest extends TestCase
             ->postJson($uri, ['sandi' => self::SANDI_UJI])->assertNotFound();
         $this->app['auth']->forgetGuards();
 
-        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI] as $role) {
+        // Admin & teknisi ikut kerja bareng (15 Des 2026): yang tetap ditolak viewer.
+        foreach ([User::ROLE_VIEWER] as $role) {
             $this->sebagaiStudio($this->pengguna($this->lab1, $role))->postJson($uri, ['sandi' => self::SANDI_UJI])->assertForbidden();
             $this->app['auth']->forgetGuards();
         }

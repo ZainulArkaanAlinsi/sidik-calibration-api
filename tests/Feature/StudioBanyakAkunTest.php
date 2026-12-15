@@ -98,7 +98,8 @@ class StudioBanyakAkunTest extends TestCase
 
     public function test_peran_selain_super_admin_ditolak_403_dan_tidak_dapat_token(): void
     {
-        foreach ([User::ROLE_ADMIN, User::ROLE_TEKNISI, User::ROLE_VIEWER, User::ROLE_PELANGGAN] as $role) {
+        // Admin & teknisi boleh sejak 15 Des 2026 (StudioBarengTest).
+        foreach ([User::ROLE_VIEWER, User::ROLE_PELANGGAN] as $role) {
             $lain = $this->akun($role, "{$role}.lain@sidik.test");
 
             $this->postJson('/api/login', ['identifier' => $lain->email, 'password' => self::SANDI], self::STUDIO)
@@ -143,7 +144,7 @@ class StudioBanyakAkunTest extends TestCase
     public function test_token_studio_mati_begitu_peran_super_admin_dicabut(): void
     {
         $token = $this->pemilik->createToken('studio', ['studio'])->plainTextToken;
-        $this->pemilik->forceFill(['role' => User::ROLE_ADMIN])->save();
+        $this->pemilik->forceFill(['role' => User::ROLE_VIEWER])->save();
 
         $this->withToken($token)->getJson('/api/studio/workbook')
             ->assertForbidden()
@@ -197,7 +198,7 @@ class StudioBanyakAkunTest extends TestCase
         $this->app['auth']->forgetGuards();
 
         // Token studio milik akun yang BUKAN super admin (mis. dicetak tangan).
-        Sanctum::actingAs($this->akun(User::ROLE_ADMIN, 'bukan-super@lab.test'), ['studio']);
+        Sanctum::actingAs($this->akun(User::ROLE_VIEWER, 'bukan-super@lab.test'), ['studio']);
         $this->getJson($uri)->assertForbidden()->assertJsonPath('kode', 'bukan_akun_studio');
         $this->app['auth']->forgetGuards();
 

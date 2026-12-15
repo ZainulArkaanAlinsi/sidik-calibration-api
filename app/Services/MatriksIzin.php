@@ -237,7 +237,7 @@ class MatriksIzin
      *
      * @return array{role: string, boleh: list<string>, batasan: array<string, string>}
      */
-    public function untukStudio(): array
+    public function untukStudio(bool $penuh = true): array
     {
         $boleh = [];
 
@@ -246,7 +246,10 @@ class MatriksIzin
 
             $mw = $rute?->gatherMiddleware() ?? [];
 
-            if ($rute !== null && (in_array('studio', $mw, true) || in_array('aplikasi:internal,studio', $mw, true))) {
+            $sah = in_array('studio:bersama', $mw, true)
+                || ($penuh && (in_array('studio', $mw, true) || in_array('aplikasi:internal,studio', $mw, true)));
+
+            if ($rute !== null && $sah) {
                 $boleh[] = $izin;
             }
         }
