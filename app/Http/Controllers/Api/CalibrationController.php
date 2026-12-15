@@ -72,6 +72,7 @@ use App\Support\SieveMentah;
 use App\Support\Simulasi;
 use App\Support\StandarDicentang;
 use App\Support\TekananMentah;
+use App\Support\TeksPembacaan;
 use App\Support\TimbanganMentah;
 // Relasi tiruan di `preview()` HARUS Eloquent Collection, bukan Support Collection:
 // `loadMissing('uncertaintyCalculations.standard')` di PerhitunganBuilder butuh
@@ -2107,6 +2108,8 @@ class CalibrationController extends Controller
 
         $sesi->rawMeasurements()->delete();
         $sesi->uncertaintyCalculations()->delete();
+
+        $susunan['mentah'] = TeksPembacaan::tempel($susunan['mentah'], (array) $request->input('measurements', []));
 
         foreach ($susunan['mentah'] as $baris) {
             $sesi->rawMeasurements()->create($baris);

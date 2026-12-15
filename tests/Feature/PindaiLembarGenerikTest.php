@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\Equipment;
 use App\Models\EquipmentCategory;
 use App\Models\Organization;
+use App\Models\RawMeasurement;
 use App\Models\Standard;
 use App\Models\User;
 use App\Services\Calibration\CalibrationProfileRegistry;
@@ -297,6 +298,69 @@ class PindaiLembarGenerikTest extends TestCase
         $teks = array_column(array_values(array_filter($baris, fn (array $b): bool => ($b['tahap'] ?? 'sesudah_adjustment') === 'sesudah_adjustment')), 'pembacaan_teks');
         $this->assertContains('50,50', $teks, 'teks asli dengan nol di belakang tetap utuh');
         $this->assertNotContains('5O.O2', $teks, 'tebakan mesin yang dikoreksi bukan teks pembacaan');
+    }
+
+    /** @param  array<string, mixed>  $titik */
+    private function simpanTitik(array $titik, string $metode = 'manual'): int
+    {
+        $kategori = EquipmentCategory::query()->where('kode', 'panjang')->first() ?? EquipmentCategory::factory()->create(['kode' => 'panjang']);
+        $alat = Equipment::factory()->create([
+            'customer_id' => Customer::factory()->create()->id,
+            'equipment_category_id' => $kategori->id,
+            'satuan' => 'mm', 'resolusi' => 0.01, 'toleransi' => 0.05,
+        ]);
+
+        return $this->actingAs($this->teknisi)->postJson('/api/calibrations', [
+            'equipment_id' => $alat->id,
+            'standard_id' => Standard::factory()->create()->id,
+            'input_method' => $metode,
+            'tanggal_kalibrasi' => now()->subDay()->toIso8601ZuluString(),
+            'measurements' => [['titik_ukur' => 50.0, 'satuan' => 'mm'] + $titik],
+        ])->assertCreated()->json('data.id');
+    }
+
+    private function pembacaanMentah(int $id): array
+    {
+        return $this->actingAs($this->teknisi)->getJson('/api/calibrations/'.$id)->assertOk()->json('data.pembacaan_mentah');
+    }
+
+    public function test_ketikan_manual_nol_di_belakang_koma_tersimpan_dan_kembali_di_get(): void
+    {
+        $id = $this->simpanTitik(['pembacaan' => [25.5, 50.02, 7.0], 'pembacaan_teks' => ['25,50', '50.02', '7,00']]);
+
+        $baris = $this->pembacaanMentah($id);
+        $teks = array_column(array_filter($baris, fn (array $b): bool => $b['tahap'] === 'sesudah_adjustment'), 'pembacaan_teks');
+        sort($teks);
+        $this->assertSame(['25,50', '50.02', '7,00'], $teks);
+        $row = RawMeasurement::where('calibration_session_id', $id)->where('pembacaan_ke', 1)->first();
+        $this->assertSame('25,50', $row->pembacaan_teks);
+        $this->assertEqualsWithDelta(25.5, $row->pembacaan, 1e-12, 'hitungan tetap memakai angka');
+        $this->assertNull($row->ocr_raw_text, 'ketikan manual tidak mengisi tebakan mesin');
+    }
+
+    public function test_teks_tak_sama_dengan_angka_diabaikan_tanpa_menolak_request(): void
+    {
+        $id = $this->simpanTitik(['pembacaan' => [25.5, 30.0, 8.0], 'pembacaan_teks' => ['25,6', 'abc', ['x']]]);
+
+        foreach ($this->pembacaanMentah($id) as $b) {
+            $this->assertNull($b['pembacaan_teks']);
+        }
+        // Bentuk bukan daftar juga tidak menolak.
+        $this->simpanTitik(['pembacaan' => [1.5], 'pembacaan_teks' => 'bukan daftar']);
+    }
+
+    public function test_teks_dikonfirmasi_tidak_menimpa_tebakan_mesin(): void
+    {
+        $id = $this->simpanTitik([
+            'pembacaan' => [50.02],
+            'pembacaan_teks' => ['50,020'],
+            'ocr' => [['confidence' => 0.9, 'raw_text' => '5O.O2']],
+        ], 'ocr');
+
+        $row = RawMeasurement::where('calibration_session_id', $id)->firstOrFail();
+        $this->assertSame('5O.O2', $row->ocr_raw_text);
+        $this->assertSame('50,020', $row->pembacaan_teks);
+        $this->assertSame('50,020', $this->pembacaanMentah($id)[0]['pembacaan_teks']);
     }
 
     // ---- (d) kontrak lama

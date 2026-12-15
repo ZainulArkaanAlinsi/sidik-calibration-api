@@ -4715,3 +4715,15 @@ Pembacaan yang diketik manual tanpa `raw_text` tidak punya teks asli di server (
 - **Kuota**: tiap panggilan (lite + eskalasi) dihitung ke kuota harian/bulanan. `data.model` = model yang hasilnya dipakai.
 - **Log `pindai-lembar-gemini`** (tanpa isi): `model`, `model_awal`, `eskalasi`, `alasan_eskalasi` (`terpetakan_rendah|ragu_tinggi|jawaban_rusak:<sebab>|tanpa_nilai_terbaca|jenis_langsung_standar`),
   `eskalasi_dibatalkan` (`waktu|kuota`), `jumlah_panggilan`, `panggilan_rinci[{model, token_masuk, token_keluar, sebab}]`, `token_masuk`/`token_keluar` (total).
+
+### `pembacaan_teks` (teks pembacaan persis) — revisi 15 Des 2026
+
+Menggantikan keterangan sebelumnya di atas (yang bergantung pada `ocr[].raw_text`).
+
+- **Kirim** (POST/PUT sesi): `measurements[].pembacaan_teks: [string|null, ...]` sejajar `pembacaan`; untuk grid sensor juga
+  `measurements[].sensor_grid[].pembacaan_teks` sejajar `sensor_grid[].pembacaan`. Opsional, additive. Deret per peran (`*_ocr`) belum punya padanan teks.
+- **Validasi**: teks dipakai hanya bila angka murni (digit, tanda, satu koma/titik) yang bernilai SAMA dengan pembacaan pada indeks itu. Selain itu
+  teksnya diabaikan (nilai angka tetap berlaku) dan request TIDAK ditolak; bentuk bukan daftar juga diabaikan.
+- **Simpan**: kolom baru `raw_measurements.pembacaan_teks` (varchar 64, nullable, migrasi additive). Tidak memakai `ocr_raw_text`: itu tebakan mesin
+  (dibandingkan dengan angka akhir oleh `ocr:akurasi-kamera`) dan tidak pernah ditimpa. Hitungan tetap memakai angka.
+- **GET sesi**: `pembacaan_mentah[].pembacaan_teks` = teks tersimpan; baris lama tanpa kolom ini memakai `ocr_raw_text` bila angkanya sama; selain itu `null`.

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable([
     'calibration_session_id', 'titik_ke', 'pembacaan_ke', 'sensor_ke', 'peran_sensor', 'channel', 'tahap', 'titik_ukur', 'standard_id',
-    'pembacaan', 'suhu', 'satuan', 'spindle', 'rpm', 'input_source', 'ocr_confidence', 'ocr_raw_text', 'photo_path',
+    'pembacaan', 'suhu', 'satuan', 'spindle', 'rpm', 'input_source', 'ocr_confidence', 'ocr_raw_text', 'pembacaan_teks', 'photo_path',
     'is_verified',
 ])]
 class RawMeasurement extends Model

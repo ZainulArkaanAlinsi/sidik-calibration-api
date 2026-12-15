@@ -446,7 +446,8 @@ class CalibrationResource extends JsonResource
                         // aplikasi (`ocr[].raw_text`) memang angka yang sama dengan `pembacaan`; tebakan mesin yang
                         // dikoreksi teknisi (mis. "5O.O2" -> 50,02) bukan teks pembacaan dan tidak ikut. Additive;
                         // hitungan tetap memakai angka `pembacaan`.
-                        'pembacaan_teks' => self::teksPembacaan($m->ocr_raw_text, $m->pembacaan),
+                        // Teks yang dikonfirmasi/diketik teknisi (kolom `pembacaan_teks`); baris lama: cadangan dari teks OCR bila angkanya sama.
+                        'pembacaan_teks' => $m->pembacaan_teks ?? self::teksPembacaan($m->ocr_raw_text, $m->pembacaan),
                     ]),
             ),
         ];
