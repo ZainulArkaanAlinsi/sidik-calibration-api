@@ -433,7 +433,7 @@ class CalibrationController extends Controller
             // (Anak Timbangan: 3, keputusan 20 Okt 2026), atau bentuk apa adanya.
             $pengulangan = $request->filled('pengulangan')
                 ? $request->integer('pengulangan')
-                : ($perubahanLembar['jumlah_pengulangan'] ?? $profil->pengulanganLembarBawaan());
+                : ($this->pengulanganTersimpan($perubahanLembar, $profil, $konteksAlat) ?? $profil->pengulanganLembarBawaan());
 
             if ($pengulangan !== null) {
                 $bentuk = CalibrationProfile::setelKolomPengulangan($bentuk, $pengulangan, $profil->minPengulanganIK());
@@ -524,6 +524,37 @@ class CalibrationController extends Controller
      *
      * @param  array<string, mixed>  $bentuk
      */
+    /**
+     * Jumlah ulangan dari Studio, dijepit ke rentang `batas_titik` yang AKTIF sekarang (kode profil bisa
+     * berubah sesudah nilai disimpan). Di luar rentang: pakai batas terdekat dan catat debug. Profil yang
+     * tidak (lagi) menyatakan rentang: nilai tersimpan diabaikan.
+     *
+     * @param  array<string, mixed>  $perubahanLembar
+     */
+    private function pengulanganTersimpan(array $perubahanLembar, CalibrationProfile $profil, Equipment $konteksAlat): ?int
+    {
+        if (! isset($perubahanLembar['jumlah_pengulangan'])) {
+            return null;
+        }
+
+        $rentang = PerubahanLembarKerja::rentangPengulangan($profil->batasTitik($konteksAlat, []));
+
+        if ($rentang === null) {
+            return null;
+        }
+
+        $tersimpan = (int) $perubahanLembar['jumlah_pengulangan'];
+        $dipakai = max($rentang['min'], min($rentang['maks'], $tersimpan));
+
+        if ($dipakai !== $tersimpan) {
+            Log::debug('Jumlah ulangan lembar kerja dari Studio di luar rentang aktif, dijepit.', [
+                'profil' => $profil->kode(), 'tersimpan' => $tersimpan, 'dipakai' => $dipakai,
+            ]);
+        }
+
+        return $dipakai;
+    }
+
     private function responsLembarKerja(Request $request, array $bentuk): JsonResponse
     {
         $respons = response()->json(['data' => $bentuk]);

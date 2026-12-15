@@ -150,6 +150,37 @@ final class PerubahanLembarKerja
         return $bentuk;
     }
 
+    /**
+     * Rentang ulangan yang DITEGAKKAN profil (`batas_titik`): semua tabel harus menyatakan min < maks.
+     * `null` = profil tidak menyatakannya (ulangan tidak boleh diubah dari Studio).
+     *
+     * @param  array<string, mixed>  $batas
+     * @return array{min: int, maks: int}|null
+     */
+    public static function rentangPengulangan(array $batas): ?array
+    {
+        $tabel = ($batas['didukung'] ?? false) ? ($batas['tabel'] ?? []) : [];
+        $min = 0;
+        $maks = PHP_INT_MAX;
+
+        if ($tabel === []) {
+            return null;
+        }
+
+        foreach ($tabel as $t) {
+            $p = $t['pengulangan'] ?? null;
+
+            if (! is_array($p) || ! isset($p['min'], $p['maks']) || (int) $p['min'] >= (int) $p['maks']) {
+                return null;
+            }
+
+            $min = max($min, (int) $p['min']);
+            $maks = min($maks, (int) $p['maks']);
+        }
+
+        return $min < $maks ? ['min' => $min, 'maks' => $maks] : null;
+    }
+
     /** @param  array<string, mixed>  $isi */
     public static function kanonik(array $isi): string
     {

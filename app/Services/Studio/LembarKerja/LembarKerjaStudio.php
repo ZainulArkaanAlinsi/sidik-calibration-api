@@ -30,6 +30,14 @@ use Illuminate\Validation\ValidationException;
  */
 final class LembarKerjaStudio
 {
+    /**
+     * `kode_dokumen` per (lab, profil), sekali per proses: nilainya milik kode profil (berubah hanya lewat
+     * deploy = proses baru), dan membangun bentuk penuh 48 profil tiap daftar itu mahal.
+     *
+     * @var array<string, ?string>
+     */
+    private static array $kodeDokumen = [];
+
     private const MAKS_TEKS = 200;
 
     private const MAKS_SATUAN = 40;
@@ -71,12 +79,12 @@ final class LembarKerjaStudio
             }
 
             $versi = $aktif[$profil->kode()] ?? null;
-            $dasar = $profil->bentukLembarKerja(false, $konteks);
+            $kodeDokumen = self::$kodeDokumen[$organisasiId.'|'.$profil->kode()] ??= $profil->bentukLembarKerja(false, $konteks)['kode_dokumen'] ?? null;
 
             $data[] = [
                 'profil' => $profil->kode(),
                 'nama' => $profil->namaAlatKemampuan(),
-                'kode_dokumen' => $dasar['kode_dokumen'] ?? null,
+                'kode_dokumen' => $kodeDokumen,
                 'jumlah_perubahan' => $versi === null ? 0 : PerubahanLembarKerja::hitung(PerubahanLembarKerja::perubahanDariVersi($versi)),
                 'diubah_pada' => $versi?->disahkan_pada?->toIso8601String(),
                 'diubah_oleh' => $versi === null ? null : $this->namaPengguna($versi->disahkan_oleh),
@@ -152,33 +160,15 @@ final class LembarKerjaStudio
             }
         }
 
-        $min = null;
-        $maks = null;
-        $batas = $asli['batas_titik'] ?? [];
-        $tabel = ($batas['didukung'] ?? false) ? ($batas['tabel'] ?? []) : [];
-        $bisa = $tabel !== [];
-
-        foreach ($tabel as $t) {
-            $p = $t['pengulangan'] ?? null;
-
-            if (! is_array($p) || ! isset($p['min'], $p['maks']) || (int) $p['min'] >= (int) $p['maks']) {
-                $bisa = false;
-
-                break;
-            }
-
-            $min = max($min ?? 0, (int) $p['min']);
-            $maks = min($maks ?? PHP_INT_MAX, (int) $p['maks']);
-        }
-
-        $bisa = $bisa && $min !== null && $min < $maks;
+        $rentang = PerubahanLembarKerja::rentangPengulangan($asli['batas_titik'] ?? []);
+        $bisa = $rentang !== null;
 
         return [
             'field_terkunci' => $terkunci,
             'titik' => false,
             'pengulangan' => $bisa,
-            'pengulangan_min' => $bisa ? $min : null,
-            'pengulangan_maks' => $bisa ? $maks : null,
+            'pengulangan_min' => $rentang['min'] ?? null,
+            'pengulangan_maks' => $rentang['maks'] ?? null,
         ];
     }
 
@@ -373,7 +363,7 @@ final class LembarKerjaStudio
                 $galat['perubahan.jumlah_pengulangan'] = 'Lembar ini tidak mengizinkan perubahan jumlah ulangan.';
             } elseif (! is_int($n) || $n < $bisa['pengulangan_min'] || $n > $bisa['pengulangan_maks']) {
                 $galat['perubahan.jumlah_pengulangan'] = 'Jumlah ulangan harus bilangan bulat '.$bisa['pengulangan_min'].'–'.$bisa['pengulangan_maks'].'.';
-            } elseif ($n !== (int) ($asli['jumlah_pengulangan'] ?? $n)) {
+            } elseif ($n !== ($asli['jumlah_pengulangan'] ?? null)) {
                 $hasil['jumlah_pengulangan'] = $n;
             }
         }

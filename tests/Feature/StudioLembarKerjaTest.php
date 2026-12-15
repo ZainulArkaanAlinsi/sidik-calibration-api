@@ -11,6 +11,7 @@ use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\ProfilGenerik;
 use App\Services\Calibration\ProfilLembarTurunan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\MasukSebagaiAkunStudio;
 use Tests\TestCase;
@@ -228,6 +229,49 @@ class StudioLembarKerjaTest extends TestCase
             $this->assertNull($b['pengulangan_min'], $kode);
             $this->simpan($kode, ['jumlah_pengulangan' => 4])->assertUnprocessable()->assertJsonValidationErrors(['perubahan.jumlah_pengulangan']);
         }
+    }
+
+    public function test_sapu_pengulangan_valid_tampil_di_hp_untuk_tiap_profil_yang_mengizinkan(): void
+    {
+        $diuji = 0;
+
+        foreach ($this->studio($this->pemilik, 'GET', '/api/studio/lembar-kerja')->json('data') as $baris) {
+            $kode = $baris['profil'];
+            $bisa = $this->studio($this->pemilik, 'GET', "/api/studio/lembar-kerja/{$kode}")->json('data.bisa_diubah');
+
+            if (! $bisa['pengulangan']) {
+                continue;
+            }
+
+            foreach ([$bisa['pengulangan_min'] + 1, $bisa['pengulangan_maks']] as $n) {
+                $this->simpan($kode, ['jumlah_pengulangan' => $n])->assertOk();
+
+                $tabel = collect($this->hp($kode)['bagian'])->pluck('tabel')->flatten(1)->filter()->all();
+                $this->assertNotEmpty($tabel, $kode);
+
+                foreach ($tabel as $t) {
+                    $this->assertCount($n, $t['pengulangan'], "{$kode}: HP harus menampilkan {$n} ulangan.");
+                }
+            }
+
+            $diuji++;
+        }
+
+        $this->assertSame(8, $diuji);
+    }
+
+    public function test_nilai_tersimpan_di_luar_rentang_aktif_dijepit_dan_pilihan_hp_menang(): void
+    {
+        $this->simpan('ph_meter', ['jumlah_pengulangan' => 10])->assertOk();
+        DB::table('paket_acuan_versi')->where('organization_id', $this->lab->id)
+            ->update(['isi' => DB::raw("REPLACE(isi, '\"jumlah_pengulangan\":10', '\"jumlah_pengulangan\":99')")]);
+
+        $hitung = fn (array $hp): int => count(collect($hp['bagian'])->pluck('tabel')->flatten(1)->filter()->first()['pengulangan']);
+        $this->assertSame(10, $hitung($this->hp('ph_meter')));
+
+        $this->app['auth']->forgetGuards();
+        $tiga = $this->actingAs($this->teknisi, 'sanctum')->getJson('/api/calibrations/lembar-kerja?profil=ph_meter&pengulangan=3')->json('data');
+        $this->assertSame(3, $hitung($tiga));
     }
 
     public function test_kasus_422(): void
