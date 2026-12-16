@@ -312,6 +312,8 @@ class RuteInternalMenolakRoleLainTest extends TestCase
             'kode' => $kategori->kode ?? 'CONTOH',
             // Studio Formulir (11 Des 2026): gerbang `role:` jalan sebelum pencarian, jadi nilai bebas.
             'dasar' => 'ph_meter-0509',
+            // Studio Lembar kerja alat (16 Des 2026): kode profil, string biasa yang lolos pola rute.
+            'profil' => 'ph_meter',
             'versiFormulir' => (string) $versiAcuan->id,
             'kunci' => 'A1',
             'notification' => '00000000-0000-4000-8000-000000000000',

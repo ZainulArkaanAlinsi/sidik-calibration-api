@@ -583,6 +583,8 @@ class AppServiceProvider extends ServiceProvider
         $perMenitPengguna('studio-rumus-tulis', 60);
         // Uji alur penuh (10 Des 2026): tiap panggilan merender PDF sungguhan; ketat.
         $perMenitPengguna('studio-uji-alur', 6);
+        // Studio Lembar kerja alat (16 Des 2026): simpan/kembalikan bentuk lembar; ember sendiri supaya tidak memakan jatah `studio-kelola-tulis`.
+        $perMenitPengguna('studio-lembar-tulis', 30);
         // Standar acuan per alat (9 Des 2026): tiap simpan mengubah lembar kerja sesi BARU; aksi jarang.
         $perMenitPengguna('studio-standar-alat-tulis', 20);
         // Studio sunting sel Data Acuan: satu ketukan = satu sel; longgar untuk pengetikan beruntun, tetap berpagar.

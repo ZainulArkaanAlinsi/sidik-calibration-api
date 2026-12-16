@@ -241,6 +241,9 @@ class SapuRuteIsolasiOrganisasiTest extends TestCase
         $bukanPemilikData = [
             'kode', 'tanggal', 'instrumen', 'jenis', 'tipe', 'slug', 'kategori',
             'qr_token', 'kunci', 'notification',
+            // Studio Lembar kerja alat (16 Des 2026): `{profil}` = kode profil alat, bukan baris milik lab;
+            // versinya selalu dicari di lab pemilik token (StudioLembarKerjaTest::test_isolasi_organisasi).
+            'profil',
             // Anak yang diraih lewat induknya — kepemilikannya diperiksa lewat
             // induk di controller (`$item->order`, `$item->penugasan`), dan
             // rutenya POST/PATCH, jadi tidak ikut sapuan GET ini.

@@ -139,6 +139,8 @@ class BatasAntarLabTest extends TestCase
         'api/studio/data/{tabelData}/{barisData}' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioDataGenerikTest::test_lab_lain_404_dan_kode_ganda_422_dan_relasi_lintas_lab_ditolak',
         'api/studio/kemampuan/{capability}' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioKemampuanApiTest',
         'api/studio/standards/{standard}' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioStandarApiTest',
+        'api/studio/lembar-kerja/{profil}' => 'param = kode profil alat (bukan id milik lab); bentuk & versi selalu lab pemilik token, super_admin saja — isolasi diuji StudioLembarKerjaTest::test_isolasi_organisasi',
+        'api/studio/lembar-kerja/{profil}/riwayat' => 'param = kode profil alat (bukan id milik lab); riwayat selalu lab pemilik token, super_admin saja — isolasi diuji StudioLembarKerjaTest::test_isolasi_organisasi',
         'api/studio/alat-standar/{kode}' => 'param = kode profil alat (bukan id milik lab); daftar selalu lab pemilik token, super_admin saja — isolasi diuji StandarProfilTertautTest::test_isolasi_lab_lain_dan_peran',
         'api/studio/data-acuan/versi/{versi}/hash' => 'butuh peran super_admin (admin 403) — isolasi diuji StudioAcuanSuntingApiTest::test_lab_lain_dijawab_404_untuk_semua_rute',
 

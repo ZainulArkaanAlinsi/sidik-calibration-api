@@ -814,8 +814,8 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
             Route::get('/', [StudioLembarKerjaController::class, 'index'])->middleware('throttle:studio-baca');
             Route::get('/{profil}', [StudioLembarKerjaController::class, 'show'])->where('profil', $profil)->middleware('throttle:studio-baca');
             Route::get('/{profil}/riwayat', [StudioLembarKerjaController::class, 'riwayat'])->where('profil', $profil)->middleware('throttle:studio-baca');
-            Route::put('/{profil}', [StudioLembarKerjaController::class, 'simpan'])->where('profil', $profil)->middleware('throttle:studio-kelola-tulis');
-            Route::post('/{profil}/kembalikan', [StudioLembarKerjaController::class, 'kembalikan'])->where('profil', $profil)->middleware('throttle:studio-kelola-tulis');
+            Route::put('/{profil}', [StudioLembarKerjaController::class, 'simpan'])->where('profil', $profil)->middleware('throttle:studio-lembar-tulis');
+            Route::post('/{profil}/kembalikan', [StudioLembarKerjaController::class, 'kembalikan'])->where('profil', $profil)->middleware('throttle:studio-lembar-tulis');
         });
 
         // Studio Formulir (11 Des 2026): revisi lembar kerja asli (peta + draf) sebagai versi di tabel
