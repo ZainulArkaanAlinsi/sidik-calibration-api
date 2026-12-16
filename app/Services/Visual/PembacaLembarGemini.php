@@ -345,6 +345,18 @@ class PembacaLembarGemini
         return min(100, max($this->batasWaktu(), (int) config('services.gemini.pindai_timeout_semantik', 85)));
     }
 
+    /** Batas semantik, dipotong ke sisa tenggat bila request deteksi-dari-foto sedang berjalan (min 5 s). */
+    private function batasSemantikEfektif(): int
+    {
+        $batas = $this->batasWaktuSemantik();
+        if ($this->tenggatNs === null) {
+            return $batas;
+        }
+        $sisa = (int) floor(($this->tenggatNs - hrtime(true)) / 1_000_000_000);
+
+        return max(5, min($batas, $sisa));
+    }
+
     private function batasWaktu(): int
     {
         return min(self::BATAS_WAKTU_MAKS, max(5, (int) config('services.gemini.pindai_timeout', 30)));
@@ -396,6 +408,8 @@ class PembacaLembarGemini
         // Deteksi dari foto: HP tidak tahu profilnya. Pass utama jalan DULU (serial), profil dikenali dari isinya,
         // baru langkah semantik. Jatah panggilan sama dengan kasus profil diketahui (utama + semantik = 2).
         $deteksi = null;
+        $semGagal = null;
+        $tokenTambah = [0, 0];
         $autoDeteksi = $deteksiDariFoto && $skema === null && $this->semantikAktif();
         $jumlahDiminta = $jumlahGanda;
 
@@ -438,9 +452,42 @@ class PembacaLembarGemini
                 $deteksi = ['kode' => null, 'sumber' => null];
             }
             if ($profil !== null && $this->satuPass()) {
-                // 1-pass: HP tidak memberi profil, jadi satu panggilan transkripsi cukup untuk MENGENALI lembarnya;
-                // pemetaan ke daftar field butuh `kode_profil` (HP mengirim ulang dengan `kode_profil_terdeteksi`).
+                // 1-pass: HP tidak pernah mengirim ulang dengan `kode_profil`, jadi pemetaan field dijalankan DI SINI,
+                // dalam request yang sama, lewat jalur 1-pass (hybrid lite -> standar). Transkripsi pertama menjadi
+                // cadangan: bila langkah ini gagal / tak ada jatah / waktu habis, sel transkripsi tetap dikembalikan.
+                $skema = app(SkemaLembarPindai::class)->dariProfil($profil);
+                $semantik = true;
                 $jumlah = 1;
+                if ($skema === null) {
+                    $semGagal = 'skema_kosong';
+                } elseif ($this->sisaDetik($mulai) < self::DETIK_MIN_SEMANTIK) {
+                    $semGagal = 'waktu_habis';
+                } elseif (! $this->ambilJatah(1, ['semantik' => 1])) {
+                    $semGagal = 'jatah_semantik_habis';
+                } else {
+                    $this->tenggatNs = (int) $mulai + self::TOTAL_DETIK_AUTO * 1_000_000_000;
+                    $hasil1 = null;
+                    try {
+                        $hasil1 = $this->bacaSatuPass(
+                            fn (): array => $this->badanSemantik($isiGambar, $mimeType, $petunjukAlat, $skema),
+                            $skema, $profil, $apiKey, $model, $mulai,
+                        );
+                    } catch (PembacaAwanGagal $e) {
+                        $semGagal = $e->sebab;
+                    } finally {
+                        $this->tenggatNs = null;
+                    }
+                    if ($hasil1 !== null && is_array($hasil1['data']['semantik'] ?? null)) {
+                        $hasil1['data']['kode_profil_terdeteksi'] = $deteksi['kode'];
+                        $hasil1['data']['sumber_deteksi'] = $deteksi['sumber'];
+
+                        return $hasil1;
+                    }
+                    if ($hasil1 !== null) {
+                        $semGagal ??= (string) ($hasil1['data']['alasan_kosong'] ?? 'jawaban_tak_terbaca');
+                        $tokenTambah = [(int) $hasil1['input_tokens'], (int) $hasil1['output_tokens']];
+                    }
+                }
             } elseif ($profil !== null) {
                 // Panggilan kedua (semantik), serial, foto yang sama.
                 $skema = app(SkemaLembarPindai::class)->dariProfil($profil);
@@ -486,7 +533,12 @@ class PembacaLembarGemini
         }
 
         $hasilSem = ['data' => null, 'input_tokens' => null, 'output_tokens' => null, 'sebab' => null];
-        if ($semantik) {
+        if ($semantik && $semGagal !== null) {
+            // Langkah semantik 1-pass (deteksi dari foto) gagal: transkripsi pertama tetap dikembalikan, tanpa `semantik`.
+            $hasilSem['sebab'] = $semGagal;
+            $tokenMasuk = (int) $tokenMasuk + $tokenTambah[0];
+            $tokenKeluar = (int) $tokenKeluar + $tokenTambah[1];
+        } elseif ($semantik) {
             $hasilSem = $this->olahSemantik($respons['sem'] ?? null, $skema, $profil);
             $tokenMasuk = $hasilSem['input_tokens'] === null ? $tokenMasuk : (int) $tokenMasuk + $hasilSem['input_tokens'];
             $tokenKeluar = $hasilSem['output_tokens'] === null ? $tokenKeluar : (int) $tokenKeluar + $hasilSem['output_tokens'];
@@ -583,6 +635,25 @@ class PembacaLembarGemini
     private const MS_MAKS_SEBELUM_ESKALASI = 45_000;
 
     /**
+     * Deteksi dari foto + 1-pass = DUA panggilan berurutan (transkripsi, lalu peta field) dan mungkin eskalasi. Batas klien
+     * mobile 75 s, jadi seluruh request dijaga <= 68 s: batas waktu tiap panggilan semantik dipotong ke sisa tenggat
+     * ([kirimPool]), langkah semantik dilewati bila sisa < 15 s, dan eskalasi dilewati bila sisa < 30 s.
+     */
+    private const TOTAL_DETIK_AUTO = 68;
+
+    private const DETIK_MIN_SEMANTIK = 15;
+
+    private const DETIK_MIN_ESKALASI = 30;
+
+    /** Tenggat mutlak (hrtime ns) yang memotong batas waktu panggilan semantik; null = tanpa pemotongan. */
+    private ?int $tenggatNs = null;
+
+    private function sisaDetik(int|float $mulai): float
+    {
+        return self::TOTAL_DETIK_AUTO - (hrtime(true) - $mulai) / 1_000_000_000;
+    }
+
+    /**
      * MODE 1-PASS: satu panggilan membaca semua nilai tertulis dan memetakannya ke daftar field. Kontrak lama
      * (`nama_alat`, `judul`, `identitas`, `tabel`) DISUSUN dari jawaban yang sama.
      *
@@ -618,7 +689,8 @@ class PembacaLembarGemini
         if (! $langsung && $bisaEskalasi) {
             $alasan = $this->alasanEskalasi($a);
             if ($alasan !== null) {
-                if ($this->durasi($mulai) > self::MS_MAKS_SEBELUM_ESKALASI) {
+                if ($this->durasi($mulai) > self::MS_MAKS_SEBELUM_ESKALASI
+                    || ($this->tenggatNs !== null && $this->sisaDetik($mulai) < self::DETIK_MIN_ESKALASI)) {
                     $dibatalkan = 'waktu';
                 } elseif (! $this->ambilJatah(1, ['utama' => 1])) {
                     $dibatalkan = 'kuota';
@@ -932,7 +1004,7 @@ class PembacaLembarGemini
                     ->withHeaders(['x-goog-api-key' => $apiKey])
                     ->acceptJson()
                     ->asJson()
-                    ->timeout($nama === 'sem' ? $this->batasWaktuSemantik() : $this->batasWaktu())
+                    ->timeout($nama === 'sem' ? $this->batasSemantikEfektif() : $this->batasWaktu())
                     ->connectTimeout(10)
                     // Satu kali coba ulang, HANYA untuk 429/5xx (beban/kuota sesaat di sisi Google). Waktu
                     // habis (`ConnectionException`) TIDAK diulang: HP punya jalur cadangan.

@@ -181,11 +181,11 @@ class PindaiLembarController extends Controller
         // Semantik diminta tapi kosong (waktu habis / gagal): JANGAN simpan. Kalau disimpan 30 menit,
         // foto ulang yang SAMA tidak pernah mencoba langkah semantik lagi.
         // Deteksi dari foto: semantik hanya diminta bila profilnya ketemu; tidak ketemu = transkripsi saja (sah, disimpan).
-        // 1-pass + deteksi dari foto: satu panggilan hanya mengenali lembarnya (tanpa peta field), jadi semantik tidak diminta.
-        $semantikDiminta = $skema !== null || ($deteksiDariFoto && ! $pembaca->satuPass() && ($hasil['data']['kode_profil_terdeteksi'] ?? null) !== null);
+        // Deteksi dari foto (juga 1-pass): pembaca memetakan field di request yang sama begitu profil dikenali.
+        $semantikDiminta = $skema !== null || ($deteksiDariFoto && ($hasil['data']['kode_profil_terdeteksi'] ?? null) !== null);
         $semantikGagal = $semantikDiminta && ! is_array($hasil['data']['semantik'] ?? null);
         $sebabSemantik = $hasil['sebab_semantik'] ?? ($deteksiDariFoto && ! $semantikDiminta
-            ? (($hasil['data']['kode_profil_terdeteksi'] ?? null) !== null ? 'satu_pass_perlu_kode_profil' : 'profil_tak_terdeteksi')
+            ? 'profil_tak_terdeteksi'
             : $sebabSemantik);
         if (! $semantikGagal && $organisasi !== null) {
             $pembaca->simpanHasil($kunciHasil, $hasil['data'], $hasil['model']);
