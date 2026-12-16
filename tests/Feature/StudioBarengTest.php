@@ -84,6 +84,22 @@ class StudioBarengTest extends TestCase
         $this->sinkron($luar->json('data.token'), [])->assertNotFound();
     }
 
+    public function test_pengguna_yang_berhenti_sinkron_hilang_dari_daftar_hadir_dan_selnya_bebas(): void
+    {
+        [, $loginA] = $this->token(User::ROLE_TEKNISI);
+        [, $loginB] = $this->token(User::ROLE_ADMIN);
+        $a_ = $loginA->json('data.token');
+        $b_ = $loginB->json('data.token');
+
+        $this->sinkron($b_, ['aktif' => ['lembar' => 'DATA', 'sel' => 'B2']])->assertOk();
+        $this->assertCount(2, $this->sinkron($a_, [])->json('data.hadir'));
+
+        // B tidak sinkron lagi (tab ditutup): lewat batas hadir, selnya tidak terkunci untuk A.
+        $this->travel(20)->seconds();
+        $jawab = $this->sinkron($a_, [])->assertOk();
+        $this->assertCount(1, $jawab->json('data.hadir'));
+    }
+
     public function test_sel_sama_tidak_ditimpa_sel_beda_masuk_dua_duanya(): void
     {
         [$a, $loginA] = $this->token(User::ROLE_TEKNISI);
