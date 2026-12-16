@@ -17,7 +17,10 @@ class JudulKotakStandarTest extends TestCase
         $polos = [];
 
         foreach (File::allFiles(app_path('Services')) as $berkas) {
-            if (preg_match("/'judul'\\s*=>\\s*'(standard|standar)'/i", $berkas->getContents())) {
+            $isi = $berkas->getContents();
+
+            if (preg_match("/'judul'\\s*=>\\s*'(standard|standar)'/i", $isi)
+                || preg_match("/function judulStandar\\(\\)[^{]*\\{\\s*return\\s*'(standard|standar)'/i", $isi)) {
                 $polos[] = $berkas->getRelativePathname();
             }
         }

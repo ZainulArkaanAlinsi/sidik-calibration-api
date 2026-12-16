@@ -21,7 +21,7 @@ class StudioBarengController extends Controller
     private const TABEL = 'studio_sel_draf';
 
     /** Detik sebelum orang yang berhenti menyinkron dianggap pergi. */
-    private const HADIR_DETIK = 30;
+    private const HADIR_DETIK = 15;
 
     public function sinkron(Request $request, WorkbookMaster $workbook): JsonResponse
     {

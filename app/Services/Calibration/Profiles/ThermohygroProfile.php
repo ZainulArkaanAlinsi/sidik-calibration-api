@@ -531,10 +531,10 @@ class ThermohygroProfile extends ProfilSuhuPasangan
         return self::STANDARD_TERCETAK;
     }
 
-    /** Kop FM-0525 cuma menulis "Standar : Temp. Humidity Meter". */
+    /** Kop FM-0525 menulis "Standar : Temp. Humidity Meter"; kotaknya mengikuti aturan "Standar Used" (15 Des 2026). */
     protected function judulStandar(): string
     {
-        return 'Standar';
+        return 'Standar Used';
     }
 
     /**
