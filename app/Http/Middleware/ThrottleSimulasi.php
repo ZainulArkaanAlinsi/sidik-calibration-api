@@ -29,6 +29,7 @@ class ThrottleSimulasi extends ThrottleRequests
     public const TETAP_DIJAGA = [
         'login', 'pelanggan-masuk', 'pelanggan-otp-periksa', 'pelanggan-otp-kirim',
         'pelanggan-undangan-tukar', 'pelanggan-sandi', 'password-reset', 'ganti-sandi-lab', 'daftar-lab', 'simulasi',
+        'studio-kunci-master', 'studio-buka-terkunci',
     ];
 
     public function handle($request, Closure $next, $maxAttempts = 60, $decayMinutes = 1, $prefix = ''): Response
