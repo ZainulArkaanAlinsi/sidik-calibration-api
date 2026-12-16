@@ -84,7 +84,8 @@ class BuktiNilai
             $cocok = null;
             foreach ((array) $opsi as $o) {
                 if (is_array($o) && ($raw === (string) ($o['label'] ?? '') || $raw === (string) ($o['nilai'] ?? ''))) {
-                    $cocok = (string) ($o['label'] ?? $o['nilai']);
+                    // Kode opsi (`nilai`) yang dikirim: dropdown HP memakai kode sebagai value; teks tercetak tetap di `raw_text`.
+                    $cocok = (string) ($o['nilai'] ?? $o['label']);
                     break;
                 }
             }

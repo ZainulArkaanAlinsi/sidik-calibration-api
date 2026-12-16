@@ -481,6 +481,9 @@ class PembacaLembarGemini
                     if ($hasil1 !== null && is_array($hasil1['data']['semantik'] ?? null)) {
                         $hasil1['data']['kode_profil_terdeteksi'] = $deteksi['kode'];
                         $hasil1['data']['sumber_deteksi'] = $deteksi['sumber'];
+                        // Token panggilan transkripsi ikut dicatat, bukan hanya panggilan pemetaan.
+                        $hasil1['input_tokens'] = (int) ($hasil1['input_tokens'] ?? 0) + (int) $utama['input_tokens'];
+                        $hasil1['output_tokens'] = (int) ($hasil1['output_tokens'] ?? 0) + (int) $utama['output_tokens'];
 
                         return $hasil1;
                     }

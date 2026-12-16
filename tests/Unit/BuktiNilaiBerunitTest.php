@@ -49,13 +49,14 @@ class BuktiNilaiBerunitTest extends TestCase
     {
         $opsi = [['nilai' => 'lab', 'label' => 'Inlab'], ['nilai' => 'onsite', 'label' => 'Insitu']];
         $ok = BuktiNilai::periksa(['raw' => 'Insitu', 'st' => 'terbaca', 'cf' => 0.95], 'pilihan', false, $opsi);
-        $this->assertSame('Insitu', $ok['nilai']);
+        $this->assertSame('onsite', $ok['nilai'], 'label tercetak dipetakan ke kode opsi');
+        $this->assertSame('Insitu', $ok['raw_text']);
         $this->assertFalse($ok['ragu']);
 
         foreach (['insitu', 'Insitu.', 'On site', 'lab '] as $raw) {
             $b = BuktiNilai::periksa(['raw' => $raw, 'st' => 'terbaca', 'cf' => 0.95], 'pilihan', false, $opsi);
             if ($raw === 'lab ') {
-                $this->assertSame('Inlab', $b['nilai'], 'kode opsi persis (setelah trim) diterima');
+                $this->assertSame('lab', $b['nilai'], 'kode opsi persis (setelah trim) diterima');
 
                 continue;
             }
