@@ -37,12 +37,16 @@ class BuktiNilai
 
     /**
      * @param  array<string, mixed>  $mentah  {raw, st, cf, bb}
-     * @param  string  $tipe  tipe field skema: angka | teks | tanggal
+     * @param  string  $tipe  tipe field skema: angka | teks | tanggal | teks_panjang | pilihan
+     * @param  list<array{nilai: string, label: string}>|null  $opsi  daftar opsi tipe `pilihan`: jawaban HARUS sama persis
+     *                                                                dengan salah satu label/nilai opsi, selain itu kosong + ragu (`bukan_opsi`); teks asli tetap disimpan.
+     * @param  string|null  $satuan  satuan field: HANYA bila tepat satu token satuan yang sama menempel di belakang angka,
+     *                               token itu diabaikan saat mengurai; angkanya sendiri tidak diubah.
      * @param  bool  $wajibBbox  false = nilai terbaca tanpa kotak sah TETAP dipakai (mode daftar field: kotak hanya
      *                           untuk baca ulang, bukan bukti keterbacaan). Teks aslinya tidak berubah.
      * @return array{raw_text: string|null, nilai: float|string|null, status: string, confidence: float|null, bbox: array{x0: float, y0: float, x1: float, y1: float}|null, ragu: bool, alasan: list<string>}
      */
-    public static function periksa(array $mentah, string $tipe, bool $wajibBbox = true): array
+    public static function periksa(array $mentah, string $tipe, bool $wajibBbox = true, ?array $opsi = null, ?string $satuan = null): array
     {
         $status = is_string($mentah['st'] ?? null) && in_array($mentah['st'], self::STATUS, true) ? $mentah['st'] : self::TAK_TERBACA;
         $raw = is_string($mentah['raw'] ?? null) ? trim($mentah['raw']) : '';
@@ -72,10 +76,22 @@ class BuktiNilai
 
         $nilai = $raw;
         if ($tipe === 'angka') {
-            $nilai = self::uraiAngka($raw);
+            $nilai = self::uraiAngkaBerunit($raw, $satuan);
             if ($nilai === null) {
                 return self::tidakTerbaca($raw, $cf, $bbox, ['bukan_angka']);
             }
+        } elseif ($tipe === 'pilihan') {
+            $cocok = null;
+            foreach ((array) $opsi as $o) {
+                if (is_array($o) && ($raw === (string) ($o['label'] ?? '') || $raw === (string) ($o['nilai'] ?? ''))) {
+                    $cocok = (string) ($o['label'] ?? $o['nilai']);
+                    break;
+                }
+            }
+            if ($cocok === null) {
+                return self::tidakTerbaca($raw, $cf, $bbox, ['bukan_opsi']);
+            }
+            $nilai = $cocok;
         }
 
         $ambang = (float) config('services.gemini.pindai_ambang_yakin', self::AMBANG_YAKIN_BAWAAN);
@@ -103,6 +119,32 @@ class BuktiNilai
         }
 
         return (float) str_replace(',', '.', $raw);
+    }
+
+    /**
+     * Sama seperti [uraiAngka], tetapi boleh memotong SATU token satuan di belakang angka bila token itu satuan field
+     * (atau penulisan lain satuan yang sama: °C/ºC/oC/C/℃, %/%RH/RH). Digit angka tidak pernah disentuh; satuan lain = null.
+     */
+    public static function uraiAngkaBerunit(string $raw, ?string $satuan): ?float
+    {
+        $murni = self::uraiAngka($raw);
+        if ($murni !== null || $satuan === null || trim($satuan) === '') {
+            return $murni;
+        }
+        if (preg_match('/^([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+))[ \t]*(\S+)$/u', $raw, $m) !== 1) {
+            return null;
+        }
+        $varian = [['°c', 'ºc', 'oc', 'c', '℃'], ['%', '%rh', 'rh']];
+        $token = mb_strtolower($m[2]);
+        $target = mb_strtolower(trim($satuan));
+        $sama = $m[2] === trim($satuan);
+        foreach ($varian as $grup) {
+            if (in_array($target, $grup, true) && in_array($token, $grup, true)) {
+                $sama = true;
+            }
+        }
+
+        return $sama ? self::uraiAngka($m[1]) : null;
     }
 
     /** Jumlah digit di belakang pemisah desimal pada teks angka murni (0 bila tidak ada). */

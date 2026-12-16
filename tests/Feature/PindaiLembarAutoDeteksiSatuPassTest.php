@@ -70,7 +70,12 @@ class PindaiLembarAutoDeteksiSatuPassTest extends TestCase
         $f = [];
         $no = 0;
         foreach ($this->skema()['field'] as $fd) {
-            $raw = $fd['tipe'] === 'angka' ? '1'.(++$no).',50' : 'Teks '.(++$no);
+            $raw = match ($fd['tipe']) {
+                'angka' => '1'.(++$no).',50',
+                // Field pilihan hanya menerima salah satu opsi yang tercetak persis.
+                'pilihan' => $fd['opsi'][0]['label'],
+                default => 'Teks '.(++$no),
+            };
             $f[] = ['k' => $fd['key'], 'raw' => $raw, 'st' => 'terbaca', 'cf' => 0.95, 'cr' => false, 'bb' => [10, 10, 40, 90]];
         }
         foreach (PembacaSemantik::rencanaSlot($this->skema()) as $s) {

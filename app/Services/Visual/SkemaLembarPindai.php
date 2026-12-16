@@ -184,7 +184,7 @@ class SkemaLembarPindai
                 if (! is_array($f) || ! is_string($f['kode'] ?? null) || ($f['hanya_admin'] ?? false)) {
                     continue;
                 }
-                if (($f['sumber'] ?? null) !== null || ! in_array($f['tipe'] ?? null, self::TIPE_FIELD, true)) {
+                if (($f['sumber'] ?? null) !== null || ! $this->tipeProfilBisaDibaca($f)) {
                     continue;
                 }
                 $field[$f['kode']] ??= $this->butir($f, 'field');
@@ -308,14 +308,47 @@ class SkemaLembarPindai
     }
 
     /**
+     * Field header profil yang boleh dibaca dari foto: angka/teks/tanggal, `teks_panjang` (alamat, catatan), dan `pilihan`
+     * hanya bila daftar opsinya ada (jawaban dicocokkan persis ke opsi). Field `sumber` (master) disaring di pemanggil.
+     *
+     * @param  array<string, mixed>  $f
+     */
+    private function tipeProfilBisaDibaca(array $f): bool
+    {
+        $tipe = $f['tipe'] ?? null;
+        if (in_array($tipe, self::TIPE_FIELD, true) || $tipe === 'teks_panjang') {
+            return true;
+        }
+
+        return $tipe === 'pilihan' && $this->opsiDari($f) !== [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $f
+     * @return list<array{nilai: string, label: string}>
+     */
+    private function opsiDari(array $f): array
+    {
+        $hasil = [];
+        foreach ((array) ($f['pilihan'] ?? []) as $o) {
+            if (is_array($o) && is_string($o['label'] ?? null) && $o['label'] !== '') {
+                $hasil[] = ['nilai' => (string) ($o['nilai'] ?? $o['label']), 'label' => $o['label']];
+            }
+        }
+
+        return $hasil;
+    }
+
+    /**
      * @param  array<string, mixed>  $b
      * @return array{key: string, label: string, tipe: string, satuan: string|null, sinonim: list<string>}
      */
     private function butir(array $b, string $jenis): array
     {
         $kunci = (string) $b['kode'];
+        $opsi = ($b['tipe'] ?? null) === 'pilihan' ? ['opsi' => $this->opsiDari($b)] : [];
 
-        return [
+        return $opsi + [
             'key' => $kunci,
             'label' => (string) ($b['label'] ?? $kunci),
             'tipe' => (string) ($b['tipe'] ?? 'teks'),

@@ -162,6 +162,9 @@ class PembacaSemantik
         foreach ($skema['field'] as $f) {
             $baris[] = '  - '.$f['key'].' = "'.$f['label'].'"'.($f['satuan'] ? ' ['.$f['satuan'].']' : '').' ('.$f['tipe'].')'
                 .(($f['info'] ?? '') !== '' ? ' {'.$f['info'].'}' : '')
+                .(($f['tipe'] ?? '') === 'pilihan' && ($f['opsi'] ?? []) !== []
+                    ? ' CHOICES (copy EXACTLY one printed choice as raw; if none is clearly marked/written leave it empty): '.implode(' | ', array_map(fn (array $o): string => '"'.$o['label'].'"', $f['opsi']))
+                    : '')
                 .($f['sinonim'] !== [] ? ' also printed as: '.implode(' | ', $f['sinonim']) : '');
         }
         $slotPerTabel = [];
@@ -292,12 +295,14 @@ TXT;
                 $sl = $slot[$kunci];
                 $kolom = $skema['tabel'][$sl['tabel']]['kolom'];
                 $tipe = 'angka';
+                $satuanKolom = null;
                 foreach ($kolom as $k) {
                     if ($k['key'] === $sl['kolom']) {
                         $tipe = $k['tipe'];
+                        $satuanKolom = $k['satuan'] ?? null;
                     }
                 }
-                $bukti = self::denganTeksMentah(BuktiNilai::periksa($f, $tipe, false));
+                $bukti = self::denganTeksMentah(BuktiNilai::periksa($f, $tipe, false, null, $satuanKolom));
                 if (isset($slotTerisi[$kunci])) {
                     // Dua jawaban untuk satu id: tidak ada yang dipilih diam-diam (ambigu sungguhan).
                     $selSlot[$sl['tabel']][$slotTerisi[$kunci]]['ragu'] = true;
@@ -322,7 +327,7 @@ TXT;
 
                 continue;
             }
-            $bukti = self::denganTeksMentah(BuktiNilai::periksa($f, $petaField[$kunci]['tipe'], false));
+            $bukti = self::denganTeksMentah(BuktiNilai::periksa($f, $petaField[$kunci]['tipe'], false, $petaField[$kunci]['opsi'] ?? null, $petaField[$kunci]['satuan'] ?? null));
             if (isset($bidang[$kunci])) {
                 // Dua jawaban untuk satu field: tidak ada yang dipilih diam-diam.
                 $bidang[$kunci]['ragu'] = true;
@@ -699,7 +704,7 @@ TXT;
             $ulang = is_int($c['n'] ?? null) && $c['n'] > 0 ? $c['n'] : 0;
 
             // Alasan konteks (kolom/titik/urutan baris diperkirakan) hanya CATATAN: `ragu` itu soal keterbacaan tulisan.
-            $bukti = self::denganTeksMentah(BuktiNilai::periksa($c, $petaKolom[$kunci]['tipe'], false));
+            $bukti = self::denganTeksMentah(BuktiNilai::periksa($c, $petaKolom[$kunci]['tipe'], false, null, $petaKolom[$kunci]['satuan'] ?? null));
             $bukti['catatan'] = $alasan;
 
             $sel[] = ['kolom' => $kunci, 'titik_ukur' => $titik, 'titik_teks' => $titikTeks === '' ? null : $titikTeks, 'pengulangan' => $ulang]
