@@ -3945,6 +3945,21 @@ CSV (tanpa berkas Excel asli) `409 {kode:"berkas_asli_tidak_ada"}`; admin/teknis
 - Audit: satu baris `audit_logs` `berkas_diunduh` per unduhan sukses (`entity_type` `workbook_master`,
   `changed_by` = pelaku, `new_data` `{sha256, ukuran, perlu_sandi[, didekripsi]}`; tanpa isi berkas).
 
+**Sandi Excel di Studio (16 Des 2026).** Gerbang `studio` + `role:super_admin` (admin/teknisi `403`, tanpa token `401`).
+- `POST /api/studio/kunci-master-excel` body `{sandi}`: memverifikasi sandi AKUN pemanggil sendiri (bukan sandi master
+  Excel; `SIDIK_MASTER_SANDI` tidak pernah diterima dari klien). Benar -> `200 {ok:true}`; salah -> `422
+  {kode:"sandi_salah", message:"Sandi salah."}`; kosong -> `422` validasi. Throttle `studio-kunci-master` 5/menit per
+  akun (`429`). Audit: satu baris `master_excel_dibuka` per verifikasi sukses (`entity_type` `users`, tanpa sandi).
+  Sandi tidak dilog/disimpan/dikembalikan.
+- `POST /api/studio/workbook/impor` mendapat field opsional `sandi_berkas`: sandi berkas terenkripsi, dipakai sekali
+  (menggantikan `sandi` bila terisi). Bila field DIKIRIM (walau kosong) galat sandi bernama baru: berkas bersandi tanpa
+  sandi -> `422 {kode:"sandi_berkas_wajib"}`, sandi keliru -> `422 {kode:"sandi_berkas_salah"}`. Field tidak dikirim ->
+  perilaku lama (`sandi_diperlukan` / `sandi_workbook_salah`). Berkas polos tidak berubah.
+- `POST /api/studio/excel/buka-terkunci` (multipart `berkas`, `sandi_berkas`; maks sama dengan impor; throttle
+  `studio-buka-terkunci` 6/menit): `200` byte xlsx POLOS (`Content-Type` spreadsheetml.sheet, `Cache-Control: no-store`)
+  untuk dibuka di browser. Tidak ada yang disimpan; temp dihapus; sandi tidak dilog. Galat `422`: `sandi_berkas_wajib`,
+  `sandi_berkas_salah`, `berkas_bukan_ooxml`, `berkas_rusak`, `profil_enkripsi_ditolak`. Berkas polos dikembalikan apa adanya.
+
 Impor satu langkah (aditif): klien tidak perlu memilih jenis; alat dideteksi dari nama berkas dan master
 aktif jenis itu diganti. Kunci baru di `data`: `alat {kode_profil, keluarga, kunci_jenis, nama, jenis_baru}`,
 `versi_baru` (null bila `sudah_ada`), `diperbarui {master, master_menjadi_riwayat, acuan_sel,

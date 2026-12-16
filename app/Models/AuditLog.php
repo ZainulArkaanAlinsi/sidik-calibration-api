@@ -98,6 +98,12 @@ class AuditLog extends Model
     public const ACTION_BERKAS_DIUNDUH = 'berkas_diunduh';
 
     /**
+     * Menu "Master Excel" Studio dibuka sesudah sandi akun pelakunya terverifikasi
+     * (`POST /studio/kunci-master-excel`). Tanpa sandi apa pun di `new_data`. 19 karakter.
+     */
+    public const ACTION_MASTER_EXCEL_DIBUKA = 'master_excel_dibuka';
+
+    /**
      * Kode undangan DITUKAR di akun pelanggan yang SUDAH ada (12 Nov 2026).
      *
      * Entitasnya `users` (akun yang kena), `changed_by` = akun itu sendiri

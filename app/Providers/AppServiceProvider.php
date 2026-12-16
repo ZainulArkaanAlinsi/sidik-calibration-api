@@ -593,6 +593,10 @@ class AppServiceProvider extends ServiceProvider
         $perMenitPengguna('studio-acuan-tulis', 120);
         // Studio ganti sandi sendiri: tebakan sandi lama dibatasi per akun, ember terpisah dari app lab.
         $perMenitPengguna('studio-ganti-sandi', 5);
+        // Gerbang menu "Master Excel" (16 Des 2026): tebakan sandi akun dibatasi per akun, ember sendiri.
+        $perMenitPengguna('studio-kunci-master', 5);
+        // Buka berkas Excel bersandi di browser (dekripsi di server, tanpa menyimpan): berat, ember sendiri.
+        $perMenitPengguna('studio-buka-terkunci', 6);
         // Studio alur versi Data Acuan (ajukan/tolak/aktifkan; simulasi lebih berat) — ember sendiri
         // supaya sunting sel beruntun tidak menghabiskan jatah pengesahan, dan sebaliknya.
         $perMenitPengguna('studio-acuan-alur', 20);

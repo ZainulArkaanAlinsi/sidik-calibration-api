@@ -51,8 +51,10 @@ use App\Http\Controllers\Api\RoomController;
 use App\Http\Controllers\Api\SimulasiController;
 use App\Http\Controllers\Api\StandardController;
 use App\Http\Controllers\Api\Studio\BayanganLembarController;
+use App\Http\Controllers\Api\Studio\BukaExcelTerkunciController;
 use App\Http\Controllers\Api\Studio\HitungWorkbookController;
 use App\Http\Controllers\Api\Studio\ImporWorkbookController;
+use App\Http\Controllers\Api\Studio\KunciMasterExcelController;
 use App\Http\Controllers\Api\Studio\ParameterMetodeController;
 use App\Http\Controllers\Api\Studio\RingkasanStudioController;
 use App\Http\Controllers\Api\Studio\StudioAcuanSuntingController;
@@ -570,6 +572,15 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
     // (per menit) — berkasnya berat, jadi jauh lebih kecil dari baca.
     Route::post('/workbook/impor', ImporWorkbookController::class)
         ->middleware('throttle:studio-impor');
+
+    // Gerbang menu "Master Excel" (16 Des 2026): sandi AKUN pelaku diverifikasi ulang tiap
+    // menu dibuka. Ember sendiri 5/menit per akun. Super admin saja.
+    Route::post('/kunci-master-excel', KunciMasterExcelController::class)
+        ->middleware(['role:super_admin', 'throttle:studio-kunci-master']);
+    // Buka berkas Excel bersandi untuk browser: didekripsi di server, byte polos dikembalikan,
+    // tidak ada yang disimpan. Super admin saja; sandi berkas dipakai sekali.
+    Route::post('/excel/buka-terkunci', BukaExcelTerkunciController::class)
+        ->middleware(['role:super_admin', 'throttle:studio-buka-terkunci']);
 
     // "Workbook Alat", mode Asli Excel (izin `workbook.lihat`). Workbook lab
     // lain dan lembar yang bukan milik workbook di URL → 404 di controller.
