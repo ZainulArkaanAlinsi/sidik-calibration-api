@@ -295,9 +295,10 @@ class PembacaLembarGemini
      */
     public function kunciHasil(string $isiGambar, ?string $petunjukAlat, ?string $kodeProfil = null): string
     {
-        // Kode profil + mode semantik mengubah isi jawaban (kunci `semantik`), jadi ikut kunci cache.
+        // Kode profil + mode semantik mengubah isi jawaban (kunci `semantik`), jadi ikut kunci cache. `p4` (16 Des 2026):
+        // hasil p3 yang miskin (tanpa semantik karena jalan buntu 1-pass) tidak boleh dipakai ulang setelah deploy.
         $mode = $kodeProfil !== null && $this->semantikAktif()
-            ? "\0".$kodeProfil."\0".($this->bacaUlangAktif() ? '1' : '0')."\0p3".($this->satuPass() ? 's' : 'm')
+            ? "\0".$kodeProfil."\0".($this->bacaUlangAktif() ? '1' : '0')."\0p4".($this->satuPass() ? 's' : 'm')
             : '';
 
         return 'pindai-lembar-gemini:hasil:'.hash('sha256', $this->model()."\0".trim((string) $petunjukAlat).$mode."\0".$isiGambar);
@@ -635,7 +636,7 @@ class PembacaLembarGemini
     private const MS_MAKS_SEBELUM_ESKALASI = 45_000;
 
     /**
-     * Deteksi dari foto + 1-pass = DUA panggilan berurutan (transkripsi, lalu peta field) dan mungkin eskalasi. Batas klien
+     * Seluruh jalur 1-pass; deteksi dari foto = DUA panggilan berurutan (transkripsi, lalu peta field) dan mungkin eskalasi. Batas klien
      * mobile 75 s, jadi seluruh request dijaga <= 68 s: batas waktu tiap panggilan semantik dipotong ke sisa tenggat
      * ([kirimPool]), langkah semantik dilewati bila sisa < 15 s, dan eskalasi dilewati bila sisa < 30 s.
      */
@@ -667,6 +668,28 @@ class PembacaLembarGemini
      * @return array<string, mixed>
      */
     private function bacaSatuPass(\Closure $bangunBadan, array $skema, ?CalibrationProfile $profil, string $apiKey, string $model, int|float $mulai): array
+    {
+        // Seluruh jalur 1-pass (juga profil dari HP) dijaga di bawah batas klien 75 s: tiap panggilan dipotong ke sisa
+        // tenggat dan eskalasi dilewati bila sisa < DETIK_MIN_ESKALASI. Tenggat milik pemanggil (deteksi dari foto) dipakai apa adanya.
+        $punyaPemanggil = $this->tenggatNs !== null;
+        if (! $punyaPemanggil) {
+            $this->tenggatNs = (int) $mulai + self::TOTAL_DETIK_AUTO * 1_000_000_000;
+        }
+        try {
+            return $this->bacaSatuPassInti($bangunBadan, $skema, $profil, $apiKey, $model, $mulai);
+        } finally {
+            if (! $punyaPemanggil) {
+                $this->tenggatNs = null;
+            }
+        }
+    }
+
+    /**
+     * @param  \Closure(): array<string, mixed>  $bangunBadan
+     * @param  array<string, mixed>  $skema
+     * @return array<string, mixed>
+     */
+    private function bacaSatuPassInti(\Closure $bangunBadan, array $skema, ?CalibrationProfile $profil, string $apiKey, string $model, int|float $mulai): array
     {
         $batasPhp = (int) ini_get('max_execution_time');
         if ($batasPhp !== 0 && $batasPhp < 180) {

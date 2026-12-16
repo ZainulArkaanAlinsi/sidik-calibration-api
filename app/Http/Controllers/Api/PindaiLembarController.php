@@ -183,7 +183,9 @@ class PindaiLembarController extends Controller
         // Deteksi dari foto: semantik hanya diminta bila profilnya ketemu; tidak ketemu = transkripsi saja (sah, disimpan).
         // Deteksi dari foto (juga 1-pass): pembaca memetakan field di request yang sama begitu profil dikenali.
         $semantikDiminta = $skema !== null || ($deteksiDariFoto && ($hasil['data']['kode_profil_terdeteksi'] ?? null) !== null);
-        $semantikGagal = $semantikDiminta && ! is_array($hasil['data']['semantik'] ?? null);
+        // Profil dikenali tetapi peta field kosong = hasil miskin: tidak pernah disimpan (foto ulang mencoba lagi).
+        $semantikGagal = ($semantikDiminta || ($hasil['data']['kode_profil_terdeteksi'] ?? null) !== null)
+            && ! is_array($hasil['data']['semantik'] ?? null);
         $sebabSemantik = $hasil['sebab_semantik'] ?? ($deteksiDariFoto && ! $semantikDiminta
             ? 'profil_tak_terdeteksi'
             : $sebabSemantik);
