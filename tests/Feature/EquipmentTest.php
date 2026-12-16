@@ -51,6 +51,21 @@ class EquipmentTest extends TestCase
             ->assertJsonPath('data.0.status', 'aktif');
     }
 
+    public function test_catatan_lab_ikut_terkirim_dan_catatan_pelanggan_tidak(): void
+    {
+        $alat = Equipment::factory()->create([
+            'customer_id' => $this->pelanggan->id,
+            'equipment_category_id' => $this->kategori->id,
+            'catatan' => 'Probe retak, hati-hati.',
+            'catatan_pelanggan' => 'Rahasia pelanggan.',
+        ]);
+
+        $this->actingAs($this->admin)->getJson('/api/equipments/'.$alat->id)
+            ->assertOk()
+            ->assertJsonPath('data.catatan', 'Probe retak, hati-hati.')
+            ->assertJsonMissingPath('data.catatan_pelanggan');
+    }
+
     /**
      * `rentang_ukur` itu gabungan siap-tempel dari range_min/max/satuan buat
      * form Order — bukan kolom baru, datanya emang udah ada.

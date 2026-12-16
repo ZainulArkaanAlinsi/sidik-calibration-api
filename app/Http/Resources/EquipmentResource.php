@@ -63,6 +63,10 @@ class EquipmentResource extends JsonResource
             'resolusi_rentang' => $this->resolusi_rentang,
             'toleransi' => $this->toleransi,
             'lokasi' => $this->lokasi,
+            // Catatan LAB (bukan `catatan_pelanggan`). `EquipmentRequest` menerimanya,
+            // tapi resource tidak pernah mengirimnya balik, jadi layar edit alat di
+            // mobile selalu kosong. Resource ini internal; tidak dipakai /pelanggan/v1.
+            'catatan' => $this->catatan,
             'nama_alat_kemampuan' => $this->nama_alat_kemampuan,
 
             // Status per alat (ADITIF): sesi kalibrasi terakhir alat ini. Kunci
