@@ -509,8 +509,10 @@ final class SertifikatDariMaster
             return $f;
         }
 
-        if ($persenSudahDikali && str_contains($f, '%') && ! str_contains($f, '"')) {
-            $f = str_replace('%', '"%"', $f);
+        // `%` tanpa escape = persen sungguhan (dicetak saja, nilai sudah persen);
+        // `\%` sudah literal di Excel, jangan diberi kutip lagi.
+        if ($persenSudahDikali && ! str_contains($f, '"')) {
+            $f = preg_replace('/(?<!\\\\)%/', '"%"', $f) ?? $f;
         }
 
         return FormatAngkaExcel::dukung($f) ? FormatAngkaExcel::AWALAN.$f : false;

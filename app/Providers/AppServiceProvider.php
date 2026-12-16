@@ -19,6 +19,7 @@ use App\Services\Push\FcmPengirimPush;
 use App\Services\Push\PengirimPush;
 use App\Services\Push\PengirimPushMati;
 use App\Services\Standar\PenyediaKemampuanMaster;
+use App\Services\Studio\Workbook\MemoBerkasMaster;
 use App\Services\Studio\Workbook\PenyediaProfilWorkbook;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -180,6 +181,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(SumberFormulir::class);
         // Jenis alat berbasis workbook Studio: satu query per organisasi per request.
         $this->app->scoped(PenyediaProfilWorkbook::class);
+        $this->app->scoped(MemoBerkasMaster::class);
         $this->app->alias(PenyediaProfilWorkbook::class, PenyediaProfilTambahan::class);
     }
 

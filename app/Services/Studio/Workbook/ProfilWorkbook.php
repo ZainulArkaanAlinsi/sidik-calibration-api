@@ -362,8 +362,14 @@ class ProfilWorkbook extends ProfilGenerik implements ProfilLembarTurunan
 
         // Kunci menyertakan sha256 & updated_at berkas master: workbook yang
         // diganti/diperbarui tidak dilayani dari cache instance yang basi.
-        $berkas = WorkbookMaster::query()->whereKey($id)->first(['sha256', 'updated_at']);
-        $kunci = $id.'|'.($berkas?->sha256 ?? '').'|'.($berkas?->updated_at?->getTimestamp() ?? '');
+        $memo = app(MemoBerkasMaster::class);
+
+        if (! isset($memo->berkas[$id])) {
+            $berkas = WorkbookMaster::query()->whereKey($id)->first(['sha256', 'updated_at']);
+            $memo->berkas[$id] = [(string) ($berkas?->sha256 ?? ''), (string) ($berkas?->updated_at?->getTimestamp() ?? '')];
+        }
+
+        $kunci = $id.'|'.$memo->berkas[$id][0].'|'.$memo->berkas[$id][1];
 
         return $this->sertifikatMaster[$kunci] ??= SertifikatDariMaster::baca($id);
     }
@@ -383,6 +389,13 @@ class ProfilWorkbook extends ProfilGenerik implements ProfilLembarTurunan
 
     /** Workbook yang disahkan di versi rumus sesi; bila tak ada, workbook aktif jenis ini. */
     private function workbookSesi(CalibrationSession $sesi): int
+    {
+        $kunci = $sesi->getKey().'|'.$sesi->equipment_id.'|'.($sesi->tanggal_kalibrasi === null ? '' : Carbon::parse($sesi->tanggal_kalibrasi)->toDateString());
+
+        return app(MemoBerkasMaster::class)->workbookSesi[$kunci] ??= $this->tentukanWorkbookSesi($sesi);
+    }
+
+    private function tentukanWorkbookSesi(CalibrationSession $sesi): int
     {
         $alat = $sesi->equipment;
 

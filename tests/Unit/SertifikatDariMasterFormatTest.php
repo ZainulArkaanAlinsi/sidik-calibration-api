@@ -135,7 +135,7 @@ class SertifikatDariMasterFormatTest extends TestCase
     }
 
     /** @return list<array<string, mixed>> */
-    private static function sheet(): array
+    private static function sheet(string $formatRrpe = '0.00%'): array
     {
         $sel = [];
 
@@ -150,7 +150,7 @@ class SertifikatDariMasterFormatTest extends TestCase
             $sel[] = self::sel($b, 6, 'f', '-0.1', '0.0000');
             $sel[] = self::sel($b, 8, 'f', '0.06', $f95);
             $sel[] = self::sel($b, 10, 'n', '2', '0');
-            $sel[] = self::sel($b, 12, 'f', '0.5', '0.00%');
+            $sel[] = self::sel($b, 12, 'f', '0.5', $formatRrpe);
             $sel[] = self::sel($b, 14, 's', 'OK');
             $sel[] = self::sel($b, 16, 'f', '3.3', '0.0');
             $sel[] = self::sel($b, 18, 'e', '#REF!');
@@ -184,5 +184,32 @@ class SertifikatDariMasterFormatTest extends TestCase
         $this->assertSame('xl:0.00"%"', $hasil['format']['sebaran']);
         // Sel rusak master tercetak apa adanya; angka sel master (data contoh) tidak dipakai.
         $this->assertSame(['ekstra18' => '#REF!'], $hasil['rusak']);
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function formatSebaran(): array
+    {
+        return [
+            'persen escape 1 desimal' => ['0.0\\%', 'xl:0.0\\%'],
+            'persen escape 2 desimal' => ['0.00\\%', 'xl:0.00\\%'],
+            'persen sungguhan' => ['0%', 'xl:0"%"'],
+            'campuran escape dan sungguhan' => ['0.0\\%;-0.0%', 'xl:0.0\\%;-0.0"%"'],
+        ];
+    }
+
+    #[DataProvider('formatSebaran')]
+    public function test_format_rrpe_persen_escape_tetap_literal(string $formatMaster, string $harapan): void
+    {
+        $hasil = SertifikatDariMaster::dariSel(self::sheet($formatMaster), 'SERTIFIKAT');
+
+        $this->assertSame($harapan, $hasil['format']['sebaran']);
+        $this->assertTrue(FormatAngkaExcel::dukung(substr($harapan, 3)));
+    }
+
+    public function test_persen_escape_literal_tanpa_kali_100_persen_sungguhan_dikali(): void
+    {
+        $this->assertSame('12.3%', TataLetakSertifikat::angka(TataLetakSertifikat::formatAngka(12.3, 'xl:0.0\\%'), self::TITIK));
+        $this->assertSame('12.35%', TataLetakSertifikat::angka(TataLetakSertifikat::formatAngka(12.345, 'xl:0.00\\%'), self::TITIK));
+        $this->assertSame('12%', TataLetakSertifikat::angka(TataLetakSertifikat::formatAngka(0.12, 'xl:0%'), self::TITIK));
     }
 }

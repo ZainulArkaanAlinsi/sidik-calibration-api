@@ -11,13 +11,16 @@ use App\Models\EquipmentCategory;
 use App\Models\Organization;
 use App\Models\Standard;
 use App\Models\User;
+use App\Models\WorkbookMaster;
 use App\Services\CertificateSnapshotBuilder;
 use App\Services\DataTampilanSertifikat;
 use App\Services\SertifikatSatuHalaman;
 use App\Services\Studio\Hitung\PagarMemori;
 use App\Services\Studio\Hitung\SumberModelHitung;
+use App\Services\Studio\Workbook\MemoBerkasMaster;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -35,6 +38,10 @@ class WorkbookSertifikatTest extends TestCase
     use WorkbookUji;
 
     private const KUNCI = 'tanpa-profil:alat-lembar-sintetis';
+
+    private int $queryMaster = 0;
+
+    private bool $menghitung = false;
 
     private Organization $lab;
 
@@ -57,6 +64,13 @@ class WorkbookSertifikatTest extends TestCase
         $this->lab = Organization::factory()->create();
         $this->sa = User::factory()->create(['organization_id' => $this->lab->id, 'role' => User::ROLE_SUPER_ADMIN, 'status' => User::STATUS_AKTIF]);
         $this->teknisi = User::factory()->create(['organization_id' => $this->lab->id]);
+
+        // Hitung query ke tabel workbook_master hanya selama jendela bangun+render.
+        DB::listen(function ($q): void {
+            if ($this->menghitung && preg_match('/["`]workbook_master["`]/', $q->sql) === 1) {
+                $this->queryMaster++;
+            }
+        });
     }
 
     protected function tearDown(): void
@@ -138,6 +152,49 @@ class WorkbookSertifikatTest extends TestCase
         $this->assertSame(['0.000', '0.000', '0.000'], array_map(fn (array $h): ?string => $h['format']['standar'] ?? null, $snap['hasil']));
     }
 
+    public function test_query_workbook_master_tidak_tumbuh_dengan_jumlah_titik(): void
+    {
+        $this->impor(true);
+        $this->terbit();
+        $satu = $this->queryMaster;
+
+        // Lab kedua (kategori/kode alat unik per organisasi) dengan tiga titik.
+        $this->lab = Organization::factory()->create();
+        $this->sa = User::factory()->create(['organization_id' => $this->lab->id, 'role' => User::ROLE_SUPER_ADMIN, 'status' => User::STATUS_AKTIF]);
+        $this->teknisi = User::factory()->create(['organization_id' => $this->lab->id]);
+        $this->impor(true);
+        $this->terbit([
+            ['titik_ukur' => 10.0, 'satuan' => 'kN', 'pembacaan' => [10.1, 10.2, 10.1]],
+            ['titik_ukur' => 20.0, 'satuan' => 'kN', 'pembacaan' => [20.1, 20.2, 20.1]],
+            ['titik_ukur' => 30.0, 'satuan' => 'kN', 'pembacaan' => [30.1, 30.2, 30.1]],
+        ]);
+
+        $this->assertGreaterThan(0, $satu);
+        $this->assertSame($satu, $this->queryMaster);
+    }
+
+    public function test_memo_berkas_master_dilepas_antar_job_sehingga_ganti_master_terlihat(): void
+    {
+        $this->impor(true);
+        [, , $sertifikat] = $this->terbit();
+        $sesi = CalibrationSession::query()->findOrFail($sertifikat->calibration_session_id);
+        $master = WorkbookMaster::query()->where('organization_id', $this->lab->id)->firstOrFail();
+        $memo = fn (): array => app(MemoBerkasMaster::class)->berkas[$master->id] ?? [];
+        $lama = $memo();
+        $this->assertNotSame([], $lama);
+
+        // Master diganti (sha/updated_at berubah) di tengah proses yang sama: memo bertahan.
+        WorkbookMaster::query()->whereKey($master->id)->update(['sha256' => str_repeat('b', 64), 'updated_at' => now()->addHour()]);
+        app(CertificateSnapshotBuilder::class)->bangun($sesi->fresh(), $sertifikat);
+        $this->assertSame($lama, $memo());
+
+        // Job/request berikutnya: container melepas instance scoped, perubahan terbaca.
+        app()->forgetScopedInstances();
+        app(CertificateSnapshotBuilder::class)->bangun($sesi->fresh(), $sertifikat);
+        $this->assertNotSame($lama, $memo());
+        $this->assertSame(str_repeat('b', 64), $memo()[0]);
+    }
+
     public function test_sel_general_tidak_jatuh_ke_desimal_profil(): void
     {
         $this->impor(true, null, null, 'General');
@@ -172,12 +229,16 @@ class WorkbookSertifikatTest extends TestCase
 
         $sesi = CalibrationSession::query()->where('equipment_id', $alat->id)->firstOrFail();
         $sertifikat = Certificate::factory()->create(['organization_id' => $this->lab->id, 'calibration_session_id' => $sesi->id]);
+        $this->queryMaster = 0;
+        $this->menghitung = true;
         $snap = app(CertificateSnapshotBuilder::class)->bangun($sesi->fresh(), $sertifikat);
         $sertifikat->update(['snapshot' => $snap]);
 
         $bahan = app(DataTampilanSertifikat::class)->untuk($sertifikat->fresh());
+        $html = view('sertifikat.pdf', $bahan)->render();
+        $this->menghitung = false;
 
-        return [$snap, view('sertifikat.pdf', $bahan)->render(), $sertifikat];
+        return [$snap, $html, $sertifikat];
     }
 
     private function teks(string $html): string
