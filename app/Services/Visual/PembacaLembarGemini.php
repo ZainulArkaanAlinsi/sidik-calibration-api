@@ -991,8 +991,18 @@ class PembacaLembarGemini
                 $kk = $s['kolom'].'|'.$s['pengulangan'];
                 $kolom[$kk] ??= ($kolomLabel[$t['key']][$s['kolom']] ?? $s['kolom']).($s['pengulangan'] > 0 ? ' '.$s['pengulangan'] : '');
                 $kb = $s['titik_ukur'] !== null ? 'T'.$s['titik_ukur'] : (isset($s['baris_ke']) ? 'B'.$s['baris_ke'] : 'L'.($s['titik_teks'] ?? ''));
+                $selLama = ['teks' => $s['teks_mentah'] ?? $s['raw_text'], 'kosong' => $s['status'] === 'kosong', 'dicoret' => $s['status'] === 'dicoret_diganti', 'ragu' => (bool) $s['ragu']];
+                // Dua sel semantik jatuh ke baris+kolom yang sama (kunci baris tak unik: titik kembar, label kembar): jangan
+                // saling timpa diam-diam. Nilai kedua pindah ke baris sendiri, keduanya ditandai ragu; tak ada yang hilang/yakin.
+                while (isset($baris[$kb]['sel'][$kk]) && ! ($baris[$kb]['sel'][$kk]['kosong'] ?? false) && ! $selLama['kosong']) {
+                    $baris[$kb]['sel'][$kk]['ragu'] = true;
+                    $selLama['ragu'] = true;
+                    $kb .= '+';
+                }
                 $baris[$kb]['label'] ??= $s['titik_teks'] ?? ($s['titik_ukur'] !== null ? (string) $s['titik_ukur'] : '');
-                $baris[$kb]['sel'][$kk] = ['teks' => $s['teks_mentah'] ?? $s['raw_text'], 'kosong' => $s['status'] === 'kosong', 'dicoret' => $s['status'] === 'dicoret_diganti', 'ragu' => (bool) $s['ragu']];
+                if (! $selLama['kosong'] || ! isset($baris[$kb]['sel'][$kk])) {
+                    $baris[$kb]['sel'][$kk] = $selLama;
+                }
             }
             $kosong = ['teks' => null, 'kosong' => true, 'dicoret' => false, 'ragu' => false];
             $barisKontrak = [];

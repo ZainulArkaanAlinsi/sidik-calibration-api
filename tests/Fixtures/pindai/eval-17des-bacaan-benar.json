@@ -1,0 +1,240 @@
+{
+ "02_thermohygro": {
+  "profil": "thermohygro",
+  "sel": [
+   {
+    "tabel": "suhu_standar",
+    "kolom": "pembacaan",
+    "ri": 1,
+    "n": 1,
+    "raw": "20,0"
+   },
+   {
+    "tabel": "suhu_uut",
+    "kolom": "pembacaan",
+    "ri": 1,
+    "n": 1,
+    "raw": "20,3"
+   },
+   {
+    "tabel": "kelembaban_standar",
+    "kolom": "pembacaan",
+    "ri": 1,
+    "n": 1,
+    "raw": "40,0"
+   },
+   {
+    "tabel": "kelembaban_uut",
+    "kolom": "pembacaan",
+    "ri": 1,
+    "n": 1,
+    "raw": "41,5"
+   },
+   {
+    "tabel": "suhu_standar",
+    "kolom": "pembacaan",
+    "ri": 2,
+    "n": 1,
+    "raw": "25,0"
+   },
+   {
+    "tabel": "suhu_uut",
+    "kolom": "pembacaan",
+    "ri": 2,
+    "n": 1,
+    "raw": "25,2"
+   },
+   {
+    "tabel": "kelembaban_standar",
+    "kolom": "pembacaan",
+    "ri": 2,
+    "n": 1,
+    "raw": "60,0"
+   },
+   {
+    "tabel": "kelembaban_uut",
+    "kolom": "pembacaan",
+    "ri": 2,
+    "n": 1,
+    "raw": "61,2"
+   },
+   {
+    "tabel": "suhu_standar",
+    "kolom": "pembacaan",
+    "ri": 3,
+    "n": 1,
+    "raw": "30,0"
+   },
+   {
+    "tabel": "suhu_uut",
+    "kolom": "pembacaan",
+    "ri": 3,
+    "n": 1,
+    "raw": "30,4"
+   },
+   {
+    "tabel": "kelembaban_standar",
+    "kolom": "pembacaan",
+    "ri": 3,
+    "n": 1,
+    "raw": "80,0"
+   },
+   {
+    "tabel": "kelembaban_uut",
+    "kolom": "pembacaan",
+    "ri": 3,
+    "n": 1,
+    "raw": "82,0"
+   },
+   {
+    "tabel": "suhu_standar",
+    "kolom": "pembacaan",
+    "ri": 4,
+    "n": 1,
+    "raw": "35,0"
+   }
+  ]
+ },
+ "03_timbangan": {
+  "profil": "timbangan",
+  "sel": [
+   {
+    "tabel": "akurasi",
+    "kolom": "nominal",
+    "ri": 1,
+    "n": 0,
+    "raw": "10,0000"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "pembacaan",
+    "ri": 1,
+    "n": 1,
+    "raw": "10,0002"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "pembacaan",
+    "ri": 1,
+    "n": 2,
+    "raw": "10,0001"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "pembacaan",
+    "ri": 1,
+    "n": 3,
+    "raw": "10,0001"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "pembacaan",
+    "ri": 1,
+    "n": 4,
+    "raw": "10,0002"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "nominal",
+    "ri": 2,
+    "n": 0,
+    "raw": "50,0000"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "pembacaan",
+    "ri": 2,
+    "n": 1,
+    "raw": "50,0003"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "pembacaan",
+    "ri": 2,
+    "n": 2,
+    "raw": "50,0004"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "pembacaan",
+    "ri": 2,
+    "n": 3,
+    "raw": "50,0002"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "pembacaan",
+    "ri": 2,
+    "n": 4,
+    "raw": "50,0003"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "nominal",
+    "ri": 3,
+    "n": 0,
+    "raw": "100,0000"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "pembacaan",
+    "ri": 3,
+    "n": 1,
+    "raw": "100,0006"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "pembacaan",
+    "ri": 3,
+    "n": 2,
+    "raw": "100,0005"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "pembacaan",
+    "ri": 3,
+    "n": 3,
+    "raw": "100,0007"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "pembacaan",
+    "ri": 3,
+    "n": 4,
+    "raw": "100,0006"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "nominal",
+    "ri": 4,
+    "n": 0,
+    "raw": "200,0000"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "pembacaan",
+    "ri": 4,
+    "n": 1,
+    "raw": "200,0011"
+   },
+   {
+    "tabel": "akurasi",
+    "kolom": "pembacaan",
+    "ri": 4,
+    "n": 2,
+    "raw": "200,0010"
+   }
+  ],
+  "baris_kosong": [
+   [
+    4,
+    3
+   ],
+   [
+    4,
+    4
+   ]
+  ]
+ },
+ "_sumber": "hasil/ produksi 17 Des 2026 ~05:30 WIB (sebelum 06b8aa8a); bacaan model = truth (diverifikasi); sintetis, belum terukur pada foto asli"
+}

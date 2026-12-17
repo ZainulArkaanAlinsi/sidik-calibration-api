@@ -429,6 +429,17 @@ TXT;
             // Tidak ada yang diam: nilai tertulis yang tak menemukan field dicatat di `sel_tak_terpetakan` (teks persis).
             $peringatan[] = ['kode' => 'angka_tak_terpetakan', 'jumlah' => count($selTak)];
         }
+        // Lembar yang profilnya punya tabel tetapi tak satu sel tabel pun kembali: jangan tampil seperti "lembar bersih".
+        // Hanya menandai; tidak ada nilai dibuat.
+        $adaSelTabel = false;
+        foreach ($tabelKeluar as $tk) {
+            foreach ($tk['sel'] as $sl) {
+                $adaSelTabel = $adaSelTabel || $sl['status'] !== BuktiNilai::KOSONG;
+            }
+        }
+        if (! $adaSelTabel && $selTak === [] && $skema['tabel'] !== [] && ($jawaban['bk'] ?? false) !== true) {
+            $peringatan[] = 'tabel_tidak_terbaca';
+        }
         $terpetakan = 0;
         $ragu = 0;
         foreach ($bidang as $b) {
