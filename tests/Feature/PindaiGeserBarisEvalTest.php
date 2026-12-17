@@ -148,4 +148,67 @@ class PindaiGeserBarisEvalTest extends TestCase
         $bukan = PembacaSemantik::olah(['bk' => true, 'a' => '', 't' => '', 'f' => [], 'tb' => []], $skema);
         $this->assertNotContains('tabel_tidak_terbaca', $bukan['peringatan']);
     }
+
+    private function f(string $k, string $raw, string $st = 'terbaca'): array
+    {
+        return ['k' => $k, 'raw' => $raw, 'st' => $st, 'cf' => 0.9, 'cr' => false, 'bb' => [10, 10, 20, 20]];
+    }
+
+    private function tak(array $sem): array
+    {
+        return array_map(fn (array $x): string => $x['teks_mentah'], $sem['sel_tak_terpetakan'] ?? []);
+    }
+
+    public function test_jenis_hanya_workbook_tanpa_tabel_nilai_masuk_field_dan_tabel_tak_dikenal_terlihat(): void
+    {
+        // Jenis tanpa profil kode: skema hanya dari daftar field. Tabel yang tercetak di foto tak punya sasaran: tidak boleh hilang.
+        $skema = app(SkemaLembarPindai::class)->dariDaftarField(SkemaLembarPindai::bersihkanDaftarField([
+            ['kunci' => 'a1', 'label' => 'Suhu awal', 'tipe' => 'angka'],
+            ['kunci' => 'a2', 'label' => 'Operator', 'tipe' => 'teks'],
+        ]));
+        $jawab = ['bk' => false, 'a' => 'Alat Baru', 't' => '', 'f' => [$this->f('a1', '23,4'), $this->f('a2', 'Budi'), $this->f('zzz', '77,7')],
+            'tb' => [['k' => '', 'j' => 'Data', 'h' => ['X'], 'c' => [['c' => '', 'h' => 'X', 'r' => '5', 'n' => 1, 'ri' => 0] + $this->f('', '5,01')]]]];
+        $sem = PembacaSemantik::olah($jawab, $skema);
+
+        $this->assertSame('23,4', $sem['bidang']['a1']['raw_text']);
+        $this->assertSame('Budi', $sem['bidang']['a2']['raw_text']);
+        $this->assertEqualsCanonicalizing(['77,7', '5,01'], $this->tak($sem));
+        $this->assertContains('angka_tak_terpetakan', array_column(array_filter($sem['peringatan'], 'is_array'), 'kode'));
+        $this->assertNotContains('tabel_tidak_terbaca', $sem['peringatan'], 'tanpa tabel di skema bukan "tabel hilang"');
+    }
+
+    public function test_revisi_formulir_label_beda_nilai_tak_cocok_skema_tetap_terlihat_tidak_ditebak(): void
+    {
+        $skema = $this->skema('micrometer');
+        $tabel = $skema['tabel'][0];
+        $kolom = $tabel['kolom'][0]['key'];
+        $jawab = ['bk' => false, 'a' => '', 't' => '', 'f' => [], 'tb' => [['k' => $tabel['key'], 'j' => $tabel['judul'], 'h' => ['Kolom Revisi Baru'], 'c' => [
+            ['c' => '', 'h' => 'Kolom Revisi Baru', 'r' => '2,500', 'n' => 1, 'ri' => 0] + $this->f('', '9,999'),
+            ['c' => $kolom, 'h' => 'Baca', 'r' => '2,500', 'n' => 1, 'ri' => 1] + $this->f('', '2,501'),
+        ]]]];
+        $sem = PembacaSemantik::olah($jawab, $skema);
+
+        $this->assertContains('9,999', $this->tak($sem), 'kolom tak dikenal tidak dipaksa ke kolom lain');
+        $semuaNilai = [];
+        foreach ($sem['tabel'] as $t) {
+            foreach ($t['sel'] as $x) {
+                $semuaNilai[] = $x['raw_text'];
+            }
+        }
+        $this->assertContains('2,501', $semuaNilai);
+        $this->assertNotContains('9,999', $semuaNilai);
+    }
+
+    public function test_nilai_ganda_untuk_satu_id_dan_tulisan_tak_terbaca_tidak_hilang_diam_diam(): void
+    {
+        $skema = $this->skema('timbangan');
+        $id = PembacaSemantik::rencanaSlot($skema)[0]['id'];
+        $sem = PembacaSemantik::olah(['bk' => false, 'a' => '', 't' => '', 'f' => [$this->f($id, '10,0001'), $this->f($id, '10,0009'), $this->f('nominal_x', '', 'tak_terbaca')], 'tb' => []], $skema);
+
+        $this->assertContains('10,0009', $this->tak($sem));
+        $this->assertContains('', $this->tak($sem), 'tulisan ada tapi tak terbaca tetap tercatat');
+        $sel = $sem['tabel'][0]['sel'][0];
+        $this->assertSame('10,0001', $sel['raw_text']);
+        $this->assertTrue($sel['ragu']);
+    }
 }

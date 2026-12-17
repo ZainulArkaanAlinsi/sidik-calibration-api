@@ -316,6 +316,8 @@ TXT;
                     $selSlot[$sl['tabel']][$slotTerisi[$kunci]]['ragu'] = true;
                     $selSlot[$sl['tabel']][$slotTerisi[$kunci]]['alasan'][] = 'duplikat';
                     $peringatan[] = 'id_ganda:'.$kunci;
+                    // Nilai kedua tidak dibuang diam-diam: tampil di sel_tak_terpetakan (teks persis, tanpa dipilih salah satu).
+                    self::catatSelTak($selTak, $f, (string) $skema['tabel'][$sl['tabel']]['judul'], $sl['kolom'].' '.$kunci);
 
                     continue;
                 }
@@ -342,6 +344,7 @@ TXT;
                 $bidang[$kunci]['ragu'] = true;
                 $bidang[$kunci]['alasan'][] = 'duplikat';
                 $peringatan[] = 'field_ganda:'.$kunci;
+                self::catatSelTak($selTak, $f, '', $kunci);
 
                 continue;
             }
@@ -483,7 +486,8 @@ TXT;
     {
         $teks = is_string($c['raw'] ?? null) ? $c['raw'] : '';
         $status = is_string($c['st'] ?? null) ? $c['st'] : BuktiNilai::TERBACA;
-        if ($status === BuktiNilai::KOSONG || trim($teks) === '') {
+        // Sel kosong tidak dicatat. Tulisan yang ADA tetapi tak terbaca (teks kosong) tetap dicatat: tidak boleh hilang diam-diam.
+        if ($status === BuktiNilai::KOSONG || (trim($teks) === '' && $status !== BuktiNilai::TAK_TERBACA)) {
             return;
         }
         $daftar[] = [
