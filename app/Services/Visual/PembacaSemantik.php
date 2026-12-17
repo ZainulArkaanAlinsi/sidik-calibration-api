@@ -296,7 +296,26 @@ TXT;
         $ditulis = 0;    // entri jawaban model yang berisi tulisan (bukan `kosong`), dipakai untuk menilai mutu pemetaan
         $selSlot = [];   // indeks tabel skema => list sel
         $slotTerisi = [];
-        foreach (self::daftar($jawaban['f'] ?? null) as $f) {
+        // Sel di "tb" yang kolomnya diisi ID SLOT skema ("#17") sama artinya dengan jawaban id di "f": id itu penentu sel, jadi
+        // diperlakukan sebagai entri "f" (bukan dianggap judul kolom tak dikenal lalu seluruh sel jatuh ke "tak terpetakan").
+        $daftarF = self::daftar($jawaban['f'] ?? null);
+        $tbTanpaId = [];
+        foreach (self::daftar($jawaban['tb'] ?? null) as $t) {
+            $sisaSel = [];
+            foreach (self::daftar($t['c'] ?? null) as $c) {
+                $idSel = is_string($c['c'] ?? null) ? trim($c['c']) : '';
+                if ($idSel !== '' && isset($slot[$idSel])) {
+                    $daftarF[] = ['k' => $idSel] + $c;
+                } else {
+                    $sisaSel[] = $c;
+                }
+            }
+            if ($sisaSel !== [] || self::daftar($t['c'] ?? null) === []) {
+                $tbTanpaId[] = ['c' => $sisaSel] + $t;
+            }
+        }
+        $jawaban['tb'] = $tbTanpaId;
+        foreach ($daftarF as $f) {
             $kunci = is_string($f['k'] ?? null) ? trim($f['k']) : '';
             $ditulis += ($f['st'] ?? null) === BuktiNilai::KOSONG ? 0 : 1;
             if (isset($slot[$kunci])) {
@@ -374,6 +393,20 @@ TXT;
         foreach (self::daftar($jawaban['tb'] ?? null) as $t) {
             foreach (self::daftar($t['c'] ?? null) as $c) {
                 $ditulis += ($c['st'] ?? null) === BuktiNilai::KOSONG ? 0 : 1;
+            }
+            $dikenal = self::cariTabel($t, $skema);
+            if ($dikenal !== null && count($skema['tabel']) > 1) {
+                // Satu tabel cetak berkolom per jenis (Rahang Luar / Dalam / Kedalaman) yang dijawab model dengan SATU kunci tabel:
+                // sel yang judul kolomnya menyebut TEPAT tabel skema lain dipindah ke tabel itu (bukan ditumpuk di kunci yang dipakai model).
+                [$asing, $milik] = self::pilahSelAsing($t, $dikenal, $skema);
+                if ($asing !== []) {
+                    [$kelompok, $sisaAsing] = self::pisahkanSelPerTabel(['c' => $asing] + $t, $skema);
+                    array_push($antreanTb, ...$kelompok);
+                    $t['c'] = [...$milik, ...$sisaAsing];
+                    if ($t['c'] === []) {
+                        continue;
+                    }
+                }
             }
             if (self::cariTabel($t, $skema) === null && self::daftar($t['c'] ?? null) !== []) {
                 // Satu tabel cetak untuk beberapa tabel skema (kolom per jenis rahang): sel dipilahkan menurut judul kolomnya.
@@ -732,6 +765,32 @@ TXT;
         }
 
         return [array_values($kelompok), $sisa];
+    }
+
+    /**
+     * Pisahkan sel `tb` menurut judul kolomnya: "asing" = judul menyebut TEPAT (sama persis setelah dinormalkan) tabel skema LAIN
+     * daripada tabel yang dipakai model; selebihnya ("milik") tidak disentuh. Hanya memilih tabel, tidak mengubah nilai.
+     *
+     * @param  array<string, mixed>  $t
+     * @param  array<string, mixed>  $tabelDipakai
+     * @param  array<string, mixed>  $skema
+     * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>} [asing, milik]
+     */
+    private static function pilahSelAsing(array $t, array $tabelDipakai, array $skema): array
+    {
+        $kandidat = self::kandidatTabel($skema);
+        $asing = [];
+        $milik = [];
+        foreach (self::daftar($t['c'] ?? null) as $c) {
+            $kunci = is_string($c['h'] ?? null) ? SinonimPindai::cocokkan($c['h'], $kandidat) : null;
+            if ($kunci !== null && $kunci !== $tabelDipakai['key']) {
+                $asing[] = $c;
+            } else {
+                $milik[] = $c;
+            }
+        }
+
+        return [$asing, $milik];
     }
 
     /**

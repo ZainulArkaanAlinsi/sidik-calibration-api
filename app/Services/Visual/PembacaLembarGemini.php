@@ -1528,6 +1528,35 @@ class PembacaLembarGemini
     }
 
     /**
+     * Evaluasi lokal saja: salin teks jawaban model apa adanya ke `GEMINI_PINDAI_DUMP_JAWABAN_DIR` (mati bila kosong).
+     * Tidak pernah mengganggu pembacaan: galat tulis ditelan.
+     */
+    private function dumpJawabanMentah(Response $resp): void
+    {
+        $dir = trim((string) config('services.gemini.pindai_dump_jawaban_dir', ''));
+        if ($dir === '') {
+            return;
+        }
+        try {
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+            $teks = '';
+            foreach ((array) $resp->json('candidates.0.content.parts', []) as $bagian) {
+                if (is_array($bagian) && ($bagian['thought'] ?? false) !== true) {
+                    $teks .= (string) ($bagian['text'] ?? '');
+                }
+            }
+            file_put_contents(
+                rtrim($dir, '/\\').DIRECTORY_SEPARATOR.date('Ymd-His').'-'.str_replace('.', '', sprintf('%.6f', microtime(true) - floor(microtime(true)))).'-'.($this->modelOverride ?? $this->model()).'.json',
+                json_encode(['model' => $this->modelOverride ?? $this->model(), 'jawaban_mentah' => $teks], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+            );
+        } catch (Throwable) {
+            // diam: alat evaluasi tidak boleh merusak jalur produksi
+        }
+    }
+
+    /**
      * Respons panggilan semantik -> struktur `semantik` tervalidasi, atau null (galat apa pun menjatuhkan
      * HANYA lapisan ini; jawaban lama tetap utuh). `sebab` = kode pendek kenapa null (tanpa isi apa pun dari
      * foto atau jawaban): koneksi, tidak_ada_respons, http_<status>, selesai_<alasan>, jawaban_bukan_skema,
@@ -1547,6 +1576,7 @@ class PembacaLembarGemini
         if ($resp->failed()) {
             return ['data' => null, 'input_tokens' => null, 'output_tokens' => null, 'sebab' => 'http_'.$resp->status()];
         }
+        $this->dumpJawabanMentah($resp);
         $json = (array) $resp->json();
         $token = self::token($json);
         $alasan = (string) ($json['candidates'][0]['finishReason'] ?? '');

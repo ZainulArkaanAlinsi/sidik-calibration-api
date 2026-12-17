@@ -1,0 +1,302 @@
+{
+ "catatan": "Jawaban mentah gemini-3.5-flash-lite atas foto SINTETIS (eval lokal 17 Des 2026); bukan data pelanggan. Sintetis, belum terukur pada foto asli.",
+ "model": "gemini-3.5-flash-lite",
+ "jawaban": {
+  "bk": false,
+  "a": "Autoklaf",
+  "t": "KALIBRASI AUTOKLAF (PEMETAAN SUHU)",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Steri-Max 50L",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     179,
+     632,
+     197,
+     747
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "AC-2219",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     205,
+     322,
+     219,
+     400
+    ]
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "RS Fiktif Sehat",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     203,
+     631,
+     219,
+     762
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "08/12/2026",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     231,
+     323,
+     248,
+     429
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "27,5",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     231,
+     632,
+     246,
+     683
+    ]
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "60",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     259,
+     322,
+     274,
+     344
+    ]
+   },
+   {
+    "k": "lokasi",
+    "raw": "Insitu",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     297,
+     479,
+     312,
+     513
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "sesudah_adjustment",
+    "j": "KALIBRASI AUTOKLAF (PEMETAAN SUHU)",
+    "h": [
+     "Menit ke",
+     "Suhu (°C)",
+     "Tekanan (bar)"
+    ],
+    "c": [
+     {
+      "c": "#1",
+      "h": "Suhu (°C)",
+      "r": "0",
+      "n": 1,
+      "ri": 1,
+      "raw": "25,4",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       374,
+       399,
+       389,
+       442
+      ]
+     },
+     {
+      "c": "#26",
+      "h": "Tekanan (bar)",
+      "r": "0",
+      "n": 1,
+      "ri": 1,
+      "raw": "0,00",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       372,
+       606,
+       387,
+       642
+      ]
+     },
+     {
+      "c": "#1",
+      "h": "Suhu (°C)",
+      "r": "5",
+      "n": 1,
+      "ri": 1,
+      "raw": "98,7",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       409,
+       399,
+       423,
+       442
+      ]
+     },
+     {
+      "c": "#26",
+      "h": "Tekanan (bar)",
+      "r": "5",
+      "n": 1,
+      "ri": 1,
+      "raw": "0.45",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       407,
+       605,
+       421,
+       643
+      ]
+     },
+     {
+      "c": "#1",
+      "h": "Suhu (°C)",
+      "r": "10",
+      "n": 1,
+      "ri": 1,
+      "raw": "121,3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       441,
+       398,
+       459,
+       445
+      ]
+     },
+     {
+      "c": "#26",
+      "h": "Tekanan (bar)",
+      "r": "10",
+      "n": 1,
+      "ri": 1,
+      "raw": "1.05",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       442,
+       605,
+       457,
+       639
+      ]
+     },
+     {
+      "c": "#1",
+      "h": "Suhu (°C)",
+      "r": "15",
+      "n": 1,
+      "ri": 1,
+      "raw": "121,6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       475,
+       399,
+       492,
+       446
+      ]
+     },
+     {
+      "c": "#26",
+      "h": "Tekanan (bar)",
+      "r": "15",
+      "n": 1,
+      "ri": 1,
+      "raw": "1.07",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       475,
+       605,
+       491,
+       641
+      ]
+     },
+     {
+      "c": "#1",
+      "h": "Suhu (°C)",
+      "r": "20",
+      "n": 1,
+      "ri": 1,
+      "raw": "121,2 121.9",
+      "st": "dicoret_diganti",
+      "cf": 0.99,
+      "cr": true,
+      "bb": [
+       509,
+       393,
+       524,
+       481
+      ]
+     },
+     {
+      "c": "#26",
+      "h": "Tekanan (bar)",
+      "r": "20",
+      "n": 1,
+      "ri": 1,
+      "raw": "1,06",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       509,
+       605,
+       524,
+       643
+      ]
+     },
+     {
+      "c": "#1",
+      "h": "Suhu (°C)",
+      "r": "25",
+      "n": 1,
+      "ri": 1,
+      "raw": "121,5",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       543,
+       398,
+       559,
+       445
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

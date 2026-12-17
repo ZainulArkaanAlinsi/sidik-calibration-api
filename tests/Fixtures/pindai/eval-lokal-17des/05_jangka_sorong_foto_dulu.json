@@ -1,0 +1,303 @@
+{
+ "catatan": "Jawaban mentah gemini-3.5-flash-lite atas foto SINTETIS (eval lokal 17 Des 2026); bukan data pelanggan. Sintetis, belum terukur pada foto asli.",
+ "model": "gemini-3.5-flash-lite",
+ "jawaban": {
+  "bk": false,
+  "a": "Jangka Sorong",
+  "t": "KALIBRASI JANGKA SORONG",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Sigma 150",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     217,
+     642,
+     233,
+     756
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "JS-3340",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     248,
+     330,
+     264,
+     428
+    ]
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "UD Sampel Lima",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     245,
+     642,
+     263,
+     801
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "30/11/2026",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     275,
+     333,
+     292,
+     467
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "22,0",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     274,
+     644,
+     290,
+     700
+    ]
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "49",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     304,
+     333,
+     318,
+     364
+    ]
+   },
+   {
+    "k": "lokasi",
+    "raw": "Insitu",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     305,
+     485,
+     322,
+     521
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "outside",
+    "j": "",
+    "h": [
+     "Nominal (mm)",
+     "Rahang Luar",
+     "Rahang Dalam",
+     "Kedalaman"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Rahang Luar",
+      "r": "10,00",
+      "n": 1,
+      "ri": 0,
+      "raw": "10,02",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       387,
+       363,
+       404,
+       423
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Rahang Luar",
+      "r": "50,00",
+      "n": 1,
+      "ri": 0,
+      "raw": "50,02",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       422,
+       360,
+       438,
+       423
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Rahang Luar",
+      "r": "100,00",
+      "n": 1,
+      "ri": 0,
+      "raw": "100,04",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       455,
+       360,
+       471,
+       439
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Rahang Luar",
+      "r": "150,00",
+      "n": 1,
+      "ri": 0,
+      "raw": "150,05",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       490,
+       360,
+       507,
+       438
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Rahang Dalam",
+      "r": "10,00",
+      "n": 1,
+      "ri": 0,
+      "raw": "10,01",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       386,
+       512,
+       402,
+       573
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Rahang Dalam",
+      "r": "50,00",
+      "n": 1,
+      "ri": 0,
+      "raw": "50,03",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       421,
+       513,
+       438,
+       578
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Rahang Dalam",
+      "r": "100,00",
+      "n": 1,
+      "ri": 0,
+      "raw": "100,03",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       455,
+       513,
+       471,
+       589
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Rahang Dalam",
+      "r": "150,00",
+      "n": 1,
+      "ri": 0,
+      "raw": "150,06",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       489,
+       511,
+       506,
+       587
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Kedalaman",
+      "r": "10,00",
+      "n": 1,
+      "ri": 0,
+      "raw": "10,02",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       386,
+       664,
+       401,
+       729
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Kedalaman",
+      "r": "50,00",
+      "n": 1,
+      "ri": 0,
+      "raw": "50,01",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       420,
+       665,
+       438,
+       724
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Kedalaman",
+      "r": "150,00",
+      "n": 1,
+      "ri": 0,
+      "raw": "-0,02",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       489,
+       668,
+       503,
+       725
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
