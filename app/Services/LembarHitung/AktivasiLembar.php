@@ -39,12 +39,12 @@ class AktivasiLembar
         $mulai = ($mulai ?? now())->copy()->startOfDay();
 
         if (! $oleh->isSuperAdmin() || (int) $oleh->organization_id !== $organisasi) {
-            return $this->tolak('bukan_super_admin', '--oleh wajib super admin di --organisasi.');
+            return $this->tolak('bukan_super_admin', 'Hanya super admin lab ini yang boleh mengaktifkan.');
         }
 
         // Mundur berarti hitung-ulang menimpa sesi yang sudah terbit.
         if ($mulai->lt(now()->startOfDay())) {
-            return $this->tolak('mulai_lampau', '--mulai tidak boleh tanggal lampau.');
+            return $this->tolak('mulai_lampau', 'Tanggal mulai tidak boleh tanggal lampau.');
         }
 
         return $kode === 'micrometer'
@@ -136,7 +136,7 @@ class AktivasiLembar
         }
 
         if (! $tulis) {
-            return $this->hasil('dry_run', null, 'Dry-run: tidak ada yang ditulis. Ulangi dengan jalankan.', $baris, $varianLaporan, $sesiLaporan, $lolos);
+            return $this->hasil('dry_run', null, 'Dry-run: tidak ada yang ditulis. Jalankan untuk mengaktifkan.', $baris, $varianLaporan, $sesiLaporan, $lolos);
         }
 
         Auth::setUser($oleh);
@@ -145,7 +145,7 @@ class AktivasiLembar
         $versi = DB::transaction(function () use ($formula, $mulai, $ekspresi, $oleh): ?FormulaVersion {
             $nomor = FormulaVersion::nomorBerikutnya($formula->id);
             $aktif = Formula::query()->findOrFail($formula->id)->versions()
-                ->where('status', FormulaVersion::STATUS_AKTIF)->orderBy('effective_from')->get();
+                ->where('status', FormulaVersion::STATUS_AKTIF)->orderBy('effective_from')->lockForUpdate()->get();
             $lama = $aktif->last();
 
             // Mematikan di hari yang sama boleh: rentang versi lama jadi kosong,
@@ -176,7 +176,7 @@ class AktivasiLembar
         });
 
         if ($versi === null) {
-            return $this->tolak('sudah_aktif', 'Sudah ada versi aktif yang mulai pada/sesudah --mulai.', $baris, $varianLaporan, $sesiLaporan, $lolos);
+            return $this->tolak('sudah_aktif', 'Sudah ada versi aktif yang mulai pada/sesudah tanggal mulai.', $baris, $varianLaporan, $sesiLaporan, $lolos);
         }
 
         $hasil = $this->hasil('ditulis', null, "Versi {$versi->nomor_versi} ({$versi->sumber}) berlaku mulai {$mulai->toDateString()}.", $baris, $varianLaporan, $sesiLaporan, $lolos);
@@ -210,7 +210,7 @@ class AktivasiLembar
 
         if ($matikan) {
             if (! $tulis) {
-                return $this->hasil('dry_run', null, 'Dry-run: tidak ada yang ditulis. Ulangi dengan jalankan.', [], $varian, [], null);
+                return $this->hasil('dry_run', null, 'Dry-run: tidak ada yang ditulis. Jalankan untuk mengaktifkan.', [], $varian, [], null);
             }
 
             $ada = $this->gerbang->matikanBilaAda($wb, (int) $oleh->id, $mulai);
@@ -237,7 +237,7 @@ class AktivasiLembar
         }
 
         if (! $tulis) {
-            return $this->hasil('dry_run', null, 'Dry-run: gerbang lolos, tidak ada yang ditulis. Ulangi dengan jalankan.', $baris, $varian, [], true);
+            return $this->hasil('dry_run', null, 'Dry-run: gerbang lolos, tidak ada yang ditulis. Jalankan untuk mengaktifkan.', $baris, $varian, [], true);
         }
 
         $h = $this->gerbang->terapkan($wb, (int) $oleh->id, $laporan, $mulai, true);
