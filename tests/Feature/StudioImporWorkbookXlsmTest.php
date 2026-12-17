@@ -167,6 +167,38 @@ class StudioImporWorkbookXlsmTest extends TestCase
         $this->assertStringNotContainsString('rusak', $pesanLain);
     }
 
+    public function test_download_terpotong_di_titik_mana_pun_disebut_tidak_utuh_sebelum_sandi(): void
+    {
+        $utuh = $this->buatXlsm();
+        $isi = (string) file_get_contents($utuh);
+        $this->assertFalse(PembacaXlsmWorkbook::oleTerpotong($utuh), 'complete file must not be flagged');
+
+        // Cut points across the whole file, including the owner's real case (~84%),
+        // plus one cut that lands exactly on a sector boundary.
+        $potong = [513, 1000, (int) (strlen($isi) * 0.2), (int) (strlen($isi) * 0.4), (int) (strlen($isi) * 0.6),
+            (int) (strlen($isi) * 0.84), (int) (strlen($isi) * 0.95), strlen($isi) - 1, strlen($isi) - 512];
+
+        foreach ($potong as $panjang) {
+            $berkas = $utuh.'.potong'.$panjang;
+            file_put_contents($berkas, substr($isi, 0, $panjang));
+
+            // Both with the right password and with none: never a password error.
+            foreach ([self::SANDI_UJI, ''] as $sandi) {
+                try {
+                    app(PembacaXlsmWorkbook::class)->baca($berkas, $sandi);
+                    $this->fail("cut at {$panjang} bytes must be rejected");
+                } catch (GagalBacaWorkbook $e) {
+                    $this->assertSame(GagalBacaWorkbook::BERKAS_RUSAK, $e->kode, "cut at {$panjang} bytes");
+                    $this->assertSame(PembacaXlsmWorkbook::PESAN_TIDAK_UTUH, $e->getMessage(), "cut at {$panjang} bytes");
+                }
+            }
+
+            @unlink($berkas);
+        }
+
+        $this->assertSame([], $this->isiTemp());
+    }
+
     public function test_exception_di_tengah_load_temp_privat_tetap_bersih(): void
     {
         $berkas = $this->buatXlsm();

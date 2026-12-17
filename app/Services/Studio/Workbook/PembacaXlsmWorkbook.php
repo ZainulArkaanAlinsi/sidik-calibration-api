@@ -185,6 +185,11 @@ class PembacaXlsmWorkbook
             throw new GagalBacaWorkbook(GagalBacaWorkbook::BUKAN_OOXML, 'Berkas bukan workbook Excel (.xlsm/.xlsx).');
         }
 
+        // Checked before the password: a cut-off download must never look like a password problem.
+        if (self::oleTerpotong($jalur)) {
+            throw new GagalBacaWorkbook(GagalBacaWorkbook::BERKAS_RUSAK, self::PESAN_TIDAK_UTUH);
+        }
+
         $dir = $this->buatTempPrivat();
 
         try {
@@ -198,6 +203,84 @@ class PembacaXlsmWorkbook
             gc_collect_cycles();
             self::hapusTemp($dir);
         }
+    }
+
+    public const PESAN_TIDAK_UTUH = 'File tidak utuh (kemungkinan download terpotong). Sandi belum dicek. Download ulang file aslinya lalu upload lagi.';
+
+    /**
+     * Truncated OLE (Compound File Binary) file? A complete CFB file is always
+     * one header sector plus whole sectors (MS-CFB 2.2), and every FAT sector
+     * listed in the header DIFAT lies inside the file. A browser download cut
+     * off mid-way breaks one of those, so this catches it before decryption
+     * produces a misleading error.
+     */
+    public static function oleTerpotong(string $jalur): bool
+    {
+        $ukuran = @filesize($jalur);
+        $kepala = (string) @file_get_contents($jalur, false, null, 0, 512);
+
+        if ($ukuran === false || strlen($kepala) < 512) {
+            return true;
+        }
+
+        $pangkat = unpack('v', substr($kepala, 0x1E, 2))[1];
+
+        if ($pangkat !== 9 && $pangkat !== 12) {
+            return false; // Unknown layout: let the reader report it.
+        }
+
+        $sektor = 1 << $pangkat;
+
+        if ($ukuran < $sektor || ($ukuran - $sektor) % $sektor !== 0) {
+            return true;
+        }
+
+        $jumlahSektor = intdiv($ukuran - $sektor, $sektor);
+        $h = @fopen($jalur, 'rb');
+
+        if ($h === false) {
+            return false; // Unreadable here: let the reader report it.
+        }
+
+        try {
+            $urutan = 0;
+
+            foreach (unpack('V109', substr($kepala, 0x4C, 436)) as $fat) {
+                if ($fat >= 0xFFFFFFFA) {
+                    continue; // FREESECT / ENDOFCHAIN and other markers.
+                }
+
+                if ($fat >= $jumlahSektor) {
+                    return true; // A FAT sector itself lies past the end.
+                }
+
+                fseek($h, $sektor + $fat * $sektor);
+                $isi = (string) fread($h, $sektor);
+
+                if (strlen($isi) < $sektor) {
+                    return true;
+                }
+
+                // Every allocated sector, and every chain target, must exist in the file.
+                foreach (array_values(unpack('V*', $isi)) as $k => $nilai) {
+                    if ($nilai === 0xFFFFFFFF) {
+                        continue; // FREESECT: unallocated, may lie past the end.
+                    }
+
+                    $indeks = $urutan * intdiv($sektor, 4) + $k;
+
+                    if ($indeks >= $jumlahSektor || ($nilai < 0xFFFFFFFA && $nilai >= $jumlahSektor)) {
+                        return true;
+                    }
+                }
+
+                $urutan++;
+            }
+        } finally {
+            fclose($h);
+        }
+
+        return false;
     }
 
     /** Berkas OLE (paket OOXML bersandi)? Dicek dari 8 byte kepala, tanpa membuka. */
@@ -380,7 +463,7 @@ class PembacaXlsmWorkbook
             str_contains($pesan, 'Unsupported XLSX encryption profile') => [GagalBacaWorkbook::PROFIL_ENKRIPSI_DITOLAK, 'Profil enkripsi ditolak (bukan Agile AES/SHA, atau putaran kunci > '.self::SPIN_MAKS.').'],
             // Header enkripsi terpotong: biasanya download yang belum selesai.
             // Sandi belum dicoba sama sekali, jadi jangan suruh ganti sandi.
-            str_contains($pesan, 'Malformed XLSX encryption information') => [GagalBacaWorkbook::BERKAS_RUSAK, 'File tidak utuh (kemungkinan download terpotong). Sandi belum dicek. Download ulang file aslinya lalu upload lagi.'],
+            str_contains($pesan, 'Malformed XLSX encryption information') => [GagalBacaWorkbook::BERKAS_RUSAK, self::PESAN_TIDAK_UTUH],
             // Unknown failure: do not guess "corrupt" or "wrong password". Say what we know.
             default => [GagalBacaWorkbook::GAGAL_MUAT, 'Berkas gagal dibuka di server, bukan karena sandi. Coba upload lagi; kalau tetap gagal, laporkan ke admin.'],
         };
