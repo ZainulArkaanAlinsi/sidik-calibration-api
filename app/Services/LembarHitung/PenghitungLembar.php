@@ -55,6 +55,14 @@ final class PenghitungLembar
 
         $sel = $this->selModel($model);
         $this->periksaJangkar($ikat['jangkar'], $sel);
+
+        // `DATA_ACUAN_SUMBER=db`: tabel standar workbook tidak boleh menyimpang dari versi data acuan sesi.
+        $selisihAcuan = app(SelarasAcuanLembar::class)->periksa($sel);
+
+        if ($selisihAcuan !== []) {
+            throw new AcuanBedaDariWorkbook($selisihAcuan);
+        }
+
         $edit = $this->edit($ikat, $sesi, $pita, $sel);
 
         try {

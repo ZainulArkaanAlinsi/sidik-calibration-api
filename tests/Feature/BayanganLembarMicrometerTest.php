@@ -6,14 +6,17 @@ use App\Models\CalibrationSession;
 use App\Models\Equipment;
 use App\Models\FormulaVersion;
 use App\Models\Organization;
+use App\Models\PaketAcuanVersi;
 use App\Models\UncertaintyCalculation;
 use App\Models\User;
 use App\Models\WorkbookMaster;
+use App\Services\Acuan\SumberAcuan;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\TabelStandarMicrometer;
 use App\Services\LembarHitung\BayanganLembar;
 use App\Services\LembarHitung\LembarResmi;
 use App\Services\Studio\Hitung\SumberModelHitung;
+use App\Support\JsonKanonik;
 use App\Support\MicrometerMentah;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -382,6 +385,136 @@ class BayanganLembarMicrometerTest extends TestCase
         $jejak = $sesi->uncertaintyCalculations->first()->type_b_components;
 
         $this->assertNull(collect($jejak)->firstWhere('sumber', LembarResmi::MESIN));
+    }
+
+    /**
+     * Sumber `db`: impor versi 1 data acuan lab ini dari berkas JSON. `$sunting` (bila ada) mengubah isinya jadi
+     * versi 2 yang berlaku untuk sesi uji (2025-05-02).
+     *
+     * @param  (\Closure(array<string, mixed>): array<string, mixed>)|null  $sunting
+     */
+    private function acuanDb(?\Closure $sunting = null): void
+    {
+        SumberAcuan::lupakanCache();
+        $this->artisan('acuan:impor-awal', ['profil' => 'micrometer', '--organisasi' => $this->lab->id])->assertSuccessful();
+        $v1 = PaketAcuanVersi::query()->where('organization_id', $this->lab->id)->sole();
+
+        if ($sunting !== null) {
+            $kanonik = JsonKanonik::serialisasi($sunting($v1->isiTerurai()));
+            $v1->update(['status' => PaketAcuanVersi::STATUS_PENSIUN, 'berlaku_sampai' => $v1->berlaku_mulai]);
+            PaketAcuanVersi::create([
+                'paket_acuan_id' => $v1->paket_acuan_id, 'organization_id' => $v1->organization_id,
+                'jenis' => PaketAcuanVersi::JENIS_DATA, 'nomor_versi' => 2, 'status' => PaketAcuanVersi::STATUS_AKTIF,
+                'isi' => $kanonik, 'isi_sha256' => JsonKanonik::sha256($kanonik), 'skema_versi' => $v1->skema_versi,
+                'dasar_versi_id' => $v1->id, 'berlaku_mulai' => '2025-05-02',
+            ]);
+        }
+
+        config(['acuan.sumber' => 'db']);
+    }
+
+    /** @return list<string> */
+    private function sumberJejak(CalibrationSession $sesi): array
+    {
+        return array_column($sesi->uncertaintyCalculations->first()->type_b_components, 'sumber');
+    }
+
+    public function test_db_tabel_sama_dengan_workbook_paritas_lolos_dan_lembar_dipakai(): void
+    {
+        $this->impor();
+        $this->acuanDb();
+
+        $laporan = $this->laporan();
+
+        $this->assertSame('lolos', $laporan['status'], json_encode($laporan));
+        $this->assertSame([], $laporan['selisih']);
+        $this->assertSame(3, $laporan['titik_dibandingkan']);
+        $this->assertArrayNotHasKey('fallback_php', $laporan);
+        $this->assertSame(0, $this->aktifkan(), Artisan::output());
+
+        $baru = $this->kirim();
+
+        $this->assertContains(LembarResmi::MESIN, $this->sumberJejak($baru));
+        $this->assertNotContains('lembar_hitung_dilewati', $this->sumberJejak($baru));
+        $this->assertNotNull($baru->uncertaintyCalculations->first()->paket_acuan_versi_id);
+    }
+
+    public function test_db_balok_disunting_lembar_dilewati_hasil_ikut_db_dan_tercatat(): void
+    {
+        $this->impor();
+        $lama = $this->sesi->uncertaintyCalculations()->orderBy('titik_ke')->pluck('koreksi')->all();
+        $this->acuanDb(function (array $isi): array {
+            $isi['balok_ukur']['19.0'] = 19.00211;
+
+            return $isi;
+        });
+
+        $laporan = $this->laporan();
+
+        $this->assertSame('lolos', $laporan['status']);
+        $this->assertTrue($laporan['fallback_php']);
+        $this->assertSame([BayanganLembar::ACUAN_BEDA_WORKBOOK], $laporan['penyimpangan_tercatat']);
+        $this->assertStringContainsString('balok 19', implode(' ', $laporan['selisih_acuan']));
+        // Aktivasi tidak diblokir, dan gerbang melaporkan sesinya terbaca.
+        $kode = $this->aktifkan();
+        $keluaran = Artisan::output();
+        $this->assertSame(0, $kode, $keluaran);
+        $this->assertStringContainsString(BayanganLembar::ACUAN_BEDA_WORKBOOK, $keluaran);
+
+        $baru = $this->kirim();
+        $jejak = collect($baru->uncertaintyCalculations->first()->type_b_components)->firstWhere('sumber', 'lembar_hitung_dilewati');
+
+        // Tidak ada hitungan lembar bertabel lama: angka mengikuti versi DB, dan alasannya terbaca di jejak.
+        $this->assertNotContains(LembarResmi::MESIN, $this->sumberJejak($baru));
+        $this->assertNotNull($jejak);
+        $this->assertStringContainsString('balok 19', implode(' ', $jejak['selisih']));
+        $this->assertNotSame($lama, $baru->uncertaintyCalculations()->orderBy('titik_ke')->pluck('koreksi')->all());
+    }
+
+    public function test_db_tabel_workbook_beda_dari_db_dilewati(): void
+    {
+        // DB = JSON, tetapi workbook master memuat nilai terkoreksi lain untuk satu keping.
+        $this->impor(ubah: ['Standar_GB!R5' => 9.12345]);
+        $this->acuanDb();
+
+        $laporan = $this->laporan();
+
+        $this->assertTrue($laporan['fallback_php']);
+        $this->assertNotEmpty($laporan['selisih_acuan']);
+    }
+
+    public function test_db_bagian_lain_disunting_tangga_u_balok_dilewati(): void
+    {
+        $this->impor();
+        $this->acuanDb(function (array $isi): array {
+            $isi['ketidakpastian_balok_um']['aturan'][0]['u'] = 0.5;
+
+            return $isi;
+        });
+
+        $laporan = $this->laporan();
+
+        $this->assertTrue($laporan['fallback_php']);
+        $this->assertStringContainsString('ketidakpastian_balok_um', implode(' ', $laporan['selisih_acuan']));
+    }
+
+    public function test_sumber_json_tidak_memeriksa_tabel_workbook(): void
+    {
+        $this->impor(ubah: ['Standar_GB!R5' => 9.12345]);
+
+        $this->assertArrayNotHasKey('fallback_php', $this->laporan());
+    }
+
+    public function test_gerbang_tanpa_sesi_ditolak_juga_di_mode_db(): void
+    {
+        $this->impor();
+        $this->acuanDb();
+        $this->sesi->delete();
+
+        $kode = $this->aktifkan();
+        $keluaran = Artisan::output();
+        $this->assertSame(1, $kode, $keluaran);
+        $this->assertStringContainsString('belum punya sesi Micrometer', $keluaran);
     }
 
     private function lengkapiVarian(): void

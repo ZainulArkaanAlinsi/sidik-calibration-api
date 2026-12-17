@@ -28,6 +28,9 @@ final class BayanganLembar
 {
     public const TOLERANSI_RELATIF = 1e-12;
 
+    /** `DATA_ACUAN_SUMBER=db`: tabel standar workbook != versi data acuan sesi; lembar dilewati, profil PHP dipakai. */
+    public const ACUAN_BEDA_WORKBOOK = 'acuan_db_beda_workbook';
+
     public const LANTAI_CMC = 'lantai_cmc_cek_range';
 
     public const PANJANG_F61 = 'panjang_sensitivitas_f61';
@@ -55,13 +58,30 @@ final class BayanganLembar
     {
         $kepala = ['sesi_id' => (int) $sesi->id, 'nomor_sesi' => (string) $sesi->nomor_sesi];
 
+        // Versi data acuan yang SAMA dipakai kedua sisi (lembar memeriksa tabel standar workbook terhadapnya).
+        $pilihan = $this->acuan->untukSesiTersimpan($sesi);
+
         try {
-            $lembar = $this->lembar->hitung($sesi, 'micrometer', $batasDetik);
+            ['hasil' => $lembar] = $this->acuan->jalankanDengan($pilihan['versi'], fn (): array => $this->lembar->hitung($sesi, 'micrometer', $batasDetik), $sesi);
         } catch (GagalLembar $e) {
             return $kepala + ['status' => 'gagal', 'kode' => $e->kode, 'alasan' => $e->getMessage(), 'selisih' => []];
+        } catch (AcuanBedaDariWorkbook $e) {
+            // Aman, bukan salah: sesi ini dihitung profil PHP (versi DB). Tidak ada yang diadu, dan itu dilaporkan.
+            ['hasil' => $php] = $this->acuan->jalankanDengan($pilihan['versi'], fn (): array => $this->hitungPhp($sesi), $sesi);
+
+            return $kepala + [
+                'status' => 'lolos',
+                'kode' => self::ACUAN_BEDA_WORKBOOK,
+                'alasan' => $e->getMessage(),
+                'fallback_php' => true,
+                'titik_dibandingkan' => 0,
+                'catatan' => $php['catatan'],
+                'penyimpangan_tercatat' => [self::ACUAN_BEDA_WORKBOOK],
+                'selisih_acuan' => $e->selisih,
+                'selisih' => [],
+            ];
         }
 
-        $pilihan = $this->acuan->untukSesiTersimpan($sesi);
         ['hasil' => $php] = $this->acuan->jalankanDengan($pilihan['versi'], fn (): array => $this->hitungPhp($sesi), $sesi);
         $selisih = $this->adu($php, $lembar);
         $beda = array_filter($selisih, static fn (array $s): bool => $s['status'] === 'beda');

@@ -7,6 +7,7 @@ use App\Models\Formula;
 use App\Models\FormulaVersion;
 use App\Models\User;
 use App\Models\WorkbookMaster;
+use App\Services\Acuan\PenentuVersiAcuan;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Services\RumusKalibrasi;
@@ -31,6 +32,7 @@ class AktivasiLembar
         private readonly CalibrationProfileRegistry $registry,
         private readonly RumusKalibrasi $rumus,
         private readonly GerbangLembarWorkbook $gerbang,
+        private readonly PenentuVersiAcuan $acuan,
     ) {}
 
     /** @return array<string, mixed> */
@@ -76,11 +78,6 @@ class AktivasiLembar
 
             if ($kurang !== []) {
                 return $this->tolak('master_kurang', 'Master belum ada (atau ganda) untuk varian '.implode(', ', $kurang).'.', $baris, $varianLaporan);
-            }
-
-            // Lembar memakai tabel balok dari workbook, bukan versi data acuan.
-            if (config('acuan.sumber') === 'db') {
-                return $this->tolak('acuan_db', 'DATA_ACUAN_SUMBER=db belum didukung Lembar Hitung.', $baris, $varianLaporan);
             }
 
             $ekspresi = [
@@ -251,7 +248,9 @@ class AktivasiLembar
     private function aduResmi(CalibrationSession $sesi, CalibrationProfile $profil, FormulaVersion $calon, bool $harusSama): ?string
     {
         $siap = SiapHitungSesi::dari($sesi);
-        $hitung = static fn (): ?array => $profil->hitungPerGrup($siap, $sesi->equipment);
+        // Versi data acuan yang sama dengan jalur simpan (`DATA_ACUAN_SUMBER=db`); tanpa lingkup berkas JSON.
+        $versi = $this->acuan->untukSesiTersimpan($sesi)['versi'];
+        $hitung = fn (): ?array => $this->acuan->jalankanDengan($versi, fn (): ?array => $profil->hitungPerGrup($siap, $sesi->equipment), $sesi)['hasil'];
         $php = LembarResmi::dengan(false, $hitung);
         $lembar = LembarResmi::dengan($calon, $hitung);
 

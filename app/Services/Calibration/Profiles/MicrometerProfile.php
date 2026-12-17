@@ -1062,6 +1062,14 @@ class MicrometerProfile extends CalibrationProfile
             ];
         }
 
+        if (isset($hasil['lembar_dilewati'])) {
+            $budget[] = [
+                'sumber' => 'lembar_hitung_dilewati',
+                'keterangan' => (string) $hasil['lembar_dilewati'],
+                'selisih' => $hasil['lembar_dilewati_selisih'] ?? [],
+            ];
+        }
+
         $budget[] = $this->barisPerbandinganCmc(
             (float) $hasil['ketidakpastian_diperluas'],
             $hasil['pita_cmc']['u95_um'] ?? null,

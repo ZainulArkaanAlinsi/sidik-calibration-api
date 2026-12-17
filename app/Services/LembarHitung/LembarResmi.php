@@ -8,6 +8,7 @@ use App\Models\Formula;
 use App\Models\FormulaVersion;
 use App\Models\RawMeasurement;
 use App\Models\WorkbookMaster;
+use App\Services\Acuan\SumberAcuan;
 use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Services\Calibration\TabelStandarMicrometer;
 use App\Services\GumCalculator;
@@ -95,7 +96,12 @@ class LembarResmi
             throw new GagalLembar('pengikat_berubah', 'Pengikat sel berubah sejak versi rumus ini diaktifkan. Aktifkan versi baru.');
         }
 
-        $lembar = $this->hitungLembar($alat, $konteks, $masukan, $tanggal, $versi);
+        try {
+            $lembar = $this->hitungLembar($alat, $konteks, $masukan, $tanggal, $versi);
+        } catch (AcuanBedaDariWorkbook $e) {
+            // Tabel standar workbook != versi data acuan sesi: lembar tidak dipakai, profil PHP (versi DB) yang menghitung.
+            return $hasil + ['lembar_dilewati' => $e->getMessage(), 'lembar_dilewati_selisih' => $e->selisih];
+        }
         $angka = static function (mixed $v, string $nama): float {
             if (! is_int($v) && ! is_float($v)) {
                 throw new GagalLembar('keluaran_kosong', "Lembar tidak menghasilkan angka untuk {$nama}.");
@@ -192,6 +198,8 @@ class LembarResmi
             WorkbookMaster::query()->where('organization_id', $alat->organization_id)->where('kode_profil', 'micrometer')
                 ->where('aktif', true)->whereNull('diarsipkan_pada')->orderBy('id')->pluck('sha256', 'id')->all(),
             getenv('RENDER_GIT_COMMIT'),
+            // Isi data acuan yang berlaku untuk sesi ini: disunting = hitung ulang + periksa lagi.
+            app(SumberAcuan::class)->isi('micrometer', database_path('data/tabel-standar-micrometer.json')),
         ]));
 
         if (is_array($ada = Cache::get($kunci))) {
