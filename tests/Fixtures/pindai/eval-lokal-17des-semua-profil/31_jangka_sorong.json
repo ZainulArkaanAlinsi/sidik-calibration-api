@@ -1,0 +1,1329 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "jangka_sorong",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Vernier Caliper",
+  "t": "Calibration Work Sheet - Jangka Sorong",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Sigma-D",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     178,
+     321,
+     195,
+     431
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "SN-84930",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     206,
+     321,
+     223,
+     410
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "25,4",
+    "st": "dicoret_diganti",
+    "cf": 0.99,
+    "cr": true,
+    "bb": [
+     234,
+     357,
+     250,
+     394
+    ],
+    "sv": "25,0"
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "PT Contoh Satu",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     261,
+     321,
+     277,
+     446
+    ]
+   },
+   {
+    "k": "spesifikasi_alat.jangka_sorong.resolusi_mm",
+    "raw": "37,75",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     287,
+     322,
+     304,
+     374
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "13/11/2026",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     203,
+     668,
+     221,
+     768
+    ]
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "42",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     228,
+     668,
+     245,
+     699
+    ]
+   },
+   {
+    "k": "spesifikasi_alat.rentang_ukur",
+    "raw": "T-71",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     257,
+     669,
+     271,
+     712
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "outside",
+    "j": "Pengukuran Luar",
+    "h": [
+     "Titik",
+     "Nilai 1",
+     "Nilai 2",
+     "Nilai 3",
+     "Nilai 4",
+     "Nilai 5",
+     "Nilai 6"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "0",
+      "n": 1,
+      "ri": 1,
+      "raw": "-0,1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       372,
+       267,
+       388,
+       300
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "0",
+      "n": 2,
+      "ri": 1,
+      "raw": "-0,0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       373,
+       363,
+       388,
+       397
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "0",
+      "n": 3,
+      "ri": 1,
+      "raw": "-0,1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       373,
+       454,
+       389,
+       487
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 4",
+      "r": "0",
+      "n": 4,
+      "ri": 1,
+      "raw": "0,1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       373,
+       550,
+       387,
+       575
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 5",
+      "r": "0",
+      "n": 5,
+      "ri": 1,
+      "raw": "-0,0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       371,
+       647,
+       387,
+       678
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 6",
+      "r": "0",
+      "n": 6,
+      "ri": 1,
+      "raw": "-0,4",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       371,
+       739,
+       388,
+       775
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "25",
+      "n": 1,
+      "ri": 2,
+      "raw": "25,1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       403,
+       264,
+       417,
+       301
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "25",
+      "n": 2,
+      "ri": 2,
+      "raw": "24,9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       401,
+       363,
+       418,
+       398
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "25",
+      "n": 3,
+      "ri": 2,
+      "raw": "25,0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       402,
+       453,
+       417,
+       489
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 4",
+      "r": "25",
+      "n": 4,
+      "ri": 2,
+      "raw": "25,4",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       402,
+       551,
+       418,
+       586
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 5",
+      "r": "25",
+      "n": 5,
+      "ri": 2,
+      "raw": "25,4",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       401,
+       647,
+       418,
+       683
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 6",
+      "r": "25",
+      "n": 6,
+      "ri": 2,
+      "raw": "24,9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       401,
+       739,
+       418,
+       775
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "50",
+      "n": 1,
+      "ri": 3,
+      "raw": "50,2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       431,
+       263,
+       446,
+       300
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "50",
+      "n": 2,
+      "ri": 3,
+      "raw": "49,9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       430,
+       361,
+       446,
+       396
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "50",
+      "n": 3,
+      "ri": 3,
+      "raw": "49,9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       429,
+       455,
+       446,
+       488
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 4",
+      "r": "50",
+      "n": 4,
+      "ri": 3,
+      "raw": "49,9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       429,
+       551,
+       446,
+       585
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 5",
+      "r": "50",
+      "n": 5,
+      "ri": 3,
+      "raw": "49,8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       429,
+       647,
+       446,
+       679
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 6",
+      "r": "50",
+      "n": 6,
+      "ri": 3,
+      "raw": "50,0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       430,
+       739,
+       446,
+       775
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "100",
+      "n": 1,
+      "ri": 4,
+      "raw": "99,9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       458,
+       264,
+       475,
+       299
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "100",
+      "n": 2,
+      "ri": 4,
+      "raw": "99,9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       458,
+       359,
+       474,
+       395
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "100",
+      "n": 3,
+      "ri": 4,
+      "raw": "99,6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       458,
+       455,
+       475,
+       487
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 4",
+      "r": "100",
+      "n": 4,
+      "ri": 4,
+      "raw": "100,2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       457,
+       543,
+       475,
+       586
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 5",
+      "r": "100",
+      "n": 5,
+      "ri": 4,
+      "raw": "100,0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       457,
+       643,
+       474,
+       684
+      ]
+     }
+    ]
+   },
+   {
+    "k": "pra_pembacaan_outside",
+    "j": "Evaluasi Outside (pembacaan berulang di kapasitas)",
+    "h": [
+     "Titik",
+     "Nilai 1",
+     "Nilai 2",
+     "Nilai 3",
+     "Nilai 4",
+     "Nilai 5",
+     "Nilai 6"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "Evaluasi Outside",
+      "n": 1,
+      "ri": 0,
+      "raw": "67,6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       538,
+       266,
+       554,
+       300
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "Evaluasi Outside",
+      "n": 2,
+      "ri": 0,
+      "raw": "67,5",
+      "st": "dicoret_diganti",
+      "cf": 0.99,
+      "cr": true,
+      "bb": [
+       539,
+       355,
+       556,
+       429
+      ],
+      "sv": "67,8"
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "Evaluasi Outside",
+      "n": 3,
+      "ri": 0,
+      "raw": "68,2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       538,
+       454,
+       555,
+       488
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 5",
+      "r": "Evaluasi Outside",
+      "n": 5,
+      "ri": 0,
+      "raw": "63,6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       538,
+       642,
+       554,
+       679
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 6",
+      "r": "Evaluasi Outside",
+      "n": 6,
+      "ri": 0,
+      "raw": "65,5",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       537,
+       738,
+       555,
+       774
+      ]
+     }
+    ]
+   },
+   {
+    "k": "inside",
+    "j": "Pengukuran Dalam",
+    "h": [
+     "Titik",
+     "Nilai 1",
+     "Nilai 2",
+     "Nilai 3",
+     "Nilai 4",
+     "Nilai 5"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "0",
+      "n": 1,
+      "ri": 1,
+      "raw": "0,1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       624,
+       281,
+       639,
+       301
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "0",
+      "n": 2,
+      "ri": 1,
+      "raw": "-0,1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       623,
+       363,
+       639,
+       396
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "0",
+      "n": 3,
+      "ri": 1,
+      "raw": "0,0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       623,
+       456,
+       638,
+       477
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 4",
+      "r": "0",
+      "n": 4,
+      "ri": 1,
+      "raw": "0,0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       622,
+       551,
+       638,
+       573
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 5",
+      "r": "0",
+      "n": 5,
+      "ri": 1,
+      "raw": "0,1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       623,
+       648,
+       638,
+       670
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "25",
+      "n": 1,
+      "ri": 2,
+      "raw": "24,8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       652,
+       280,
+       668,
+       316
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "25",
+      "n": 2,
+      "ri": 2,
+      "raw": "25,0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       651,
+       363,
+       667,
+       398
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "25",
+      "n": 3,
+      "ri": 2,
+      "raw": "25,3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       650,
+       453,
+       666,
+       488
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 4",
+      "r": "25",
+      "n": 4,
+      "ri": 2,
+      "raw": "25,3",
+      "st": "dicoret_diganti",
+      "cf": 0.99,
+      "cr": true,
+      "bb": [
+       650,
+       542,
+       668,
+       614
+      ],
+      "sv": "25,6"
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 5",
+      "r": "25",
+      "n": 5,
+      "ri": 2,
+      "raw": "24,9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       651,
+       647,
+       668,
+       683
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "50",
+      "n": 1,
+      "ri": 3,
+      "raw": "50,4",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       679,
+       280,
+       695,
+       315
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "50",
+      "n": 2,
+      "ri": 3,
+      "raw": "49,5",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       679,
+       363,
+       695,
+       398
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "50",
+      "n": 3,
+      "ri": 3,
+      "raw": "50,1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       679,
+       455,
+       695,
+       487
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 4",
+      "r": "50",
+      "n": 4,
+      "ri": 3,
+      "raw": "50,2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       679,
+       551,
+       695,
+       584
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 5",
+      "r": "50",
+      "n": 5,
+      "ri": 3,
+      "raw": "49,9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       678,
+       648,
+       695,
+       680
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "100",
+      "n": 1,
+      "ri": 4,
+      "raw": "100,4",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       706,
+       280,
+       723,
+       323
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "100",
+      "n": 3,
+      "ri": 4,
+      "raw": "99,9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       706,
+       455,
+       723,
+       487
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 4",
+      "r": "100",
+      "n": 4,
+      "ri": 4,
+      "raw": "99,9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       706,
+       551,
+       723,
+       584
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 5",
+      "r": "100",
+      "n": 5,
+      "ri": 4,
+      "raw": "100,0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       706,
+       643,
+       723,
+       683
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Sigma-D",
+   "alat_model": null,
+   "alat_serial_number": "SN-84930",
+   "tanggal_kalibrasi": "13/11/2026",
+   "suhu_awal": "25,4",
+   "kelembaban_awal": "42",
+   "pemilik_nama": "PT Contoh Satu",
+   "spesifikasi_alat.rentang_ukur": "T-71",
+   "spesifikasi_alat.jangka_sorong.resolusi_mm": "37,75"
+  },
+  "t": [
+   [
+    "outside",
+    "0",
+    "pembacaan",
+    1,
+    "-0,1"
+   ],
+   [
+    "outside",
+    "0",
+    "pembacaan",
+    2,
+    "-0,0"
+   ],
+   [
+    "outside",
+    "0",
+    "pembacaan",
+    3,
+    "-0,1"
+   ],
+   [
+    "outside",
+    "0",
+    "pembacaan",
+    4,
+    "0,1"
+   ],
+   [
+    "outside",
+    "0",
+    "pembacaan",
+    5,
+    "-0,0"
+   ],
+   [
+    "outside",
+    "0",
+    "pembacaan",
+    6,
+    "-0,4"
+   ],
+   [
+    "outside",
+    "25",
+    "pembacaan",
+    1,
+    "25,1"
+   ],
+   [
+    "outside",
+    "25",
+    "pembacaan",
+    2,
+    "24,9"
+   ],
+   [
+    "outside",
+    "25",
+    "pembacaan",
+    3,
+    "25,0"
+   ],
+   [
+    "outside",
+    "25",
+    "pembacaan",
+    4,
+    "25,4"
+   ],
+   [
+    "outside",
+    "25",
+    "pembacaan",
+    5,
+    "25,4"
+   ],
+   [
+    "outside",
+    "25",
+    "pembacaan",
+    6,
+    "24,9"
+   ],
+   [
+    "outside",
+    "50",
+    "pembacaan",
+    1,
+    "50,2"
+   ],
+   [
+    "outside",
+    "50",
+    "pembacaan",
+    2,
+    "49,9"
+   ],
+   [
+    "outside",
+    "50",
+    "pembacaan",
+    3,
+    "49,9"
+   ],
+   [
+    "outside",
+    "50",
+    "pembacaan",
+    4,
+    "49,9"
+   ],
+   [
+    "outside",
+    "50",
+    "pembacaan",
+    5,
+    "49,8"
+   ],
+   [
+    "outside",
+    "50",
+    "pembacaan",
+    6,
+    "50,0"
+   ],
+   [
+    "outside",
+    "100",
+    "pembacaan",
+    1,
+    "99,9"
+   ],
+   [
+    "outside",
+    "100",
+    "pembacaan",
+    2,
+    "99,9"
+   ],
+   [
+    "outside",
+    "100",
+    "pembacaan",
+    3,
+    "99,6"
+   ],
+   [
+    "outside",
+    "100",
+    "pembacaan",
+    4,
+    "100,2"
+   ],
+   [
+    "outside",
+    "100",
+    "pembacaan",
+    5,
+    "100,0"
+   ],
+   [
+    "outside",
+    "100",
+    "pembacaan",
+    6,
+    null
+   ],
+   [
+    "pra_pembacaan_outside",
+    "Evaluasi Outside",
+    "pembacaan",
+    1,
+    "67,6"
+   ],
+   [
+    "pra_pembacaan_outside",
+    "Evaluasi Outside",
+    "pembacaan",
+    2,
+    "67,5"
+   ],
+   [
+    "pra_pembacaan_outside",
+    "Evaluasi Outside",
+    "pembacaan",
+    3,
+    "68,2"
+   ],
+   [
+    "pra_pembacaan_outside",
+    "Evaluasi Outside",
+    "pembacaan",
+    4,
+    null
+   ],
+   [
+    "pra_pembacaan_outside",
+    "Evaluasi Outside",
+    "pembacaan",
+    5,
+    "63,6"
+   ],
+   [
+    "pra_pembacaan_outside",
+    "Evaluasi Outside",
+    "pembacaan",
+    6,
+    "65,5"
+   ],
+   [
+    "inside",
+    "0",
+    "pembacaan",
+    1,
+    "0,1"
+   ],
+   [
+    "inside",
+    "0",
+    "pembacaan",
+    2,
+    "-0,1"
+   ],
+   [
+    "inside",
+    "0",
+    "pembacaan",
+    3,
+    "0,0"
+   ],
+   [
+    "inside",
+    "0",
+    "pembacaan",
+    4,
+    "0,0"
+   ],
+   [
+    "inside",
+    "0",
+    "pembacaan",
+    5,
+    "0,1"
+   ],
+   [
+    "inside",
+    "25",
+    "pembacaan",
+    1,
+    "24,8"
+   ],
+   [
+    "inside",
+    "25",
+    "pembacaan",
+    2,
+    "25,0"
+   ],
+   [
+    "inside",
+    "25",
+    "pembacaan",
+    3,
+    "25,3"
+   ],
+   [
+    "inside",
+    "25",
+    "pembacaan",
+    4,
+    "25,3"
+   ],
+   [
+    "inside",
+    "25",
+    "pembacaan",
+    5,
+    "24,9"
+   ],
+   [
+    "inside",
+    "50",
+    "pembacaan",
+    1,
+    "50,4"
+   ],
+   [
+    "inside",
+    "50",
+    "pembacaan",
+    2,
+    "49,5"
+   ],
+   [
+    "inside",
+    "50",
+    "pembacaan",
+    3,
+    "50,1"
+   ],
+   [
+    "inside",
+    "50",
+    "pembacaan",
+    4,
+    "50,2"
+   ],
+   [
+    "inside",
+    "50",
+    "pembacaan",
+    5,
+    "49,9"
+   ],
+   [
+    "inside",
+    "100",
+    "pembacaan",
+    1,
+    "100,4"
+   ],
+   [
+    "inside",
+    "100",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "inside",
+    "100",
+    "pembacaan",
+    3,
+    "99,9"
+   ],
+   [
+    "inside",
+    "100",
+    "pembacaan",
+    4,
+    "99,9"
+   ],
+   [
+    "inside",
+    "100",
+    "pembacaan",
+    5,
+    "100,0"
+   ]
+  ]
+ }
+}

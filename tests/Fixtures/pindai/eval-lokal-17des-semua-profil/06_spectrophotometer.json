@@ -1,0 +1,1203 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "spectrophotometer",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Spectrophotometer",
+  "t": "SIDIK-FM-CAL (sintetis)",
+  "f": [
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "11/11/2026",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     179,
+     663,
+     196,
+     762
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "24,0",
+    "st": "dicoret_diganti",
+    "cf": 0.95,
+    "cr": true,
+    "bb": [
+     206,
+     329,
+     219,
+     362
+    ],
+    "sv": "24,0"
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "56",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     204,
+     668,
+     216,
+     686
+    ]
+   },
+   {
+    "k": "suhu_akhir",
+    "raw": "24,5",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     205,
+     368,
+     219,
+     401
+    ]
+   },
+   {
+    "k": "kelembaban_akhir",
+    "raw": "55,0",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     227,
+     669,
+     241,
+     706
+    ]
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "CV Sampel Dua",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     229,
+     332,
+     244,
+     442
+    ]
+   },
+   {
+    "k": "spesifikasi_alat.resolusi_transmitan",
+    "raw": "T-81",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     255,
+     331,
+     269,
+     372
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "SN-61175",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     179,
+     331,
+     196,
+     404
+    ]
+   },
+   {
+    "k": "alat_merk",
+    "raw": "Omega-C",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     155,
+     331,
+     171,
+     407
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "holmium",
+    "j": "Wavelength (nm) - Holmium",
+    "h": [
+     "Titik",
+     "nm 1",
+     "nm 2",
+     "nm 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "nm 1",
+      "r": "279,6",
+      "n": 1,
+      "ri": 1,
+      "raw": "279,5",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       357,
+       342,
+       370,
+       378
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 2",
+      "r": "279,6",
+      "n": 2,
+      "ri": 1,
+      "raw": "279,6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       357,
+       502,
+       370,
+       539
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 3",
+      "r": "279,6",
+      "n": 3,
+      "ri": 1,
+      "raw": "279,4",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       357,
+       668,
+       370,
+       706
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 1",
+      "r": "334,0",
+      "n": 1,
+      "ri": 3,
+      "raw": "334,2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       408,
+       342,
+       421,
+       381
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 2",
+      "r": "334,0",
+      "n": 2,
+      "ri": 3,
+      "raw": "334,0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       408,
+       503,
+       421,
+       541
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 1",
+      "r": "360,9",
+      "n": 1,
+      "ri": 4,
+      "raw": "361,2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       434,
+       343,
+       446,
+       379
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 2",
+      "r": "360,9",
+      "n": 2,
+      "ri": 4,
+      "raw": "360,8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       434,
+       503,
+       446,
+       540
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 3",
+      "r": "360,9",
+      "n": 3,
+      "ri": 4,
+      "raw": "361,4",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       434,
+       668,
+       447,
+       705
+      ]
+     }
+    ]
+   },
+   {
+    "k": "didynium",
+    "j": "Wavelength (nm) - Didynium",
+    "h": [
+     "Titik",
+     "nm 1",
+     "nm 2",
+     "nm 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "nm 1",
+      "r": "475,2",
+      "n": 1,
+      "ri": 1,
+      "raw": "475,3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       513,
+       339,
+       525,
+       378
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 2",
+      "r": "475,2",
+      "n": 2,
+      "ri": 1,
+      "raw": "475,3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       511,
+       503,
+       524,
+       540
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 1",
+      "r": "513,7",
+      "n": 1,
+      "ri": 2,
+      "raw": "513,8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       538,
+       339,
+       552,
+       377
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 2",
+      "r": "513,7",
+      "n": 2,
+      "ri": 2,
+      "raw": "513,6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       538,
+       503,
+       550,
+       538
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 1",
+      "r": "529,7",
+      "n": 1,
+      "ri": 3,
+      "raw": "529,7",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       562,
+       339,
+       576,
+       377
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 2",
+      "r": "529,7",
+      "n": 2,
+      "ri": 3,
+      "raw": "529,3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       562,
+       503,
+       575,
+       541
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 3",
+      "r": "529,7",
+      "n": 3,
+      "ri": 3,
+      "raw": "529,8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       562,
+       668,
+       576,
+       706
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 1",
+      "r": "572,7",
+      "n": 1,
+      "ri": 4,
+      "raw": "573,1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       588,
+       338,
+       602,
+       376
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 2",
+      "r": "572,7",
+      "n": 2,
+      "ri": 4,
+      "raw": "572,1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       588,
+       502,
+       600,
+       539
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "nm 3",
+      "r": "572,7",
+      "n": 3,
+      "ri": 4,
+      "raw": "572,8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       588,
+       667,
+       602,
+       705
+      ]
+     }
+    ]
+   },
+   {
+    "k": "akurasi_transmitan",
+    "j": "Neutral Filter (%T)",
+    "h": [
+     "Titik",
+     "%T 1",
+     "%T 2",
+     "%T 3",
+     "%T 4",
+     "%T 5",
+     "%T 6"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "%T 1",
+      "r": "0,0",
+      "n": 1,
+      "ri": 1,
+      "raw": "0,3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       643,
+       266,
+       655,
+       292
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 2",
+      "r": "0,0",
+      "n": 2,
+      "ri": 1,
+      "raw": "-0,1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       643,
+       360,
+       656,
+       389
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 3",
+      "r": "0,0",
+      "n": 3,
+      "ri": 1,
+      "raw": "-0,1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       642,
+       457,
+       655,
+       487
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 4",
+      "r": "0,0",
+      "n": 4,
+      "ri": 1,
+      "raw": "-0,1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       643,
+       553,
+       655,
+       582
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 5",
+      "r": "0,0",
+      "n": 5,
+      "ri": 1,
+      "raw": "-0,2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       643,
+       649,
+       655,
+       680
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 6",
+      "r": "0,0",
+      "n": 6,
+      "ri": 1,
+      "raw": "-0,0",
+      "st": "dicoret_diganti",
+      "cf": 0.95,
+      "cr": true,
+      "bb": [
+       642,
+       747,
+       655,
+       786
+      ],
+      "sv": "0,3"
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 1",
+      "r": "9,9",
+      "n": 1,
+      "ri": 2,
+      "raw": "10,0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       669,
+       260,
+       681,
+       297
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 2",
+      "r": "9,9",
+      "n": 2,
+      "ri": 2,
+      "raw": "9,9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       669,
+       360,
+       680,
+       383
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 3",
+      "r": "9,9",
+      "n": 3,
+      "ri": 2,
+      "raw": "9,8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       668,
+       456,
+       680,
+       482
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 4",
+      "r": "9,9",
+      "n": 4,
+      "ri": 2,
+      "raw": "9,9",
+      "st": "dicoret_diganti",
+      "cf": 0.95,
+      "cr": true,
+      "bb": [
+       667,
+       545,
+       680,
+       599
+      ],
+      "sv": "9,2"
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 5",
+      "r": "9,9",
+      "n": 5,
+      "ri": 2,
+      "raw": "9,9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       667,
+       648,
+       680,
+       672
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 6",
+      "r": "9,9",
+      "n": 6,
+      "ri": 2,
+      "raw": "10,0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       666,
+       740,
+       680,
+       777
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 1",
+      "r": "20,0",
+      "n": 1,
+      "ri": 3,
+      "raw": "20,4",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       693,
+       260,
+       706,
+       298
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 2",
+      "r": "20,0",
+      "n": 2,
+      "ri": 3,
+      "raw": "19,7",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       694,
+       359,
+       706,
+       397
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 3",
+      "r": "20,0",
+      "n": 3,
+      "ri": 3,
+      "raw": "20,2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       693,
+       455,
+       706,
+       492
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 4",
+      "r": "20,0",
+      "n": 4,
+      "ri": 3,
+      "raw": "20,0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       693,
+       549,
+       706,
+       588
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 5",
+      "r": "20,0",
+      "n": 5,
+      "ri": 3,
+      "raw": "19,5",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       692,
+       646,
+       705,
+       682
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 6",
+      "r": "20,0",
+      "n": 6,
+      "ri": 3,
+      "raw": "20,3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       692,
+       739,
+       706,
+       777
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 1",
+      "r": "30,1",
+      "n": 1,
+      "ri": 4,
+      "raw": "29,9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       719,
+       259,
+       732,
+       297
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 2",
+      "r": "30,1",
+      "n": 2,
+      "ri": 4,
+      "raw": "30,2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       719,
+       359,
+       732,
+       396
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 5",
+      "r": "30,1",
+      "n": 5,
+      "ri": 4,
+      "raw": "30,3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       719,
+       645,
+       732,
+       682
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "%T 6",
+      "r": "30,1",
+      "n": 6,
+      "ri": 4,
+      "raw": "30,2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       718,
+       739,
+       732,
+       776
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Omega-C",
+   "alat_model": null,
+   "alat_serial_number": "SN-61175",
+   "tanggal_kalibrasi": "11/11/2026",
+   "kelembaban_awal": "56",
+   "pemilik_nama": "CV Sampel Dua",
+   "kelembaban_akhir": "55,0",
+   "spesifikasi_alat.resolusi_transmitan": "T-81"
+  },
+  "t": [
+   [
+    "holmium",
+    "279,6",
+    "pembacaan",
+    1,
+    "279,5"
+   ],
+   [
+    "holmium",
+    "279,6",
+    "pembacaan",
+    2,
+    "279,6"
+   ],
+   [
+    "holmium",
+    "279,6",
+    "pembacaan",
+    3,
+    "279,4"
+   ],
+   [
+    "holmium",
+    "287,7",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "holmium",
+    "287,7",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "holmium",
+    "287,7",
+    "pembacaan",
+    3,
+    null
+   ],
+   [
+    "holmium",
+    "334,0",
+    "pembacaan",
+    1,
+    "334,2"
+   ],
+   [
+    "holmium",
+    "334,0",
+    "pembacaan",
+    2,
+    "334,0"
+   ],
+   [
+    "holmium",
+    "334,0",
+    "pembacaan",
+    3,
+    null
+   ],
+   [
+    "holmium",
+    "360,9",
+    "pembacaan",
+    1,
+    "361,2"
+   ],
+   [
+    "holmium",
+    "360,9",
+    "pembacaan",
+    2,
+    "360,8"
+   ],
+   [
+    "holmium",
+    "360,9",
+    "pembacaan",
+    3,
+    "361,4"
+   ],
+   [
+    "didynium",
+    "475,2",
+    "pembacaan",
+    1,
+    "475,3"
+   ],
+   [
+    "didynium",
+    "475,2",
+    "pembacaan",
+    2,
+    "475,3"
+   ],
+   [
+    "didynium",
+    "475,2",
+    "pembacaan",
+    3,
+    null
+   ],
+   [
+    "didynium",
+    "513,7",
+    "pembacaan",
+    1,
+    "513,8"
+   ],
+   [
+    "didynium",
+    "513,7",
+    "pembacaan",
+    2,
+    "513,6"
+   ],
+   [
+    "didynium",
+    "513,7",
+    "pembacaan",
+    3,
+    null
+   ],
+   [
+    "didynium",
+    "529,7",
+    "pembacaan",
+    1,
+    "529,7"
+   ],
+   [
+    "didynium",
+    "529,7",
+    "pembacaan",
+    2,
+    "529,3"
+   ],
+   [
+    "didynium",
+    "529,7",
+    "pembacaan",
+    3,
+    "529,8"
+   ],
+   [
+    "didynium",
+    "572,7",
+    "pembacaan",
+    1,
+    "573,1"
+   ],
+   [
+    "didynium",
+    "572,7",
+    "pembacaan",
+    2,
+    "572,1"
+   ],
+   [
+    "didynium",
+    "572,7",
+    "pembacaan",
+    3,
+    "572,8"
+   ],
+   [
+    "akurasi_transmitan",
+    "0,0",
+    "pembacaan",
+    1,
+    "0,3"
+   ],
+   [
+    "akurasi_transmitan",
+    "0,0",
+    "pembacaan",
+    2,
+    "-0,1"
+   ],
+   [
+    "akurasi_transmitan",
+    "0,0",
+    "pembacaan",
+    3,
+    "-0,1"
+   ],
+   [
+    "akurasi_transmitan",
+    "0,0",
+    "pembacaan",
+    4,
+    "-0,1"
+   ],
+   [
+    "akurasi_transmitan",
+    "0,0",
+    "pembacaan",
+    5,
+    "-0,2"
+   ],
+   [
+    "akurasi_transmitan",
+    "0,0",
+    "pembacaan",
+    6,
+    "-0,0"
+   ],
+   [
+    "akurasi_transmitan",
+    "9,9",
+    "pembacaan",
+    1,
+    "10,0"
+   ],
+   [
+    "akurasi_transmitan",
+    "9,9",
+    "pembacaan",
+    2,
+    "9,9"
+   ],
+   [
+    "akurasi_transmitan",
+    "9,9",
+    "pembacaan",
+    3,
+    "9,8"
+   ],
+   [
+    "akurasi_transmitan",
+    "9,9",
+    "pembacaan",
+    4,
+    "9,9"
+   ],
+   [
+    "akurasi_transmitan",
+    "9,9",
+    "pembacaan",
+    5,
+    "9,9"
+   ],
+   [
+    "akurasi_transmitan",
+    "9,9",
+    "pembacaan",
+    6,
+    "10,0"
+   ],
+   [
+    "akurasi_transmitan",
+    "20,0",
+    "pembacaan",
+    1,
+    "20,4"
+   ],
+   [
+    "akurasi_transmitan",
+    "20,0",
+    "pembacaan",
+    2,
+    "19,7"
+   ],
+   [
+    "akurasi_transmitan",
+    "20,0",
+    "pembacaan",
+    3,
+    "20,2"
+   ],
+   [
+    "akurasi_transmitan",
+    "20,0",
+    "pembacaan",
+    4,
+    "20,0"
+   ],
+   [
+    "akurasi_transmitan",
+    "20,0",
+    "pembacaan",
+    5,
+    "19,5"
+   ],
+   [
+    "akurasi_transmitan",
+    "20,0",
+    "pembacaan",
+    6,
+    "20,3"
+   ],
+   [
+    "akurasi_transmitan",
+    "30,1",
+    "pembacaan",
+    1,
+    "29,9"
+   ],
+   [
+    "akurasi_transmitan",
+    "30,1",
+    "pembacaan",
+    2,
+    "30,2"
+   ],
+   [
+    "akurasi_transmitan",
+    "30,1",
+    "pembacaan",
+    3,
+    null
+   ],
+   [
+    "akurasi_transmitan",
+    "30,1",
+    "pembacaan",
+    4,
+    null
+   ],
+   [
+    "akurasi_transmitan",
+    "30,1",
+    "pembacaan",
+    5,
+    "30,3"
+   ],
+   [
+    "akurasi_transmitan",
+    "30,1",
+    "pembacaan",
+    6,
+    "30,2"
+   ]
+  ]
+ }
+}

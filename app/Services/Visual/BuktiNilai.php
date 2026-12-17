@@ -109,7 +109,10 @@ class BuktiNilai
             $alasan[] = 'coretan';
         }
 
-        return ['raw_text' => $raw, 'nilai' => $nilai, 'status' => $status, 'confidence' => $cf, 'bbox' => $bbox, 'ragu' => $alasan !== [], 'alasan' => $alasan];
+        // Teks yang dicoret tetap disimpan sebagai bukti (tidak pernah jadi nilai); hanya bila model menyebutnya.
+        $dicoret = is_string($mentah['sv'] ?? null) && trim($mentah['sv']) !== '' && $status === self::DICORET ? ['dicoret_teks' => mb_substr(trim($mentah['sv']), 0, 60)] : [];
+
+        return ['raw_text' => $raw, 'nilai' => $nilai, 'status' => $status, 'confidence' => $cf, 'bbox' => $bbox, 'ragu' => $alasan !== [], 'alasan' => $alasan] + $dicoret;
     }
 
     /** Teks angka murni -> float, atau null. Teks asli tidak diubah oleh pemanggil. */

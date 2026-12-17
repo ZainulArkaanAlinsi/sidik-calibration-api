@@ -1,0 +1,731 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "autoclave",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Autoklaf",
+  "t": "Calibration Worksheet - Autoclave",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Zeta-B",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     223,
+     322,
+     238,
+     387
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "SN-22615",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     259,
+     322,
+     272,
+     412
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "22.6",
+    "st": "dicoret_diganti",
+    "cf": 0.95,
+    "cr": true,
+    "bb": [
+     290,
+     361,
+     303,
+     401
+    ],
+    "sv": "22.1"
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "RS Fiktif Sehat",
+    "st": "terbaca",
+    "cf": 0.94,
+    "cr": false,
+    "bb": [
+     322,
+     324,
+     339,
+     466
+    ]
+   },
+   {
+    "k": "range_tekanan",
+    "raw": "36.0",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     358,
+     325,
+     370,
+     366
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "05/11/2026",
+    "st": "terbaca",
+    "cf": 0.97,
+    "cr": false,
+    "bb": [
+     254,
+     663,
+     270,
+     772
+    ]
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "51",
+    "st": "terbaca",
+    "cf": 0.97,
+    "cr": false,
+    "bb": [
+     287,
+     663,
+     300,
+     686
+    ]
+   },
+   {
+    "k": "set_point",
+    "raw": "26.1",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     319,
+     664,
+     333,
+     704
+    ]
+   },
+   {
+    "k": "#2",
+    "raw": "0.01",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     467,
+     390,
+     479,
+     426
+    ]
+   },
+   {
+    "k": "#3",
+    "raw": "-0.02",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     467,
+     504,
+     479,
+     547
+    ]
+   },
+   {
+    "k": "#5",
+    "raw": "0.04",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     465,
+     721,
+     477,
+     759
+    ]
+   },
+   {
+    "k": "#6",
+    "raw": "-0.00",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     502,
+     284,
+     515,
+     325
+    ]
+   },
+   {
+    "k": "#7",
+    "raw": "-0.01",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     503,
+     394,
+     514,
+     435
+    ]
+   },
+   {
+    "k": "#8",
+    "raw": "-0.03",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     501,
+     504,
+     514,
+     546
+    ]
+   },
+   {
+    "k": "#9",
+    "raw": "0.02",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     502,
+     612,
+     512,
+     650
+    ]
+   },
+   {
+    "k": "#11",
+    "raw": "-0.05",
+    "st": "dicoret_diganti",
+    "cf": 0.94,
+    "cr": true,
+    "bb": [
+     537,
+     330,
+     549,
+     368
+    ],
+    "sv": "-0.08"
+   },
+   {
+    "k": "#12",
+    "raw": "-0.01",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     536,
+     394,
+     547,
+     436
+    ]
+   },
+   {
+    "k": "#14",
+    "raw": "-0.01",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     535,
+     615,
+     545,
+     658
+    ]
+   },
+   {
+    "k": "#15",
+    "raw": "0.02",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     535,
+     723,
+     545,
+     760
+    ]
+   },
+   {
+    "k": "#16",
+    "raw": "0.00",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     572,
+     283,
+     584,
+     321
+    ]
+   },
+   {
+    "k": "#17",
+    "raw": "-0.04",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     571,
+     394,
+     583,
+     436
+    ]
+   },
+   {
+    "k": "#19",
+    "raw": "0.00",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     570,
+     614,
+     581,
+     651
+    ]
+   },
+   {
+    "k": "#20",
+    "raw": "0.03",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     569,
+     723,
+     580,
+     761
+    ]
+   },
+   {
+    "k": "#21",
+    "raw": "0.05",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     606,
+     283,
+     618,
+     320
+    ]
+   },
+   {
+    "k": "#23",
+    "raw": "0.00",
+    "st": "dicoret_diganti",
+    "cf": 0.94,
+    "cr": true,
+    "bb": [
+     605,
+     541,
+     616,
+     577
+    ],
+    "sv": "0.03"
+   },
+   {
+    "k": "#24",
+    "raw": "0.03",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     603,
+     615,
+     615,
+     653
+    ]
+   },
+   {
+    "k": "#25",
+    "raw": "-0.00",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     603,
+     728,
+     614,
+     769
+    ]
+   },
+   {
+    "k": "#26",
+    "raw": "-0.02",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     640,
+     285,
+     651,
+     327
+    ]
+   },
+   {
+    "k": "#28",
+    "raw": "0.00",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     639,
+     505,
+     651,
+     543
+    ]
+   },
+   {
+    "k": "#29",
+    "raw": "0.01",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     638,
+     616,
+     648,
+     653
+    ]
+   },
+   {
+    "k": "#30",
+    "raw": "-0.02",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     637,
+     729,
+     648,
+     771
+    ]
+   },
+   {
+    "k": "#31",
+    "raw": "0.04",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     675,
+     285,
+     687,
+     322
+    ]
+   },
+   {
+    "k": "#32",
+    "raw": "0.01",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     675,
+     395,
+     686,
+     432
+    ]
+   },
+   {
+    "k": "#33",
+    "raw": "0.02",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     674,
+     505,
+     685,
+     542
+    ]
+   },
+   {
+    "k": "#35",
+    "raw": "-0.00",
+    "st": "terbaca",
+    "cf": 0.96,
+    "cr": false,
+    "bb": [
+     672,
+     730,
+     683,
+     772
+    ]
+   }
+  ],
+  "tb": []
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Zeta-B",
+   "alat_model": null,
+   "alat_serial_number": "SN-22615",
+   "tanggal_kalibrasi": "05/11/2026",
+   "suhu_awal": "22.6",
+   "kelembaban_awal": "51",
+   "pemilik_nama": "RS Fiktif Sehat",
+   "set_point": "26.1",
+   "range_tekanan": "36.0"
+  },
+  "t": [
+   [
+    "sesudah_adjustment",
+    "Time",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "Time",
+    "pembacaan",
+    2,
+    "0.01"
+   ],
+   [
+    "sesudah_adjustment",
+    "Time",
+    "pembacaan",
+    3,
+    "-0.02"
+   ],
+   [
+    "sesudah_adjustment",
+    "Time",
+    "pembacaan",
+    4,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "Time",
+    "pembacaan",
+    5,
+    "0.04"
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 1",
+    "pembacaan",
+    1,
+    "-0.00"
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 1",
+    "pembacaan",
+    2,
+    "-0.01"
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 1",
+    "pembacaan",
+    3,
+    "-0.03"
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 1",
+    "pembacaan",
+    4,
+    "0.02"
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 1",
+    "pembacaan",
+    5,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 2",
+    "pembacaan",
+    1,
+    "-0.05"
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 2",
+    "pembacaan",
+    2,
+    "-0.01"
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 2",
+    "pembacaan",
+    3,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 2",
+    "pembacaan",
+    4,
+    "-0.01"
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 2",
+    "pembacaan",
+    5,
+    "0.02"
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 3",
+    "pembacaan",
+    1,
+    "0.00"
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 3",
+    "pembacaan",
+    2,
+    "-0.04"
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 3",
+    "pembacaan",
+    3,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 3",
+    "pembacaan",
+    4,
+    "0.00"
+   ],
+   [
+    "sesudah_adjustment",
+    "Temp. Disk 3",
+    "pembacaan",
+    5,
+    "0.03"
+   ],
+   [
+    "sesudah_adjustment",
+    "Indikator Suhu",
+    "pembacaan",
+    1,
+    "0.05"
+   ],
+   [
+    "sesudah_adjustment",
+    "Indikator Suhu",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "Indikator Suhu",
+    "pembacaan",
+    3,
+    "0.00"
+   ],
+   [
+    "sesudah_adjustment",
+    "Indikator Suhu",
+    "pembacaan",
+    4,
+    "0.03"
+   ],
+   [
+    "sesudah_adjustment",
+    "Indikator Suhu",
+    "pembacaan",
+    5,
+    "-0.00"
+   ],
+   [
+    "sesudah_adjustment",
+    "Indikator Pressure",
+    "pembacaan",
+    1,
+    "-0.02"
+   ],
+   [
+    "sesudah_adjustment",
+    "Indikator Pressure",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "Indikator Pressure",
+    "pembacaan",
+    3,
+    "0.00"
+   ],
+   [
+    "sesudah_adjustment",
+    "Indikator Pressure",
+    "pembacaan",
+    4,
+    "0.01"
+   ],
+   [
+    "sesudah_adjustment",
+    "Indikator Pressure",
+    "pembacaan",
+    5,
+    "-0.02"
+   ],
+   [
+    "sesudah_adjustment",
+    "Tekanan atm awal",
+    "pembacaan",
+    1,
+    "0.04"
+   ],
+   [
+    "sesudah_adjustment",
+    "Tekanan atm awal",
+    "pembacaan",
+    2,
+    "0.01"
+   ],
+   [
+    "sesudah_adjustment",
+    "Tekanan atm awal",
+    "pembacaan",
+    3,
+    "0.02"
+   ],
+   [
+    "sesudah_adjustment",
+    "Tekanan atm awal",
+    "pembacaan",
+    4,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "Tekanan atm awal",
+    "pembacaan",
+    5,
+    "-0.00"
+   ]
+  ]
+ }
+}

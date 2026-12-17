@@ -30,6 +30,7 @@ class PembacaSemantik
             'cf' => $angka + ['description' => 'confidence 0..1'],
             'cr' => ['type' => 'boolean', 'description' => 'true if ANY strike-through, overwriting, over-writing of a digit, scribble or correction is visible in this cell, even if you can read a final value'],
             'bb' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => '[ymin,xmin,ymax,xmax] 0..1000 of the written value; [] when empty'],
+            'sv' => $teks + ['description' => 'OPTIONAL, omit unless a value was struck out: the struck-out text exactly as it was written (evidence only). raw then holds ONLY the replacement'],
         ];
 
         return [
@@ -224,8 +225,13 @@ RULES
    ri 0, raw, st, cf, cr, bb}]}. A written value is NEVER skipped only because its row or set point is not listed: give it in "tb" with the printed row label.
    Otherwise leave "tb" empty.
 3. "raw" = the characters exactly as written, copied verbatim: keep comma vs point, EVERY zero ("25,50" is not "25,5"), sign, spaces inside. Never normalise.
+   DECIMAL SEPARATOR: copy the separator glyph exactly as drawn. A comma ("23,4") stays a comma and a point ("23.4") stays a point;
+   never turn one into the other, in either direction, and never decide it from the unit or from what looks "usual".
 4. "st" is exactly one of: terbaca (clearly legible), kosong (nothing written; never return these), dicoret_diganti (a value was struck out and replaced:
-   raw = ONLY the replacement), tak_terbaca (something is written but cannot be read, or a struck-out value has no replacement; do NOT guess).
+   raw = ONLY the replacement, never both values and never the struck-out one; put the struck-out text in "sv"), tak_terbaca (something is written but cannot be read, or a struck-out value has no replacement; do NOT guess).
+   STRIKE-OUT CHECK: look at every handwritten number for a line drawn THROUGH its digits. A struck-out number is NEVER the answer; the answer is
+   the other number written beside it (after, above or below), and the struck one goes in "sv". Never put two numbers in raw. Copy punctuation
+   such as hyphens, spaces and capital letters exactly as written.
 5. "cf" = confidence 0..1 that you READ THE CHARACTERS correctly. It is about legibility only. Do NOT lower cf, and do NOT use tak_terbaca,
    because of: how many digits or decimals the value has, the position in the table, a role (S or T) or field you worked out from context,
    an unusual or unexpected number. A clearly written value is terbaca with high cf even if you had to infer which field it is.

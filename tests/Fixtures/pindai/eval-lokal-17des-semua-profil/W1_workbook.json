@@ -1,0 +1,162 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": null,
+ "daftar_field": [
+  {
+   "kunci": "tekanan_uji",
+   "label": "Tekanan Uji",
+   "satuan": "kPa",
+   "tipe": "angka",
+   "kelompok": "Data"
+  },
+  {
+   "kunci": "durasi_tahan",
+   "label": "Durasi Tahan",
+   "satuan": "menit",
+   "tipe": "angka",
+   "kelompok": "Data"
+  },
+  {
+   "kunci": "suhu_media",
+   "label": "Suhu Media",
+   "satuan": "°C",
+   "tipe": "angka",
+   "kelompok": "Data"
+  },
+  {
+   "kunci": "kekerasan_hv1",
+   "label": "Kekerasan HV titik 1",
+   "satuan": "HV",
+   "tipe": "angka",
+   "kelompok": "Data"
+  },
+  {
+   "kunci": "kekerasan_hv2",
+   "label": "Kekerasan HV titik 2",
+   "satuan": "HV",
+   "tipe": "angka",
+   "kelompok": "Data"
+  },
+  {
+   "kunci": "kekerasan_hv3",
+   "label": "Kekerasan HV titik 3",
+   "satuan": "HV",
+   "tipe": "angka",
+   "kelompok": "Data"
+  },
+  {
+   "kunci": "operator_uji",
+   "label": "Operator",
+   "satuan": null,
+   "tipe": "teks",
+   "kelompok": "Data"
+  },
+  {
+   "kunci": "kode_blok",
+   "label": "Kode Blok Uji",
+   "satuan": null,
+   "tipe": "teks",
+   "kelompok": "Data"
+  }
+ ],
+ "jawaban": {
+  "bk": false,
+  "a": "Uji Kekerasan Vickers",
+  "t": "LEMBAR DATA UJI KEKERASAN (WORKBOOK)",
+  "f": [
+   {
+    "k": "tekanan_uji",
+    "raw": "246,84",
+    "st": "dicoret_diganti",
+    "cf": 0.95,
+    "cr": true,
+    "bb": [
+     280,
+     339,
+     301,
+     458
+    ],
+    "sv": "246,80"
+   },
+   {
+    "k": "durasi_tahan",
+    "raw": "38,4",
+    "st": "dicoret_diganti",
+    "cf": 0.95,
+    "cr": true,
+    "bb": [
+     280,
+     678,
+     300,
+     752
+    ],
+    "sv": "38,0"
+   },
+   {
+    "k": "suhu_media",
+    "raw": "380,4",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     318,
+     340,
+     344,
+     391
+    ]
+   },
+   {
+    "k": "kekerasan_hv2",
+    "raw": "362,4",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     358,
+     340,
+     381,
+     391
+    ]
+   },
+   {
+    "k": "kekerasan_hv3",
+    "raw": "166,81",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     360,
+     678,
+     383,
+     727
+    ]
+   },
+   {
+    "k": "kode_blok",
+    "raw": "Ruang-a",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     399,
+     677,
+     428,
+     742
+    ]
+   }
+  ],
+  "tb": []
+ },
+ "harapan": {
+  "f": {
+   "tekanan_uji": "246,84",
+   "durasi_tahan": "38,4",
+   "suhu_media": "380,4",
+   "kekerasan_hv1": null,
+   "kekerasan_hv2": "362,4",
+   "kekerasan_hv3": "166,81",
+   "operator_uji": null
+  },
+  "t": []
+ }
+}

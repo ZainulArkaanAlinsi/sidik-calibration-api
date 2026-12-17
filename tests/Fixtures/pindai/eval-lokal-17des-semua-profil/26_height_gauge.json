@@ -1,0 +1,654 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "height_gauge",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Height Gauge",
+  "t": "Calibration Work Sheet - Height Gauge",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Zeta-X",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     224,
+     333,
+     235,
+     431
+    ]
+   },
+   {
+    "k": "alat_model",
+    "raw": "M-714",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     215,
+     663,
+     228,
+     731
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "07/11/2026",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     244,
+     666,
+     258,
+     782
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "24.5",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     275,
+     333,
+     289,
+     380
+    ]
+   },
+   {
+    "k": "suhu_akhir",
+    "raw": "16.6",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     306,
+     334,
+     318,
+     377
+    ]
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "61",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     274,
+     664,
+     284,
+     689
+    ]
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "PT Maju Lima",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     304,
+     333,
+     318,
+     456
+    ]
+   },
+   {
+    "k": "spesifikasi_alat.rentang_ukur",
+    "raw": "T-13",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     274,
+     663,
+     285,
+     715
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "paralelisme",
+    "j": "Pengukuran Paralelisme (Dial Indicator, res. 0,001 mm)",
+    "h": [
+     "Titik",
+     "Nilai 1",
+     "Nilai 2",
+     "Nilai 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "Paralelisme",
+      "n": 2,
+      "ri": 1,
+      "raw": "43.51",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       396,
+       503,
+       410,
+       550
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "Paralelisme",
+      "n": 3,
+      "ri": 1,
+      "raw": "43.42",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       396,
+       665,
+       410,
+       713
+      ]
+     }
+    ]
+   },
+   {
+    "k": "pra_pembacaan",
+    "j": "Evaluation (pembacaan berulang di kapasitas)",
+    "h": [
+     "Titik",
+     "Nilai 1",
+     "Nilai 2",
+     "Nilai 3",
+     "Nilai 4",
+     "Nilai 5",
+     "Nilai 6"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "Evaluation",
+      "n": 1,
+      "ri": 1,
+      "raw": "43.37",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       489,
+       268,
+       501,
+       322
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "Evaluation",
+      "n": 2,
+      "ri": 1,
+      "raw": "43.41",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       490,
+       360,
+       502,
+       412
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "Evaluation",
+      "n": 3,
+      "ri": 1,
+      "raw": "43.48",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       490,
+       414,
+       502,
+       471
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "Evaluation",
+      "n": 3,
+      "ri": 1,
+      "raw": "43.33",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       490,
+       473,
+       502,
+       528
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 4",
+      "r": "Evaluation",
+      "n": 4,
+      "ri": 1,
+      "raw": "43.61",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       488,
+       549,
+       502,
+       602
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 5",
+      "r": "Evaluation",
+      "n": 5,
+      "ri": 1,
+      "raw": "43.24",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       488,
+       642,
+       502,
+       695
+      ]
+     }
+    ]
+   },
+   {
+    "k": "hg_pembacaan",
+    "j": "Pembacaan Alat",
+    "h": [
+     "Titik",
+     "Nilai 1",
+     "Nilai 2",
+     "Nilai 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "25",
+      "n": 1,
+      "ri": 1,
+      "raw": "24.98",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       581,
+       338,
+       594,
+       390
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "25",
+      "n": 2,
+      "ri": 1,
+      "raw": "24.99",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       577,
+       502,
+       590,
+       550
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "25",
+      "n": 3,
+      "ri": 1,
+      "raw": "25.00",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       576,
+       664,
+       590,
+       716
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "50",
+      "n": 1,
+      "ri": 2,
+      "raw": "50.00",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       612,
+       339,
+       625,
+       390
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "50",
+      "n": 2,
+      "ri": 2,
+      "raw": "50.03",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       610,
+       501,
+       622,
+       552
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "50",
+      "n": 3,
+      "ri": 2,
+      "raw": "50.00",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       608,
+       665,
+       620,
+       715
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "100",
+      "n": 1,
+      "ri": 3,
+      "raw": "100.01",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       641,
+       338,
+       655,
+       404
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "100",
+      "n": 2,
+      "ri": 3,
+      "raw": "100.01",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       639,
+       503,
+       652,
+       563
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "100",
+      "n": 3,
+      "ri": 3,
+      "raw": "99.99",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       636,
+       664,
+       648,
+       717
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "150",
+      "n": 1,
+      "ri": 4,
+      "raw": "150.00",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       670,
+       338,
+       683,
+       402
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "150",
+      "n": 2,
+      "ri": 4,
+      "raw": "150.08",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       667,
+       497,
+       679,
+       557
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "150",
+      "n": 2,
+      "ri": 4,
+      "raw": "150.05",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       667,
+       563,
+       679,
+       622
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "150",
+      "n": 3,
+      "ri": 4,
+      "raw": "149.98",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       665,
+       663,
+       679,
+       727
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Zeta-X",
+   "alat_model": "M-714",
+   "alat_serial_number": null,
+   "tanggal_kalibrasi": "07/11/2026",
+   "kelembaban_awal": "61",
+   "pemilik_nama": "PT Maju Lima",
+   "spesifikasi_alat.rentang_ukur": "T-13",
+   "suhu_akhir": "16.6"
+  },
+  "t": [
+   [
+    "paralelisme",
+    "Paralelisme",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "paralelisme",
+    "Paralelisme",
+    "pembacaan",
+    2,
+    "43.51"
+   ],
+   [
+    "paralelisme",
+    "Paralelisme",
+    "pembacaan",
+    3,
+    "43.42"
+   ],
+   [
+    "pra_pembacaan",
+    "Evaluation",
+    "pembacaan",
+    1,
+    "43.37"
+   ],
+   [
+    "pra_pembacaan",
+    "Evaluation",
+    "pembacaan",
+    4,
+    "43.61"
+   ],
+   [
+    "pra_pembacaan",
+    "Evaluation",
+    "pembacaan",
+    5,
+    "43.24"
+   ],
+   [
+    "pra_pembacaan",
+    "Evaluation",
+    "pembacaan",
+    6,
+    null
+   ],
+   [
+    "hg_pembacaan",
+    "25",
+    "pembacaan",
+    1,
+    "24.98"
+   ],
+   [
+    "hg_pembacaan",
+    "25",
+    "pembacaan",
+    2,
+    "24.99"
+   ],
+   [
+    "hg_pembacaan",
+    "25",
+    "pembacaan",
+    3,
+    "25.00"
+   ],
+   [
+    "hg_pembacaan",
+    "50",
+    "pembacaan",
+    1,
+    "50.00"
+   ],
+   [
+    "hg_pembacaan",
+    "50",
+    "pembacaan",
+    2,
+    "50.03"
+   ],
+   [
+    "hg_pembacaan",
+    "50",
+    "pembacaan",
+    3,
+    "50.00"
+   ],
+   [
+    "hg_pembacaan",
+    "100",
+    "pembacaan",
+    1,
+    "100.01"
+   ],
+   [
+    "hg_pembacaan",
+    "100",
+    "pembacaan",
+    2,
+    "100.01"
+   ],
+   [
+    "hg_pembacaan",
+    "100",
+    "pembacaan",
+    3,
+    "99.99"
+   ],
+   [
+    "hg_pembacaan",
+    "150",
+    "pembacaan",
+    1,
+    "150.00"
+   ],
+   [
+    "hg_pembacaan",
+    "150",
+    "pembacaan",
+    3,
+    "149.98"
+   ]
+  ]
+ }
+}
