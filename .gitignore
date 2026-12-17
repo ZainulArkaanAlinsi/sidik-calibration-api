@@ -253,3 +253,8 @@ Project-PT-Sidik/worksheet_alat_calibration/*
 # tidak ikut commit. Aturan 23 Sep (CSV master masuk SESUDAH diredaksi) tetap.
 Project-PT-Sidik/alat-alat-Pt-Sidik/6_Alat_Pressure_Piston_MasterOlahData_CSV/
 Project-PT-Sidik/alat-alat-Pt-Sidik/*_CSV.zip
+
+# Salinan jawaban mentah model (eval lokal; memuat tulisan lembar kerja) tidak boleh masuk git.
+/storage/pindai-dump/
+/pindai-dump/
+/dump-jawaban/

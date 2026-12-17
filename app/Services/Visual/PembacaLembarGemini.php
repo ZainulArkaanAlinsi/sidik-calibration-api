@@ -1534,12 +1534,20 @@ class PembacaLembarGemini
     private function dumpJawabanMentah(Response $resp): void
     {
         $dir = trim((string) config('services.gemini.pindai_dump_jawaban_dir', ''));
-        if ($dir === '') {
+        // Jawaban mentah memuat tulisan lembar kerja (nama pelanggan): TIDAK PERNAH ditulis di produksi, apa pun env-nya.
+        if ($dir === '' || app()->isProduction()) {
             return;
         }
         try {
             if (! is_dir($dir)) {
                 @mkdir($dir, 0775, true);
+            }
+            // Batas jumlah berkas (bawaan 500) dan total ukuran (bawaan 20 MB): lewat batas = berhenti menulis.
+            $maksBerkas = max(1, (int) config('services.gemini.pindai_dump_jawaban_maks_berkas', 500));
+            $maksByte = max(1024, (int) config('services.gemini.pindai_dump_jawaban_maks_byte', 20 * 1024 * 1024));
+            $ada = glob(rtrim($dir, '/\\').DIRECTORY_SEPARATOR.'*.json') ?: [];
+            if (count($ada) >= $maksBerkas || array_sum(array_map(static fn (string $b): int => (int) @filesize($b), $ada)) >= $maksByte) {
+                return;
             }
             $teks = '';
             foreach ((array) $resp->json('candidates.0.content.parts', []) as $bagian) {
@@ -1548,7 +1556,7 @@ class PembacaLembarGemini
                 }
             }
             file_put_contents(
-                rtrim($dir, '/\\').DIRECTORY_SEPARATOR.date('Ymd-His').'-'.str_replace('.', '', sprintf('%.6f', microtime(true) - floor(microtime(true)))).'-'.($this->modelOverride ?? $this->model()).'.json',
+                rtrim($dir, '/\\').DIRECTORY_SEPARATOR.date('Ymd-His').'-'.str_replace('.', '', sprintf('%.6f', microtime(true) - floor(microtime(true)))).'-'.bin2hex(random_bytes(4)).'-'.preg_replace('/[^A-Za-z0-9._-]/', '_', (string) ($this->modelOverride ?? $this->model())).'.json',
                 json_encode(['model' => $this->modelOverride ?? $this->model(), 'jawaban_mentah' => $teks], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
             );
         } catch (Throwable) {

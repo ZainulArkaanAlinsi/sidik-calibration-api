@@ -240,8 +240,11 @@ return [
         // tidak membuat panggilan tambahan. Hanya `false`/`0`/`off`/`no` yang mematikan (kembali ke mode banyak panggilan).
         'pindai_satu_pass' => ! in_array(strtolower(trim((string) env('GEMINI_PINDAI_SATU_PASS'))), ['0', 'off', 'no', 'false'], true),
         // Hanya untuk evaluasi LOKAL: direktori tujuan salinan jawaban mentah model (JSON apa adanya, satu berkas per panggilan).
-        // Kosong (bawaan) = mati. Jawaban memuat tulisan lembar kerja; JANGAN disetel di produksi.
+        // Kosong (bawaan) = mati. Jawaban memuat tulisan lembar kerja; JANGAN disetel di produksi
+        // (kodenya juga menolak menulis bila `app()->isProduction()`). Dibatasi jumlah berkas dan total byte.
         'pindai_dump_jawaban_dir' => trim((string) env('GEMINI_PINDAI_DUMP_JAWABAN_DIR')),
+        'pindai_dump_jawaban_maks_berkas' => 500,
+        'pindai_dump_jawaban_maks_byte' => 20 * 1024 * 1024,
         'pindai_maks_token' => is_numeric(env('GEMINI_PINDAI_MAKS_TOKEN')) ? (int) env('GEMINI_PINDAI_MAKS_TOKEN') : 8192,
     ],
 
