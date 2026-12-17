@@ -274,6 +274,7 @@ TXT;
     {
         $peringatan = [];
         $takTerpetakan = [];
+        $selTak = [];   // nilai tertulis yang tidak menemukan field/kolom/tabel skema (teks apa adanya), supaya tidak hilang
 
         // ---- field di luar tabel
         $petaField = [];
@@ -324,6 +325,7 @@ TXT;
             }
             if (! isset($petaField[$kunci])) {
                 $takTerpetakan[] = ['jenis' => 'field', 'teks' => $kunci];
+                self::catatSelTak($selTak, $f, '', $kunci);
 
                 continue;
             }
@@ -365,10 +367,13 @@ TXT;
             $skemaTabel = self::cariTabel($t, $skema);
             if ($skemaTabel === null) {
                 $takTerpetakan[] = ['jenis' => 'tabel', 'teks' => is_string($t['j'] ?? null) ? $t['j'] : ''];
+                foreach (self::daftar($t['c'] ?? null) as $c) {
+                    self::catatSelTak($selTak, $c, is_string($t['j'] ?? null) ? trim($t['j']) : '', is_string($c['h'] ?? null) ? trim($c['h']) : '');
+                }
 
                 continue;
             }
-            $olahan = self::olahTabel($t, $skemaTabel, $profil, $takTerpetakan);
+            $olahan = self::olahTabel($t, $skemaTabel, $profil, $takTerpetakan, $selTak);
             $i = $indeksKunci[$skemaTabel['key']] ?? null;
             if ($i === null) {
                 $tabelKeluar[] = $olahan;
@@ -389,6 +394,10 @@ TXT;
 
         // Mutu pemetaan (dari jawaban itu sendiri, bukan dari jenis lembar): berapa nilai tertulis yang menemukan field,
         // dan berapa yang ragu. Dipakai server untuk memutuskan eskalasi model; tidak ikut jawaban lama.
+        if ($selTak !== []) {
+            // Tidak ada yang diam: nilai tertulis yang tak menemukan field dicatat di `sel_tak_terpetakan` (teks persis).
+            $peringatan[] = ['kode' => 'angka_tak_terpetakan', 'jumlah' => count($selTak)];
+        }
         $terpetakan = 0;
         $ragu = 0;
         foreach ($bidang as $b) {
@@ -417,6 +426,31 @@ TXT;
                 'judul' => is_string($jawaban['t'] ?? null) && trim($jawaban['t']) !== '' ? trim($jawaban['t']) : null,
             ],
             'baca_ulang' => 'tidak_aktif',
+        ] + ($selTak === [] ? [] : ['sel_tak_terpetakan' => $selTak]);
+    }
+
+    /**
+     * Catat nilai tertulis yang tak menemukan sasaran skema (teks persis; sel kosong tidak dicatat). Hanya mencatat:
+     * tidak ada nilai yang diubah, dipindah ke field lain, atau dikarang. Dipakai [PembacaLembarGemini] untuk tetap
+     * mengembalikan tulisan itu (ditandai ragu) ketika pemetaan miskin.
+     *
+     * @param  list<array<string, mixed>>  $daftar
+     * @param  array<string, mixed>  $c
+     */
+    private static function catatSelTak(array &$daftar, array $c, string $tabel, string $kolom): void
+    {
+        $teks = is_string($c['raw'] ?? null) ? $c['raw'] : '';
+        $status = is_string($c['st'] ?? null) ? $c['st'] : BuktiNilai::TERBACA;
+        if ($status === BuktiNilai::KOSONG || trim($teks) === '') {
+            return;
+        }
+        $daftar[] = [
+            'tabel' => $tabel,
+            'kolom' => $kolom,
+            'titik_teks' => is_string($c['r'] ?? null) && trim($c['r']) !== '' ? trim($c['r']) : null,
+            'pengulangan' => is_int($c['n'] ?? null) ? $c['n'] : 0,
+            'teks_mentah' => $teks,
+            'status' => $status,
         ];
     }
 
@@ -628,7 +662,7 @@ TXT;
      * @param  list<array<string, mixed>>  $takTerpetakan
      * @return array<string, mixed>
      */
-    private static function olahTabel(array $t, array $skemaTabel, ?CalibrationProfile $profil, array &$takTerpetakan): array
+    private static function olahTabel(array $t, array $skemaTabel, ?CalibrationProfile $profil, array &$takTerpetakan, array &$selTak): array
     {
         $skemaTabel['titik'] = self::panjangkanBarisGrid($skemaTabel['titik'], self::daftar($t['c'] ?? null));
         $petaKolom = [];
@@ -658,6 +692,7 @@ TXT;
             }
             if ($kunci === null) {
                 $takTerpetakan[] = ['jenis' => 'kolom', 'teks' => $header];
+                self::catatSelTak($selTak, $c, is_string($t['j'] ?? null) ? trim($t['j']) : '', $header);
 
                 continue;
             }

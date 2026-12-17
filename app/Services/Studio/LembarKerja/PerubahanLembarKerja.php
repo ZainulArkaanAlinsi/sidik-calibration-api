@@ -2,9 +2,12 @@
 
 namespace App\Services\Studio\LembarKerja;
 
+use App\Models\Equipment;
 use App\Models\PaketAcuanVersi;
+use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Support\JsonKanonik;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Perubahan bentuk lembar kerja (lapis 3) yang diatur dari Studio, dibaca jalur HP.
@@ -148,6 +151,60 @@ final class PerubahanLembarKerja
         }
 
         return $bentuk;
+    }
+
+    /**
+     * Jumlah ulangan tersimpan dari Studio, dijepit ke rentang yang ditegakkan profil; null = tidak ada
+     * perubahan ulangan, atau profil tidak menyatakan rentangnya. Satu pintu untuk lembar HP, templat, dan skema kamera.
+     *
+     * @param  array<string, mixed>  $perubahan
+     */
+    public function pengulanganTerjepit(array $perubahan, CalibrationProfile $profil, ?Equipment $alat): ?int
+    {
+        if (! isset($perubahan['jumlah_pengulangan'])) {
+            return null;
+        }
+
+        $rentang = self::rentangPengulangan($profil->batasTitik($alat, []));
+
+        if ($rentang === null) {
+            return null;
+        }
+
+        $tersimpan = (int) $perubahan['jumlah_pengulangan'];
+        $dipakai = max($rentang['min'], min($rentang['maks'], $tersimpan));
+
+        if ($dipakai !== $tersimpan) {
+            Log::debug('Jumlah ulangan lembar kerja dari Studio di luar rentang aktif, dijepit.', [
+                'profil' => $profil->kode(), 'tersimpan' => $tersimpan, 'dipakai' => $dipakai,
+            ]);
+        }
+
+        return $dipakai;
+    }
+
+    /**
+     * `batas_titik.tabel[].pengulangan.bawaan` mengikuti jumlah ulangan Studio (dijepit ke min..maks tabel itu), supaya
+     * kontrak tidak menyebut bawaan profil sementara lembar sudah memakai angka Studio. `null` = tidak ada perubahan.
+     *
+     * @param  array<string, mixed>  $batas
+     * @return array<string, mixed>
+     */
+    public static function bawaanPengulangan(array $batas, ?int $tersimpan): array
+    {
+        if ($tersimpan === null) {
+            return $batas;
+        }
+
+        foreach ($batas['tabel'] ?? [] as $i => $t) {
+            $p = $t['pengulangan'] ?? null;
+
+            if (is_array($p) && isset($p['min'], $p['maks'])) {
+                $batas['tabel'][$i]['pengulangan']['bawaan'] = max((int) $p['min'], min((int) $p['maks'], $tersimpan));
+            }
+        }
+
+        return $batas;
     }
 
     /**

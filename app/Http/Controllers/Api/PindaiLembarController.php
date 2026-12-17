@@ -241,7 +241,7 @@ class PindaiLembarController extends Controller
 
             return [null, null, $kodeKosong && trim((string) $petunjuk) === ''];
         }
-        $skema = $pembangun->dariProfil($profil);
+        $skema = $pembangun->dariProfil($profil, $organisasiId === null ? null : (int) $organisasiId);
         if ($daftarField !== []) {
             $skema = $skema !== null ? $pembangun->tambahDaftarField($skema, $daftarField) : $pembangun->dariDaftarField($daftarField);
         }
@@ -332,6 +332,7 @@ class PindaiLembarController extends Controller
                     'eskalasi_dibatalkan' => $hasil['eskalasi_dibatalkan'] ?? null,
                     'panggilan_rinci' => $hasil['panggilan_rinci'] ?? [],
                 ] : []),
+                ...(isset($hasil['cadangan_utama']) ? ['cadangan_utama' => $hasil['cadangan_utama']] : []),
                 ...self::hitungSel($data),
                 ...self::hitungSelSemantik($data),
                 ...self::hitunganHarian(),

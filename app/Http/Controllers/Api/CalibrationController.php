@@ -471,7 +471,10 @@ class CalibrationController extends Controller
             // yang dipakai HP untuk membangun set pertama sebuah sesi.
             // `$konteksAlat`, bukan `$alat`: tanpa alat, bentuk lembar disusun
             // dengan organisasi pemanggil (lihat penjelasan di atas).
-            $bentuk['batas_titik'] = $profil->batasTitik($konteksAlat, []);
+            $bentuk['batas_titik'] = PerubahanLembarKerja::bawaanPengulangan(
+                $profil->batasTitik($konteksAlat, []),
+                $this->pengulanganTersimpan($perubahanLembar, $profil, $konteksAlat),
+            );
             $bentuk['titik_sesi_bawaan'] = $profil->titikSesiBawaan($konteksAlat, []);
 
             return $bentuk;
@@ -533,26 +536,7 @@ class CalibrationController extends Controller
      */
     private function pengulanganTersimpan(array $perubahanLembar, CalibrationProfile $profil, Equipment $konteksAlat): ?int
     {
-        if (! isset($perubahanLembar['jumlah_pengulangan'])) {
-            return null;
-        }
-
-        $rentang = PerubahanLembarKerja::rentangPengulangan($profil->batasTitik($konteksAlat, []));
-
-        if ($rentang === null) {
-            return null;
-        }
-
-        $tersimpan = (int) $perubahanLembar['jumlah_pengulangan'];
-        $dipakai = max($rentang['min'], min($rentang['maks'], $tersimpan));
-
-        if ($dipakai !== $tersimpan) {
-            Log::debug('Jumlah ulangan lembar kerja dari Studio di luar rentang aktif, dijepit.', [
-                'profil' => $profil->kode(), 'tersimpan' => $tersimpan, 'dipakai' => $dipakai,
-            ]);
-        }
-
-        return $dipakai;
+        return app(PerubahanLembarKerja::class)->pengulanganTerjepit($perubahanLembar, $profil, $konteksAlat);
     }
 
     private function responsLembarKerja(Request $request, array $bentuk): JsonResponse

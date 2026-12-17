@@ -395,7 +395,7 @@ class PembacaLembarGemini
         $this->hitungPanggilan = 0;
         $jumlahGanda = $this->bacaGanda() ? 2 : 1;
         $url = '/v1beta/models/'.rawurlencode($model).':generateContent';
-        $badan = [
+        $bangunBadanUtama = fn (): array => [
             'system_instruction' => ['parts' => [['text' => $this->instruksiSistem()]]],
             'contents' => [[
                 'role' => 'user',
@@ -406,6 +406,7 @@ class PembacaLembarGemini
             ]],
             'generationConfig' => $this->konfigurasiGenerasi(),
         ];
+        $badan = $bangunBadanUtama();
         // Deteksi dari foto: HP tidak tahu profilnya. Pass utama jalan DULU (serial), profil dikenali dari isinya,
         // baru langkah semantik. Jatah panggilan sama dengan kasus profil diketahui (utama + semantik = 2).
         $deteksi = null;
@@ -437,9 +438,33 @@ class PembacaLembarGemini
         if ($batasPhp !== 0 && $batasPhp < 180) {
             @set_time_limit(180);
         }
+        $cadanganUtama = null;
         if ($autoDeteksi) {
             $respons = $this->kirimPool(['run1' => $badan], $apiKey, $url);
             $utama = $this->olahSatu($respons['run1'] ?? null);
+            if ($utama['data'] === null && preg_match('/^http_(429|5\d\d)$/', $utama['sebab']) === 1) {
+                // Model pindai (lite) gagal 429/5xx: model standar dicoba SATU kali bila waktu dan jatah ada
+                // (cadangan, bukan hanya eskalasi mutu), daripada 502 tanpa satu sel pun.
+                $standar = trim((string) config('services.gemini.pindai_model_standar', 'gemini-3.8-flash'));
+                if ((bool) config('services.gemini.pindai_eskalasi', true) && $standar !== '' && $standar !== $model
+                    && $this->durasi($mulai) <= self::MS_MAKS_SEBELUM_ESKALASI
+                    && self::TOTAL_DETIK_AUTO - $this->durasi($mulai) / 1000 >= self::DETIK_MIN_ESKALASI
+                    && $this->ambilJatah(1, ['utama' => 1])) {
+                    $this->modelOverride = $standar;
+                    try {
+                        $badanStandar = $bangunBadanUtama();
+                    } finally {
+                        $this->modelOverride = null;
+                    }
+                    $sisa = (int) floor(self::TOTAL_DETIK_AUTO - $this->durasi($mulai) / 1000);
+                    $cadangan = $this->olahSatu($this->kirimPool(['sem' => $badanStandar], $apiKey, '/v1beta/models/'.rawurlencode($standar).':generateContent', max(5, $sisa - self::MARGIN_DETIK_LANJUTAN))['sem'] ?? null);
+                    if ($cadangan['data'] !== null) {
+                        // Jejak biaya: transkripsi di model standar karena model pindai gagal (kode pendek, tanpa isi).
+                        $cadanganUtama = 'cadangan_standar:'.$utama['sebab'];
+                        $utama = $cadangan;
+                    }
+                }
+            }
             if ($utama['data'] === null) {
                 if (self::jawabanRusak([$utama['sebab']])) {
                     return $this->jawabanKosong('jawaban_tak_terbaca', $model, $this->durasi($mulai), $utama['input_tokens'], $utama['output_tokens'], $utama['sebab']);
@@ -456,7 +481,7 @@ class PembacaLembarGemini
                 // 1-pass: HP tidak pernah mengirim ulang dengan `kode_profil`, jadi pemetaan field dijalankan DI SINI,
                 // dalam request yang sama, lewat jalur 1-pass (hybrid lite -> standar). Transkripsi pertama menjadi
                 // cadangan: bila langkah ini gagal / tak ada jatah / waktu habis, sel transkripsi tetap dikembalikan.
-                $skema = app(SkemaLembarPindai::class)->dariProfil($profil);
+                $skema = app(SkemaLembarPindai::class)->dariProfil($profil, $this->organisasiPemanggil());
                 $semantik = true;
                 $jumlah = 1;
                 if ($skema === null) {
@@ -481,6 +506,7 @@ class PembacaLembarGemini
                     if ($hasil1 !== null && is_array($hasil1['data']['semantik'] ?? null)) {
                         $hasil1['data']['kode_profil_terdeteksi'] = $deteksi['kode'];
                         $hasil1['data']['sumber_deteksi'] = $deteksi['sumber'];
+                        $hasil1['cadangan_utama'] = $cadanganUtama;
                         // Token panggilan transkripsi ikut dicatat, bukan hanya panggilan pemetaan.
                         $hasil1['input_tokens'] = (int) ($hasil1['input_tokens'] ?? 0) + (int) $utama['input_tokens'];
                         $hasil1['output_tokens'] = (int) ($hasil1['output_tokens'] ?? 0) + (int) $utama['output_tokens'];
@@ -494,7 +520,7 @@ class PembacaLembarGemini
                 }
             } elseif ($profil !== null) {
                 // Panggilan kedua (semantik), serial, foto yang sama.
-                $skema = app(SkemaLembarPindai::class)->dariProfil($profil);
+                $skema = app(SkemaLembarPindai::class)->dariProfil($profil, $this->organisasiPemanggil());
                 $semantik = true;
                 $jumlah = 1;
                 $respons += $this->kirimPool(['sem' => $this->badanSemantik($isiGambar, $mimeType, $petunjukAlat, $skema)], $apiKey, $url);
@@ -632,6 +658,7 @@ class PembacaLembarGemini
             // Kode pendek kenapa lapisan semantik kosong padahal diminta (null = berhasil / tidak diminta).
             'sebab_semantik' => $semantik ? $hasilSem['sebab'] : null,
             'jumlah_panggilan' => $this->hitungPanggilan,
+            'cadangan_utama' => $cadanganUtama,
         ];
     }
 
@@ -649,8 +676,19 @@ class PembacaLembarGemini
 
     private const DETIK_MIN_ESKALASI = 30;
 
+    /** Panggilan eskalasi/cadangan selesai paling lambat sekian detik sebelum tenggat, supaya jawaban sempat dirakit. */
+    private const MARGIN_DETIK_LANJUTAN = 3;
+
     /** Tenggat mutlak (hrtime ns) yang memotong batas waktu panggilan semantik; null = tanpa pemotongan. */
     private ?int $tenggatNs = null;
+
+    /** Organisasi pengguna request ini (untuk perubahan lembar dari Studio); null di konsol/tanpa login. */
+    private function organisasiPemanggil(): ?int
+    {
+        $id = request()->user()?->organization_id;
+
+        return $id === null ? null : (int) $id;
+    }
 
     private function sisaDetik(int|float $mulai): float
     {
@@ -712,19 +750,30 @@ class PembacaLembarGemini
         $eskalasi = $langsung;
         $dibatalkan = null;
 
+        if ($langsung && $a['data'] === null && $model !== $awal) {
+            // Model standar gagal sebagai panggilan PERTAMA (jenis yang diingat langsung ke standar): model pindai (lite)
+            // jadi cadangan satu kali bila waktu dan jatah ada, daripada 502 tanpa satu sel pun.
+            $dibatalkan = $this->alasanTakBolehPanggilLagi($mulai);
+            if ($dibatalkan === null) {
+                $c = $this->panggilSatuPass($model, $bangunBadan, $apiKey, $skema, $profil, $this->batasPanggilanLanjutan($mulai));
+                $rincian[] = $this->rincianPanggilan($model, $c);
+                if ($c['data'] !== null) {
+                    $pakai = ['model' => $model, 'hasil' => $c];
+                    $alasan = 'cadangan_lite:'.($a['sebab'] ?? 'tidak_diketahui');
+                }
+            }
+        }
+
         if (! $langsung && $bisaEskalasi) {
             $alasan = $this->alasanEskalasi($a);
             if ($alasan !== null) {
-                if ($this->durasi($mulai) > self::MS_MAKS_SEBELUM_ESKALASI
-                    || ($this->tenggatNs !== null && $this->sisaDetik($mulai) < self::DETIK_MIN_ESKALASI)) {
-                    $dibatalkan = 'waktu';
-                } elseif (! $this->ambilJatah(1, ['utama' => 1])) {
-                    $dibatalkan = 'kuota';
-                } else {
+                $dibatalkan = $this->alasanTakBolehPanggilLagi($mulai);
+                if ($dibatalkan === null) {
                     $eskalasi = true;
-                    $b = $this->panggilSatuPass($standar, $bangunBadan, $apiKey, $skema, $profil);
+                    // Dipotong supaya selesai sebelum tenggat. Gagal / waktu habis / jawaban rusak = hasil lite yang sudah
+                    // terbaca TETAP dipakai (bukan 502); lite yang sendiri gagal (429/5xx) dicoba di model standar.
+                    $b = $this->panggilSatuPass($standar, $bangunBadan, $apiKey, $skema, $profil, $this->batasPanggilanLanjutan($mulai));
                     $rincian[] = $this->rincianPanggilan($standar, $b);
-                    // Hasil standar yang dipakai; hanya bila standar sendiri gagal, hasil lite yang masih valid dipertahankan.
                     if ($b['data'] !== null || $a['data'] === null) {
                         $pakai = ['model' => $standar, 'hasil' => $b];
                     }
@@ -788,7 +837,7 @@ class PembacaLembarGemini
      * @param  array<string, mixed>  $skema
      * @return array{data: array<string, mixed>|null, input_tokens: int|null, output_tokens: int|null, sebab: string|null}
      */
-    private function panggilSatuPass(string $modelPakai, \Closure $bangunBadan, string $apiKey, array $skema, ?CalibrationProfile $profil): array
+    private function panggilSatuPass(string $modelPakai, \Closure $bangunBadan, string $apiKey, array $skema, ?CalibrationProfile $profil, ?int $batasDetik = null): array
     {
         $this->modelOverride = $modelPakai;
         try {
@@ -796,7 +845,7 @@ class PembacaLembarGemini
         } finally {
             $this->modelOverride = null;
         }
-        $respons = $this->kirimPool(['sem' => $badan], $apiKey, '/v1beta/models/'.rawurlencode($modelPakai).':generateContent');
+        $respons = $this->kirimPool(['sem' => $badan], $apiKey, '/v1beta/models/'.rawurlencode($modelPakai).':generateContent', $batasDetik);
 
         return $this->olahSemantik($respons['sem'] ?? null, $skema, $profil);
     }
@@ -808,6 +857,26 @@ class PembacaLembarGemini
     private function rincianPanggilan(string $modelPakai, array $hasil): array
     {
         return ['model' => $modelPakai, 'token_masuk' => $hasil['input_tokens'], 'token_keluar' => $hasil['output_tokens'], 'sebab' => $hasil['sebab']];
+    }
+
+    /**
+     * Boleh melakukan panggilan LANJUTAN (eskalasi / cadangan)? null = boleh dan satu jatah sudah diambil; selain itu
+     * kode pendek kenapa tidak (`waktu` | `kuota`).
+     */
+    private function alasanTakBolehPanggilLagi(int|float $mulai): ?string
+    {
+        if ($this->durasi($mulai) > self::MS_MAKS_SEBELUM_ESKALASI
+            || ($this->tenggatNs !== null && $this->sisaDetik($mulai) < self::DETIK_MIN_ESKALASI)) {
+            return 'waktu';
+        }
+
+        return $this->ambilJatah(1, ['utama' => 1]) ? null : 'kuota';
+    }
+
+    /** Batas waktu (detik) panggilan lanjutan: sisa tenggat dikurangi margin perakitan jawaban (min 5 s). */
+    private function batasPanggilanLanjutan(int|float $mulai): int
+    {
+        return max(5, (int) floor($this->sisaDetik($mulai)) - self::MARGIN_DETIK_LANJUTAN);
     }
 
     /**
@@ -999,7 +1068,7 @@ class PembacaLembarGemini
             if ($diminta !== null && $diminta !== 'daftar_field' && ! str_contains((string) $diminta, '+df:')) {
                 $data['profil_beda'] = true;
                 $profilDeteksi = app(CalibrationProfileRegistry::class)->untukKode($hasil['kode']);
-                $skemaDeteksi = $profilDeteksi !== null ? app(SkemaLembarPindai::class)->dariProfil($profilDeteksi) : null;
+                $skemaDeteksi = $profilDeteksi !== null ? app(SkemaLembarPindai::class)->dariProfil($profilDeteksi, $this->organisasiPemanggil()) : null;
                 if ($skemaDeteksi !== null) {
                     $data['daftar_field_terdeteksi'] = SkemaLembarPindai::ringkas($skemaDeteksi);
                 }
@@ -1013,16 +1082,17 @@ class PembacaLembarGemini
 
     /**
      * Kirim sekumpulan badan permintaan Gemini paralel lewat pool. Kunci antrean = nama respons
-     * (`run1`, `run2`, `sem`); `sem` memakai batas waktu semantik dan TANPA coba ulang.
+     * (`run1`, `run2`, `sem`); `sem` memakai batas waktu semantik dan TANPA coba ulang. `$batasSem` (detik) memotong
+     * batas waktu `sem` lebih ketat dari sisa tenggat (panggilan eskalasi/cadangan harus selesai sebelum tenggat).
      *
      * @param  array<string, array<string, mixed>>  $antrean
      * @return array<string, mixed>
      */
-    private function kirimPool(array $antrean, string $apiKey, string $url): array
+    private function kirimPool(array $antrean, string $apiKey, string $url, ?int $batasSem = null): array
     {
         $this->hitungPanggilan += count($antrean);
 
-        return Http::pool(function (Pool $pool) use ($antrean, $apiKey, $url): array {
+        return Http::pool(function (Pool $pool) use ($antrean, $apiKey, $url, $batasSem): array {
             $permintaan = [];
             foreach ($antrean as $nama => $isiBadan) {
                 $permintaan[] = $pool->as($nama)
@@ -1030,7 +1100,7 @@ class PembacaLembarGemini
                     ->withHeaders(['x-goog-api-key' => $apiKey])
                     ->acceptJson()
                     ->asJson()
-                    ->timeout($nama === 'sem' ? $this->batasSemantikEfektif() : $this->batasWaktu())
+                    ->timeout($nama === 'sem' ? ($batasSem !== null ? max(5, min($batasSem, $this->batasSemantikEfektif())) : $this->batasSemantikEfektif()) : $this->batasWaktu())
                     ->connectTimeout(10)
                     // Satu kali coba ulang, HANYA untuk 429/5xx (beban/kuota sesaat di sisi Google). Waktu
                     // habis (`ConnectionException`) TIDAK diulang: HP punya jalur cadangan.

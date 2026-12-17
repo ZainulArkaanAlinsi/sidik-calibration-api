@@ -82,6 +82,8 @@ class BukaExcelTerkunciController extends Controller
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Cache-Control' => 'no-store',
             'X-Content-Type-Options' => 'nosniff',
+            // Nama tetap ASCII: nama berkas dari klien tidak pernah digemakan ke header.
+            'Content-Disposition' => 'attachment; filename="berkas-terbuka.xlsx"',
         ]);
     }
 

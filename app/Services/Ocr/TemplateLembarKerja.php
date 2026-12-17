@@ -5,6 +5,7 @@ namespace App\Services\Ocr;
 use App\Models\Equipment;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\CalibrationProfile;
+use App\Services\Studio\LembarKerja\PerubahanLembarKerja;
 use App\Services\Studio\Workbook\ProfilWorkbook;
 
 /**
@@ -151,6 +152,17 @@ class TemplateLembarKerja
         ?int $jumlahPengulangan = null,
     ): array {
         $bentuk = $profil->bentukLembarKerja(false, $alat);
+
+        // Teks tampilan dari Studio "Lembar kerja alat" (lapis 3) lab pemilik alat: judul, label, satuan tampilan, jumlah
+        // ulangan, lewat pintu yang SAMA dengan lembar HP (`PerubahanLembarKerja`). Tanpa alat/organisasi = bentuk asli
+        // (perubahan satu lab tidak pernah bocor ke lab lain). Pilihan eksplisit `$jumlahPengulangan` menang.
+        $organisasiId = $alat?->organization_id === null ? null : (int) $alat->organization_id;
+        if ($organisasiId !== null) {
+            $pintu = app(PerubahanLembarKerja::class);
+            $perubahan = $pintu->aktif($organisasiId, $profil->kode());
+            $bentuk = PerubahanLembarKerja::terapkan($bentuk, $perubahan);
+            $jumlahPengulangan ??= $pintu->pengulanganTerjepit($perubahan, $profil, $alat);
+        }
 
         if ($jumlahPengulangan !== null) {
             $bentuk = CalibrationProfile::setelKolomPengulangan($bentuk, $jumlahPengulangan);

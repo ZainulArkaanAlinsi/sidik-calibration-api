@@ -4732,6 +4732,17 @@ Pembacaan yang diketik manual tanpa `raw_text` tidak punya teks asli di server (
 - **Kuota**: tiap panggilan (lite + eskalasi) dihitung ke kuota harian/bulanan. `data.model` = model yang hasilnya dipakai.
 - **Log `pindai-lembar-gemini`** (tanpa isi): `model`, `model_awal`, `eskalasi`, `alasan_eskalasi` (`terpetakan_rendah|ragu_tinggi|jawaban_rusak:<sebab>|tanpa_nilai_terbaca|jenis_langsung_standar`),
   `eskalasi_dibatalkan` (`waktu|kuota`), `jumlah_panggilan`, `panggilan_rinci[{model, token_masuk, token_keluar, sebab}]`, `token_masuk`/`token_keluar` (total).
+- **Tanpa kehilangan bacaan (17 Des 2026)**: eskalasi yang gagal (5xx/429, waktu habis, jawaban rusak) TIDAK menjatuhkan hasil lite; panggilan eskalasi
+  dipotong supaya selesai 3 detik sebelum tenggat 68 s. Lite yang gagal 429/5xx dicoba satu kali di model standar (`alasan_eskalasi`
+  `jawaban_rusak:<sebab>`); jenis yang langsung ke standar dan gagal jatuh ke lite (`cadangan_lite:<sebab>`); deteksi dari foto: transkripsi lite 5xx/429 dicoba
+  di model standar. Semua tunduk pada kuota dan sisa waktu; dua-duanya gagal = 502 seperti sebelumnya.
+- **Tulisan yang tak menemukan field (additive)**: nilai tertulis yang tak menemukan field/kolom/tabel skema dicatat di `semantik.sel_tak_terpetakan`
+  (`[{tabel, kolom, titik_teks, pengulangan, teks_mentah, status}]`, teks persis, hanya bila ada) dan `semantik.peringatan` memuat `{kode: "angka_tak_terpetakan", jumlah: N}`.
+  Nilai itu TIDAK ditambahkan ke kontrak lama `tabel` (klien mencocokkan tabel menurut bentuk; sel salah alamat lebih buruk dari sel kosong). Tidak ada nilai dikarang atau dinormalkan.
+  Log: `cadangan_utama` = `cadangan_standar:<sebab>` bila transkripsi deteksi-dari-foto jatuh ke model standar.
+- **Lembar yang diedit di Studio ikut kamera**: skema pindai profil memakai judul/label/satuan/jumlah ulangan Studio lab pengguna (`PerubahanLembarKerja`); `kode` field tetap.
+  Bila ada perubahan, `kunci_cache` skema = `<profil>+lk:<hash>` sehingga hasil cache lama tidak disajikan. `GET /worksheet-templates[/{kode}]` dan
+  `batas_titik.tabel[].pengulangan.bawaan` di `GET /calibrations/lembar-kerja` juga mengikuti perubahan itu.
 
 ### `pembacaan_teks` (teks pembacaan persis) — revisi 15 Des 2026
 

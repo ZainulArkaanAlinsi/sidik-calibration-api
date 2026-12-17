@@ -3,6 +3,7 @@
 namespace App\Services\Visual;
 
 use App\Services\Calibration\Profiles\CalibrationProfile;
+use App\Services\Studio\LembarKerja\PerubahanLembarKerja;
 use Throwable;
 
 /**
@@ -123,7 +124,7 @@ class SkemaLembarPindai
             return $skema;
         }
         $skema['field'] = [...$skema['field'], ...$tambahan];
-        $skema['kunci_cache'] = $skema['profil'].'+df:'.hash('sha256', (string) json_encode($daftar));
+        $skema['kunci_cache'] = ($skema['kunci_cache'] ?? $skema['profil']).'+df:'.hash('sha256', (string) json_encode($daftar));
 
         return $skema;
     }
@@ -166,12 +167,33 @@ class SkemaLembarPindai
      *     tabel: list<array{key: string, judul: string, kolom: list<array{key: string, label: string, tipe: string, satuan: string|null, sinonim: list<string>}>, titik: list<array{titik_ukur: float|null, label: string}>, pengulangan: list<int>}>
      * }|null null bila profil tidak punya satu pun sasaran
      */
-    public function dariProfil(CalibrationProfile $profil): ?array
+    public function dariProfil(CalibrationProfile $profil, ?int $organisasiId = null): ?array
     {
         try {
             $bentuk = $profil->bentukLembarKerja(false, null);
         } catch (Throwable) {
             return null;
+        }
+
+        // Lembar yang diedit di Studio (label, satuan tampilan, judul, jumlah ulangan) lab ini ikut ke kamera lewat pintu
+        // yang sama dengan lembar HP; `kode` field tidak berubah, jadi kunci skema stabil. Tanpa organisasi = bentuk asli.
+        $kunciUbah = null;
+        if ($organisasiId !== null) {
+            try {
+                $pintu = app(PerubahanLembarKerja::class);
+                $perubahan = $pintu->aktif($organisasiId, $profil->kode());
+                if ($perubahan !== []) {
+                    $bentuk = PerubahanLembarKerja::terapkan($bentuk, $perubahan);
+                    $n = $pintu->pengulanganTerjepit($perubahan, $profil, null);
+                    if ($n !== null) {
+                        $bentuk = CalibrationProfile::setelKolomPengulangan($bentuk, $n, $profil->minPengulanganIK());
+                    }
+                    // Kunci cache hasil ikut berubah: bacaan lama dari skema lama tidak boleh disajikan ulang.
+                    $kunciUbah = $profil->kode().'+lk:'.substr(hash('sha256', (string) json_encode($perubahan)), 0, 16);
+                }
+            } catch (Throwable $e) {
+                report($e);
+            }
         }
 
         $field = [];
@@ -212,7 +234,8 @@ class SkemaLembarPindai
             return null;
         }
 
-        return ['profil' => $profil->kode(), 'field' => array_values($field), 'tabel' => $tabel];
+        return ['profil' => $profil->kode(), 'field' => array_values($field), 'tabel' => $tabel]
+            + ($kunciUbah !== null ? ['kunci_cache' => $kunciUbah] : []);
     }
 
     /**

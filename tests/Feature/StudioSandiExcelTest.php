@@ -177,6 +177,7 @@ class StudioSandiExcelTest extends TestCase
         $r = $this->bukaTerkunci($terkunci, self::SANDI_UJI)->assertOk();
         $this->assertStringContainsString('no-store', (string) $r->headers->get('Cache-Control'));
         $this->assertStringContainsString('spreadsheetml.sheet', (string) $r->headers->get('Content-Type'));
+        $this->assertSame('attachment; filename="berkas-terbuka.xlsx"', $r->headers->get('Content-Disposition'));
         $byte = (string) $r->getContent();
         $this->assertSame('PK', substr($byte, 0, 2), 'hasilnya paket ZIP/OOXML polos');
 
