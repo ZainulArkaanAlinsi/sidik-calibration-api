@@ -42,8 +42,13 @@ final class SelarasAcuanLembar
      */
     public function periksa(array $sel): array
     {
-        if (config('acuan.sumber') !== 'db' || $this->sumber->versiDalamLingkup(self::KODE_PROFIL) === null) {
+        if (config('acuan.sumber') !== 'db') {
             return [];
+        }
+
+        // Tanpa versi dalam lingkup tidak ada yang bisa diadu; JANGAN dianggap selaras (profil PHP yang menghitung).
+        if ($this->sumber->versiDalamLingkup(self::KODE_PROFIL) === null) {
+            return ['tidak ada versi data acuan Micrometer yang berlaku untuk sesi ini, jadi tabel standar workbook tidak bisa diadu'];
         }
 
         $berkas = database_path('data/tabel-standar-micrometer.json');

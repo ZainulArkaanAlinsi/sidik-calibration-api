@@ -54,9 +54,13 @@ class AktivasiLembar
             : $this->workbook($kode, $organisasi, $oleh, $mulai, $matikan, $tulis);
     }
 
+    /** @var array{diadu?: int, dilewati?: int} sesi diadu vs sesi memakai PHP, terisi gerbang micrometer */
+    private array $ringkasan = [];
+
     /** @return array<string, mixed> */
     private function micrometer(string $kode, int $organisasi, User $oleh, Carbon $mulai, bool $matikan, bool $tulis): array
     {
+        $this->ringkasan = [];
         $profil = $this->registry->untukKode($kode);
         $baris = [];
         $varianLaporan = [];
@@ -100,6 +104,8 @@ class AktivasiLembar
             }
 
             $gagal = 0;
+            $diadu = 0;
+            $dilewati = 0;
 
             foreach ($sesi as $s) {
                 $l = $this->bayangan->laporan($s, 600.0);
@@ -114,6 +120,9 @@ class AktivasiLembar
                 }
 
                 $lulus = $l['status'] === 'lolos' && $resmi === null;
+                $fallback = (bool) ($l['fallback_php'] ?? false);
+                $diadu += $l['status'] === 'lolos' && ! $fallback && ($l['titik_dibandingkan'] ?? 0) > 0 ? 1 : 0;
+                $dilewati += $fallback ? 1 : 0;
                 $gagal += $lulus ? 0 : 1;
                 $sesiLaporan[] = [
                     'sesi_id' => (int) $s->id,
@@ -122,14 +131,26 @@ class AktivasiLembar
                     'penyimpangan_tercatat' => $penyimpangan,
                     'jalur_resmi' => $resmi,
                     'lolos' => $lulus,
+                    'fallback_php' => $fallback,
                 ];
             }
+
+            $baris[] = "Sesi diadu lembar-vs-PHP: {$diadu}; sesi memakai PHP karena data acuan beda dari workbook: {$dilewati}.";
 
             $lolos = $gagal === 0;
 
             if (! $lolos) {
                 return $this->tolak('paritas_gagal', "Gerbang paritas: {$gagal} sesi gagal.", $baris, $varianLaporan, $sesiLaporan, false);
             }
+
+            // Lolos tanpa satu pun sesi diadu = paritas kosong, bukan bukti.
+            if ($diadu === 0) {
+                $this->ringkasan = ['diadu' => $diadu, 'dilewati' => $dilewati];
+
+                return $this->tolak('paritas_kosong', "Tidak ada sesi yang bisa diadu: semua sesi memakai data acuan yang beda dari workbook ({$dilewati} sesi memakai PHP, 0 sesi diadu).", $baris, $varianLaporan, $sesiLaporan, false);
+            }
+
+            $this->ringkasan = ['diadu' => $diadu, 'dilewati' => $dilewati];
         }
 
         if (! $tulis) {
@@ -289,6 +310,8 @@ class AktivasiLembar
             'sesi' => $sesi,
             'versi' => null,
             'baris' => $baris,
+            'diadu' => $this->ringkasan['diadu'] ?? null,
+            'dilewati' => $this->ringkasan['dilewati'] ?? null,
         ];
     }
 }

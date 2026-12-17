@@ -15,6 +15,7 @@ use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\TabelStandarMicrometer;
 use App\Services\LembarHitung\BayanganLembar;
 use App\Services\LembarHitung\LembarResmi;
+use App\Services\LembarHitung\SelarasAcuanLembar;
 use App\Services\Studio\Hitung\SumberModelHitung;
 use App\Support\JsonKanonik;
 use App\Support\MicrometerMentah;
@@ -442,7 +443,6 @@ class BayanganLembarMicrometerTest extends TestCase
     public function test_db_balok_disunting_lembar_dilewati_hasil_ikut_db_dan_tercatat(): void
     {
         $this->impor();
-        $lama = $this->sesi->uncertaintyCalculations()->orderBy('titik_ke')->pluck('koreksi')->all();
         $this->acuanDb(function (array $isi): array {
             $isi['balok_ukur']['19.0'] = 19.00211;
 
@@ -455,20 +455,55 @@ class BayanganLembarMicrometerTest extends TestCase
         $this->assertTrue($laporan['fallback_php']);
         $this->assertSame([BayanganLembar::ACUAN_BEDA_WORKBOOK], $laporan['penyimpangan_tercatat']);
         $this->assertStringContainsString('balok 19', implode(' ', $laporan['selisih_acuan']));
-        // Aktivasi tidak diblokir, dan gerbang melaporkan sesinya terbaca.
+        // Semua sesi memakai PHP: tidak ada yang diadu, jadi gerbang menolak (paritas kosong).
         $kode = $this->aktifkan();
         $keluaran = Artisan::output();
+        $this->assertSame(1, $kode, $keluaran);
+        $this->assertStringContainsString('Tidak ada sesi yang bisa diadu', $keluaran);
+        $this->assertSame(0, $this->jumlahVersiLembar());
+
+        $this->assertStringContainsString('Sesi diadu lembar-vs-PHP: 0', $keluaran);
+    }
+
+    public function test_db_campuran_satu_diadu_satu_dilewati_aktivasi_lolos_dan_jejak_tercatat(): void
+    {
+        $this->impor();
+        // Sesi kedua bertanggal sebelum versi 2 berlaku: tetap versi 1 (= workbook), jadi benar-benar diadu.
+        $awal = $this->kirim(tanggal: '2025-04-01');
+        $lama = $this->sesi->uncertaintyCalculations()->orderBy('titik_ke')->pluck('koreksi')->all();
+        $this->acuanDb(function (array $isi): array {
+            $isi['balok_ukur']['19.0'] = 19.00211;
+
+            return $isi;
+        });
+        $this->assertArrayNotHasKey('fallback_php', app(BayanganLembar::class)->laporan($awal->fresh(['equipment', 'rawMeasurements.standard']), 60.0));
+
+        $kode = $this->aktifkan();
+        $keluaran = Artisan::output();
+
         $this->assertSame(0, $kode, $keluaran);
-        $this->assertStringContainsString(BayanganLembar::ACUAN_BEDA_WORKBOOK, $keluaran);
+        $this->assertStringContainsString('Sesi diadu lembar-vs-PHP: 1', $keluaran);
+        $this->assertStringContainsString('memakai PHP karena data acuan beda dari workbook: 1', $keluaran);
 
         $baru = $this->kirim();
         $jejak = collect($baru->uncertaintyCalculations->first()->type_b_components)->firstWhere('sumber', 'lembar_hitung_dilewati');
 
-        // Tidak ada hitungan lembar bertabel lama: angka mengikuti versi DB, dan alasannya terbaca di jejak.
         $this->assertNotContains(LembarResmi::MESIN, $this->sumberJejak($baru));
         $this->assertNotNull($jejak);
         $this->assertStringContainsString('balok 19', implode(' ', $jejak['selisih']));
         $this->assertNotSame($lama, $baru->uncertaintyCalculations()->orderBy('titik_ke')->pluck('koreksi')->all());
+    }
+
+    public function test_db_tanpa_versi_dalam_lingkup_dianggap_beda_bukan_selaras(): void
+    {
+        $this->impor();
+        config(['acuan.sumber' => 'db']);
+
+        $selisih = app(SelarasAcuanLembar::class)->periksa([]);
+
+        $this->assertNotSame([], $selisih);
+        $this->assertStringContainsString('tidak ada versi data acuan', $selisih[0]);
+        $this->assertTrue(app(BayanganLembar::class)->laporan($this->sesi->fresh(['equipment', 'rawMeasurements.standard']), 60.0)['fallback_php']);
     }
 
     public function test_db_tabel_workbook_beda_dari_db_dilewati(): void

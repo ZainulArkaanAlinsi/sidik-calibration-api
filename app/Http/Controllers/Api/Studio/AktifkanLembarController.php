@@ -59,6 +59,8 @@ class AktifkanLembarController extends Controller
                 'varian' => $hasil['varian'],
                 'sesi' => $hasil['sesi'],
                 'versi' => $hasil['versi'],
+                'sesi_diadu' => $hasil['diadu'],
+                'sesi_memakai_php' => $hasil['dilewati'],
                 'log' => $hasil['baris'],
             ],
         ], $kode, [], JSON_PRESERVE_ZERO_FRACTION);
