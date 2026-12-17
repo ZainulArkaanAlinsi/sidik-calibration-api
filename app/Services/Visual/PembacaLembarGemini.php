@@ -297,8 +297,9 @@ class PembacaLembarGemini
     {
         // Kode profil + mode semantik mengubah isi jawaban (kunci `semantik`), jadi ikut kunci cache. `p4` (16 Des 2026):
         // hasil p3 yang miskin (tanpa semantik karena jalan buntu 1-pass) tidak boleh dipakai ulang setelah deploy.
+        // `p5` (17 Des 2026): prompt memuat sebutan tabel + kolom nominal tercetak; hasil p4 yang tanpa itu tidak dipakai ulang.
         $mode = $kodeProfil !== null && $this->semantikAktif()
-            ? "\0".$kodeProfil."\0".($this->bacaUlangAktif() ? '1' : '0')."\0p4".($this->satuPass() ? 's' : 'm')
+            ? "\0".$kodeProfil."\0".($this->bacaUlangAktif() ? '1' : '0')."\0p5".($this->satuPass() ? 's' : 'm')
             : '';
 
         return 'pindai-lembar-gemini:hasil:'.hash('sha256', $this->model()."\0".trim((string) $petunjukAlat).$mode."\0".$isiGambar);

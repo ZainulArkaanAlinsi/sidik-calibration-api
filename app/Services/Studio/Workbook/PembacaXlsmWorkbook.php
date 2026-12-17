@@ -371,6 +371,9 @@ class PembacaXlsmWorkbook
         return match (true) {
             str_contains($pesan, 'password is incorrect'), str_contains($pesan, 'password required') => [GagalBacaWorkbook::SANDI_SALAH, 'Sandi workbook salah.'],
             str_contains($pesan, 'Unsupported XLSX encryption profile') => [GagalBacaWorkbook::PROFIL_ENKRIPSI_DITOLAK, 'Profil enkripsi ditolak (bukan Agile AES/SHA, atau putaran kunci > '.self::SPIN_MAKS.').'],
+            // Header enkripsi terpotong: biasanya download yang belum selesai.
+            // Sandi belum dicoba sama sekali, jadi jangan suruh ganti sandi.
+            str_contains($pesan, 'Malformed XLSX encryption information') => [GagalBacaWorkbook::BERKAS_RUSAK, 'File tidak utuh (kemungkinan download terpotong). Sandi belum dicek. Download ulang file aslinya lalu upload lagi.'],
             default => [GagalBacaWorkbook::BERKAS_RUSAK, 'Paket terenkripsi rusak atau tidak bisa dibaca.'],
         };
     }

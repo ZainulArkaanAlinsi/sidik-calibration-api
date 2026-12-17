@@ -154,7 +154,13 @@ class PindaiLembarGenerikTest extends TestCase
         }
         foreach ($semantik['tabel'] as $t) {
             foreach ($t['sel'] as $s) {
-                $this->assertFalse($s['ragu'], "{$kode}/{$t['key']}: nilai jelas tidak boleh ragu: ".json_encode($s['alasan']));
+                // Kolom nominal (nominal tercetak per baris) SELALU ragu dengan satu-satunya alasan `nominal_dari_kertas` (konfirmasi teknisi); lainnya tidak.
+                if ($s['kolom'] === 'nominal') {
+                    $this->assertTrue($s['ragu']);
+                    $this->assertSame(['nominal_dari_kertas'], $s['alasan'], "{$kode}/{$t['key']}");
+                } else {
+                    $this->assertFalse($s['ragu'], "{$kode}/{$t['key']}: nilai jelas tidak boleh ragu: ".json_encode($s['alasan']));
+                }
                 $this->assertStringEndsWith(',50', $s['teks_mentah']);
                 $this->assertNotNull($s['nilai']);
             }

@@ -164,6 +164,18 @@ sama; `semantik` hanya ditambahkan.
 **Permintaan (opsional, additif):** `kode_profil` (mis. `ph_meter`; kode profil lembar yang aktif). Tanpa itu server mencoba
 mengenali profil dari `petunjuk_alat` dengan aturan pencocokan yang sama dengan penghitung; tidak dikenal = tanpa `semantik`.
 
+**`equipment_id` (opsional, additif, 17 Des 2026).** Kirim id alat yang sedang dikalibrasi (field multipart/body `equipment_id`, bilangan bulat) BERSAMA `kode_profil`.
+Wajib dikirim untuk **Timbangan**: tangga titik lembarnya dihitung dari rentang ukur alat; tanpa alat, baris Accuracy tidak punya angka titik (hanya "Titik 1..10",
+`titik_ukur: null`, `baris_ke`) dan nominal tercetak dibaca apa adanya. Hanya alat milik organisasi pemanggil yang dipakai; id organisasi lain, id tak ada, atau tanpa id
+dijawab SAMA (200, tanpa 403/404, tanpa petunjuk keberadaan alat). Bukan bilangan bulat = 422. Hasil cache memuat bentuk lembar alat, jadi dua alat dengan rentang berbeda tidak berbagi bacaan.
+
+**Kolom `nominal` (tabel yang titiknya hanya saran, mis. Timbangan Accuracy).** `tabel[].sel[]` dengan `kolom: "nominal"` = nominal yang TERCETAK/TERTULIS di baris itu ("Beban (g)"),
+`pengulangan: 0`, teks apa adanya (boleh `20+20+10`); aplikasi memakainya untuk mengisi kotak nominal baris, bukan menebak dari tangga. Sel kosong tetap kosong.
+
+**Satu tabel cetak, beberapa tabel profil (Jangka Sorong: kolom Rahang Luar / Rahang Dalam / Kedalaman).** Sel dipilah menurut judul kolom ke `semantik.tabel[]` `outside` / `inside` / `depth`
+(sebutan tabel di `database/data/pindai-sinonim.json` bagian `tabel`). Nominal yang tak ada di daftar titik profil tetap dibawa sebagai `titik_ukur` tercetak dengan `catatan: titik_tak_dikenal`
+(bukan dipaksa ke titik lain).
+
 **Jawaban `data.semantik`** (`null` bila lapisan ini gagal; kunci tidak ada bila profil tidak dikenal / dimatikan):
 
 ```

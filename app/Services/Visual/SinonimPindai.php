@@ -13,7 +13,7 @@ namespace App\Services\Visual;
  */
 class SinonimPindai
 {
-    /** @return array{kolom: array<string, list<string>>, field: array<string, list<string>>} */
+    /** @return array{kolom: array<string, list<string>>, field: array<string, list<string>>, tabel: array<string, list<string>>} */
     public function muat(): array
     {
         $jalur = trim((string) config('services.gemini.pindai_sinonim_path', ''));
@@ -24,6 +24,9 @@ class SinonimPindai
         return [
             'kolom' => self::bersihkan($json['kolom'] ?? null),
             'field' => self::bersihkan($json['field'] ?? null),
+            // Sebutan TABEL di kertas per kunci tabel skema (mis. `outside` = "Rahang Luar"): satu tabel cetak bisa membawa
+            // beberapa tabel skema sebagai kolomnya.
+            'tabel' => self::bersihkan($json['tabel'] ?? null),
         ];
     }
 

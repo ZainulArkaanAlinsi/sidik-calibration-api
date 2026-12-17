@@ -4684,6 +4684,9 @@ tata letak selang-seling ABBA dan dua separuh berdampingan. Semua perubahan ADDI
 | Kunci | Bentuk |
 |---|---|
 | `daftar_field` | JSON string (multipart) ATAU array: `[{kunci, label?, satuan?, tipe?: angka\|teks\|tanggal, kelompok?, titik?, pengulangan?, peran?, tahap?, urutan?}]`. Maks 1500 butir; butir tanpa `kunci`/kembar dibuang diam-diam (bukan 422). Dengan `kode_profil`/`petunjuk_alat` yang dikenal: butir ditambahkan ke skema profil (kunci yang sudah ada di profil dilewati). Tanpa profil: daftar ini sendiri jadi sasaran, jawabannya di `semantik.bidang[kunci]`. |
+| `equipment_id` | integer, opsional (additif, 17 Des 2026). Alat yang dikalibrasi; dimuat HANYA di organisasi pemanggil. Bentuk lembar sebagian profil bergantung alat (Timbangan: tangga titik dari `range_max`). Id organisasi lain / tak ada / tanpa id = perilaku sama, tanpa 403/404. Bukan bilangan bulat = 422. Kunci cache hasil ikut hash bentuk lembar hanya bila alat mengubahnya. |
+
+Perubahan respons additif (17 Des 2026): (1) baris tabel yang semua `titik_ukur`-nya kembar (Timbangan tanpa alat: 0) kini `titik_ukur: null` + `baris_ke`; (2) tabel dengan `titik_bisa_diubah` mendapat kolom sasaran `nominal` (`pengulangan: 0`) untuk nominal tercetak; (3) sel `tb` yang tabelnya tak dikenal dipilah ke tabel skema menurut sebutan judul kolom (`database/data/pindai-sinonim.json` > `tabel`), nilai dan `raw_text` tidak berubah.
 
 **Response, kunci tambahan di `data.semantik`**: `peta: "daftar_field"`; tiap nilai (`bidang[kunci]` dan `tabel[].sel[]`) membawa
 `teks_mentah` (salinan persis `raw_text`: "25,50" tetap "25,50", nol di belakang koma utuh), `ragu`, `alasan`, dan `catatan`

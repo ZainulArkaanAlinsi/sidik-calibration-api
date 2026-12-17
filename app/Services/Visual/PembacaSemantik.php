@@ -139,13 +139,15 @@ class PembacaSemantik
                 continue;
             }
             $ulang = $t['pengulangan'] !== [] ? $t['pengulangan'] : [0];
-            $jumlah = count($t['titik']) * count($t['kolom']) * count($ulang);
+            $sekali = count(array_filter($t['kolom'], fn (array $k): bool => ($k['sekali'] ?? false) === true));
+            $jumlah = count($t['titik']) * ((count($t['kolom']) - $sekali) * count($ulang) + $sekali);
             if (count($slot) + $jumlah > self::MAKS_SLOT) {
                 continue;
             }
             foreach ($t['titik'] as $ri => $titik) {
                 foreach ($t['kolom'] as $k) {
-                    foreach ($ulang as $n) {
+                    // Kolom `sekali` (nominal tercetak per baris) satu sel per baris, tanpa nomor pengulangan.
+                    foreach (($k['sekali'] ?? false) === true ? [0] : $ulang as $n) {
                         $slot[] = ['id' => '#'.(count($slot) + 1), 'tabel' => $ti, 'kolom' => $k['key'], 'ri' => $ri + 1, 'titik' => $titik, 'n' => $n];
                     }
                 }
@@ -173,7 +175,8 @@ class PembacaSemantik
         }
         $tabel = [];
         foreach ($skema['tabel'] as $ti => $t) {
-            $tabel[] = '  TABLE '.$t['key'].' "'.$t['judul'].'"'.(isset($slotPerTabel[$ti]) ? '' : ' (FREE ROWS: answer in "tb", no ids)');
+            $tabel[] = '  TABLE '.$t['key'].' "'.$t['judul'].'"'.(($t['sinonim'] ?? []) !== [] ? ' also printed as: '.implode(' | ', $t['sinonim']) : '')
+                .(isset($slotPerTabel[$ti]) ? '' : ' (FREE ROWS: answer in "tb", no ids)');
             $kolom = [];
             foreach ($t['kolom'] as $k) {
                 $kolom[] = $k['key'].' = "'.$k['label'].'"'.($k['satuan'] ? ' ['.$k['satuan'].']' : '')
@@ -210,12 +213,16 @@ RULES
    row/column labels, S/T (standard vs UUT / unit under test) markers, set point or point number, repeat/reading number, units, sub-headers.
    Rows may alternate (S1, T1, T2, S2: ABBA order), two halves may be printed side by side, blocks may repeat per set point,
    columns and rows may be transposed. Read the markers and follow them; the printed position never decides by itself.
-   If a printed column or row matches no listed field, skip it.
+   One printed table may hold SEVERAL listed tables as columns (for example a column "Rahang Luar" / "Outside" holds the cells of TABLE outside):
+   a column or row named after a listed table (see "also printed as") belongs to that table; its row label is the printed nominal / set point.
+   If a printed column or row matches no listed field and no listed table, skip it.
 2. Return in "f" ONE entry per field that has handwriting or a strike-out: {k, raw, st, cf, cr, bb}. k = the field key (outside tables)
    or the id such as "#17" (tables). Do NOT return fields with nothing written. Never use the same id twice.
    Output size matters; a long answer can time out and lose everything.
-   Only if a written table cell matches NO listed id at all (extra rows beyond the list), put it in "tb": {k = table key, j, h, c:[{c column key,
-   h printed header, r printed row label, n repeat number, ri 0, raw, st, cf, cr, bb}]}. Otherwise leave "tb" empty.
+   Only if a written table cell matches NO listed id at all (extra rows beyond the list, or a printed nominal / set point that is not among the
+   listed rows), put it in "tb": {k = table key, j, h, c:[{c column key, h printed header, r printed row label (the printed nominal), n repeat number,
+   ri 0, raw, st, cf, cr, bb}]}. A written value is NEVER skipped only because its row or set point is not listed: give it in "tb" with the printed row label.
+   Otherwise leave "tb" empty.
 3. "raw" = the characters exactly as written, copied verbatim: keep comma vs point, EVERY zero ("25,50" is not "25,5"), sign, spaces inside. Never normalise.
 4. "st" is exactly one of: terbaca (clearly legible), kosong (nothing written; never return these), dicoret_diganti (a value was struck out and replaced:
    raw = ONLY the replacement), tak_terbaca (something is written but cannot be read, or a struck-out value has no replacement; do NOT guess).
@@ -360,10 +367,23 @@ TXT;
             $tabelKeluar[array_key_last($tabelKeluar)]['sel'] = $sel;
             $indeksKunci[$skemaTabel['key']] = array_key_last($tabelKeluar);
         }
+        $antreanTb = [];
         foreach (self::daftar($jawaban['tb'] ?? null) as $t) {
             foreach (self::daftar($t['c'] ?? null) as $c) {
                 $ditulis += ($c['st'] ?? null) === BuktiNilai::KOSONG ? 0 : 1;
             }
+            if (self::cariTabel($t, $skema) === null && self::daftar($t['c'] ?? null) !== []) {
+                // Satu tabel cetak untuk beberapa tabel skema (kolom per jenis rahang): sel dipilahkan menurut judul kolomnya.
+                [$kelompok, $sisa] = self::pisahkanSelPerTabel($t, $skema);
+                array_push($antreanTb, ...$kelompok);
+                if ($sisa === [] && $kelompok !== []) {
+                    continue;
+                }
+                $t['c'] = $kelompok === [] ? ($t['c'] ?? null) : $sisa;
+            }
+            $antreanTb[] = $t;
+        }
+        foreach ($antreanTb as $t) {
             $skemaTabel = self::cariTabel($t, $skema);
             if ($skemaTabel === null) {
                 $takTerpetakan[] = ['jenis' => 'tabel', 'teks' => is_string($t['j'] ?? null) ? $t['j'] : ''];
@@ -390,6 +410,17 @@ TXT;
                 }
             }
             $tabelKeluar[$i]['peringatan'] = array_values(array_unique([...$tabelKeluar[$i]['peringatan'], ...$olahan['peringatan']]));
+        }
+
+        // Nominal yang tertulis di kertas ("Beban 500", "Nominal Balok Ukur") mengisi isian nominal baris di HP lewat id field:
+        // tidak pernah tanpa konfirmasi teknisi.
+        foreach ($tabelKeluar as $ti => $tk) {
+            foreach ($tk['sel'] as $si => $sl) {
+                if ($sl['kolom'] === 'nominal' && $sl['status'] !== BuktiNilai::KOSONG) {
+                    $tabelKeluar[$ti]['sel'][$si]['ragu'] = true;
+                    $tabelKeluar[$ti]['sel'][$si]['alasan'][] = 'nominal_dari_kertas';
+                }
+            }
         }
 
         // Mutu pemetaan (dari jawaban itu sendiri, bukan dari jenis lembar): berapa nilai tertulis yang menemukan field,
@@ -630,6 +661,65 @@ TXT;
     }
 
     /**
+     * @param  array<string, mixed>  $skema
+     * @return list<array{key: string, label: string, sinonim: list<string>}>
+     */
+    private static function kandidatTabel(array $skema): array
+    {
+        return array_map(fn (array $s): array => ['key' => $s['key'], 'label' => $s['judul'], 'sinonim' => $s['sinonim'] ?? []], $skema['tabel']);
+    }
+
+    /** Judul kolom cetak sama persis (setelah dinormalkan) dengan kunci, judul, atau salah satu sebutan tabel skema. */
+    private static function sebutanTepat(string $header, array $tabel): bool
+    {
+        $n = SinonimPindai::normalisasi($header);
+        foreach ([$tabel['key'], $tabel['judul'] ?? '', ...($tabel['sinonim'] ?? [])] as $nama) {
+            if (is_string($nama) && $nama !== '' && SinonimPindai::normalisasi($nama) === $n) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Sel `tb` yang tabelnya tak dikenal: bila JUDUL KOLOM cetak sel itu menyebut tepat satu tabel skema (sebutan tabel, mis.
+     * "Rahang Luar" = outside), sel itu dipindah ke tabel tersebut dan dikelompokkan per tabel. Hanya memilih tabel; nilai, teks
+     * mentah, dan baris tidak diubah. Kolom sasaran = satu-satunya kolom nilai tabel itu; sel tanpa kecocokan tetap tak terpetakan.
+     *
+     * @param  array<string, mixed>  $t
+     * @param  array<string, mixed>  $skema
+     * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>} [kelompok tb baru, sel yang tetap tak dikenal]
+     */
+    private static function pisahkanSelPerTabel(array $t, array $skema): array
+    {
+        $kandidat = self::kandidatTabel($skema);
+        $kelompok = [];
+        $sisa = [];
+        foreach (self::daftar($t['c'] ?? null) as $c) {
+            $kunci = is_string($c['h'] ?? null) ? SinonimPindai::cocokkan($c['h'], $kandidat) : null;
+            $tabel = null;
+            foreach ($skema['tabel'] as $s) {
+                if ($s['key'] === $kunci) {
+                    $tabel = $s;
+                }
+            }
+            $nilai = $tabel === null ? [] : array_values(array_filter($tabel['kolom'], fn (array $k): bool => ($k['sekali'] ?? false) !== true));
+            if ($tabel === null || count($nilai) !== 1) {
+                $sisa[] = $c;
+
+                continue;
+            }
+            $kelompok[$kunci] ??= ['k' => $kunci, 'j' => $tabel['judul'], 'h' => [], 'c' => []];
+            // Penanda internal (dibaca olahTabel): pencocokan tepat sebutan tabel = catatan saja; selain itu (mis. nomor di ujung judul) ragu.
+            $tepat = self::sebutanTepat((string) $c['h'], $tabel);
+            $kelompok[$kunci]['c'][] = ['c' => $nilai[0]['key'], '_rute' => $tepat ? 'tepat' : 'kira'] + $c;
+        }
+
+        return [array_values($kelompok), $sisa];
+    }
+
+    /**
      * @param  array<string, mixed>  $t
      * @param  array<string, mixed>  $skema
      * @return array<string, mixed>|null
@@ -645,7 +735,7 @@ TXT;
         // Kunci tidak dikenal: cocokkan JUDUL tercetak ke judul skema; atau, bila skema hanya punya satu tabel,
         // itulah satu-satunya sasaran yang mungkin.
         $judul = is_string($t['j'] ?? null) ? $t['j'] : '';
-        $kandidat = array_map(fn (array $s): array => ['key' => $s['key'], 'label' => $s['judul']], $skema['tabel']);
+        $kandidat = self::kandidatTabel($skema);
         $cocok = SinonimPindai::cocokkan($judul, $kandidat);
         foreach ($skema['tabel'] as $s) {
             if ($s['key'] === $cocok) {
@@ -741,6 +831,14 @@ TXT;
             // Alasan konteks (kolom/titik/urutan baris diperkirakan) hanya CATATAN: `ragu` itu soal keterbacaan tulisan.
             $bukti = self::denganTeksMentah(BuktiNilai::periksa($c, $petaKolom[$kunci]['tipe'], false, null, $petaKolom[$kunci]['satuan'] ?? null));
             $bukti['catatan'] = $alasan;
+            if (isset($c['_rute'])) {
+                // Sel dipindah ke tabel menurut judul kolom cetak: selalu dicatat; ragu bila bukan sebutan tabel yang tepat.
+                $bukti['catatan'][] = 'tabel_dari_judul_kolom';
+                if ($c['_rute'] !== 'tepat' && $bukti['status'] !== BuktiNilai::KOSONG) {
+                    $bukti['ragu'] = true;
+                    $bukti['alasan'][] = 'tabel_dari_judul_kolom';
+                }
+            }
 
             $sel[] = ['kolom' => $kunci, 'titik_ukur' => $titik, 'titik_teks' => $titikTeks === '' ? null : $titikTeks, 'pengulangan' => $ulang]
                 + ($barisKe !== null ? ['baris_ke' => $barisKe] : [])

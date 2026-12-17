@@ -2,6 +2,7 @@
 
 namespace App\Services\Visual;
 
+use App\Models\Equipment;
 use App\Services\Calibration\Profiles\CalibrationProfile;
 use App\Services\Studio\LembarKerja\PerubahanLembarKerja;
 use Throwable;
@@ -167,12 +168,28 @@ class SkemaLembarPindai
      *     tabel: list<array{key: string, judul: string, kolom: list<array{key: string, label: string, tipe: string, satuan: string|null, sinonim: list<string>}>, titik: list<array{titik_ukur: float|null, label: string}>, pengulangan: list<int>}>
      * }|null null bila profil tidak punya satu pun sasaran
      */
-    public function dariProfil(CalibrationProfile $profil, ?int $organisasiId = null): ?array
+    public function dariProfil(CalibrationProfile $profil, ?int $organisasiId = null, ?Equipment $alat = null): ?array
     {
         try {
             $bentuk = $profil->bentukLembarKerja(false, null);
         } catch (Throwable) {
             return null;
+        }
+
+        // Alat yang sedang difoto (Timbangan: tangga titik dari rentang ukur alat). Alat hanya dipakai bila bentuk lembar
+        // BENAR-BENAR berubah karenanya; kunci cache hasil lalu memuat hash bentuk itu, jadi dua alat dengan rentang berbeda
+        // tidak berbagi bacaan lama. Alat dari organisasi lain tidak sampai ke sini (controller membuangnya).
+        $kunciAlat = null;
+        if ($alat !== null) {
+            try {
+                $bentukAlat = $profil->bentukLembarKerja(false, $alat);
+                if (json_encode($bentukAlat) !== json_encode($bentuk)) {
+                    $bentuk = $bentukAlat;
+                    $kunciAlat = '+eq:'.substr(hash('sha256', (string) json_encode($bentukAlat)), 0, 16);
+                }
+            } catch (Throwable $e) {
+                report($e);
+            }
         }
 
         // Lembar yang diedit di Studio (label, satuan tampilan, judul, jumlah ulangan) lab ini ikut ke kamera lewat pintu
@@ -234,8 +251,10 @@ class SkemaLembarPindai
             return null;
         }
 
+        $kunciCache = ($kunciUbah ?? ($kunciAlat !== null ? $profil->kode() : '')).($kunciAlat ?? '');
+
         return ['profil' => $profil->kode(), 'field' => array_values($field), 'tabel' => $tabel]
-            + ($kunciUbah !== null ? ['kunci_cache' => $kunciUbah] : []);
+            + ($kunciCache !== '' ? ['kunci_cache' => $kunciCache] : []);
     }
 
     /**
@@ -317,6 +336,23 @@ class SkemaLembarPindai
                 ];
             }
         }
+        // Tangga titik yang tak membedakan baris (semua baris titik_ukur sama, mis. 0 untuk Timbangan tanpa alat: rentang
+        // tidak diketahui) bukan titik ukur: titik angkanya dibuang, baris tinggal berurutan ("Titik N"). Tak ada nominal dikarang.
+        $angkaTitik = array_filter(array_column($titik, 'titik_ukur'), 'is_float');
+        $titikSamaSemua = ($t['titik_bisa_diubah'] ?? false) === true && count($titik) >= 2 && count($angkaTitik) === count($titik) && max($angkaTitik) - min($angkaTitik) < 1e-9;
+        if ($titikSamaSemua) {
+            $titik = array_map(fn (array $b): array => ['titik_ukur' => null, 'label' => $b['label']], $titik);
+        }
+        // Titik hanya SARAN (`titik_bisa_diubah`, Timbangan): nominal yang tercetak di kertas ("Beban (g)") adalah isian per
+        // baris (`kolom_baris.nominal`). Ia jadi kolom sasaran (sekali per baris, tanpa pengulangan) supaya nominal tercetak
+        // ikut terbaca dan tidak jatuh ke tak_terpetakan; nilainya tetap hanya yang tertulis di foto.
+        if (($t['titik_bisa_diubah'] ?? false) === true && $titik !== []) {
+            foreach ((array) ($t['kolom_baris'] ?? []) as $kb) {
+                if (is_array($kb) && ($kb['kode'] ?? null) === 'nominal' && ! in_array('nominal', array_column($kolom, 'key'), true)) {
+                    $kolom[] = $this->butir(['tipe' => 'teks'] + $kb, 'kolom') + ['sekali' => true];
+                }
+            }
+        }
         $ulang = array_values(array_filter((array) ($t['pengulangan'] ?? []), 'is_int'));
 
         return [
@@ -327,6 +363,11 @@ class SkemaLembarPindai
             'pengulangan' => $ulang,
             'grup' => (string) ($t['grup'] ?? ''),
             'satuan' => is_string($t['satuan'] ?? null) ? $t['satuan'] : '',
+            // Kunci akhir tabel = `grup` bila tahap kembar (lihat bedakanTabelKembar), jadi sebutan dicari lewat keduanya.
+            'sinonim' => array_values(array_unique([
+                ...(($t['grup'] ?? '') !== '' ? $this->sinonim->untuk('tabel', (string) $t['grup']) : []),
+                ...$this->sinonim->untuk('tabel', (string) ($t['tahap'] ?? 'hasil')),
+            ])),
         ];
     }
 

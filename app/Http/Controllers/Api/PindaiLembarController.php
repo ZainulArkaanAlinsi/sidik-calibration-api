@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Equipment;
 use App\Models\WorksheetExtractionLog;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Calibration\Profiles\CalibrationProfile;
@@ -48,6 +49,9 @@ class PindaiLembarController extends Controller
             // Daftar field lengkap dari aplikasi (additive): array, atau string JSON bila dikirim lewat multipart.
             // Butir tak sah dibuang diam-diam (hanya petunjuk, bukan 422); lihat SkemaLembarPindai::bersihkanDaftarField.
             'daftar_field' => ['sometimes', 'nullable'],
+            // Alat yang sedang dikalibrasi (additive): bentuk lembar sebagian profil bergantung pada alat (Timbangan: tangga titik dari
+            // rentang ukur). Hanya alat organisasi pemanggil yang dipakai; id asing / tak ada dibuang diam-diam (sama dengan tanpa id).
+            'equipment_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ], [
             'foto.required' => 'Fotonya wajib ada.',
             'foto.mimetypes' => 'Foto harus JPEG, PNG, atau WebP.',
@@ -95,7 +99,7 @@ class PindaiLembarController extends Controller
         $petunjuk = $data['petunjuk_alat'] ?? null;
         $rawDaftar = $request->input('daftar_field');
         $daftarField = is_string($rawDaftar) && strlen($rawDaftar) > 400_000 ? [] : SkemaLembarPindai::bersihkanDaftarField($rawDaftar);
-        [$profil, $skema, $deteksiDariFoto] = $this->skemaSasaran($data['kode_profil'] ?? null, $petunjuk, $pembaca, $daftarField);
+        [$profil, $skema, $deteksiDariFoto] = $this->skemaSasaran($data['kode_profil'] ?? null, $petunjuk, $pembaca, $daftarField, isset($data['equipment_id']) ? (int) $data['equipment_id'] : null);
         // Kode pendek untuk jejak (tanpa isi): kenapa lapisan semantik kosong padahal profilnya dikenal.
         $sebabSemantik = $profil !== null && $skema === null ? 'skema_kosong' : null;
         $mulai = hrtime(true);
@@ -220,10 +224,13 @@ class PindaiLembarController extends Controller
      * `$daftarField` (dari aplikasi, sudah dibersihkan): bila profil dikenal, ditambahkan ke skema profil; bila TIDAK
      * ada profil (jenis/workbook baru), daftar itu sendiri jadi skema sasaran (`semantik.bidang[kunci]`).
      *
+     * `$idAlat`: alat dari HP; dimuat HANYA di organisasi pemanggil (bukan miliknya / tak ada / pemanggil tanpa organisasi = null,
+     * perilaku sama dengan tanpa id, tanpa 403/404 supaya tak jadi petunjuk keberadaan alat).
+     *
      * @param  list<array<string, mixed>>  $daftarField
      * @return array{0: CalibrationProfile|null, 1: array<string, mixed>|null, 2: bool}
      */
-    private function skemaSasaran(?string $kodeProfil, ?string $petunjuk, PembacaLembarGemini $pembaca, array $daftarField = []): array
+    private function skemaSasaran(?string $kodeProfil, ?string $petunjuk, PembacaLembarGemini $pembaca, array $daftarField = [], ?int $idAlat = null): array
     {
         if (! $pembaca->semantikAktif()) {
             return [null, null, false];
@@ -241,7 +248,16 @@ class PindaiLembarController extends Controller
 
             return [null, null, $kodeKosong && trim((string) $petunjuk) === ''];
         }
-        $skema = $pembangun->dariProfil($profil, $organisasiId === null ? null : (int) $organisasiId);
+        $alat = $idAlat !== null && $organisasiId !== null
+            ? Equipment::query()->where('organization_id', (int) $organisasiId)->find($idAlat)
+            : null;
+        // Alat dipakai HANYA bila jenisnya menjawab profil yang sama dengan profil lembar yang difoto (Timbangan yang memotret
+        // form termometer tidak boleh membentuk lembar termometer dari rentang timbangan). Beda = diabaikan diam-diam.
+        // `untukNamaAlat` (bukan `untukAlat`): yang terakhir juga menyalin CMC master, yaitu menulis DB.
+        if ($alat !== null && $registry->untukNamaAlat((string) ($alat->nama_alat_kemampuan ?? $alat->nama_alat ?? ''), (int) $organisasiId)->kode() !== $profil->kode()) {
+            $alat = null;
+        }
+        $skema = $pembangun->dariProfil($profil, $organisasiId === null ? null : (int) $organisasiId, $alat);
         if ($daftarField !== []) {
             $skema = $skema !== null ? $pembangun->tambahDaftarField($skema, $daftarField) : $pembangun->dariDaftarField($daftarField);
         }

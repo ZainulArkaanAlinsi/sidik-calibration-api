@@ -5,9 +5,14 @@
     "pembacaan": ["pembacaan", "bacaan", "reading", "readings", "hasil ukur", "hasil pengukuran", "nilai", "value", "display", "penunjukan", "uut", "uut reading", "repeat", "ulangan", "pengulangan"],
     "suhu": ["suhu", "temperature", "temp", "temp.", "°c", "suhu larutan", "temp larutan"],
     "titik_ukur": ["titik ukur", "titik", "set point", "setpoint", "nominal", "standard", "solution standard", "larutan standar", "buffer"],
-    "nominal": ["nominal", "titik ukur", "set point", "setpoint"],
+    "nominal": ["nominal", "titik ukur", "set point", "setpoint", "beban", "beban (g)", "beban (kg)", "load", "massa", "mass", "weight", "berat"],
     "tinggi": ["tinggi", "ketinggian", "height"],
     "diameter": ["diameter", "dia", "ø"]
+  },
+  "tabel": {
+    "outside": ["rahang luar", "outside", "outside jaw", "outside jaws", "external", "pengukuran luar", "luar", "ukuran luar"],
+    "inside": ["rahang dalam", "inside", "inside jaw", "inside jaws", "internal", "pengukuran dalam", "dalam", "ukuran dalam"],
+    "depth": ["kedalaman", "depth", "depth rod", "depth probe", "batang kedalaman", "pengukuran kedalaman", "ukuran kedalaman"]
   },
   "field": {
     "suhu_awal": ["suhu awal", "env. condition first", "kondisi lingkungan awal", "temperature first", "temp awal", "suhu ruang awal"],
