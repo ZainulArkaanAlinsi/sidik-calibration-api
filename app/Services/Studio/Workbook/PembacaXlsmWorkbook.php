@@ -357,7 +357,14 @@ class PembacaXlsmWorkbook
             throw $e;
         } catch (Throwable $e) {
             // SENGAJA tidak dirantai: jejak decryptFile() membawa sandi.
-            throw new GagalBacaWorkbook(...self::petakanGalatDekripsi($e->getMessage()));
+            $petaan = self::petakanGalatDekripsi($e->getMessage());
+
+            if ($petaan[0] === GagalBacaWorkbook::GAGAL_MUAT) {
+                // Unknown cause: record the class only (never the trace, it carries the password).
+                Log::warning('Dekripsi workbook gagal karena sebab tak dikenal.', ['kelas' => $e::class]);
+            }
+
+            throw new GagalBacaWorkbook(...$petaan);
         } finally {
             @unlink($paket);
         }
@@ -374,7 +381,8 @@ class PembacaXlsmWorkbook
             // Header enkripsi terpotong: biasanya download yang belum selesai.
             // Sandi belum dicoba sama sekali, jadi jangan suruh ganti sandi.
             str_contains($pesan, 'Malformed XLSX encryption information') => [GagalBacaWorkbook::BERKAS_RUSAK, 'File tidak utuh (kemungkinan download terpotong). Sandi belum dicek. Download ulang file aslinya lalu upload lagi.'],
-            default => [GagalBacaWorkbook::BERKAS_RUSAK, 'Paket terenkripsi rusak atau tidak bisa dibaca.'],
+            // Unknown failure: do not guess "corrupt" or "wrong password". Say what we know.
+            default => [GagalBacaWorkbook::GAGAL_MUAT, 'Berkas gagal dibuka di server, bukan karena sandi. Coba upload lagi; kalau tetap gagal, laporkan ke admin.'],
         };
     }
 

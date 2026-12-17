@@ -94,7 +94,8 @@ class OcrSelUnggahController extends Controller
             // jalan keluar "isi manual". Pesan galat TIDAK diteruskan ke klien dan tidak memuat isi gambar.
             report($e);
 
-            return $this->galat(502, 'ocr_cloud_gagal', 'OCR awan sedang tidak bisa dipakai. Baca di HP atau isi manual.');
+            // Same kode (the app falls back on it); honest message: our server failed, not Google.
+            return $this->galat(502, 'ocr_cloud_gagal', 'Server gagal mengolah OCR (sudah dicatat). Baca di HP atau isi manual.');
         }
     }
 

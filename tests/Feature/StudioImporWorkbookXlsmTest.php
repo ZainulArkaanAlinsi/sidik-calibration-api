@@ -160,10 +160,11 @@ class StudioImporWorkbookXlsmTest extends TestCase
         $this->assertStringContainsString('tidak utuh', $pesan);
         $this->assertStringContainsString('Download ulang', $pesan);
 
-        // Other unknown library errors keep the generic message.
+        // Unknown library errors must not guess a cause (not "corrupt", not "wrong password").
         [$kodeLain, $pesanLain] = $petakan->invoke(null, 'something else');
-        $this->assertSame(GagalBacaWorkbook::BERKAS_RUSAK, $kodeLain);
-        $this->assertSame('Paket terenkripsi rusak atau tidak bisa dibaca.', $pesanLain);
+        $this->assertSame(GagalBacaWorkbook::GAGAL_MUAT, $kodeLain);
+        $this->assertStringContainsString('bukan karena sandi', $pesanLain);
+        $this->assertStringNotContainsString('rusak', $pesanLain);
     }
 
     public function test_exception_di_tengah_load_temp_privat_tetap_bersih(): void

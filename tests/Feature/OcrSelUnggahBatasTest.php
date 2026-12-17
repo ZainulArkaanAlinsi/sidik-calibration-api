@@ -258,6 +258,8 @@ class OcrSelUnggahBatasTest extends TestCase
             ->assertJsonPath('fallback_manual', true);
 
         $this->assertStringNotContainsString('rincian-internal', (string) $r->getContent());
+        // Honest about the cause: our server failed, not Google being unavailable.
+        $this->assertStringContainsString('Server gagal mengolah', (string) $r->json('message'));
     }
 
     public function test_kredensial_kosong_503_belum_disetel_dan_tidak_memakan_jatah(): void

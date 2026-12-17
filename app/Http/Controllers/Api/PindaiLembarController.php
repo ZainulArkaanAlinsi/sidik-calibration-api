@@ -172,9 +172,12 @@ class PindaiLembarController extends Controller
                 report($e);
                 $this->catat($user->id, $pembaca->model(), 'gagal', 'galat_olah', $ukuran, null, null);
 
+                // Same kode (the app falls back to on-device reading on it), but an honest message:
+                // this is our server failing, not the cloud model being unavailable.
                 return response()->json([
-                    'message' => 'Pembaca awan sedang tidak bisa dipakai. Foto dibaca di HP atau isi manual.',
+                    'message' => 'Server gagal mengolah hasil baca foto (sudah dicatat). Foto dibaca di HP atau isi manual.',
                     'kode' => 'pembaca_awan_gagal',
+                    'sebab' => 'galat_internal',
                 ], 502);
             }
         } finally {
