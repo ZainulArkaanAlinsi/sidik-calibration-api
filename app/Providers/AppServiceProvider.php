@@ -597,6 +597,8 @@ class AppServiceProvider extends ServiceProvider
         $perMenitPengguna('studio-kunci-master', 5);
         // Buka berkas Excel bersandi di browser (dekripsi di server, tanpa menyimpan): berat, ember sendiri.
         $perMenitPengguna('studio-buka-terkunci', 6);
+        // Aktivasi Lembar Hitung: tiap panggilan mengadu semua sesi Micrometer lab (berat); ember sendiri.
+        $perMenitPengguna('studio-aktifkan-lembar', 6);
         // Studio alur versi Data Acuan (ajukan/tolak/aktifkan; simulasi lebih berat) — ember sendiri
         // supaya sunting sel beruntun tidak menghabiskan jatah pengesahan, dan sebaliknya.
         $perMenitPengguna('studio-acuan-alur', 20);

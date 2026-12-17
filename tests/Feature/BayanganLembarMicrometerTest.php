@@ -384,6 +384,76 @@ class BayanganLembarMicrometerTest extends TestCase
         $this->assertNull(collect($jejak)->firstWhere('sumber', LembarResmi::MESIN));
     }
 
+    private function lengkapiVarian(): void
+    {
+        foreach (['0-25mm' => 'A', '50-75mm' => 'C', '75-100mm' => 'D'] as $rentang => $tanda) {
+            $this->impor(nama: "Master Olah Data Micrometer {$rentang}.xlsx", ubah: ['PERHITUNGAN!ZZ1' => $tanda]);
+        }
+    }
+
+    private function jumlahVersiLembar(): int
+    {
+        return FormulaVersion::query()->where('sumber', FormulaVersion::SUMBER_DATABASE)->count();
+    }
+
+    public function test_rute_aktifkan_dry_run_tidak_menulis_dan_melapor_per_varian_dan_sesi(): void
+    {
+        $this->impor();
+        $this->lengkapiVarian();
+        $sa = $this->akunLab($this->lab, User::ROLE_SUPER_ADMIN, 'sa-akt@uji.test');
+        $sebelum = FormulaVersion::query()->count();
+
+        $r = $this->studio($sa, 'POST', '/api/studio/aktifkan-lembar');
+
+        $r->assertOk()->assertJsonPath('data.dry_run', true)->assertJsonPath('data.ditulis', false)
+            ->assertJsonPath('data.lolos', true)->assertJsonCount(4, 'data.varian')
+            ->assertJsonPath('data.sesi.0.sesi_id', $this->sesi->id)->assertJsonPath('data.sesi.0.lolos', true);
+        $this->assertSame($sebelum, FormulaVersion::query()->count());
+    }
+
+    public function test_rute_aktifkan_jalankan_menulis_sekali_dan_kedua_ditolak_bersih(): void
+    {
+        $this->impor();
+        $this->lengkapiVarian();
+        $sa = $this->akunLab($this->lab, User::ROLE_SUPER_ADMIN, 'sa-akt2@uji.test');
+
+        $this->studio($sa, 'POST', '/api/studio/aktifkan-lembar', ['jalankan' => true])
+            ->assertOk()->assertJsonPath('data.ditulis', true)->assertJsonPath('data.versi.dibuat_oleh', $sa->id);
+        $this->assertSame(1, $this->jumlahVersiLembar());
+        $this->assertSame($sa->id, (int) FormulaVersion::query()->where('sumber', FormulaVersion::SUMBER_DATABASE)->value('created_by'));
+
+        $this->studio($sa, 'POST', '/api/studio/aktifkan-lembar', ['jalankan' => true])
+            ->assertStatus(409)->assertJsonPath('data.kode', 'sudah_aktif')->assertJsonPath('data.ditulis', false);
+        $this->assertSame(1, $this->jumlahVersiLembar());
+    }
+
+    public function test_rute_aktifkan_hanya_super_admin_dan_hanya_lab_sendiri(): void
+    {
+        $this->impor();
+        $this->lengkapiVarian();
+        $admin = $this->akunLab($this->lab, User::ROLE_ADMIN, 'adm-akt@uji.test');
+        $asing = $this->akunLab(Organization::factory()->create(), User::ROLE_SUPER_ADMIN, 'sa-asing@uji.test');
+
+        $this->studio($admin, 'POST', '/api/studio/aktifkan-lembar', ['jalankan' => true])->assertForbidden();
+        // Lab lain tidak bisa menyentuh lab ini: yang diadu hanya lab pemanggil (tanpa master/sesi = ditolak).
+        $this->studio($asing, 'POST', '/api/studio/aktifkan-lembar', ['jalankan' => true])
+            ->assertStatus(422)->assertJsonPath('data.kode', 'master_kurang');
+        $this->assertSame(0, $this->jumlahVersiLembar());
+    }
+
+    public function test_rute_aktifkan_gerbang_paritas_gagal_memblokir_jalankan(): void
+    {
+        $this->impor(ubah: ['PERHITUNGAN!AD31' => '=AB31-N31+0.001']);
+        $this->lengkapiVarian();
+        $sa = $this->akunLab($this->lab, User::ROLE_SUPER_ADMIN, 'sa-akt3@uji.test');
+
+        $this->studio($sa, 'POST', '/api/studio/aktifkan-lembar')
+            ->assertOk()->assertJsonPath('data.lolos', false)->assertJsonPath('data.kode', 'paritas_gagal');
+        $this->studio($sa, 'POST', '/api/studio/aktifkan-lembar', ['jalankan' => true])
+            ->assertStatus(422)->assertJsonPath('data.kode', 'paritas_gagal');
+        $this->assertSame(0, $this->jumlahVersiLembar());
+    }
+
     private function aktifkan(bool $jalankan = true, string $peran = User::ROLE_SUPER_ADMIN, bool $matikan = false, bool $lengkapi = true): int
     {
         // Gerbang menuntut keempat varian; varian B sudah diimpor test-nya.

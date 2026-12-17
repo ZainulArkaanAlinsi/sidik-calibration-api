@@ -50,6 +50,7 @@ use App\Http\Controllers\Api\RiwayatSertifikatAlatController;
 use App\Http\Controllers\Api\RoomController;
 use App\Http\Controllers\Api\SimulasiController;
 use App\Http\Controllers\Api\StandardController;
+use App\Http\Controllers\Api\Studio\AktifkanLembarController;
 use App\Http\Controllers\Api\Studio\BayanganLembarController;
 use App\Http\Controllers\Api\Studio\BukaExcelTerkunciController;
 use App\Http\Controllers\Api\Studio\HitungWorkbookController;
@@ -597,6 +598,11 @@ Route::middleware(['auth:sanctum', 'studio'])->prefix('studio')->group(function 
     // Lembar Hitung fase bayangan: adu workbook master ke profil PHP satu sesi. Baca saja.
     Route::get('/bayangan-lembar/{calibration}', BayanganLembarController::class)
         ->middleware(['role:super_admin', 'throttle:studio-baca']);
+
+    // Aktivasi Lembar Hitung dari Studio (Render tanpa shell; padanan `studio:aktifkan-lembar`).
+    // Bawaan dry-run; `jalankan: true` menulis. Lab pemanggil saja, tanpa pengesah kedua (15 Des 2026).
+    Route::post('/aktifkan-lembar', AktifkanLembarController::class)
+        ->middleware(['role:super_admin', 'throttle:studio-aktifkan-lembar']);
 
     // Satu jenis alat = satu workbook UTAMA (11 Des 2026). Tulis: ember jatah
     // `studio-kelola-tulis`, `alasan` wajib, jejak audit lewat model.
