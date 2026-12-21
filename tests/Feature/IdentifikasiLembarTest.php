@@ -53,7 +53,18 @@ class IdentifikasiLembarTest extends TestCase
         $this->assertContains($h['sumber'], ['kode_form', 'nama']);
     }
 
-    #[DataProvider('semuaJenis')]
+    /** @return array<string, array{0: string, 1: string|null}> */
+    public static function semuaNamaSaja(): array
+    {
+        $hasil = [];
+        foreach (self::fixture()['jenis'] as $j) {
+            $hasil[$j['kode']] = [$j['kode'], $j['nama_alat']];
+        }
+
+        return $hasil;
+    }
+
+    #[DataProvider('semuaNamaSaja')]
     public function test_nama_alat_saja_tanpa_kode_form_tidak_pernah_menunjuk_jenis_lain(string $kode, ?string $nama): void
     {
         $h = app(IdentifikasiLembar::class)->identifikasi($nama, null);
