@@ -1,0 +1,777 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "dial_indicator",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Dial Indicator",
+  "t": "Calibration Work Sheet - Dial Indicator",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Delta-D",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     217,
+     329,
+     228,
+     386
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "SN-17108",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     246,
+     328,
+     262,
+     402
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "22,5",
+    "st": "dicoret_diganti",
+    "cf": 0.98,
+    "cr": true,
+    "bb": [
+     280,
+     367,
+     292,
+     400
+    ],
+    "sv": "22,0"
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "PT Uji Empat",
+    "st": "terbaca",
+    "cf": 0.98,
+    "cr": false,
+    "bb": [
+     309,
+     326,
+     325,
+     431
+    ]
+   },
+   {
+    "k": "spesifikasi_alat.rentang_ukur",
+    "raw": "T-31",
+    "st": "terbaca",
+    "cf": 0.98,
+    "cr": false,
+    "bb": [
+     341,
+     327,
+     354,
+     367
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "08/11/2026",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     240,
+     670,
+     257,
+     767
+    ]
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "55",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     274,
+     670,
+     286,
+     692
+    ]
+   },
+   {
+    "k": "suhu_akhir",
+    "raw": "60,5",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     304,
+     671,
+     318,
+     705
+    ]
+   },
+   {
+    "k": "#1",
+    "raw": "54,5",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     446,
+     267,
+     458,
+     300
+    ]
+   },
+   {
+    "k": "#2",
+    "raw": "58,1",
+    "st": "dicoret_diganti",
+    "cf": 0.98,
+    "cr": true,
+    "bb": [
+     446,
+     396,
+     456,
+     426
+    ],
+    "sv": "58,4"
+   },
+   {
+    "k": "#3",
+    "raw": "54,8",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     444,
+     454,
+     456,
+     489
+    ]
+   },
+   {
+    "k": "#4",
+    "raw": "55,3",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     442,
+     549,
+     455,
+     579
+    ]
+   },
+   {
+    "k": "#5",
+    "raw": "57,3",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     443,
+     644,
+     454,
+     676
+    ]
+   },
+   {
+    "k": "#6",
+    "raw": "56,6",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     442,
+     740,
+     453,
+     772
+    ]
+   },
+   {
+    "k": "#8",
+    "raw": "55,0",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     477,
+     268,
+     488,
+     296
+    ]
+   },
+   {
+    "k": "#9",
+    "raw": "55,6",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     477,
+     361,
+     488,
+     391
+    ]
+   },
+   {
+    "k": "#10",
+    "raw": "56,2",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     476,
+     454,
+     488,
+     488
+    ]
+   },
+   {
+    "k": "#11",
+    "raw": "55,0",
+    "st": "dicoret_diganti",
+    "cf": 0.98,
+    "cr": true,
+    "bb": [
+     475,
+     584,
+     486,
+     612
+    ],
+    "sv": "55,2"
+   },
+   {
+    "k": "#12",
+    "raw": "56,5",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     474,
+     646,
+     486,
+     676
+    ]
+   },
+   {
+    "k": "#13",
+    "raw": "53,1",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     474,
+     741,
+     485,
+     769
+    ]
+   },
+   {
+    "k": "#15",
+    "raw": "54,5",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     509,
+     268,
+     520,
+     299
+    ]
+   },
+   {
+    "k": "#17",
+    "raw": "55,7",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     507,
+     453,
+     519,
+     485
+    ]
+   },
+   {
+    "k": "#19",
+    "raw": "54,0",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     506,
+     645,
+     517,
+     677
+    ]
+   },
+   {
+    "k": "#22",
+    "raw": "58,4",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     540,
+     268,
+     551,
+     300
+    ]
+   },
+   {
+    "k": "#24",
+    "raw": "54,9",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     539,
+     455,
+     551,
+     486
+    ]
+   },
+   {
+    "k": "#25",
+    "raw": "56,8",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     539,
+     549,
+     550,
+     580
+    ]
+   },
+   {
+    "k": "#26",
+    "raw": "55,7",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     538,
+     646,
+     550,
+     676
+    ]
+   },
+   {
+    "k": "#27",
+    "raw": "54,0",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     538,
+     740,
+     549,
+     774
+    ]
+   },
+   {
+    "k": "#30",
+    "raw": "54,9",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     570,
+     360,
+     581,
+     393
+    ]
+   },
+   {
+    "k": "#31",
+    "raw": "53,7",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     570,
+     453,
+     581,
+     486
+    ]
+   },
+   {
+    "k": "#32",
+    "raw": "56,8",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     569,
+     548,
+     580,
+     580
+    ]
+   },
+   {
+    "k": "#33",
+    "raw": "56,8",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     569,
+     646,
+     580,
+     677
+    ]
+   },
+   {
+    "k": "#34",
+    "raw": "57,8",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     568,
+     741,
+     580,
+     773
+    ]
+   },
+   {
+    "k": "#106",
+    "raw": "54,9",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     669,
+     266,
+     680,
+     299
+    ]
+   },
+   {
+    "k": "#108",
+    "raw": "54,5",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     669,
+     454,
+     680,
+     486
+    ]
+   },
+   {
+    "k": "#109",
+    "raw": "52,6",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     669,
+     548,
+     680,
+     581
+    ]
+   },
+   {
+    "k": "#110",
+    "raw": "54,3",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     669,
+     646,
+     680,
+     677
+    ]
+   },
+   {
+    "k": "#111",
+    "raw": "54,8",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     668,
+     741,
+     680,
+     774
+    ]
+   }
+  ],
+  "tb": []
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Delta-D",
+   "alat_model": null,
+   "alat_serial_number": "SN-17108",
+   "tanggal_kalibrasi": "08/11/2026",
+   "suhu_awal": "22,5",
+   "kelembaban_awal": "55",
+   "pemilik_nama": "PT Uji Empat",
+   "suhu_akhir": "60,5",
+   "spesifikasi_alat.rentang_ukur": "T-31"
+  },
+  "t": [
+   [
+    "di_pembacaan",
+    "Titik 1",
+    "pembacaan",
+    1,
+    "54,5"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 1",
+    "pembacaan",
+    2,
+    "58,1"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 1",
+    "pembacaan",
+    3,
+    "54,8"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 1",
+    "pembacaan",
+    4,
+    "55,3"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 1",
+    "pembacaan",
+    5,
+    "57,3"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 1",
+    "pembacaan",
+    6,
+    "56,6"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 2",
+    "pembacaan",
+    1,
+    "55,0"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 2",
+    "pembacaan",
+    2,
+    "55,6"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 2",
+    "pembacaan",
+    3,
+    "56,2"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 2",
+    "pembacaan",
+    4,
+    "55,0"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 2",
+    "pembacaan",
+    5,
+    "56,5"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 2",
+    "pembacaan",
+    6,
+    "53,1"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 3",
+    "pembacaan",
+    1,
+    "54,5"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 3",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "di_pembacaan",
+    "Titik 3",
+    "pembacaan",
+    3,
+    "55,7"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 3",
+    "pembacaan",
+    4,
+    null
+   ],
+   [
+    "di_pembacaan",
+    "Titik 3",
+    "pembacaan",
+    5,
+    "54,0"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 3",
+    "pembacaan",
+    6,
+    null
+   ],
+   [
+    "di_pembacaan",
+    "Titik 4",
+    "pembacaan",
+    1,
+    "58,4"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 4",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "di_pembacaan",
+    "Titik 4",
+    "pembacaan",
+    3,
+    "54,9"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 4",
+    "pembacaan",
+    4,
+    "56,8"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 4",
+    "pembacaan",
+    5,
+    "55,7"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 4",
+    "pembacaan",
+    6,
+    "54,0"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 5",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "di_pembacaan",
+    "Titik 5",
+    "pembacaan",
+    2,
+    "54,9"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 5",
+    "pembacaan",
+    3,
+    "53,7"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 5",
+    "pembacaan",
+    4,
+    "56,8"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 5",
+    "pembacaan",
+    5,
+    "56,8"
+   ],
+   [
+    "di_pembacaan",
+    "Titik 5",
+    "pembacaan",
+    6,
+    "57,8"
+   ],
+   [
+    "pra_pembacaan",
+    "Evaluasi",
+    "pembacaan",
+    1,
+    "54,9"
+   ],
+   [
+    "pra_pembacaan",
+    "Evaluasi",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "pra_pembacaan",
+    "Evaluasi",
+    "pembacaan",
+    3,
+    "54,5"
+   ],
+   [
+    "pra_pembacaan",
+    "Evaluasi",
+    "pembacaan",
+    4,
+    "52,6"
+   ],
+   [
+    "pra_pembacaan",
+    "Evaluasi",
+    "pembacaan",
+    5,
+    "54,3"
+   ],
+   [
+    "pra_pembacaan",
+    "Evaluasi",
+    "pembacaan",
+    6,
+    "54,8"
+   ]
+  ]
+ }
+}

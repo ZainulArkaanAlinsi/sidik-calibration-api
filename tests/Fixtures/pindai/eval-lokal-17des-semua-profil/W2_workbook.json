@@ -1,0 +1,187 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": null,
+ "daftar_field": [
+  {
+   "kunci": "kadar_air",
+   "label": "Kadar Air",
+   "satuan": "%",
+   "tipe": "angka",
+   "kelompok": "Data"
+  },
+  {
+   "kunci": "massa_awal",
+   "label": "Massa Awal",
+   "satuan": "g",
+   "tipe": "angka",
+   "kelompok": "Data"
+  },
+  {
+   "kunci": "massa_akhir",
+   "label": "Massa Akhir",
+   "satuan": "g",
+   "tipe": "angka",
+   "kelompok": "Data"
+  },
+  {
+   "kunci": "suhu_oven",
+   "label": "Suhu Pengering",
+   "satuan": "°C",
+   "tipe": "angka",
+   "kelompok": "Data"
+  },
+  {
+   "kunci": "lama_pengeringan",
+   "label": "Lama Pengeringan",
+   "satuan": "jam",
+   "tipe": "angka",
+   "kelompok": "Data"
+  },
+  {
+   "kunci": "densitas_curah",
+   "label": "Densitas Curah",
+   "satuan": "g/mL",
+   "tipe": "angka",
+   "kelompok": "Data"
+  },
+  {
+   "kunci": "lokasi_sampel",
+   "label": "Lokasi Sampel",
+   "satuan": null,
+   "tipe": "teks",
+   "kelompok": "Data"
+  },
+  {
+   "kunci": "kode_sampel",
+   "label": "Kode Sampel",
+   "satuan": null,
+   "tipe": "teks",
+   "kelompok": "Data"
+  }
+ ],
+ "jawaban": {
+  "bk": false,
+  "a": "Penetapan Kadar Air",
+  "t": "LEMBAR DATA PENETAPAN KADAR AIR (WORKBOOK)",
+  "f": [
+   {
+    "k": "kadar_air",
+    "raw": "350,1",
+    "st": "dicoret_diganti",
+    "cf": 0.99,
+    "cr": true,
+    "bb": [
+     297,
+     387,
+     316,
+     431
+    ],
+    "sv": "350,5"
+   },
+   {
+    "k": "massa_akhir",
+    "raw": "167,5",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     339,
+     340,
+     363,
+     390
+    ]
+   },
+   {
+    "k": "lama_pengeringan",
+    "raw": "80,7",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     383,
+     338,
+     405,
+     381
+    ]
+   },
+   {
+    "k": "lokasi_sampel",
+    "raw": "Ruang 1",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     420,
+     336,
+     444,
+     418
+    ]
+   },
+   {
+    "k": "massa_awal",
+    "raw": "207,04",
+    "st": "dicoret_diganti",
+    "cf": 0.99,
+    "cr": true,
+    "bb": [
+     284,
+     727,
+     307,
+     783
+    ],
+    "sv": "207,08"
+   },
+   {
+    "k": "suhu_oven",
+    "raw": "142,98",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     326,
+     672,
+     349,
+     733
+    ]
+   },
+   {
+    "k": "densitas_curah",
+    "raw": "315,4",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     369,
+     670,
+     393,
+     722
+    ]
+   },
+   {
+    "k": "kode_sampel",
+    "raw": "Unit A",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     409,
+     669,
+     433,
+     734
+    ]
+   }
+  ],
+  "tb": []
+ },
+ "harapan": {
+  "f": {
+   "kadar_air": "350,1",
+   "massa_awal": "207,04",
+   "massa_akhir": "167,5",
+   "suhu_oven": "142,98",
+   "lama_pengeringan": "80,7",
+   "densitas_curah": "315,4"
+  },
+  "t": []
+ }
+}

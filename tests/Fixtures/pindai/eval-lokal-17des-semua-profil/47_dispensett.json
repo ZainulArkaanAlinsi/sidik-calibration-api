@@ -1,0 +1,654 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "dispensett",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Dispensett",
+  "t": "Calibration Worksheet - Piston Volume",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Lambda-B",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     223,
+     319,
+     239,
+     396
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "SN-20905",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     255,
+     318,
+     274,
+     398
+    ]
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "57",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     287,
+     319,
+     303,
+     340
+    ]
+   },
+   {
+    "k": "kelembaban_akhir",
+    "raw": "76,6",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     319,
+     318,
+     337,
+     350
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "22,6",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": true,
+    "bb": [
+     221,
+     663,
+     237,
+     706
+    ],
+    "sv": "22,4"
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "PT Contoh Satu",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     253,
+     663,
+     269,
+     792
+    ]
+   },
+   {
+    "k": "suhu_akhir",
+    "raw": "422",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     311,
+     664,
+     329,
+     705
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "piston_kumulatif",
+    "j": "Weight of Content — massa KUMULATIF (gram)",
+    "h": [
+     "Titik",
+     "Massa (g) 1",
+     "Massa (g) 2",
+     "Massa (g) 3",
+     "Massa (g) 4",
+     "Massa (g) 5",
+     "Massa (g) 6"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 1",
+      "r": "Titik 1 / MIN",
+      "n": 1,
+      "ri": 1,
+      "raw": "32,13",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       426,
+       263,
+       442,
+       303
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 2",
+      "r": "Titik 1 / MIN",
+      "n": 2,
+      "ri": 1,
+      "raw": "32,32",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       425,
+       357,
+       442,
+       401
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 4",
+      "r": "Titik 1 / MIN",
+      "n": 4,
+      "ri": 1,
+      "raw": "31,86",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       424,
+       542,
+       442,
+       584
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 6",
+      "r": "Titik 1 / MIN",
+      "n": 6,
+      "ri": 1,
+      "raw": "32,12",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       424,
+       735,
+       440,
+       775
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 1",
+      "r": "MID",
+      "n": 1,
+      "ri": 2,
+      "raw": "32,09",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       460,
+       264,
+       477,
+       304
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 3",
+      "r": "MID",
+      "n": 3,
+      "ri": 2,
+      "raw": "32,11",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       459,
+       451,
+       475,
+       489
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 4",
+      "r": "MID",
+      "n": 4,
+      "ri": 2,
+      "raw": "31,86",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": true,
+      "bb": [
+       459,
+       588,
+       474,
+       630
+      ],
+      "sv": "31,84"
+     },
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 5",
+      "r": "MID",
+      "n": 5,
+      "ri": 2,
+      "raw": "31,93",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       457,
+       639,
+       473,
+       681
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 6",
+      "r": "MID",
+      "n": 6,
+      "ri": 2,
+      "raw": "32,19",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       456,
+       735,
+       474,
+       777
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 1",
+      "r": "MAX",
+      "n": 1,
+      "ri": 3,
+      "raw": "32,26",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       493,
+       264,
+       510,
+       303
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 2",
+      "r": "MAX",
+      "n": 2,
+      "ri": 3,
+      "raw": "32,09",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": true,
+      "bb": [
+       493,
+       401,
+       510,
+       442
+      ],
+      "sv": "32,02"
+     },
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 3",
+      "r": "MAX",
+      "n": 3,
+      "ri": 3,
+      "raw": "31,78",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       493,
+       450,
+       510,
+       492
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 4",
+      "r": "MAX",
+      "n": 4,
+      "ri": 3,
+      "raw": "32,09",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       491,
+       540,
+       510,
+       582
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 5",
+      "r": "MAX",
+      "n": 5,
+      "ri": 3,
+      "raw": "32,25",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       491,
+       638,
+       508,
+       680
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Massa (g) 6",
+      "r": "MAX",
+      "n": 6,
+      "ri": 3,
+      "raw": "32,41",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       490,
+       735,
+       508,
+       776
+      ]
+     }
+    ]
+   },
+   {
+    "k": "piston_suhu_air",
+    "j": "Suhu Air Destilasi (°C)",
+    "h": [
+     "Titik",
+     "Suhu (°C) 1",
+     "Suhu (°C) 2"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Suhu (°C) 2",
+      "r": "Titik 1 / MIN",
+      "n": 2,
+      "ri": 1,
+      "raw": "32,15",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       591,
+       613,
+       608,
+       653
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu (°C) 1",
+      "r": "MID",
+      "n": 1,
+      "ri": 2,
+      "raw": "31,97",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       626,
+       357,
+       642,
+       396
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu (°C) 2",
+      "r": "MID",
+      "n": 2,
+      "ri": 2,
+      "raw": "32,23",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       626,
+       613,
+       642,
+       654
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu (°C) 1",
+      "r": "MAX",
+      "n": 1,
+      "ri": 3,
+      "raw": "32,03",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       661,
+       356,
+       679,
+       399
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu (°C) 2",
+      "r": "MAX",
+      "n": 2,
+      "ri": 3,
+      "raw": "32,14",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       661,
+       612,
+       678,
+       654
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Lambda-B",
+   "alat_model": null,
+   "alat_serial_number": "SN-20905",
+   "suhu_awal": "22,6",
+   "kelembaban_awal": "57",
+   "pemilik_nama": "PT Contoh Satu"
+  },
+  "t": [
+   [
+    "piston_kumulatif",
+    "Titik 1 / MIN",
+    "pembacaan",
+    1,
+    "32,13"
+   ],
+   [
+    "piston_kumulatif",
+    "Titik 1 / MIN",
+    "pembacaan",
+    2,
+    "32,32"
+   ],
+   [
+    "piston_kumulatif",
+    "Titik 1 / MIN",
+    "pembacaan",
+    3,
+    null
+   ],
+   [
+    "piston_kumulatif",
+    "Titik 1 / MIN",
+    "pembacaan",
+    4,
+    "31,86"
+   ],
+   [
+    "piston_kumulatif",
+    "Titik 1 / MIN",
+    "pembacaan",
+    5,
+    null
+   ],
+   [
+    "piston_kumulatif",
+    "Titik 1 / MIN",
+    "pembacaan",
+    6,
+    "32,12"
+   ],
+   [
+    "piston_kumulatif",
+    "MID",
+    "pembacaan",
+    1,
+    "32,09"
+   ],
+   [
+    "piston_kumulatif",
+    "MID",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "piston_kumulatif",
+    "MID",
+    "pembacaan",
+    3,
+    "32,11"
+   ],
+   [
+    "piston_kumulatif",
+    "MID",
+    "pembacaan",
+    4,
+    "31,86"
+   ],
+   [
+    "piston_kumulatif",
+    "MID",
+    "pembacaan",
+    5,
+    "31,93"
+   ],
+   [
+    "piston_kumulatif",
+    "MID",
+    "pembacaan",
+    6,
+    "32,19"
+   ],
+   [
+    "piston_kumulatif",
+    "MAX",
+    "pembacaan",
+    1,
+    "32,26"
+   ],
+   [
+    "piston_kumulatif",
+    "MAX",
+    "pembacaan",
+    2,
+    "32,09"
+   ],
+   [
+    "piston_kumulatif",
+    "MAX",
+    "pembacaan",
+    3,
+    "31,78"
+   ],
+   [
+    "piston_kumulatif",
+    "MAX",
+    "pembacaan",
+    4,
+    "32,09"
+   ],
+   [
+    "piston_kumulatif",
+    "MAX",
+    "pembacaan",
+    5,
+    "32,25"
+   ],
+   [
+    "piston_kumulatif",
+    "MAX",
+    "pembacaan",
+    6,
+    "32,41"
+   ],
+   [
+    "piston_suhu_air",
+    "Titik 1 / MIN",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "piston_suhu_air",
+    "Titik 1 / MIN",
+    "pembacaan",
+    2,
+    "32,15"
+   ],
+   [
+    "piston_suhu_air",
+    "MID",
+    "pembacaan",
+    1,
+    "31,97"
+   ],
+   [
+    "piston_suhu_air",
+    "MID",
+    "pembacaan",
+    2,
+    "32,23"
+   ],
+   [
+    "piston_suhu_air",
+    "MAX",
+    "pembacaan",
+    1,
+    "32,03"
+   ],
+   [
+    "piston_suhu_air",
+    "MAX",
+    "pembacaan",
+    2,
+    "32,14"
+   ]
+  ]
+ }
+}

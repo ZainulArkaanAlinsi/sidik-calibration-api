@@ -1,0 +1,755 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "vacuum_gauge",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Vacuum Gauge",
+  "t": "SIDIK-FM-CAL (sintetis)",
+  "f": [
+   {
+    "k": "spesifikasi_alat.tekanan.kapasitas",
+    "raw": "15.1",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     275,
+     677,
+     290,
+     718
+    ]
+   },
+   {
+    "k": "alat_model",
+    "raw": "M-394",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     217,
+     677,
+     233,
+     731
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "SN-69928",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     223,
+     339,
+     238,
+     424
+    ]
+   },
+   {
+    "k": "alat_merk",
+    "raw": "Delta-X",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     191,
+     342,
+     209,
+     396
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "24.3",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": true,
+    "bb": [
+     219,
+     715,
+     232,
+     751
+    ],
+    "sv": "24.8"
+   },
+   {
+    "k": "suhu_akhir",
+    "raw": "",
+    "st": "kosong",
+    "cf": 1.0,
+    "cr": false,
+    "bb": []
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "47",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     250,
+     341,
+     264,
+     362
+    ]
+   },
+   {
+    "k": "kelembaban_akhir",
+    "raw": "52.15",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     279,
+     341,
+     293,
+     383
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "tekanan_up",
+    "j": "UP",
+    "h": [
+     "Titik",
+     "Standard Readin 1",
+     "Standard Readin 2",
+     "Standard Readin 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 3",
+      "r": "Titik 1",
+      "n": 3,
+      "ri": 1,
+      "raw": "72.118",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       372,
+       673,
+       386,
+       718
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 1",
+      "r": "Titik 2",
+      "n": 1,
+      "ri": 2,
+      "raw": "72.125",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       404,
+       348,
+       417,
+       396
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 2",
+      "r": "Titik 2",
+      "n": 2,
+      "ri": 2,
+      "raw": "72.127",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       404,
+       510,
+       417,
+       556
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 3",
+      "r": "Titik 2",
+      "n": 3,
+      "ri": 2,
+      "raw": "72.112",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       402,
+       672,
+       416,
+       716
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 1",
+      "r": "Titik 3",
+      "n": 1,
+      "ri": 3,
+      "raw": "72.124",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       434,
+       349,
+       447,
+       396
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 3",
+      "r": "Titik 3",
+      "n": 3,
+      "ri": 3,
+      "raw": "72.106",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       431,
+       673,
+       445,
+       718
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 1",
+      "r": "Titik 4",
+      "n": 1,
+      "ri": 4,
+      "raw": "72.116",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": true,
+      "bb": [
+       462,
+       397,
+       475,
+       437
+      ],
+      "sv": "72.114"
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 2",
+      "r": "Titik 4",
+      "n": 2,
+      "ri": 4,
+      "raw": "72.094",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       461,
+       510,
+       475,
+       556
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 3",
+      "r": "Titik 4",
+      "n": 3,
+      "ri": 4,
+      "raw": "72.093",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       461,
+       673,
+       475,
+       716
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 1",
+      "r": "Titik 5",
+      "n": 1,
+      "ri": 5,
+      "raw": "72.093",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       491,
+       348,
+       505,
+       395
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 3",
+      "r": "Titik 5",
+      "n": 3,
+      "ri": 5,
+      "raw": "72.126",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       489,
+       673,
+       504,
+       718
+      ]
+     }
+    ]
+   },
+   {
+    "k": "tekanan_down",
+    "j": "DOWN",
+    "h": [
+     "Titik",
+     "Standard Readin 1",
+     "Standard Readin 2",
+     "Standard Readin 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 2",
+      "r": "Titik 1",
+      "n": 2,
+      "ri": 1,
+      "raw": "72.116",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       583,
+       508,
+       595,
+       552
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 1",
+      "r": "Titik 2",
+      "n": 1,
+      "ri": 2,
+      "raw": "72.110",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       612,
+       346,
+       626,
+       390
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 3",
+      "r": "Titik 2",
+      "n": 3,
+      "ri": 2,
+      "raw": "72.117",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       610,
+       672,
+       625,
+       717
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 1",
+      "r": "Titik 3",
+      "n": 1,
+      "ri": 3,
+      "raw": "72.104",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": true,
+      "bb": [
+       639,
+       396,
+       653,
+       436
+      ],
+      "sv": "72.107"
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 2",
+      "r": "Titik 3",
+      "n": 2,
+      "ri": 3,
+      "raw": "72.105",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       639,
+       508,
+       652,
+       552
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 3",
+      "r": "Titik 3",
+      "n": 3,
+      "ri": 3,
+      "raw": "72.121",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       639,
+       672,
+       652,
+       717
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 1",
+      "r": "Titik 4",
+      "n": 1,
+      "ri": 4,
+      "raw": "72.111",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       669,
+       346,
+       683,
+       388
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 2",
+      "r": "Titik 4",
+      "n": 2,
+      "ri": 4,
+      "raw": "72.115",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       669,
+       507,
+       682,
+       552
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 3",
+      "r": "Titik 4",
+      "n": 3,
+      "ri": 4,
+      "raw": "72.122",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       668,
+       672,
+       681,
+       717
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 1",
+      "r": "Titik 5",
+      "n": 1,
+      "ri": 5,
+      "raw": "72.115",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       699,
+       347,
+       712,
+       391
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 2",
+      "r": "Titik 5",
+      "n": 2,
+      "ri": 5,
+      "raw": "72.112",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       698,
+       507,
+       711,
+       552
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Standard Readin 3",
+      "r": "Titik 5",
+      "n": 3,
+      "ri": 5,
+      "raw": "72.110",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       697,
+       672,
+       711,
+       717
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Delta-X",
+   "alat_model": "M-394",
+   "alat_serial_number": "SN-69928",
+   "suhu_awal": "24.3",
+   "kelembaban_awal": "47",
+   "pemilik_nama": null,
+   "kelembaban_akhir": "52.15",
+   "spesifikasi_alat.tekanan.kapasitas": "15.1"
+  },
+  "t": [
+   [
+    "tekanan_up",
+    "Titik 1",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "tekanan_up",
+    "Titik 1",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "tekanan_up",
+    "Titik 1",
+    "pembacaan",
+    3,
+    "72.118"
+   ],
+   [
+    "tekanan_up",
+    "Titik 2",
+    "pembacaan",
+    1,
+    "72.125"
+   ],
+   [
+    "tekanan_up",
+    "Titik 2",
+    "pembacaan",
+    2,
+    "72.127"
+   ],
+   [
+    "tekanan_up",
+    "Titik 2",
+    "pembacaan",
+    3,
+    "72.112"
+   ],
+   [
+    "tekanan_up",
+    "Titik 3",
+    "pembacaan",
+    1,
+    "72.124"
+   ],
+   [
+    "tekanan_up",
+    "Titik 3",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "tekanan_up",
+    "Titik 3",
+    "pembacaan",
+    3,
+    "72.106"
+   ],
+   [
+    "tekanan_up",
+    "Titik 4",
+    "pembacaan",
+    1,
+    "72.116"
+   ],
+   [
+    "tekanan_up",
+    "Titik 4",
+    "pembacaan",
+    2,
+    "72.094"
+   ],
+   [
+    "tekanan_up",
+    "Titik 4",
+    "pembacaan",
+    3,
+    "72.093"
+   ],
+   [
+    "tekanan_up",
+    "Titik 5",
+    "pembacaan",
+    1,
+    "72.093"
+   ],
+   [
+    "tekanan_up",
+    "Titik 5",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "tekanan_up",
+    "Titik 5",
+    "pembacaan",
+    3,
+    "72.126"
+   ],
+   [
+    "tekanan_down",
+    "Titik 1",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "tekanan_down",
+    "Titik 1",
+    "pembacaan",
+    2,
+    "72.116"
+   ],
+   [
+    "tekanan_down",
+    "Titik 1",
+    "pembacaan",
+    3,
+    null
+   ],
+   [
+    "tekanan_down",
+    "Titik 2",
+    "pembacaan",
+    1,
+    "72.110"
+   ],
+   [
+    "tekanan_down",
+    "Titik 2",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "tekanan_down",
+    "Titik 2",
+    "pembacaan",
+    3,
+    "72.117"
+   ],
+   [
+    "tekanan_down",
+    "Titik 3",
+    "pembacaan",
+    1,
+    "72.104"
+   ],
+   [
+    "tekanan_down",
+    "Titik 3",
+    "pembacaan",
+    2,
+    "72.105"
+   ],
+   [
+    "tekanan_down",
+    "Titik 3",
+    "pembacaan",
+    3,
+    "72.121"
+   ],
+   [
+    "tekanan_down",
+    "Titik 4",
+    "pembacaan",
+    1,
+    "72.111"
+   ],
+   [
+    "tekanan_down",
+    "Titik 4",
+    "pembacaan",
+    2,
+    "72.115"
+   ],
+   [
+    "tekanan_down",
+    "Titik 4",
+    "pembacaan",
+    3,
+    "72.122"
+   ],
+   [
+    "tekanan_down",
+    "Titik 5",
+    "pembacaan",
+    1,
+    "72.115"
+   ],
+   [
+    "tekanan_down",
+    "Titik 5",
+    "pembacaan",
+    2,
+    "72.112"
+   ],
+   [
+    "tekanan_down",
+    "Titik 5",
+    "pembacaan",
+    3,
+    "72.110"
+   ]
+  ]
+ }
+}

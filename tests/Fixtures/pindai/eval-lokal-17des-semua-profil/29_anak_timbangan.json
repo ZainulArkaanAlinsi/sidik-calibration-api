@@ -1,0 +1,413 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "anak_timbangan",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Anak Timbangan",
+  "t": "SIDIK-FM-CAL (sintetis)",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Photon A",
+    "st": "terbaca",
+    "cf": 0.98,
+    "cr": false,
+    "bb": [
+     175,
+     330,
+     189,
+     422
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "SN-55085",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     171,
+     663,
+     185,
+     786
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "04/11/2026",
+    "st": "terbaca",
+    "cf": 0.98,
+    "cr": false,
+    "bb": [
+     202,
+     333,
+     217,
+     434
+    ]
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "CV Sampel Dua",
+    "st": "terbaca",
+    "cf": 0.98,
+    "cr": false,
+    "bb": [
+     197,
+     664,
+     214,
+     815
+    ]
+   },
+   {
+    "k": "spesifikasi_alat.anak_timbangan.kapasitas_g",
+    "raw": "4,50",
+    "st": "dicoret_diganti",
+    "cf": 0.97,
+    "cr": true,
+    "bb": [
+     229,
+     367,
+     242,
+     408
+    ],
+    "sv": "4,55"
+   },
+   {
+    "k": "spesifikasi_alat.anak_timbangan.suhu_akhir",
+    "raw": "80,40",
+    "st": "terbaca",
+    "cf": 0.98,
+    "cr": false,
+    "bb": [
+     223,
+     666,
+     238,
+     729
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "at_s1",
+    "j": "Standard (S1) — penimbangan standar, pertama",
+    "h": [
+     "Titik",
+     "Nilai 1"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "Keping 1",
+      "n": 1,
+      "ri": 1,
+      "raw": "37,7",
+      "st": "terbaca",
+      "cf": 0.98,
+      "cr": false,
+      "bb": [
+       334,
+       503,
+       348,
+       546
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "Keping 2",
+      "n": 1,
+      "ri": 2,
+      "raw": "39,4",
+      "st": "terbaca",
+      "cf": 0.98,
+      "cr": false,
+      "bb": [
+       365,
+       501,
+       379,
+       546
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "Keping 3",
+      "n": 1,
+      "ri": 3,
+      "raw": "38,6",
+      "st": "terbaca",
+      "cf": 0.98,
+      "cr": false,
+      "bb": [
+       396,
+       502,
+       411,
+       545
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "Keping 4",
+      "n": 1,
+      "ri": 4,
+      "raw": "41,7",
+      "st": "dicoret_diganti",
+      "cf": 0.97,
+      "cr": true,
+      "bb": [
+       427,
+       541,
+       442,
+       583
+      ],
+      "sv": "41,0"
+     }
+    ]
+   },
+   {
+    "k": "at_t1",
+    "j": "UUT (T1) — penimbangan alat, pertama",
+    "h": [
+     "Titik",
+     "Nilai 1"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "Keping 1",
+      "n": 1,
+      "ri": 1,
+      "raw": "",
+      "st": "kosong",
+      "cf": 1.0,
+      "cr": false,
+      "bb": []
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "Keping 2",
+      "n": 1,
+      "ri": 2,
+      "raw": "",
+      "st": "kosong",
+      "cf": 1.0,
+      "cr": false,
+      "bb": []
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "Keping 3",
+      "n": 1,
+      "ri": 3,
+      "raw": "37,7",
+      "st": "terbaca",
+      "cf": 0.98,
+      "cr": false,
+      "bb": [
+       544,
+       502,
+       559,
+       545
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "Keping 4",
+      "n": 1,
+      "ri": 4,
+      "raw": "39,8",
+      "st": "dicoret_diganti",
+      "cf": 0.97,
+      "cr": true,
+      "bb": [
+       573,
+       539,
+       588,
+       583
+      ],
+      "sv": "39,1"
+     }
+    ]
+   },
+   {
+    "k": "at_t2",
+    "j": "UUT (T2) — penimbangan alat, kedua",
+    "h": [
+     "Titik",
+     "Nilai 1"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "Keping 1",
+      "n": 1,
+      "ri": 1,
+      "raw": "36,2",
+      "st": "terbaca",
+      "cf": 0.98,
+      "cr": false,
+      "bb": [
+       656,
+       503,
+       670,
+       547
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "Keping 2",
+      "n": 1,
+      "ri": 2,
+      "raw": "39,2",
+      "st": "terbaca",
+      "cf": 0.98,
+      "cr": false,
+      "bb": [
+       687,
+       503,
+       701,
+       547
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "Keping 3",
+      "n": 1,
+      "ri": 3,
+      "raw": "39,9",
+      "st": "terbaca",
+      "cf": 0.98,
+      "cr": false,
+      "bb": [
+       717,
+       504,
+       732,
+       548
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "Keping 4",
+      "n": 1,
+      "ri": 4,
+      "raw": "39,2",
+      "st": "terbaca",
+      "cf": 0.98,
+      "cr": false,
+      "bb": [
+       749,
+       503,
+       764,
+       547
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_serial_number": "SN-55085",
+   "tanggal_kalibrasi": "04/11/2026",
+   "pemilik_nama": "CV Sampel Dua",
+   "spesifikasi_alat.anak_timbangan.suhu_akhir": "80,40"
+  },
+  "t": [
+   [
+    "at_s1",
+    "Keping 1",
+    "pembacaan",
+    1,
+    "37,7"
+   ],
+   [
+    "at_s1",
+    "Keping 2",
+    "pembacaan",
+    1,
+    "39,4"
+   ],
+   [
+    "at_s1",
+    "Keping 3",
+    "pembacaan",
+    1,
+    "38,6"
+   ],
+   [
+    "at_s1",
+    "Keping 4",
+    "pembacaan",
+    1,
+    "41,7"
+   ],
+   [
+    "at_t1",
+    "Keping 1",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "at_t1",
+    "Keping 2",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "at_t1",
+    "Keping 3",
+    "pembacaan",
+    1,
+    "37,7"
+   ],
+   [
+    "at_t1",
+    "Keping 4",
+    "pembacaan",
+    1,
+    "39,8"
+   ],
+   [
+    "at_t2",
+    "Keping 1",
+    "pembacaan",
+    1,
+    "36,2"
+   ],
+   [
+    "at_t2",
+    "Keping 2",
+    "pembacaan",
+    1,
+    "39,2"
+   ],
+   [
+    "at_t2",
+    "Keping 3",
+    "pembacaan",
+    1,
+    "39,9"
+   ],
+   [
+    "at_t2",
+    "Keping 4",
+    "pembacaan",
+    1,
+    "39,2"
+   ]
+  ]
+ }
+}

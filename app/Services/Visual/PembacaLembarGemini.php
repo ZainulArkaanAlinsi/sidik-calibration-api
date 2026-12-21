@@ -473,11 +473,17 @@ class PembacaLembarGemini
 
                 throw new PembacaAwanGagal($utama['sebab'], $model, $this->durasi($mulai));
             }
-            $deteksi = app(DeteksiProfilDariBacaan::class)->deteksi($utama['data']['nama_alat'] ?? null, $utama['data']['judul'] ?? null);
-            $profil = $deteksi['kode'] !== null ? app(CalibrationProfileRegistry::class)->untukKode($deteksi['kode']) : null;
+            // Identifikasi generik dari kepala halaman: satu kandidat jelas = dipakai; nol / lebih dari satu = tidak menebak,
+            // daftar kandidat ikut ke aplikasi (`kandidat_profil`, `profil_ragu`).
+            $identifikasi = app(IdentifikasiLembar::class)->identifikasi($utama['data']['nama_alat'] ?? null, $utama['data']['judul'] ?? null, [], $this->organisasiPemanggil());
+            $deteksi = ['kode' => $identifikasi['kode'], 'sumber' => $identifikasi['sumber']];
+            $profil = $deteksi['kode'] !== null ? app(CalibrationProfileRegistry::class)->untukKode($deteksi['kode'], $this->organisasiPemanggil()) : null;
             if ($profil === null) {
                 $deteksi = ['kode' => null, 'sumber' => null];
             }
+            $deteksi['ragu'] = $identifikasi['status'] === IdentifikasiLembar::RAGU;
+            $deteksi['kandidat'] = $deteksi['ragu'] ? $identifikasi['kandidat'] : [];
+            $deteksi['jejak'] = $identifikasi['alasan'];
             if ($profil !== null && $this->satuPass()) {
                 // 1-pass: HP tidak pernah mengirim ulang dengan `kode_profil`, jadi pemetaan field dijalankan DI SINI,
                 // dalam request yang sama, lewat jalur 1-pass (hybrid lite -> standar). Transkripsi pertama menjadi
@@ -507,6 +513,7 @@ class PembacaLembarGemini
                     if ($hasil1 !== null && is_array($hasil1['data']['semantik'] ?? null)) {
                         $hasil1['data']['kode_profil_terdeteksi'] = $deteksi['kode'];
                         $hasil1['data']['sumber_deteksi'] = $deteksi['sumber'];
+                        $hasil1['data'] = self::tambahKandidat($hasil1['data'], $deteksi);
                         $hasil1['cadangan_utama'] = $cadanganUtama;
                         // Token panggilan transkripsi ikut dicatat, bukan hanya panggilan pemetaan.
                         $hasil1['input_tokens'] = (int) ($hasil1['input_tokens'] ?? 0) + (int) $utama['input_tokens'];
@@ -646,6 +653,7 @@ class PembacaLembarGemini
             // Kunci TAMBAHAN: profil yang dikenali server dari isi foto (null = transkripsi mentah saja).
             $data['kode_profil_terdeteksi'] = $deteksi['kode'];
             $data['sumber_deteksi'] = $deteksi['sumber'];
+            $data = self::tambahKandidat($data, $deteksi);
         }
 
         return [
@@ -1037,6 +1045,26 @@ class PembacaLembarGemini
      *
      * @return array<string, mixed>
      */
+    /**
+     * Kunci TAMBAHAN hasil identifikasi: `profil_ragu` + `kandidat_profil` hanya bila ragu; `jejak_deteksi` alasan singkat.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $deteksi
+     * @return array<string, mixed>
+     */
+    private static function tambahKandidat(array $data, array $deteksi): array
+    {
+        if (($deteksi['ragu'] ?? false) === true) {
+            $data['profil_ragu'] = true;
+            $data['kandidat_profil'] = $deteksi['kandidat'];
+        }
+        if (($deteksi['jejak'] ?? []) !== []) {
+            $data['jejak_deteksi'] = $deteksi['jejak'];
+        }
+
+        return $data;
+    }
+
     private function jawabanKosong(string $alasan, string $model, int $durasi, ?int $tokenMasuk, ?int $tokenKeluar, ?string $sebab): array
     {
         return [

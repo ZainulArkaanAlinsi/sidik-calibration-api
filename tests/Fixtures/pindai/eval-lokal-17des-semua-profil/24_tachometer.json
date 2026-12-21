@@ -1,0 +1,1324 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "tachometer",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Infrared Tachometer",
+  "t": "Calibration Worksheet - Centrifuge/Tachometer",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Zeta-C",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     202,
+     326,
+     214,
+     393
+    ]
+   },
+   {
+    "k": "alat_model",
+    "raw": "M-393",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     196,
+     673,
+     210,
+     738
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "SN-66381",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     228,
+     323,
+     242,
+     426
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "07/11/2026",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     222,
+     671,
+     238,
+     797
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "25.4",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     256,
+     327,
+     268,
+     377
+    ]
+   },
+   {
+    "k": "suhu_akhir",
+    "raw": "25.9",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     256,
+     379,
+     268,
+     424
+    ]
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "53",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     250,
+     673,
+     264,
+     697
+    ]
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "PT Maju Lima",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     281,
+     329,
+     296,
+     456
+    ]
+   },
+   {
+    "k": "suhu_akhir",
+    "raw": "44.79",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     308,
+     328,
+     323,
+     383
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "sebelum_adjustment",
+    "j": "Before adjustment Reading",
+    "h": [
+     "Titik",
+     "rpm 1",
+     "rpm 2",
+     "rpm 3",
+     "rpm 4",
+     "rpm 5"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "rpm 1",
+      "r": "Set point 1",
+      "n": 1,
+      "ri": 1,
+      "raw": "60.4",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       404,
+       286,
+       418,
+       335
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 2",
+      "r": "Set point 1",
+      "n": 2,
+      "ri": 1,
+      "raw": "60.5",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       403,
+       396,
+       416,
+       443
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 3",
+      "r": "Set point 1",
+      "n": 3,
+      "ri": 1,
+      "raw": "59.7",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       401,
+       504,
+       414,
+       550
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 4",
+      "r": "Set point 1",
+      "n": 4,
+      "ri": 1,
+      "raw": "59.9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       401,
+       615,
+       414,
+       656
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 5",
+      "r": "Set point 1",
+      "n": 5,
+      "ri": 1,
+      "raw": "60.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       399,
+       725,
+       413,
+       769
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 1",
+      "r": "Set point 2",
+      "n": 1,
+      "ri": 2,
+      "raw": "80.3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       433,
+       284,
+       447,
+       331
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 2",
+      "r": "Set point 2",
+      "n": 2,
+      "ri": 2,
+      "raw": "79.9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       431,
+       393,
+       445,
+       438
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 3",
+      "r": "Set point 2",
+      "n": 3,
+      "ri": 2,
+      "raw": "79.9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       429,
+       503,
+       443,
+       548
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 4",
+      "r": "Set point 2",
+      "n": 4,
+      "ri": 2,
+      "raw": "80.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       429,
+       615,
+       442,
+       659
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 5",
+      "r": "Set point 2",
+      "n": 5,
+      "ri": 2,
+      "raw": "79.7",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       426,
+       725,
+       442,
+       769
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 1",
+      "r": "Set point 3",
+      "n": 1,
+      "ri": 3,
+      "raw": "100.0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       461,
+       283,
+       474,
+       347
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 2",
+      "r": "Set point 3",
+      "n": 2,
+      "ri": 3,
+      "raw": "99.7",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       459,
+       396,
+       471,
+       438
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 3",
+      "r": "Set point 3",
+      "n": 3,
+      "ri": 3,
+      "raw": "99.8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       457,
+       504,
+       470,
+       551
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 5",
+      "r": "Set point 3",
+      "n": 5,
+      "ri": 3,
+      "raw": "100.0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       453,
+       723,
+       469,
+       791
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 1",
+      "r": "Set point 4",
+      "n": 1,
+      "ri": 4,
+      "raw": "119.7",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       490,
+       283,
+       504,
+       347
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 2",
+      "r": "Set point 4",
+      "n": 2,
+      "ri": 4,
+      "raw": "119.5",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       487,
+       395,
+       501,
+       459
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 4",
+      "r": "Set point 4",
+      "n": 4,
+      "ri": 4,
+      "raw": "120.8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       482,
+       613,
+       497,
+       667
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 4",
+      "r": "Set point 4",
+      "n": 4,
+      "ri": 4,
+      "raw": "120.5",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       480,
+       670,
+       496,
+       723
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 5",
+      "r": "Set point 4",
+      "n": 5,
+      "ri": 4,
+      "raw": "119.6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       479,
+       725,
+       493,
+       780
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 1",
+      "r": "Set point 5",
+      "n": 1,
+      "ri": 5,
+      "raw": "150.0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       519,
+       281,
+       534,
+       347
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 2",
+      "r": "Set point 5",
+      "n": 2,
+      "ri": 5,
+      "raw": "149.9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       517,
+       396,
+       531,
+       459
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 3",
+      "r": "Set point 5",
+      "n": 3,
+      "ri": 5,
+      "raw": "150.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       513,
+       503,
+       528,
+       568
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 4",
+      "r": "Set point 5",
+      "n": 4,
+      "ri": 5,
+      "raw": "149.6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       511,
+       613,
+       526,
+       678
+      ]
+     }
+    ]
+   },
+   {
+    "k": "sesudah_adjustment",
+    "j": "After adjustment Reading",
+    "h": [
+     "Titik",
+     "rpm 1",
+     "rpm 2",
+     "rpm 3",
+     "rpm 4",
+     "rpm 5"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "rpm 1",
+      "r": "Set point 1",
+      "n": 1,
+      "ri": 1,
+      "raw": "59.9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       600,
+       286,
+       613,
+       328
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 2",
+      "r": "Set point 1",
+      "n": 2,
+      "ri": 1,
+      "raw": "59.8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       598,
+       396,
+       612,
+       436
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 3",
+      "r": "Set point 1",
+      "n": 3,
+      "ri": 1,
+      "raw": "59.8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       598,
+       507,
+       612,
+       548
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 4",
+      "r": "Set point 1",
+      "n": 4,
+      "ri": 1,
+      "raw": "60.3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       595,
+       616,
+       609,
+       659
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 5",
+      "r": "Set point 1",
+      "n": 5,
+      "ri": 1,
+      "raw": "60.5",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       595,
+       727,
+       608,
+       768
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 2",
+      "r": "Set point 2",
+      "n": 2,
+      "ri": 2,
+      "raw": "80.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       628,
+       396,
+       642,
+       436
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 3",
+      "r": "Set point 2",
+      "n": 3,
+      "ri": 2,
+      "raw": "80.4",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       626,
+       505,
+       638,
+       546
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 3",
+      "r": "Set point 2",
+      "n": 3,
+      "ri": 2,
+      "raw": "80.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       627,
+       550,
+       638,
+       591
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 4",
+      "r": "Set point 2",
+      "n": 4,
+      "ri": 2,
+      "raw": "80.3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       626,
+       616,
+       638,
+       659
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 5",
+      "r": "Set point 2",
+      "n": 5,
+      "ri": 2,
+      "raw": "80.6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       625,
+       727,
+       639,
+       768
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 1",
+      "r": "Set point 3",
+      "n": 1,
+      "ri": 3,
+      "raw": "100.2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       656,
+       284,
+       669,
+       347
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 2",
+      "r": "Set point 3",
+      "n": 2,
+      "ri": 3,
+      "raw": "100.3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       656,
+       397,
+       669,
+       461
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 3",
+      "r": "Set point 3",
+      "n": 3,
+      "ri": 3,
+      "raw": "100.0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       655,
+       508,
+       667,
+       571
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 4",
+      "r": "Set point 3",
+      "n": 4,
+      "ri": 3,
+      "raw": "100.0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       654,
+       616,
+       667,
+       677
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 5",
+      "r": "Set point 3",
+      "n": 5,
+      "ri": 3,
+      "raw": "99.8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       652,
+       727,
+       666,
+       768
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 1",
+      "r": "Set point 4",
+      "n": 1,
+      "ri": 4,
+      "raw": "120.0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       683,
+       285,
+       696,
+       348
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 2",
+      "r": "Set point 4",
+      "n": 2,
+      "ri": 4,
+      "raw": "120.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       683,
+       398,
+       696,
+       461
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 3",
+      "r": "Set point 4",
+      "n": 3,
+      "ri": 4,
+      "raw": "120.2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       682,
+       507,
+       695,
+       573
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 4",
+      "r": "Set point 4",
+      "n": 4,
+      "ri": 4,
+      "raw": "120.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       680,
+       617,
+       694,
+       680
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 5",
+      "r": "Set point 4",
+      "n": 5,
+      "ri": 4,
+      "raw": "120.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       681,
+       727,
+       694,
+       789
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 1",
+      "r": "Set point 5",
+      "n": 1,
+      "ri": 5,
+      "raw": "149.7",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       712,
+       286,
+       725,
+       348
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 2",
+      "r": "Set point 5",
+      "n": 2,
+      "ri": 5,
+      "raw": "149.9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       711,
+       396,
+       724,
+       461
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 3",
+      "r": "Set point 5",
+      "n": 3,
+      "ri": 5,
+      "raw": "149.8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       710,
+       507,
+       723,
+       573
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 4",
+      "r": "Set point 5",
+      "n": 4,
+      "ri": 5,
+      "raw": "149.9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       710,
+       617,
+       723,
+       681
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "rpm 5",
+      "r": "Set point 5",
+      "n": 5,
+      "ri": 5,
+      "raw": "150.2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       708,
+       727,
+       722,
+       791
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Zeta-C",
+   "alat_model": "M-393",
+   "alat_serial_number": "SN-66381",
+   "tanggal_kalibrasi": "07/11/2026",
+   "kelembaban_awal": "53",
+   "pemilik_nama": "PT Maju Lima",
+   "spesifikasi_alat.kapasitas": null
+  },
+  "t": [
+   [
+    "sebelum_adjustment",
+    "Set point 1",
+    "pembacaan",
+    1,
+    "60.4"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 1",
+    "pembacaan",
+    2,
+    "60.5"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 1",
+    "pembacaan",
+    3,
+    "59.7"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 1",
+    "pembacaan",
+    4,
+    "59.9"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 1",
+    "pembacaan",
+    5,
+    "60.1"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 2",
+    "pembacaan",
+    1,
+    "80.3"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 2",
+    "pembacaan",
+    2,
+    "79.9"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 2",
+    "pembacaan",
+    3,
+    "79.9"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 2",
+    "pembacaan",
+    4,
+    "80.1"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 2",
+    "pembacaan",
+    5,
+    "79.7"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 3",
+    "pembacaan",
+    1,
+    "100.0"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 3",
+    "pembacaan",
+    2,
+    "99.7"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 3",
+    "pembacaan",
+    3,
+    "99.8"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 3",
+    "pembacaan",
+    4,
+    null
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 3",
+    "pembacaan",
+    5,
+    "100.0"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 4",
+    "pembacaan",
+    1,
+    "119.7"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 4",
+    "pembacaan",
+    2,
+    "119.5"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 4",
+    "pembacaan",
+    3,
+    null
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 4",
+    "pembacaan",
+    5,
+    "119.6"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 5",
+    "pembacaan",
+    1,
+    "150.0"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 5",
+    "pembacaan",
+    2,
+    "149.9"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 5",
+    "pembacaan",
+    3,
+    "150.1"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 5",
+    "pembacaan",
+    4,
+    "149.6"
+   ],
+   [
+    "sebelum_adjustment",
+    "Set point 5",
+    "pembacaan",
+    5,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 1",
+    "pembacaan",
+    1,
+    "59.9"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 1",
+    "pembacaan",
+    2,
+    "59.8"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 1",
+    "pembacaan",
+    3,
+    "59.8"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 1",
+    "pembacaan",
+    4,
+    "60.3"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 1",
+    "pembacaan",
+    5,
+    "60.5"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 2",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 2",
+    "pembacaan",
+    2,
+    "80.1"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 2",
+    "pembacaan",
+    4,
+    "80.3"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 2",
+    "pembacaan",
+    5,
+    "80.6"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 3",
+    "pembacaan",
+    1,
+    "100.2"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 3",
+    "pembacaan",
+    2,
+    "100.3"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 3",
+    "pembacaan",
+    3,
+    "100.0"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 3",
+    "pembacaan",
+    4,
+    "100.0"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 3",
+    "pembacaan",
+    5,
+    "99.8"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 4",
+    "pembacaan",
+    1,
+    "120.0"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 4",
+    "pembacaan",
+    2,
+    "120.1"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 4",
+    "pembacaan",
+    3,
+    "120.2"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 4",
+    "pembacaan",
+    4,
+    "120.1"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 4",
+    "pembacaan",
+    5,
+    "120.1"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 5",
+    "pembacaan",
+    1,
+    "149.7"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 5",
+    "pembacaan",
+    2,
+    "149.9"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 5",
+    "pembacaan",
+    3,
+    "149.8"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 5",
+    "pembacaan",
+    4,
+    "149.9"
+   ],
+   [
+    "sesudah_adjustment",
+    "Set point 5",
+    "pembacaan",
+    5,
+    "150.2"
+   ]
+  ]
+ }
+}

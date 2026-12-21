@@ -1,0 +1,762 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "timbangan",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Timbangan (Elektronik, mekanik)",
+  "t": "Doc. No.: SIDIK-FM-CAL (sintetis)",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Omega-A",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     210,
+     333,
+     224,
+     452
+    ]
+   },
+   {
+    "k": "alat_model",
+    "raw": "M-804",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     206,
+     673,
+     219,
+     741
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "SN-90905",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     238,
+     332,
+     253,
+     435
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "28/11/2026",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     235,
+     673,
+     248,
+     797
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "21.1",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     270,
+     332,
+     284,
+     377
+    ]
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "44",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     268,
+     674,
+     280,
+     700
+    ]
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "PT Uji Empat",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     299,
+     333,
+     316,
+     453
+    ]
+   },
+   {
+    "k": "spesifikasi_alat.histeresis.baca2.1",
+    "raw": "60.8",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     297,
+     673,
+     310,
+     715
+    ]
+   },
+   {
+    "k": "spesifikasi_alat.histeresis.baca1.2",
+    "raw": "74.10",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     330,
+     334,
+     345,
+     392
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "akurasi",
+    "j": "Accuracy — pembebanan bertingkat",
+    "h": [
+     "Titik",
+     "kg 1",
+     "kg 2",
+     "kg 3",
+     "kg 4"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "kg 4",
+      "r": "Titik 1",
+      "n": 4,
+      "ri": 0,
+      "raw": "68.9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       459,
+       703,
+       471,
+       733
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 1",
+      "r": "Titik 2",
+      "n": 1,
+      "ri": 0,
+      "raw": "68.4",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       470,
+       309,
+       481,
+       335
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 2",
+      "r": "Titik 2",
+      "n": 2,
+      "ri": 0,
+      "raw": "70.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       468,
+       442,
+       481,
+       477
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 3",
+      "r": "Titik 2",
+      "n": 3,
+      "ri": 0,
+      "raw": "69.0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       467,
+       573,
+       480,
+       610
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 4",
+      "r": "Titik 2",
+      "n": 4,
+      "ri": 0,
+      "raw": "68.6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       464,
+       704,
+       475,
+       732
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 1",
+      "r": "Titik 3",
+      "n": 1,
+      "ri": 0,
+      "raw": "69.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       500,
+       309,
+       512,
+       335
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 2",
+      "r": "Titik 3",
+      "n": 2,
+      "ri": 0,
+      "raw": "68.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       497,
+       442,
+       509,
+       475
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 3",
+      "r": "Titik 3",
+      "n": 3,
+      "ri": 0,
+      "raw": "68.3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       497,
+       574,
+       509,
+       610
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 4",
+      "r": "Titik 3",
+      "n": 4,
+      "ri": 0,
+      "raw": "69.0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       493,
+       705,
+       504,
+       739
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 1",
+      "r": "Titik 4",
+      "n": 1,
+      "ri": 0,
+      "raw": "69.8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       532,
+       309,
+       543,
+       335
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 2",
+      "r": "Titik 4",
+      "n": 2,
+      "ri": 0,
+      "raw": "69.9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       530,
+       443,
+       541,
+       477
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 3",
+      "r": "Titik 4",
+      "n": 3,
+      "ri": 0,
+      "raw": "67.5",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       528,
+       573,
+       540,
+       606
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 1",
+      "r": "Titik 5",
+      "n": 1,
+      "ri": 0,
+      "raw": "71.4",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       562,
+       310,
+       575,
+       344
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 2",
+      "r": "Titik 5",
+      "n": 2,
+      "ri": 0,
+      "raw": "67.0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       562,
+       443,
+       574,
+       477
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 3",
+      "r": "Titik 5",
+      "n": 3,
+      "ri": 0,
+      "raw": "69.6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       560,
+       574,
+       573,
+       608
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "kg 4",
+      "r": "Titik 5",
+      "n": 4,
+      "ri": 0,
+      "raw": "67.7",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       559,
+       703,
+       570,
+       732
+      ]
+     }
+    ]
+   },
+   {
+    "k": "keterulangan",
+    "j": "Repeatability — 10 pengulangan",
+    "h": [
+     "Titik",
+     "Zero (kg) 1",
+     "Reading (kg) 1",
+     "Zero (kg) 2",
+     "Reading (kg) 2",
+     "Zero (kg) 3",
+     "Reading (kg) 3"
+    ],
+    "c": [
+     {
+      "c": "",
+      "h": "Zero (kg) 1",
+      "r": "Middle Capacit",
+      "n": 1,
+      "ri": 1,
+      "raw": "0.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       662,
+       268,
+       677,
+       300
+      ]
+     },
+     {
+      "c": "",
+      "h": "Reading (kg) 1",
+      "r": "Middle Capacit",
+      "n": 1,
+      "ri": 1,
+      "raw": "0.0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       662,
+       363,
+       673,
+       392
+      ]
+     },
+     {
+      "c": "",
+      "h": "Zero (kg) 2",
+      "r": "Middle Capacit",
+      "n": 2,
+      "ri": 1,
+      "raw": "-0.2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       660,
+       460,
+       674,
+       497
+      ]
+     },
+     {
+      "c": "",
+      "h": "Reading (kg) 2",
+      "r": "Middle Capacit",
+      "n": 2,
+      "ri": 1,
+      "raw": "-0.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       658,
+       556,
+       671,
+       589
+      ]
+     },
+     {
+      "c": "",
+      "h": "Zero (kg) 3",
+      "r": "Middle Capacit",
+      "n": 3,
+      "ri": 1,
+      "raw": "0.3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       655,
+       651,
+       667,
+       678
+      ]
+     },
+     {
+      "c": "",
+      "h": "Reading (kg) 3",
+      "r": "Middle Capacit",
+      "n": 3,
+      "ri": 1,
+      "raw": "0.3 0.0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       652,
+       739,
+       667,
+       803
+      ]
+     },
+     {
+      "c": "",
+      "h": "Zero (kg) 1",
+      "r": "Maximum Capaci",
+      "n": 1,
+      "ri": 2,
+      "raw": "0.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       694,
+       268,
+       708,
+       298
+      ]
+     },
+     {
+      "c": "",
+      "h": "Reading (kg) 1",
+      "r": "Maximum Capaci",
+      "n": 1,
+      "ri": 2,
+      "raw": "-0.4 -0.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       692,
+       362,
+       707,
+       432
+      ]
+     },
+     {
+      "c": "",
+      "h": "Reading (kg) 2",
+      "r": "Maximum Capaci",
+      "n": 2,
+      "ri": 2,
+      "raw": "-0.5",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       690,
+       556,
+       703,
+       594
+      ]
+     },
+     {
+      "c": "",
+      "h": "Zero (kg) 3",
+      "r": "Maximum Capaci",
+      "n": 3,
+      "ri": 2,
+      "raw": "0.0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       688,
+       648,
+       701,
+       675
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Omega-A",
+   "alat_model": "M-804",
+   "alat_serial_number": "SN-90905",
+   "tanggal_kalibrasi": "28/11/2026",
+   "kelembaban_awal": "44",
+   "pemilik_nama": "PT Uji Empat",
+   "spesifikasi_alat.histeresis.baca2.1": "60.8",
+   "spesifikasi_alat.histeresis.baca1.2": "74.10"
+  },
+  "t": [
+   [
+    "akurasi",
+    "Titik 1",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "akurasi",
+    "Titik 1",
+    "pembacaan",
+    3,
+    null
+   ],
+   [
+    "akurasi",
+    "Titik 1",
+    "pembacaan",
+    4,
+    "68.9"
+   ],
+   [
+    "akurasi",
+    "Titik 2",
+    "pembacaan",
+    1,
+    "68.4"
+   ],
+   [
+    "akurasi",
+    "Titik 2",
+    "pembacaan",
+    2,
+    "70.1"
+   ],
+   [
+    "akurasi",
+    "Titik 2",
+    "pembacaan",
+    3,
+    "69.0"
+   ],
+   [
+    "akurasi",
+    "Titik 2",
+    "pembacaan",
+    4,
+    "68.6"
+   ],
+   [
+    "akurasi",
+    "Titik 3",
+    "pembacaan",
+    1,
+    "69.1"
+   ],
+   [
+    "akurasi",
+    "Titik 3",
+    "pembacaan",
+    2,
+    "68.1"
+   ],
+   [
+    "akurasi",
+    "Titik 3",
+    "pembacaan",
+    3,
+    "68.3"
+   ],
+   [
+    "akurasi",
+    "Titik 3",
+    "pembacaan",
+    4,
+    "69.0"
+   ],
+   [
+    "akurasi",
+    "Titik 4",
+    "pembacaan",
+    1,
+    "69.8"
+   ],
+   [
+    "akurasi",
+    "Titik 4",
+    "pembacaan",
+    2,
+    "69.9"
+   ],
+   [
+    "akurasi",
+    "Titik 4",
+    "pembacaan",
+    3,
+    "67.5"
+   ],
+   [
+    "akurasi",
+    "Titik 4",
+    "pembacaan",
+    4,
+    null
+   ],
+   [
+    "akurasi",
+    "Titik 5",
+    "pembacaan",
+    1,
+    "71.4"
+   ],
+   [
+    "akurasi",
+    "Titik 5",
+    "pembacaan",
+    2,
+    "67.0"
+   ],
+   [
+    "akurasi",
+    "Titik 5",
+    "pembacaan",
+    3,
+    "69.6"
+   ],
+   [
+    "akurasi",
+    "Titik 5",
+    "pembacaan",
+    4,
+    "67.7"
+   ],
+   [
+    "keterulangan",
+    "Maximum Capacity",
+    "zero",
+    2,
+    null
+   ],
+   [
+    "keterulangan",
+    "Maximum Capacity",
+    "pembacaan",
+    3,
+    null
+   ]
+  ]
+ }
+}

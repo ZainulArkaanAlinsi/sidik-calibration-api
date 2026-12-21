@@ -1,0 +1,563 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "flowmeter_flowrate",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Flow Meter Cairan (Flowrate)",
+  "t": "SIDIK-FM-CAL (sintetis)",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Lambda-X",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     193,
+     332,
+     210,
+     434
+    ]
+   },
+   {
+    "k": "alat_model",
+    "raw": "M-427",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     198,
+     670,
+     215,
+     741
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "SN-86396",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     224,
+     332,
+     242,
+     434
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "05/10/2026",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     226,
+     671,
+     245,
+     795
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "23.4",
+    "st": "dicoret_diganti",
+    "cf": 0.95,
+    "cr": true,
+    "bb": [
+     253,
+     375,
+     268,
+     416
+    ],
+    "sv": "23.9"
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "56",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     257,
+     671,
+     272,
+     701
+    ]
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "UD Fiktif Tiga",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     280,
+     329,
+     301,
+     462
+    ]
+   },
+   {
+    "k": "spesifikasi_alat.flowmeter.liner_ketebalan_mm",
+    "raw": "3.8",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     286,
+     670,
+     302,
+     702
+    ]
+   },
+   {
+    "k": "#1",
+    "raw": "23.28",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     414,
+     342,
+     426,
+     393
+    ]
+   },
+   {
+    "k": "#2",
+    "raw": "23.09",
+    "st": "dicoret_diganti",
+    "cf": 0.95,
+    "cr": true,
+    "bb": [
+     414,
+     556,
+     427,
+     605
+    ],
+    "sv": "23.02"
+   },
+   {
+    "k": "#3",
+    "raw": "23.28",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     415,
+     668,
+     428,
+     721
+    ]
+   },
+   {
+    "k": "#4",
+    "raw": "23.36",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     505,
+     340,
+     520,
+     394
+    ]
+   },
+   {
+    "k": "#5",
+    "raw": "23.24",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     507,
+     506,
+     522,
+     558
+    ]
+   },
+   {
+    "k": "#6",
+    "raw": "23.28",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     509,
+     669,
+     523,
+     722
+    ]
+   },
+   {
+    "k": "#10",
+    "raw": "23.14",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     600,
+     362,
+     615,
+     414
+    ]
+   },
+   {
+    "k": "#13",
+    "raw": "23.01",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     603,
+     460,
+     615,
+     508
+    ]
+   },
+   {
+    "k": "#8",
+    "raw": "23.30",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     603,
+     551,
+     617,
+     605
+    ]
+   },
+   {
+    "k": "#11",
+    "raw": "23.24",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     604,
+     648,
+     617,
+     698
+    ]
+   },
+   {
+    "k": "#14",
+    "raw": "23.15",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     604,
+     743,
+     618,
+     793
+    ]
+   },
+   {
+    "k": "#16",
+    "raw": "23.34",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     630,
+     268,
+     645,
+     321
+    ]
+   },
+   {
+    "k": "#17",
+    "raw": "23.27",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     632,
+     551,
+     647,
+     605
+    ]
+   },
+   {
+    "k": "#20",
+    "raw": "23.25",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     633,
+     648,
+     647,
+     698
+    ]
+   },
+   {
+    "k": "#23",
+    "raw": "23.34",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     635,
+     742,
+     649,
+     792
+    ]
+   },
+   {
+    "k": "#25",
+    "raw": "23.37",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     663,
+     266,
+     677,
+     321
+    ]
+   },
+   {
+    "k": "#28",
+    "raw": "23.23",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     662,
+     363,
+     677,
+     414
+    ]
+   },
+   {
+    "k": "#31",
+    "raw": "23.20",
+    "st": "dicoret_diganti",
+    "cf": 0.95,
+    "cr": true,
+    "bb": [
+     662,
+     507,
+     678,
+     555
+    ],
+    "sv": "23.23"
+   },
+   {
+    "k": "#26",
+    "raw": "23.23",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     663,
+     553,
+     678,
+     604
+    ]
+   },
+   {
+    "k": "#29",
+    "raw": "23.23",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     663,
+     647,
+     678,
+     698
+    ]
+   }
+  ],
+  "tb": []
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Lambda-X",
+   "alat_model": "M-427",
+   "alat_serial_number": "SN-86396",
+   "tanggal_kalibrasi": "05/10/2026",
+   "suhu_awal": "23.4",
+   "kelembaban_awal": "56",
+   "pemilik_nama": "UD Fiktif Tiga",
+   "spesifikasi_alat.flowmeter.liner_ketebalan_mm": "3.8",
+   "spesifikasi_alat.flowmeter.resolusi": null
+  },
+  "t": [
+   [
+    "pipa_diameter",
+    "Diameter Luar",
+    "pembacaan",
+    1,
+    "23.28"
+   ],
+   [
+    "pipa_diameter",
+    "Diameter Luar",
+    "pembacaan",
+    2,
+    "23.09"
+   ],
+   [
+    "pipa_diameter",
+    "Diameter Luar",
+    "pembacaan",
+    3,
+    "23.28"
+   ],
+   [
+    "pipa_ketebalan",
+    "Ketebalan",
+    "pembacaan",
+    1,
+    "23.36"
+   ],
+   [
+    "pipa_ketebalan",
+    "Ketebalan",
+    "pembacaan",
+    2,
+    "23.24"
+   ],
+   [
+    "pipa_ketebalan",
+    "Ketebalan",
+    "pembacaan",
+    3,
+    "23.28"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 1",
+    "durasi_1",
+    1,
+    null
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 1",
+    "durasi_2",
+    1,
+    "23.14"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 1",
+    "durasi_3",
+    1,
+    "23.01"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 1",
+    "durasi_1",
+    2,
+    "23.30"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 1",
+    "durasi_2",
+    2,
+    "23.24"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 1",
+    "durasi_3",
+    2,
+    "23.15"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 2",
+    "durasi_1",
+    1,
+    "23.34"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 2",
+    "durasi_2",
+    1,
+    null
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 2",
+    "durasi_3",
+    1,
+    null
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 2",
+    "durasi_1",
+    2,
+    "23.27"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 2",
+    "durasi_2",
+    2,
+    "23.25"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 2",
+    "durasi_3",
+    2,
+    "23.34"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 3",
+    "durasi_1",
+    1,
+    "23.37"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 3",
+    "durasi_2",
+    1,
+    "23.23"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 3",
+    "durasi_3",
+    1,
+    "23.20"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 3",
+    "durasi_1",
+    2,
+    "23.23"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 3",
+    "durasi_2",
+    2,
+    "23.23"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 3",
+    "durasi_3",
+    2,
+    null
+   ]
+  ]
+ }
+}

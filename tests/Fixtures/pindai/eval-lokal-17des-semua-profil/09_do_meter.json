@@ -1,0 +1,437 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "do_meter",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "DO Meter",
+  "t": "Calibration Worksheet - DO Meter",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Lambda-D",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     235,
+     330,
+     255,
+     437
+    ]
+   },
+   {
+    "k": "alat_model",
+    "raw": "M-750",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     238,
+     668,
+     255,
+     728
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "SN-62114",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     275,
+     330,
+     293,
+     419
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "21/11/2026",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     273,
+     668,
+     293,
+     778
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "21,6",
+    "st": "dicoret_diganti",
+    "cf": 0.99,
+    "cr": true,
+    "bb": [
+     310,
+     363,
+     328,
+     404
+    ],
+    "sv": "21,1"
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "UD Fiktif Tiga",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     347,
+     329,
+     366,
+     473
+    ]
+   },
+   {
+    "k": "kelembaban_akhir",
+    "raw": "29,8",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     345,
+     672,
+     365,
+     712
+    ]
+   },
+   {
+    "k": "suhu_akhir",
+    "raw": "40",
+    "st": "dicoret_diganti",
+    "cf": 0.99,
+    "cr": true,
+    "bb": [
+     383,
+     362,
+     400,
+     396
+    ],
+    "sv": "41"
+   }
+  ],
+  "tb": [
+   {
+    "k": "sebelum_adjustment",
+    "j": "Before adjustment Reading",
+    "h": [
+     "Titik",
+     "mg/l 1",
+     "°C 1",
+     "mg/l 2",
+     "°C 2",
+     "mg/l 3",
+     "°C 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "mg/l 1",
+      "r": "8,77",
+      "n": 1,
+      "ri": 1,
+      "raw": "8,71",
+      "st": "dicoret_diganti",
+      "cf": 0.99,
+      "cr": true,
+      "bb": [
+       503,
+       381,
+       519,
+       423
+      ],
+      "sv": "8,74"
+     },
+     {
+      "c": "suhu",
+      "h": "°C 1",
+      "r": "8,77",
+      "n": 1,
+      "ri": 1,
+      "raw": "8,77",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       502,
+       366,
+       520,
+       404
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "mg/l 2",
+      "r": "8,77",
+      "n": 2,
+      "ri": 1,
+      "raw": "8,76",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       502,
+       461,
+       519,
+       498
+      ]
+     },
+     {
+      "c": "suhu",
+      "h": "°C 2",
+      "r": "8,77",
+      "n": 2,
+      "ri": 1,
+      "raw": "8,77",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       502,
+       555,
+       519,
+       591
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "mg/l 3",
+      "r": "8,77",
+      "n": 3,
+      "ri": 1,
+      "raw": "8,79",
+      "st": "dicoret_diganti",
+      "cf": 0.99,
+      "cr": true,
+      "bb": [
+       502,
+       680,
+       520,
+       719
+      ],
+      "sv": "8,72"
+     },
+     {
+      "c": "suhu",
+      "h": "°C 3",
+      "r": "8,77",
+      "n": 3,
+      "ri": 1,
+      "raw": "8,78",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       502,
+       743,
+       519,
+       781
+      ]
+     }
+    ]
+   },
+   {
+    "k": "sesudah_adjustment",
+    "j": "After adjustment Reading",
+    "h": [
+     "Titik",
+     "mg/l 1",
+     "°C 1",
+     "mg/l 2",
+     "°C 2",
+     "mg/l 3",
+     "°C 3"
+    ],
+    "c": [
+     {
+      "c": "suhu",
+      "h": "°C 1",
+      "r": "8,77",
+      "n": 1,
+      "ri": 1,
+      "raw": "8,75",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       621,
+       368,
+       638,
+       404
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "mg/l 2",
+      "r": "8,77",
+      "n": 2,
+      "ri": 1,
+      "raw": "8,78",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       621,
+       461,
+       638,
+       499
+      ]
+     },
+     {
+      "c": "suhu",
+      "h": "°C 2",
+      "r": "8,77",
+      "n": 2,
+      "ri": 1,
+      "raw": "8,82",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       620,
+       555,
+       638,
+       592
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "mg/l 3",
+      "r": "8,77",
+      "n": 3,
+      "ri": 1,
+      "raw": "8,77",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       620,
+       652,
+       638,
+       689
+      ]
+     },
+     {
+      "c": "suhu",
+      "h": "°C 3",
+      "r": "8,77",
+      "n": 3,
+      "ri": 1,
+      "raw": "8,77",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       620,
+       744,
+       638,
+       781
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Lambda-D",
+   "alat_model": "M-750",
+   "alat_serial_number": "SN-62114",
+   "tanggal_kalibrasi": "21/11/2026",
+   "suhu_awal": "21,6",
+   "kelembaban_awal": null,
+   "pemilik_nama": "UD Fiktif Tiga",
+   "kelembaban_akhir": "29,8"
+  },
+  "t": [
+   [
+    "sebelum_adjustment",
+    "8,77",
+    "pembacaan",
+    1,
+    "8,71"
+   ],
+   [
+    "sebelum_adjustment",
+    "8,77",
+    "suhu",
+    1,
+    "8,77"
+   ],
+   [
+    "sebelum_adjustment",
+    "8,77",
+    "pembacaan",
+    2,
+    "8,76"
+   ],
+   [
+    "sebelum_adjustment",
+    "8,77",
+    "suhu",
+    2,
+    "8,77"
+   ],
+   [
+    "sebelum_adjustment",
+    "8,77",
+    "pembacaan",
+    3,
+    "8,79"
+   ],
+   [
+    "sebelum_adjustment",
+    "8,77",
+    "suhu",
+    3,
+    "8,78"
+   ],
+   [
+    "sesudah_adjustment",
+    "8,77",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "8,77",
+    "suhu",
+    1,
+    "8,75"
+   ],
+   [
+    "sesudah_adjustment",
+    "8,77",
+    "pembacaan",
+    2,
+    "8,78"
+   ],
+   [
+    "sesudah_adjustment",
+    "8,77",
+    "suhu",
+    2,
+    "8,82"
+   ],
+   [
+    "sesudah_adjustment",
+    "8,77",
+    "pembacaan",
+    3,
+    "8,77"
+   ],
+   [
+    "sesudah_adjustment",
+    "8,77",
+    "suhu",
+    3,
+    "8,77"
+   ]
+  ]
+ }
+}

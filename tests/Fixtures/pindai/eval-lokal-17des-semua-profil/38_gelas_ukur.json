@@ -1,0 +1,1013 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "gelas_ukur",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Gelas Ukur",
+  "t": "Calibration Worksheet - Graduated Volumetric Glassware",
+  "f": [
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "03/10/2026",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     182,
+     662,
+     197,
+     783
+    ]
+   },
+   {
+    "k": "alat_merk",
+    "raw": "Sigma-C",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     155,
+     330,
+     173,
+     411
+    ]
+   },
+   {
+    "k": "alat_model",
+    "raw": "M-616",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     156,
+     661,
+     173,
+     729
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "SN-44287",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     180,
+     330,
+     198,
+     430
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "22,3",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     205,
+     327,
+     217,
+     367
+    ]
+   },
+   {
+    "k": "suhu_akhir",
+    "raw": "22,8",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     205,
+     371,
+     217,
+     408
+    ]
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "50",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     205,
+     664,
+     217,
+     688
+    ]
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "PT Contoh Satu",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     229,
+     329,
+     242,
+     472
+    ]
+   },
+   {
+    "k": "tekanan_awal",
+    "raw": "57,43",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     230,
+     664,
+     244,
+     715
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "vol_kosong",
+    "j": "a. Empty Container Weight (g)",
+    "h": [
+     "Titik",
+     "Berat Kosong 1",
+     "Berat Kosong 2",
+     "Berat Kosong 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Berat Kosong 1",
+      "r": "Titik 1",
+      "n": 1,
+      "ri": 1,
+      "raw": "39,273",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       331,
+       340,
+       346,
+       400
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Kosong 2",
+      "r": "Titik 1",
+      "n": 2,
+      "ri": 1,
+      "raw": "39,267",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       331,
+       501,
+       346,
+       560
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Kosong 3",
+      "r": "Titik 1",
+      "n": 3,
+      "ri": 1,
+      "raw": "39,279",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       331,
+       664,
+       346,
+       724
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Kosong 1",
+      "r": "Titik 2",
+      "n": 1,
+      "ri": 2,
+      "raw": "39,311",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       356,
+       340,
+       371,
+       399
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Kosong 2",
+      "r": "Titik 2",
+      "n": 2,
+      "ri": 2,
+      "raw": "39,291",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       356,
+       501,
+       371,
+       559
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Kosong 3",
+      "r": "Titik 2",
+      "n": 3,
+      "ri": 2,
+      "raw": "39,282",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       356,
+       664,
+       371,
+       724
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Kosong 1",
+      "r": "Titik 3",
+      "n": 1,
+      "ri": 3,
+      "raw": "39,280",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       382,
+       340,
+       396,
+       400
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Kosong 2",
+      "r": "Titik 3",
+      "n": 2,
+      "ri": 3,
+      "raw": "39,250",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       382,
+       501,
+       396,
+       559
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Kosong 3",
+      "r": "Titik 3",
+      "n": 3,
+      "ri": 3,
+      "raw": "39,282",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       382,
+       664,
+       396,
+       724
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Kosong 1",
+      "r": "Titik 4",
+      "n": 1,
+      "ri": 4,
+      "raw": "39,305",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       407,
+       339,
+       421,
+       399
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Kosong 2",
+      "r": "Titik 4",
+      "n": 2,
+      "ri": 4,
+      "raw": "39,306",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       407,
+       501,
+       421,
+       560
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Kosong 3",
+      "r": "Titik 4",
+      "n": 3,
+      "ri": 4,
+      "raw": "39,281",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       407,
+       664,
+       421,
+       723
+      ]
+     }
+    ]
+   },
+   {
+    "k": "vol_isi",
+    "j": "b. Weight of Contents (g)",
+    "h": [
+     "Titik",
+     "Berat Isi 1",
+     "Berat Isi 2",
+     "Berat Isi 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Berat Isi 1",
+      "r": "Titik 1",
+      "n": 1,
+      "ri": 1,
+      "raw": "39,277",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       484,
+       339,
+       497,
+       399
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Isi 3",
+      "r": "Titik 1",
+      "n": 3,
+      "ri": 1,
+      "raw": "39,280",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       484,
+       664,
+       497,
+       723
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Isi 1",
+      "r": "Titik 2",
+      "n": 1,
+      "ri": 2,
+      "raw": "39,271",
+      "st": "dicoret_diganti",
+      "cf": 0.95,
+      "cr": true,
+      "bb": [
+       509,
+       383,
+       523,
+       455
+      ],
+      "sv": "39,274"
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Isi 2",
+      "r": "Titik 2",
+      "n": 2,
+      "ri": 2,
+      "raw": "39,255",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       509,
+       501,
+       523,
+       564
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Isi 3",
+      "r": "Titik 2",
+      "n": 3,
+      "ri": 2,
+      "raw": "39,279",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       509,
+       664,
+       523,
+       723
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Isi 1",
+      "r": "Titik 3",
+      "n": 1,
+      "ri": 3,
+      "raw": "39,258",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       534,
+       339,
+       548,
+       399
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Isi 3",
+      "r": "Titik 3",
+      "n": 3,
+      "ri": 3,
+      "raw": "39,291",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       534,
+       664,
+       548,
+       723
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Isi 1",
+      "r": "Titik 4",
+      "n": 1,
+      "ri": 4,
+      "raw": "39,284",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       560,
+       339,
+       574,
+       399
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Isi 2",
+      "r": "Titik 4",
+      "n": 2,
+      "ri": 4,
+      "raw": "39,269",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       560,
+       501,
+       574,
+       564
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Berat Isi 3",
+      "r": "Titik 4",
+      "n": 3,
+      "ri": 4,
+      "raw": "39,255",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       560,
+       664,
+       574,
+       723
+      ]
+     }
+    ]
+   },
+   {
+    "k": "vol_suhu",
+    "j": "c. Temperature of Destillate Water (°C)",
+    "h": [
+     "Titik",
+     "Suhu 1",
+     "Suhu 2",
+     "Suhu 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Suhu 1",
+      "r": "Titik 1",
+      "n": 1,
+      "ri": 1,
+      "raw": "39,281",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       639,
+       339,
+       653,
+       400
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu 2",
+      "r": "Titik 1",
+      "n": 2,
+      "ri": 1,
+      "raw": "39,278",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       639,
+       501,
+       653,
+       560
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu 3",
+      "r": "Titik 1",
+      "n": 3,
+      "ri": 1,
+      "raw": "39,282",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       639,
+       664,
+       653,
+       724
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu 1",
+      "r": "Titik 2",
+      "n": 1,
+      "ri": 2,
+      "raw": "39,276",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       664,
+       339,
+       678,
+       400
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu 2",
+      "r": "Titik 2",
+      "n": 2,
+      "ri": 2,
+      "raw": "39,298",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       664,
+       501,
+       678,
+       560
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu 3",
+      "r": "Titik 2",
+      "n": 3,
+      "ri": 2,
+      "raw": "39,268",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       664,
+       664,
+       678,
+       724
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu 1",
+      "r": "Titik 3",
+      "n": 1,
+      "ri": 3,
+      "raw": "39,277",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       690,
+       339,
+       703,
+       400
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu 2",
+      "r": "Titik 3",
+      "n": 2,
+      "ri": 3,
+      "raw": "39,266",
+      "st": "dicoret_diganti",
+      "cf": 0.95,
+      "cr": true,
+      "bb": [
+       690,
+       581,
+       703,
+       624
+      ],
+      "sv": "39,269"
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu 3",
+      "r": "Titik 3",
+      "n": 3,
+      "ri": 3,
+      "raw": "39,274",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       690,
+       664,
+       703,
+       723
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu 1",
+      "r": "Titik 4",
+      "n": 1,
+      "ri": 4,
+      "raw": "39,278",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       715,
+       339,
+       729,
+       400
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu 2",
+      "r": "Titik 4",
+      "n": 2,
+      "ri": 4,
+      "raw": "39,262",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       715,
+       501,
+       729,
+       560
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Suhu 3",
+      "r": "Titik 4",
+      "n": 3,
+      "ri": 4,
+      "raw": "39,284",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       715,
+       664,
+       729,
+       724
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Sigma-C",
+   "alat_model": "M-616",
+   "alat_serial_number": "SN-44287",
+   "tanggal_kalibrasi": "03/10/2026",
+   "kelembaban_awal": "50",
+   "pemilik_nama": "PT Contoh Satu",
+   "tekanan_awal": "57,43",
+   "spesifikasi_alat.volumetric.toleransi_ml": null
+  },
+  "t": [
+   [
+    "vol_kosong",
+    "Titik 1",
+    "pembacaan",
+    1,
+    "39,273"
+   ],
+   [
+    "vol_kosong",
+    "Titik 1",
+    "pembacaan",
+    2,
+    "39,267"
+   ],
+   [
+    "vol_kosong",
+    "Titik 1",
+    "pembacaan",
+    3,
+    "39,279"
+   ],
+   [
+    "vol_kosong",
+    "Titik 2",
+    "pembacaan",
+    1,
+    "39,311"
+   ],
+   [
+    "vol_kosong",
+    "Titik 2",
+    "pembacaan",
+    2,
+    "39,291"
+   ],
+   [
+    "vol_kosong",
+    "Titik 2",
+    "pembacaan",
+    3,
+    "39,282"
+   ],
+   [
+    "vol_kosong",
+    "Titik 3",
+    "pembacaan",
+    1,
+    "39,280"
+   ],
+   [
+    "vol_kosong",
+    "Titik 3",
+    "pembacaan",
+    2,
+    "39,250"
+   ],
+   [
+    "vol_kosong",
+    "Titik 3",
+    "pembacaan",
+    3,
+    "39,282"
+   ],
+   [
+    "vol_kosong",
+    "Titik 4",
+    "pembacaan",
+    1,
+    "39,305"
+   ],
+   [
+    "vol_kosong",
+    "Titik 4",
+    "pembacaan",
+    2,
+    "39,306"
+   ],
+   [
+    "vol_kosong",
+    "Titik 4",
+    "pembacaan",
+    3,
+    "39,281"
+   ],
+   [
+    "vol_isi",
+    "Titik 1",
+    "pembacaan",
+    1,
+    "39,277"
+   ],
+   [
+    "vol_isi",
+    "Titik 1",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "vol_isi",
+    "Titik 1",
+    "pembacaan",
+    3,
+    "39,280"
+   ],
+   [
+    "vol_isi",
+    "Titik 2",
+    "pembacaan",
+    1,
+    "39,271"
+   ],
+   [
+    "vol_isi",
+    "Titik 2",
+    "pembacaan",
+    2,
+    "39,255"
+   ],
+   [
+    "vol_isi",
+    "Titik 2",
+    "pembacaan",
+    3,
+    "39,279"
+   ],
+   [
+    "vol_isi",
+    "Titik 3",
+    "pembacaan",
+    1,
+    "39,258"
+   ],
+   [
+    "vol_isi",
+    "Titik 3",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "vol_isi",
+    "Titik 3",
+    "pembacaan",
+    3,
+    "39,291"
+   ],
+   [
+    "vol_isi",
+    "Titik 4",
+    "pembacaan",
+    1,
+    "39,284"
+   ],
+   [
+    "vol_isi",
+    "Titik 4",
+    "pembacaan",
+    2,
+    "39,269"
+   ],
+   [
+    "vol_isi",
+    "Titik 4",
+    "pembacaan",
+    3,
+    "39,255"
+   ],
+   [
+    "vol_suhu",
+    "Titik 1",
+    "pembacaan",
+    1,
+    "39,281"
+   ],
+   [
+    "vol_suhu",
+    "Titik 1",
+    "pembacaan",
+    2,
+    "39,278"
+   ],
+   [
+    "vol_suhu",
+    "Titik 1",
+    "pembacaan",
+    3,
+    "39,282"
+   ],
+   [
+    "vol_suhu",
+    "Titik 2",
+    "pembacaan",
+    1,
+    "39,276"
+   ],
+   [
+    "vol_suhu",
+    "Titik 2",
+    "pembacaan",
+    2,
+    "39,298"
+   ],
+   [
+    "vol_suhu",
+    "Titik 2",
+    "pembacaan",
+    3,
+    "39,268"
+   ],
+   [
+    "vol_suhu",
+    "Titik 3",
+    "pembacaan",
+    1,
+    "39,277"
+   ],
+   [
+    "vol_suhu",
+    "Titik 3",
+    "pembacaan",
+    2,
+    "39,266"
+   ],
+   [
+    "vol_suhu",
+    "Titik 3",
+    "pembacaan",
+    3,
+    "39,274"
+   ],
+   [
+    "vol_suhu",
+    "Titik 4",
+    "pembacaan",
+    1,
+    "39,278"
+   ],
+   [
+    "vol_suhu",
+    "Titik 4",
+    "pembacaan",
+    2,
+    "39,262"
+   ],
+   [
+    "vol_suhu",
+    "Titik 4",
+    "pembacaan",
+    3,
+    "39,284"
+   ]
+  ]
+ }
+}

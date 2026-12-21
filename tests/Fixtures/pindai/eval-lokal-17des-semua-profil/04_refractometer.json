@@ -1,0 +1,708 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "refractometer",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Refractometer",
+  "t": "Calibration Worksheet - Refractometer",
+  "f": [
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "10/10/2026",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     253,
+     672,
+     274,
+     782
+    ]
+   },
+   {
+    "k": "alat_merk",
+    "raw": "Photon-C",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     223,
+     331,
+     241,
+     396
+    ]
+   },
+   {
+    "k": "alat_model",
+    "raw": "M-178",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     223,
+     671,
+     237,
+     722
+    ]
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "PT Maju Lima",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     323,
+     330,
+     344,
+     437
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "24,3",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     292,
+     370,
+     311,
+     417
+    ],
+    "sv": "24,8"
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "49",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     287,
+     672,
+     305,
+     700
+    ]
+   },
+   {
+    "k": "suhu_akhir",
+    "raw": "6,4",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     357,
+     330,
+     375,
+     356
+    ]
+   },
+   {
+    "k": "kelembaban_akhir",
+    "raw": "86,99",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     323,
+     672,
+     343,
+     730
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "sebelum_adjustment",
+    "j": "Before Adjustment",
+    "h": [
+     "Titik",
+     "n20D 1",
+     "°C 1",
+     "n20D 2",
+     "°C 2",
+     "n20D 3",
+     "°C 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "n20D 1",
+      "r": "1,33659",
+      "n": 1,
+      "ri": 1,
+      "raw": "1,32",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       471,
+       267,
+       488,
+       301
+      ]
+     },
+     {
+      "c": "suhu",
+      "h": "°C 1",
+      "r": "1,33659",
+      "n": 1,
+      "ri": 1,
+      "raw": "1,35",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       471,
+       363,
+       488,
+       396
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "n20D 2",
+      "r": "1,33659",
+      "n": 2,
+      "ri": 1,
+      "raw": "1,38",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       470,
+       452,
+       488,
+       489
+      ]
+     },
+     {
+      "c": "suhu",
+      "h": "°C 2",
+      "r": "1,33659",
+      "n": 2,
+      "ri": 1,
+      "raw": "1,35",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       470,
+       551,
+       488,
+       584
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "n20D 3",
+      "r": "1,33659",
+      "n": 3,
+      "ri": 1,
+      "raw": "1,36",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       471,
+       642,
+       488,
+       676
+      ]
+     },
+     {
+      "c": "suhu",
+      "h": "°C 3",
+      "r": "1,33659",
+      "n": 3,
+      "ri": 1,
+      "raw": "1,33",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       470,
+       739,
+       488,
+       775
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "n20D 1",
+      "r": "1,39986",
+      "n": 1,
+      "ri": 2,
+      "raw": "1,41",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       507,
+       268,
+       523,
+       303
+      ]
+     },
+     {
+      "c": "suhu",
+      "h": "°C 1",
+      "r": "1,39986",
+      "n": 1,
+      "ri": 2,
+      "raw": "1,45",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       507,
+       363,
+       523,
+       396
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "n20D 2",
+      "r": "1,39986",
+      "n": 2,
+      "ri": 2,
+      "raw": "1,41",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": true,
+      "bb": [
+       507,
+       492,
+       522,
+       524
+      ],
+      "sv": "1,44"
+     },
+     {
+      "c": "suhu",
+      "h": "°C 2",
+      "r": "1,39986",
+      "n": 2,
+      "ri": 2,
+      "raw": "1,44",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": true,
+      "bb": [
+       506,
+       584,
+       523,
+       617
+      ],
+      "sv": "1,47"
+     },
+     {
+      "c": "pembacaan",
+      "h": "n20D 3",
+      "r": "1,39986",
+      "n": 3,
+      "ri": 2,
+      "raw": "1,39",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       506,
+       642,
+       523,
+       678
+      ]
+     },
+     {
+      "c": "suhu",
+      "h": "°C 3",
+      "r": "1,39986",
+      "n": 3,
+      "ri": 2,
+      "raw": "1,40",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       507,
+       740,
+       523,
+       774
+      ]
+     }
+    ]
+   },
+   {
+    "k": "sesudah_adjustment",
+    "j": "After Adjustment",
+    "h": [
+     "Titik",
+     "n20D 1",
+     "°C 1",
+     "n20D 2",
+     "°C 2",
+     "n20D 3",
+     "°C 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "n20D 1",
+      "r": "1,33659",
+      "n": 1,
+      "ri": 1,
+      "raw": "1,32",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       614,
+       267,
+       630,
+       301
+      ]
+     },
+     {
+      "c": "suhu",
+      "h": "°C 1",
+      "r": "1,33659",
+      "n": 1,
+      "ri": 1,
+      "raw": "1,36",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       614,
+       362,
+       630,
+       396
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "n20D 2",
+      "r": "1,33659",
+      "n": 2,
+      "ri": 1,
+      "raw": "1,36",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       613,
+       452,
+       630,
+       487
+      ]
+     },
+     {
+      "c": "suhu",
+      "h": "°C 2",
+      "r": "1,33659",
+      "n": 2,
+      "ri": 1,
+      "raw": "1,32",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       613,
+       549,
+       630,
+       582
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "n20D 3",
+      "r": "1,33659",
+      "n": 3,
+      "ri": 1,
+      "raw": "1,34",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       613,
+       642,
+       630,
+       676
+      ]
+     },
+     {
+      "c": "suhu",
+      "h": "°C 3",
+      "r": "1,33659",
+      "n": 3,
+      "ri": 1,
+      "raw": "1,33",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       613,
+       740,
+       630,
+       773
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "n20D 1",
+      "r": "1,39986",
+      "n": 1,
+      "ri": 2,
+      "raw": "1,40",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       649,
+       269,
+       664,
+       301
+      ]
+     },
+     {
+      "c": "suhu",
+      "h": "°C 1",
+      "r": "1,39986",
+      "n": 1,
+      "ri": 2,
+      "raw": "1,38",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       649,
+       362,
+       664,
+       396
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "n20D 2",
+      "r": "1,39986",
+      "n": 2,
+      "ri": 2,
+      "raw": "1,39",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       649,
+       452,
+       664,
+       489
+      ]
+     },
+     {
+      "c": "suhu",
+      "h": "°C 2",
+      "r": "1,39986",
+      "n": 2,
+      "ri": 2,
+      "raw": "1,44",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       649,
+       549,
+       665,
+       584
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Photon-C",
+   "alat_model": "M-178",
+   "alat_serial_number": null,
+   "tanggal_kalibrasi": "10/10/2026",
+   "suhu_awal": "24,3",
+   "kelembaban_awal": "49",
+   "pemilik_nama": "PT Maju Lima",
+   "kelembaban_akhir": "86,99",
+   "suhu_akhir": "6,4"
+  },
+  "t": [
+   [
+    "sebelum_adjustment",
+    "1,33659",
+    "pembacaan",
+    1,
+    "1,32"
+   ],
+   [
+    "sebelum_adjustment",
+    "1,33659",
+    "suhu",
+    1,
+    "1,35"
+   ],
+   [
+    "sebelum_adjustment",
+    "1,33659",
+    "pembacaan",
+    2,
+    "1,38"
+   ],
+   [
+    "sebelum_adjustment",
+    "1,33659",
+    "suhu",
+    2,
+    "1,35"
+   ],
+   [
+    "sebelum_adjustment",
+    "1,33659",
+    "pembacaan",
+    3,
+    "1,36"
+   ],
+   [
+    "sebelum_adjustment",
+    "1,33659",
+    "suhu",
+    3,
+    "1,33"
+   ],
+   [
+    "sebelum_adjustment",
+    "1,39986",
+    "pembacaan",
+    1,
+    "1,41"
+   ],
+   [
+    "sebelum_adjustment",
+    "1,39986",
+    "suhu",
+    1,
+    "1,45"
+   ],
+   [
+    "sebelum_adjustment",
+    "1,39986",
+    "pembacaan",
+    2,
+    "1,41"
+   ],
+   [
+    "sebelum_adjustment",
+    "1,39986",
+    "suhu",
+    2,
+    "1,44"
+   ],
+   [
+    "sebelum_adjustment",
+    "1,39986",
+    "pembacaan",
+    3,
+    "1,39"
+   ],
+   [
+    "sebelum_adjustment",
+    "1,39986",
+    "suhu",
+    3,
+    "1,40"
+   ],
+   [
+    "sesudah_adjustment",
+    "1,33659",
+    "pembacaan",
+    1,
+    "1,32"
+   ],
+   [
+    "sesudah_adjustment",
+    "1,33659",
+    "suhu",
+    1,
+    "1,36"
+   ],
+   [
+    "sesudah_adjustment",
+    "1,33659",
+    "pembacaan",
+    2,
+    "1,36"
+   ],
+   [
+    "sesudah_adjustment",
+    "1,33659",
+    "suhu",
+    2,
+    "1,32"
+   ],
+   [
+    "sesudah_adjustment",
+    "1,33659",
+    "pembacaan",
+    3,
+    "1,34"
+   ],
+   [
+    "sesudah_adjustment",
+    "1,33659",
+    "suhu",
+    3,
+    "1,33"
+   ],
+   [
+    "sesudah_adjustment",
+    "1,39986",
+    "pembacaan",
+    1,
+    "1,40"
+   ],
+   [
+    "sesudah_adjustment",
+    "1,39986",
+    "suhu",
+    1,
+    "1,38"
+   ],
+   [
+    "sesudah_adjustment",
+    "1,39986",
+    "pembacaan",
+    2,
+    "1,39"
+   ],
+   [
+    "sesudah_adjustment",
+    "1,39986",
+    "suhu",
+    2,
+    "1,44"
+   ],
+   [
+    "sesudah_adjustment",
+    "1,39986",
+    "pembacaan",
+    3,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "1,39986",
+    "suhu",
+    3,
+    null
+   ]
+  ]
+ }
+}

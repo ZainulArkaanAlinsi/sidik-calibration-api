@@ -1,0 +1,986 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "inkubator",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Inkubator",
+  "t": "Calibration Worksheet - Enclosure (Inkubator)",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Sigma-B",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     223,
+     355,
+     237,
+     419
+    ]
+   },
+   {
+    "k": "alat_model",
+    "raw": "M-882",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     223,
+     700,
+     238,
+     755
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "07/11/2026",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     256,
+     700,
+     273,
+     796
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "24,7",
+    "st": "dicoret_diganti",
+    "cf": 0.99,
+    "cr": true,
+    "bb": [
+     287,
+     365,
+     303,
+     403
+    ],
+    "sv": "24,2"
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "60",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     288,
+     702,
+     301,
+     722
+    ]
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "PT contoh Satu",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     319,
+     356,
+     334,
+     477
+    ]
+   },
+   {
+    "k": "persyaratan_alat",
+    "raw": "82,4",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     319,
+     701,
+     335,
+     750
+    ]
+   },
+   {
+    "k": "dimensi_lebar",
+    "raw": "7,80",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     353,
+     357,
+     367,
+     388
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "grid",
+    "j": "Data Kalibrasi",
+    "h": [
+     "Titik",
+     "Pembacaan 1",
+     "Pembacaan 2",
+     "Pembacaan 3",
+     "Pembacaan 4",
+     "Pembacaan 5"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 1",
+      "r": "Termokopel 1",
+      "n": 1,
+      "ri": 1,
+      "raw": "50,425",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       465,
+       283,
+       479,
+       339
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 2",
+      "r": "Termokopel 1",
+      "n": 2,
+      "ri": 1,
+      "raw": "50,441",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       465,
+       424,
+       478,
+       478
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 3",
+      "r": "Termokopel 1",
+      "n": 3,
+      "ri": 1,
+      "raw": "50,435",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       466,
+       567,
+       478,
+       622
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 4",
+      "r": "Termokopel 1",
+      "n": 4,
+      "ri": 1,
+      "raw": "50,413",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       465,
+       711,
+       477,
+       765
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 5",
+      "r": "Termokopel 1",
+      "n": 5,
+      "ri": 1,
+      "raw": "50,432",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       467,
+       853,
+       478,
+       908
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 1",
+      "r": "Termokopel 2",
+      "n": 1,
+      "ri": 2,
+      "raw": "50,397",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       503,
+       283,
+       517,
+       338
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 2",
+      "r": "Termokopel 2",
+      "n": 2,
+      "ri": 2,
+      "raw": "50,436",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       503,
+       424,
+       517,
+       479
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 3",
+      "r": "Termokopel 2",
+      "n": 3,
+      "ri": 2,
+      "raw": "50,416",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       504,
+       567,
+       517,
+       622
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 4",
+      "r": "Termokopel 2",
+      "n": 4,
+      "ri": 2,
+      "raw": "50,392",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       504,
+       712,
+       518,
+       765
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 5",
+      "r": "Termokopel 2",
+      "n": 5,
+      "ri": 2,
+      "raw": "50,413",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       505,
+       854,
+       517,
+       908
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 1",
+      "r": "Termokopel 3",
+      "n": 1,
+      "ri": 3,
+      "raw": "50,394",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       540,
+       283,
+       555,
+       338
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 2",
+      "r": "Termokopel 3",
+      "n": 2,
+      "ri": 3,
+      "raw": "50,422",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       540,
+       423,
+       554,
+       480
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 3",
+      "r": "Termokopel 3",
+      "n": 3,
+      "ri": 3,
+      "raw": "50,414",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       542,
+       567,
+       554,
+       622
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 4",
+      "r": "Termokopel 3",
+      "n": 4,
+      "ri": 3,
+      "raw": "50,437",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       541,
+       712,
+       555,
+       765
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 5",
+      "r": "Termokopel 3",
+      "n": 5,
+      "ri": 3,
+      "raw": "50,416",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       542,
+       854,
+       555,
+       908
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 1",
+      "r": "Termokopel 4",
+      "n": 1,
+      "ri": 4,
+      "raw": "50,409",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       578,
+       283,
+       592,
+       338
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 2",
+      "r": "Termokopel 4",
+      "n": 2,
+      "ri": 4,
+      "raw": "50,383",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       578,
+       423,
+       591,
+       479
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 3",
+      "r": "Termokopel 4",
+      "n": 3,
+      "ri": 4,
+      "raw": "50,387",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       579,
+       567,
+       592,
+       621
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 4",
+      "r": "Termokopel 4",
+      "n": 4,
+      "ri": 4,
+      "raw": "50,415",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       579,
+       712,
+       592,
+       765
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 1",
+      "r": "Termokopel 5",
+      "n": 1,
+      "ri": 5,
+      "raw": "50,400",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       614,
+       283,
+       628,
+       336
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 2",
+      "r": "Termokopel 5",
+      "n": 2,
+      "ri": 5,
+      "raw": "50,423",
+      "st": "dicoret_diganti",
+      "cf": 0.99,
+      "cr": true,
+      "bb": [
+       614,
+       461,
+       628,
+       517
+      ],
+      "sv": "50,426"
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 3",
+      "r": "Termokopel 5",
+      "n": 3,
+      "ri": 5,
+      "raw": "50,412",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       616,
+       566,
+       629,
+       621
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 4",
+      "r": "Termokopel 5",
+      "n": 4,
+      "ri": 5,
+      "raw": "50,416",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       616,
+       712,
+       629,
+       765
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 5",
+      "r": "Termokopel 5",
+      "n": 5,
+      "ri": 5,
+      "raw": "50,392",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       615,
+       854,
+       629,
+       908
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 2",
+      "r": "Termokopel 6",
+      "n": 2,
+      "ri": 6,
+      "raw": "50,416",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       653,
+       423,
+       666,
+       478
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 3",
+      "r": "Termokopel 6",
+      "n": 3,
+      "ri": 6,
+      "raw": "50,419",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       653,
+       567,
+       667,
+       622
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 4",
+      "r": "Termokopel 6",
+      "n": 4,
+      "ri": 6,
+      "raw": "50,409",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       652,
+       712,
+       666,
+       766
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 5",
+      "r": "Termokopel 6",
+      "n": 5,
+      "ri": 6,
+      "raw": "50,420",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       653,
+       853,
+       666,
+       908
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 1",
+      "r": "Termokopel 7",
+      "n": 1,
+      "ri": 7,
+      "raw": "50,421",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       689,
+       283,
+       703,
+       338
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 2",
+      "r": "Termokopel 7",
+      "n": 2,
+      "ri": 7,
+      "raw": "50,426",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       689,
+       423,
+       703,
+       479
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 3",
+      "r": "Termokopel 7",
+      "n": 3,
+      "ri": 7,
+      "raw": "50,384",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       690,
+       567,
+       703,
+       623
+      ],
+      "sv": ""
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 4",
+      "r": "Termokopel 7",
+      "n": 4,
+      "ri": 7,
+      "raw": "50,434",
+      "st": "dicoret_diganti",
+      "cf": 0.99,
+      "cr": true,
+      "bb": [
+       690,
+       672,
+       704,
+       729
+      ],
+      "sv": "50,437"
+     },
+     {
+      "c": "pembacaan",
+      "h": "Pembacaan 5",
+      "r": "Termokopel 7",
+      "n": 5,
+      "ri": 7,
+      "raw": "50,428",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       691,
+       852,
+       705,
+       908
+      ],
+      "sv": ""
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Sigma-B",
+   "alat_model": "M-882",
+   "alat_serial_number": null,
+   "tanggal_kalibrasi": "07/11/2026",
+   "suhu_awal": "24,7",
+   "kelembaban_awal": "60",
+   "persyaratan_alat": "82,4",
+   "dimensi_lebar": "7,80"
+  },
+  "t": [
+   [
+    "grid",
+    "Termokopel 1",
+    "pembacaan",
+    1,
+    "50,425"
+   ],
+   [
+    "grid",
+    "Termokopel 1",
+    "pembacaan",
+    2,
+    "50,441"
+   ],
+   [
+    "grid",
+    "Termokopel 1",
+    "pembacaan",
+    3,
+    "50,435"
+   ],
+   [
+    "grid",
+    "Termokopel 1",
+    "pembacaan",
+    4,
+    "50,413"
+   ],
+   [
+    "grid",
+    "Termokopel 1",
+    "pembacaan",
+    5,
+    "50,432"
+   ],
+   [
+    "grid",
+    "Termokopel 2",
+    "pembacaan",
+    1,
+    "50,397"
+   ],
+   [
+    "grid",
+    "Termokopel 2",
+    "pembacaan",
+    2,
+    "50,436"
+   ],
+   [
+    "grid",
+    "Termokopel 2",
+    "pembacaan",
+    3,
+    "50,416"
+   ],
+   [
+    "grid",
+    "Termokopel 2",
+    "pembacaan",
+    4,
+    "50,392"
+   ],
+   [
+    "grid",
+    "Termokopel 2",
+    "pembacaan",
+    5,
+    "50,413"
+   ],
+   [
+    "grid",
+    "Termokopel 3",
+    "pembacaan",
+    1,
+    "50,394"
+   ],
+   [
+    "grid",
+    "Termokopel 3",
+    "pembacaan",
+    2,
+    "50,422"
+   ],
+   [
+    "grid",
+    "Termokopel 3",
+    "pembacaan",
+    3,
+    "50,414"
+   ],
+   [
+    "grid",
+    "Termokopel 3",
+    "pembacaan",
+    4,
+    "50,437"
+   ],
+   [
+    "grid",
+    "Termokopel 3",
+    "pembacaan",
+    5,
+    "50,416"
+   ],
+   [
+    "grid",
+    "Termokopel 4",
+    "pembacaan",
+    1,
+    "50,409"
+   ],
+   [
+    "grid",
+    "Termokopel 4",
+    "pembacaan",
+    2,
+    "50,383"
+   ],
+   [
+    "grid",
+    "Termokopel 4",
+    "pembacaan",
+    3,
+    "50,387"
+   ],
+   [
+    "grid",
+    "Termokopel 4",
+    "pembacaan",
+    4,
+    "50,415"
+   ],
+   [
+    "grid",
+    "Termokopel 4",
+    "pembacaan",
+    5,
+    null
+   ],
+   [
+    "grid",
+    "Termokopel 5",
+    "pembacaan",
+    1,
+    "50,400"
+   ],
+   [
+    "grid",
+    "Termokopel 5",
+    "pembacaan",
+    2,
+    "50,423"
+   ],
+   [
+    "grid",
+    "Termokopel 5",
+    "pembacaan",
+    3,
+    "50,412"
+   ],
+   [
+    "grid",
+    "Termokopel 5",
+    "pembacaan",
+    4,
+    "50,416"
+   ],
+   [
+    "grid",
+    "Termokopel 5",
+    "pembacaan",
+    5,
+    "50,392"
+   ],
+   [
+    "grid",
+    "Termokopel 6",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "grid",
+    "Termokopel 6",
+    "pembacaan",
+    2,
+    "50,416"
+   ],
+   [
+    "grid",
+    "Termokopel 6",
+    "pembacaan",
+    3,
+    "50,419"
+   ],
+   [
+    "grid",
+    "Termokopel 6",
+    "pembacaan",
+    4,
+    "50,409"
+   ],
+   [
+    "grid",
+    "Termokopel 6",
+    "pembacaan",
+    5,
+    "50,420"
+   ],
+   [
+    "grid",
+    "Termokopel 7",
+    "pembacaan",
+    1,
+    "50,421"
+   ],
+   [
+    "grid",
+    "Termokopel 7",
+    "pembacaan",
+    2,
+    "50,426"
+   ],
+   [
+    "grid",
+    "Termokopel 7",
+    "pembacaan",
+    3,
+    "50,384"
+   ],
+   [
+    "grid",
+    "Termokopel 7",
+    "pembacaan",
+    4,
+    "50,434"
+   ],
+   [
+    "grid",
+    "Termokopel 7",
+    "pembacaan",
+    5,
+    "50,428"
+   ]
+  ]
+ }
+}

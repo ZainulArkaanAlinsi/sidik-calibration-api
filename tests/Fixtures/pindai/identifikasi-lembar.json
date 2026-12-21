@@ -1,0 +1,352 @@
+{
+  "_catatan": "Transkripsi kepala halaman FIKTIF per jenis lembar (nama alat + kode form dari registry/peta formulir). Bukan foto pelanggan; bukan keluaran Gemini. Dipakai IdentifikasiLembarTest.",
+  "jenis": [
+    {
+      "kode": "ph_meter",
+      "nama_alat": "pH Meter",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0509_Rev.4",
+      "kode_form": "SIDIK-FM-CAL-0509_Rev.4"
+    },
+    {
+      "kode": "turbidimeter",
+      "nama_alat": "Turbidimeter",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0530_Rev.2",
+      "kode_form": "SIDIK-FM-CAL-0530_Rev.2"
+    },
+    {
+      "kode": "chlorine_meter",
+      "nama_alat": "Chlorin Meter",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0531_Rev.2",
+      "kode_form": "SIDIK-FM-CAL-0531_Rev.2"
+    },
+    {
+      "kode": "refractometer",
+      "nama_alat": "Refractometer",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0523_Rev.2",
+      "kode_form": "SIDIK-FM-CAL-0523_Rev.2"
+    },
+    {
+      "kode": "conductivity_meter",
+      "nama_alat": "Conductivitymeter",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0510_Rev.5",
+      "kode_form": "SIDIK-FM-CAL-0510_Rev.5"
+    },
+    {
+      "kode": "spectrophotometer",
+      "nama_alat": "Spectrophotometer",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0511_Rev.5",
+      "kode_form": "SIDIK-FM-CAL-0511_Rev.5"
+    },
+    {
+      "kode": "viscometer",
+      "nama_alat": "Viscometer",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0524_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0524_Rev.3"
+    },
+    {
+      "kode": "autoclave",
+      "nama_alat": "Autoklaf",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0539_Rev.4",
+      "kode_form": "SIDIK-FM-CAL-0539_Rev.4"
+    },
+    {
+      "kode": "do_meter",
+      "nama_alat": "DO Meter",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0532_Rev.2",
+      "kode_form": "SIDIK-FM-CAL-0532_Rev.2"
+    },
+    {
+      "kode": "gas_detector",
+      "nama_alat": "Gas Detector",
+      "judul": "LEMBAR KERJA KALIBRASI",
+      "kode_form": null
+    },
+    {
+      "kode": "tits",
+      "nama_alat": "Temperature Indicator tanpa Sensor",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0505_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0505_Rev.3"
+    },
+    {
+      "kode": "tids",
+      "nama_alat": "Temperatur Indikator dengan Sensor",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0506_Rev.4",
+      "kode_form": "SIDIK-FM-CAL-0506_Rev.4"
+    },
+    {
+      "kode": "oven",
+      "nama_alat": "Oven",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0504_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0504_Rev.3"
+    },
+    {
+      "kode": "furnace",
+      "nama_alat": "Furnace",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0504_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0504_Rev.3"
+    },
+    {
+      "kode": "bath",
+      "nama_alat": "Bath",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0504_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0504_Rev.3"
+    },
+    {
+      "kode": "inkubator",
+      "nama_alat": "Inkubator",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0504_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0504_Rev.3"
+    },
+    {
+      "kode": "refrigerator",
+      "nama_alat": "Refrigerator",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0504_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0504_Rev.3"
+    },
+    {
+      "kode": "thermocouple",
+      "nama_alat": "Thermocouple",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0535_Rev.2",
+      "kode_form": "SIDIK-FM-CAL-0535_Rev.2"
+    },
+    {
+      "kode": "thermometer_glass",
+      "nama_alat": "Termometer Gelas",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0537_Rev.2",
+      "kode_form": "SIDIK-FM-CAL-0537_Rev.2"
+    },
+    {
+      "kode": "thermohygro",
+      "nama_alat": "Thermohygrometer",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0525_Rev.2",
+      "kode_form": "SIDIK-FM-CAL-0525_Rev.2"
+    },
+    {
+      "kode": "timbangan",
+      "nama_alat": "Timbangan (Elektronik, mekanik)",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0508.A_Rev.4",
+      "kode_form": "SIDIK-FM-CAL-0508.A_Rev.4"
+    },
+    {
+      "kode": "timer_stopwatch",
+      "nama_alat": "Timer/Stopwatch",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0512_Rev.4",
+      "kode_form": "SIDIK-FM-CAL-0512_Rev.4"
+    },
+    {
+      "kode": "centrifuge",
+      "nama_alat": "Centrifuge",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0515_Rev.4",
+      "kode_form": "SIDIK-FM-CAL-0515_Rev.4"
+    },
+    {
+      "kode": "tachometer",
+      "nama_alat": "Infrared Tachometer",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0515_Rev.4",
+      "kode_form": "SIDIK-FM-CAL-0515_Rev.4"
+    },
+    {
+      "kode": "micrometer",
+      "nama_alat": "Micrometer",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0522.B_Rev.1",
+      "kode_form": "SIDIK-FM-CAL-0522.B_Rev.1"
+    },
+    {
+      "kode": "height_gauge",
+      "nama_alat": "Height Gauge",
+      "judul": "LEMBAR KERJA KALIBRASI",
+      "kode_form": null
+    },
+    {
+      "kode": "flowmeter_totalizer",
+      "nama_alat": "Flow Meter Cairan (Totalizer)",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0538.B_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0538.B_Rev.3"
+    },
+    {
+      "kode": "flowmeter_flowrate",
+      "nama_alat": "Flow Meter Cairan (Flowrate)",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0538.A_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0538.A_Rev.3"
+    },
+    {
+      "kode": "anak_timbangan",
+      "nama_alat": "Anak Timbangan",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0541_Rev.0",
+      "kode_form": "SIDIK-FM-CAL-0541_Rev.0"
+    },
+    {
+      "kode": "dial_indicator",
+      "nama_alat": "Dial Indicator",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0526_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0526_Rev.3"
+    },
+    {
+      "kode": "jangka_sorong",
+      "nama_alat": "Vernier Caliper",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0527_Rev.2",
+      "kode_form": "SIDIK-FM-CAL-0527_Rev.2"
+    },
+    {
+      "kode": "sieve",
+      "nama_alat": "Sieve",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0536_Rev.2",
+      "kode_form": "SIDIK-FM-CAL-0536_Rev.2"
+    },
+    {
+      "kode": "hydrometer",
+      "nama_alat": "Hydrometer",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0533_Rev.2",
+      "kode_form": "SIDIK-FM-CAL-0533_Rev.2"
+    },
+    {
+      "kode": "labu_ukur",
+      "nama_alat": "Labu Ukur",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0513_Rev.4",
+      "kode_form": "SIDIK-FM-CAL-0513_Rev.4"
+    },
+    {
+      "kode": "pipet_volume",
+      "nama_alat": "Pipet Volume",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0513_Rev.4",
+      "kode_form": "SIDIK-FM-CAL-0513_Rev.4"
+    },
+    {
+      "kode": "picnometer",
+      "nama_alat": "Picnometer",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0513_Rev.4",
+      "kode_form": "SIDIK-FM-CAL-0513_Rev.4"
+    },
+    {
+      "kode": "buret",
+      "nama_alat": "Buret",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0514_Rev.4",
+      "kode_form": "SIDIK-FM-CAL-0514_Rev.4"
+    },
+    {
+      "kode": "gelas_ukur",
+      "nama_alat": "Gelas Ukur",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0514_Rev.4",
+      "kode_form": "SIDIK-FM-CAL-0514_Rev.4"
+    },
+    {
+      "kode": "pipet_ukur",
+      "nama_alat": "Pipet Ukur",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0514_Rev.4",
+      "kode_form": "SIDIK-FM-CAL-0514_Rev.4"
+    },
+    {
+      "kode": "utm",
+      "nama_alat": "Mesin UTM",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0519_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0519_Rev.3"
+    },
+    {
+      "kode": "load_cell",
+      "nama_alat": "Load Cell",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0520_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0520_Rev.3"
+    },
+    {
+      "kode": "proving_ring",
+      "nama_alat": "Proving Ring",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0521_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0521_Rev.3"
+    },
+    {
+      "kode": "pressure_gauge",
+      "nama_alat": "Pressure Gauge",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0507_Rev.5",
+      "kode_form": "SIDIK-FM-CAL-0507_Rev.5"
+    },
+    {
+      "kode": "vacuum_gauge",
+      "nama_alat": "Vacuum Gauge",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0507_Rev.5",
+      "kode_form": "SIDIK-FM-CAL-0507_Rev.5"
+    },
+    {
+      "kode": "differential_pressure",
+      "nama_alat": "Differential Pressure",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0507_Rev.5",
+      "kode_form": "SIDIK-FM-CAL-0507_Rev.5"
+    },
+    {
+      "kode": "piston_pipette",
+      "nama_alat": "Piston Pipette",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0528_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0528_Rev.3"
+    },
+    {
+      "kode": "dispensett",
+      "nama_alat": "Dispensett",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0528_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0528_Rev.3"
+    },
+    {
+      "kode": "buret_digital",
+      "nama_alat": "Buret Digital",
+      "judul": "LEMBAR KERJA KALIBRASI SIDIK-FM-CAL-0528_Rev.3",
+      "kode_form": "SIDIK-FM-CAL-0528_Rev.3"
+    }
+  ],
+  "ambigu": [
+    {
+      "nama": "kode_form_dipakai_bersama_tanpa_nama",
+      "nama_alat": null,
+      "judul": "SIDIK-FM-CAL-0528_Rev.3",
+      "kandidat": [
+        "piston_pipette",
+        "dispensett",
+        "buret_digital"
+      ]
+    },
+    {
+      "nama": "dua_nama_alat_tercetak",
+      "nama_alat": "Oven dan Furnace",
+      "judul": "Lembar Kerja Kalibrasi",
+      "kandidat": [
+        "oven",
+        "furnace"
+      ]
+    },
+    {
+      "nama": "kode_form_suhu_lima_alat_tanpa_nama",
+      "nama_alat": null,
+      "judul": "SIDIK-FM-CAL-0504_Rev.3",
+      "kandidat": [
+        "bath",
+        "furnace",
+        "inkubator",
+        "oven",
+        "refrigerator"
+      ]
+    },
+    {
+      "nama": "kode_form_flowmeter_tanpa_varian",
+      "nama_alat": "Flow Meter",
+      "judul": "SIDIK-FM-CAL-0538_Rev.0",
+      "kandidat": [
+        "flowmeter_flowrate",
+        "flowmeter_totalizer"
+      ]
+    }
+  ],
+  "tidak_dikenal": [
+    {
+      "nama": "nama_asing",
+      "nama_alat": "Alat Tak Dikenal XYZ",
+      "judul": "Lembar Kerja Kalibrasi"
+    },
+    {
+      "nama": "kosong",
+      "nama_alat": null,
+      "judul": null
+    },
+    {
+      "nama": "kode_form_tak_terdaftar",
+      "nama_alat": "Alat Ajaib",
+      "judul": "SIDIK-FM-CAL-9999_Rev.1"
+    }
+  ]
+}

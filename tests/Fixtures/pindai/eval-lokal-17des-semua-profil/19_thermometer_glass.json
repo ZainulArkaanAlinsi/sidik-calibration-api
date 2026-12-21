@@ -1,0 +1,1237 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "thermometer_glass",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Termometer Gelas",
+  "t": "SIDIK-FM-CAL (sintetis)",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Delta-A",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     184,
+     339,
+     199,
+     412
+    ]
+   },
+   {
+    "k": "alat_model",
+    "raw": "M-314",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     183,
+     680,
+     196,
+     747
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "20/12/2026",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     211,
+     681,
+     225,
+     804
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "22.9",
+    "st": "dicoret_diganti",
+    "cf": 0.95,
+    "cr": true,
+    "bb": [
+     240,
+     335,
+     252,
+     381
+    ],
+    "sv": "22.9"
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "62",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     240,
+     680,
+     254,
+     712
+    ]
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "CV Sampel Dua",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     267,
+     335,
+     283,
+     493
+    ]
+   },
+   {
+    "k": "kelembaban_akhir",
+    "raw": "85.18",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     267,
+     680,
+     279,
+     737
+    ]
+   },
+   {
+    "k": "titik_es_2",
+    "raw": "76.50",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     295,
+     338,
+     308,
+     399
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "standar",
+    "j": "Pembacaan Standard",
+    "h": [
+     "Titik",
+     "°C 1",
+     "°C 2",
+     "°C 3",
+     "°C 4",
+     "°C 5"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "°C 1",
+      "r": "30 °C",
+      "n": 1,
+      "ri": 1,
+      "raw": "30.01",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       361,
+       287,
+       375,
+       344
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 2",
+      "r": "30 °C",
+      "n": 2,
+      "ri": 1,
+      "raw": "30.01",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       361,
+       400,
+       375,
+       458
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 4",
+      "r": "30 °C",
+      "n": 4,
+      "ri": 1,
+      "raw": "30.00",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       361,
+       621,
+       375,
+       679
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 5",
+      "r": "30 °C",
+      "n": 5,
+      "ri": 1,
+      "raw": "30.01",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       361,
+       733,
+       375,
+       792
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 1",
+      "r": "50 °C",
+      "n": 1,
+      "ri": 2,
+      "raw": "50.01",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       418,
+       289,
+       432,
+       346
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 2",
+      "r": "50 °C",
+      "n": 2,
+      "ri": 2,
+      "raw": "49.98",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       418,
+       402,
+       431,
+       461
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 3",
+      "r": "50 °C",
+      "n": 3,
+      "ri": 2,
+      "raw": "50.00",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       418,
+       513,
+       431,
+       571
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 5",
+      "r": "50 °C",
+      "n": 5,
+      "ri": 2,
+      "raw": "50.02",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       418,
+       733,
+       431,
+       793
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 2",
+      "r": "60 °C",
+      "n": 2,
+      "ri": 3,
+      "raw": "60.06",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       446,
+       400,
+       458,
+       459
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 3",
+      "r": "60 °C",
+      "n": 3,
+      "ri": 3,
+      "raw": "59.99",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       446,
+       513,
+       459,
+       569
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 4",
+      "r": "60 °C",
+      "n": 4,
+      "ri": 3,
+      "raw": "59.95",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       446,
+       622,
+       459,
+       678
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 5",
+      "r": "60 °C",
+      "n": 5,
+      "ri": 3,
+      "raw": "59.97",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       446,
+       733,
+       459,
+       791
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 1",
+      "r": "80 °C",
+      "n": 1,
+      "ri": 4,
+      "raw": "80.05",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       474,
+       289,
+       487,
+       345
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 2",
+      "r": "80 °C",
+      "n": 2,
+      "ri": 4,
+      "raw": "80.00",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       474,
+       401,
+       487,
+       459
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 3",
+      "r": "80 °C",
+      "n": 3,
+      "ri": 4,
+      "raw": "80.01",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       474,
+       513,
+       487,
+       571
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 4",
+      "r": "80 °C",
+      "n": 4,
+      "ri": 4,
+      "raw": "80.00",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       474,
+       622,
+       487,
+       679
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 5",
+      "r": "80 °C",
+      "n": 5,
+      "ri": 4,
+      "raw": "79.98",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       474,
+       733,
+       487,
+       792
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 1",
+      "r": "100 °C",
+      "n": 1,
+      "ri": 5,
+      "raw": "100.05",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       503,
+       285,
+       516,
+       347
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 2",
+      "r": "100 °C",
+      "n": 2,
+      "ri": 5,
+      "raw": "100.00",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": true,
+      "bb": [
+       502,
+       396,
+       516,
+       462
+      ],
+      "sv": "100.01"
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 3",
+      "r": "100 °C",
+      "n": 3,
+      "ri": 5,
+      "raw": "99.98",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       503,
+       513,
+       516,
+       571
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 4",
+      "r": "100 °C",
+      "n": 4,
+      "ri": 5,
+      "raw": "99.97",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       503,
+       622,
+       516,
+       679
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 5",
+      "r": "100 °C",
+      "n": 5,
+      "ri": 5,
+      "raw": "100.01",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       503,
+       731,
+       516,
+       791
+      ]
+     }
+    ]
+   },
+   {
+    "k": "uut",
+    "j": "Pembacaan Alat yang Dikalibrasi",
+    "h": [
+     "Titik",
+     "°C 1",
+     "°C 2",
+     "°C 3",
+     "°C 4",
+     "°C 5"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "°C 1",
+      "r": "30 °C",
+      "n": 1,
+      "ri": 1,
+      "raw": "30.00",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       594,
+       284,
+       607,
+       345
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 2",
+      "r": "30 °C",
+      "n": 2,
+      "ri": 1,
+      "raw": "29.96",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       594,
+       396,
+       607,
+       458
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 3",
+      "r": "30 °C",
+      "n": 3,
+      "ri": 1,
+      "raw": "30.00",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       594,
+       508,
+       607,
+       568
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 4",
+      "r": "30 °C",
+      "n": 4,
+      "ri": 1,
+      "raw": "30.02",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       594,
+       620,
+       607,
+       679
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 1",
+      "r": "50 °C",
+      "n": 1,
+      "ri": 2,
+      "raw": "50.00",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       623,
+       283,
+       636,
+       346
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 2",
+      "r": "50 °C",
+      "n": 2,
+      "ri": 2,
+      "raw": "49.98",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       623,
+       399,
+       636,
+       459
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 3",
+      "r": "50 °C",
+      "n": 3,
+      "ri": 2,
+      "raw": "50.00",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       623,
+       507,
+       636,
+       569
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 4",
+      "r": "50 °C",
+      "n": 4,
+      "ri": 2,
+      "raw": "49.99",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       623,
+       620,
+       636,
+       679
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 1",
+      "r": "60 °C",
+      "n": 1,
+      "ri": 3,
+      "raw": "60.00",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       651,
+       283,
+       664,
+       346
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 2",
+      "r": "60 °C",
+      "n": 2,
+      "ri": 3,
+      "raw": "59.99",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       651,
+       398,
+       664,
+       458
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 3",
+      "r": "60 °C",
+      "n": 3,
+      "ri": 3,
+      "raw": "59.97",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       651,
+       509,
+       664,
+       568
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 4",
+      "r": "60 °C",
+      "n": 4,
+      "ri": 3,
+      "raw": "60.02",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       651,
+       621,
+       664,
+       679
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 5",
+      "r": "60 °C",
+      "n": 5,
+      "ri": 3,
+      "raw": "59.98",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       651,
+       731,
+       664,
+       791
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 1",
+      "r": "80 °C",
+      "n": 1,
+      "ri": 4,
+      "raw": "80.06",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       679,
+       284,
+       692,
+       346
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 2",
+      "r": "80 °C",
+      "n": 2,
+      "ri": 4,
+      "raw": "79.96",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": true,
+      "bb": [
+       679,
+       392,
+       692,
+       458
+      ],
+      "sv": "79.99"
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 3",
+      "r": "80 °C",
+      "n": 3,
+      "ri": 4,
+      "raw": "79.97",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       679,
+       509,
+       692,
+       568
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 5",
+      "r": "80 °C",
+      "n": 5,
+      "ri": 4,
+      "raw": "80.02",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       679,
+       730,
+       692,
+       791
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 1",
+      "r": "100 °C",
+      "n": 1,
+      "ri": 5,
+      "raw": "100.01",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       708,
+       285,
+       721,
+       347
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 3",
+      "r": "100 °C",
+      "n": 3,
+      "ri": 5,
+      "raw": "99.99",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       708,
+       508,
+       721,
+       569
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 4",
+      "r": "100 °C",
+      "n": 4,
+      "ri": 5,
+      "raw": "99.98",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       708,
+       621,
+       721,
+       679
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "°C 5",
+      "r": "100 °C",
+      "n": 5,
+      "ri": 5,
+      "raw": "99.96",
+      "st": "terbaca",
+      "cf": 0.95,
+      "cr": false,
+      "bb": [
+       708,
+       730,
+       721,
+       791
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Delta-A",
+   "alat_model": "M-314",
+   "alat_serial_number": null,
+   "tanggal_kalibrasi": "20/12/2026",
+   "kelembaban_awal": "62",
+   "pemilik_nama": "CV Sampel Dua",
+   "kelembaban_akhir": "85.18",
+   "titik_es_2": "76.50"
+  },
+  "t": [
+   [
+    "standar",
+    "30 °C",
+    "pembacaan",
+    1,
+    "30.01"
+   ],
+   [
+    "standar",
+    "30 °C",
+    "pembacaan",
+    2,
+    "30.01"
+   ],
+   [
+    "standar",
+    "30 °C",
+    "pembacaan",
+    3,
+    null
+   ],
+   [
+    "standar",
+    "30 °C",
+    "pembacaan",
+    4,
+    "30.00"
+   ],
+   [
+    "standar",
+    "30 °C",
+    "pembacaan",
+    5,
+    "30.01"
+   ],
+   [
+    "standar",
+    "50 °C",
+    "pembacaan",
+    1,
+    "50.01"
+   ],
+   [
+    "standar",
+    "50 °C",
+    "pembacaan",
+    2,
+    "49.98"
+   ],
+   [
+    "standar",
+    "50 °C",
+    "pembacaan",
+    3,
+    "50.00"
+   ],
+   [
+    "standar",
+    "50 °C",
+    "pembacaan",
+    4,
+    null
+   ],
+   [
+    "standar",
+    "50 °C",
+    "pembacaan",
+    5,
+    "50.02"
+   ],
+   [
+    "standar",
+    "60 °C",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "standar",
+    "60 °C",
+    "pembacaan",
+    2,
+    "60.06"
+   ],
+   [
+    "standar",
+    "60 °C",
+    "pembacaan",
+    3,
+    "59.99"
+   ],
+   [
+    "standar",
+    "60 °C",
+    "pembacaan",
+    4,
+    "59.95"
+   ],
+   [
+    "standar",
+    "60 °C",
+    "pembacaan",
+    5,
+    "59.97"
+   ],
+   [
+    "standar",
+    "80 °C",
+    "pembacaan",
+    1,
+    "80.05"
+   ],
+   [
+    "standar",
+    "80 °C",
+    "pembacaan",
+    2,
+    "80.00"
+   ],
+   [
+    "standar",
+    "80 °C",
+    "pembacaan",
+    3,
+    "80.01"
+   ],
+   [
+    "standar",
+    "80 °C",
+    "pembacaan",
+    4,
+    "80.00"
+   ],
+   [
+    "standar",
+    "80 °C",
+    "pembacaan",
+    5,
+    "79.98"
+   ],
+   [
+    "standar",
+    "100 °C",
+    "pembacaan",
+    2,
+    "100.00"
+   ],
+   [
+    "standar",
+    "100 °C",
+    "pembacaan",
+    3,
+    "99.98"
+   ],
+   [
+    "standar",
+    "100 °C",
+    "pembacaan",
+    4,
+    "99.97"
+   ],
+   [
+    "standar",
+    "100 °C",
+    "pembacaan",
+    5,
+    "100.01"
+   ],
+   [
+    "uut",
+    "30 °C",
+    "pembacaan",
+    1,
+    "30.00"
+   ],
+   [
+    "uut",
+    "30 °C",
+    "pembacaan",
+    2,
+    "29.96"
+   ],
+   [
+    "uut",
+    "30 °C",
+    "pembacaan",
+    3,
+    "30.00"
+   ],
+   [
+    "uut",
+    "30 °C",
+    "pembacaan",
+    4,
+    "30.02"
+   ],
+   [
+    "uut",
+    "30 °C",
+    "pembacaan",
+    5,
+    null
+   ],
+   [
+    "uut",
+    "50 °C",
+    "pembacaan",
+    1,
+    "50.00"
+   ],
+   [
+    "uut",
+    "50 °C",
+    "pembacaan",
+    2,
+    "49.98"
+   ],
+   [
+    "uut",
+    "50 °C",
+    "pembacaan",
+    3,
+    "50.00"
+   ],
+   [
+    "uut",
+    "50 °C",
+    "pembacaan",
+    4,
+    "49.99"
+   ],
+   [
+    "uut",
+    "50 °C",
+    "pembacaan",
+    5,
+    null
+   ],
+   [
+    "uut",
+    "60 °C",
+    "pembacaan",
+    1,
+    "60.00"
+   ],
+   [
+    "uut",
+    "60 °C",
+    "pembacaan",
+    2,
+    "59.99"
+   ],
+   [
+    "uut",
+    "60 °C",
+    "pembacaan",
+    3,
+    "59.97"
+   ],
+   [
+    "uut",
+    "60 °C",
+    "pembacaan",
+    4,
+    "60.02"
+   ],
+   [
+    "uut",
+    "60 °C",
+    "pembacaan",
+    5,
+    "59.98"
+   ],
+   [
+    "uut",
+    "80 °C",
+    "pembacaan",
+    1,
+    "80.06"
+   ],
+   [
+    "uut",
+    "80 °C",
+    "pembacaan",
+    2,
+    "79.96"
+   ],
+   [
+    "uut",
+    "80 °C",
+    "pembacaan",
+    3,
+    "79.97"
+   ],
+   [
+    "uut",
+    "80 °C",
+    "pembacaan",
+    4,
+    null
+   ],
+   [
+    "uut",
+    "80 °C",
+    "pembacaan",
+    5,
+    "80.02"
+   ],
+   [
+    "uut",
+    "100 °C",
+    "pembacaan",
+    1,
+    "100.01"
+   ],
+   [
+    "uut",
+    "100 °C",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "uut",
+    "100 °C",
+    "pembacaan",
+    3,
+    "99.99"
+   ],
+   [
+    "uut",
+    "100 °C",
+    "pembacaan",
+    4,
+    "99.98"
+   ],
+   [
+    "uut",
+    "100 °C",
+    "pembacaan",
+    5,
+    "99.96"
+   ]
+  ]
+ }
+}

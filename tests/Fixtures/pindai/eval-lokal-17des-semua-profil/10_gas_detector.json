@@ -1,0 +1,651 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "gas_detector",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Gas Detector",
+  "t": "Calibration Worksheet - Multi Gas Detector",
+  "f": [
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "04/12/2026",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     217,
+     669,
+     233,
+     766
+    ]
+   },
+   {
+    "k": "alat_merk",
+    "raw": "Sigma-A",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     160,
+     340,
+     181,
+     400
+    ]
+   },
+   {
+    "k": "alat_model",
+    "raw": "M-922",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     159,
+     668,
+     176,
+     723
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "SN-60254",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     217,
+     340,
+     232,
+     418
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "25.8",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     248,
+     377,
+     263,
+     408
+    ],
+    "sv": "25.3"
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "42",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     247,
+     668,
+     261,
+     693
+    ]
+   },
+   {
+    "k": "tekanan_awal",
+    "raw": "31.55",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     305,
+     338,
+     322,
+     378
+    ]
+   },
+   {
+    "k": "kelembaban_akhir",
+    "raw": "24.0",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     275,
+     671,
+     291,
+     715
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "sebelum_adjustment",
+    "j": "Before Adjustment Reading",
+    "h": [
+     "Titik",
+     "Reading 1",
+     "Reading 2",
+     "Reading 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Reading 1",
+      "r": "CO",
+      "n": 1,
+      "ri": 1,
+      "raw": "100.95",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       377,
+       347,
+       392,
+       396
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 2",
+      "r": "CO",
+      "n": 2,
+      "ri": 1,
+      "raw": "101.00",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       376,
+       507,
+       392,
+       546
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 3",
+      "r": "CO",
+      "n": 3,
+      "ri": 1,
+      "raw": "100.99",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       376,
+       667,
+       391,
+       716
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 1",
+      "r": "H2S",
+      "n": 1,
+      "ri": 2,
+      "raw": "25.01",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       409,
+       347,
+       424,
+       382
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 2",
+      "r": "H2S",
+      "n": 2,
+      "ri": 2,
+      "raw": "24.98",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       409,
+       505,
+       424,
+       547
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 3",
+      "r": "H2S",
+      "n": 3,
+      "ri": 2,
+      "raw": "24.98",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       409,
+       667,
+       423,
+       708
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 1",
+      "r": "CH4",
+      "n": 1,
+      "ri": 3,
+      "raw": "49.98",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       440,
+       349,
+       455,
+       385
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 3",
+      "r": "CH4",
+      "n": 3,
+      "ri": 3,
+      "raw": "50.01",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       440,
+       667,
+       455,
+       706
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 1",
+      "r": "O2",
+      "n": 1,
+      "ri": 4,
+      "raw": "17.92",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       471,
+       350,
+       487,
+       390
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 3",
+      "r": "O2",
+      "n": 3,
+      "ri": 4,
+      "raw": "17.91",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       471,
+       668,
+       486,
+       707
+      ]
+     }
+    ]
+   },
+   {
+    "k": "sesudah_adjustment",
+    "j": "After Adjustment Reading",
+    "h": [
+     "Titik",
+     "Reading 1",
+     "Reading 2",
+     "Reading 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Reading 1",
+      "r": "CO",
+      "n": 1,
+      "ri": 1,
+      "raw": "101.03",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": true,
+      "bb": [
+       592,
+       386,
+       608,
+       427
+      ],
+      "sv": "101.06"
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 2",
+      "r": "CO",
+      "n": 2,
+      "ri": 1,
+      "raw": "101.01",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       593,
+       507,
+       608,
+       548
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 3",
+      "r": "CO",
+      "n": 3,
+      "ri": 1,
+      "raw": "101.03",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": true,
+      "bb": [
+       593,
+       707,
+       607,
+       753
+      ],
+      "sv": "101.06"
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 1",
+      "r": "H2S",
+      "n": 1,
+      "ri": 2,
+      "raw": "24.94",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       624,
+       347,
+       640,
+       387
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 3",
+      "r": "H2S",
+      "n": 3,
+      "ri": 2,
+      "raw": "24.97",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       624,
+       667,
+       638,
+       708
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 3",
+      "r": "CH4",
+      "n": 3,
+      "ri": 3,
+      "raw": "49.98",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       655,
+       665,
+       670,
+       709
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 1",
+      "r": "O2",
+      "n": 1,
+      "ri": 4,
+      "raw": "17.93",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       686,
+       348,
+       702,
+       391
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 2",
+      "r": "O2",
+      "n": 2,
+      "ri": 4,
+      "raw": "17.93",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       687,
+       507,
+       702,
+       551
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Reading 3",
+      "r": "O2",
+      "n": 3,
+      "ri": 4,
+      "raw": "17.91",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       686,
+       667,
+       701,
+       707
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Sigma-A",
+   "alat_model": "M-922",
+   "alat_serial_number": "SN-60254",
+   "tanggal_kalibrasi": "04/12/2026",
+   "suhu_awal": "25.8",
+   "kelembaban_awal": "42",
+   "pemilik_nama": null,
+   "kelembaban_akhir": "24.0",
+   "tekanan_awal": "31.55"
+  },
+  "t": [
+   [
+    "sebelum_adjustment",
+    "CO",
+    "pembacaan",
+    1,
+    "100.95"
+   ],
+   [
+    "sebelum_adjustment",
+    "CO",
+    "pembacaan",
+    2,
+    "101.00"
+   ],
+   [
+    "sebelum_adjustment",
+    "CO",
+    "pembacaan",
+    3,
+    "100.99"
+   ],
+   [
+    "sebelum_adjustment",
+    "H2S",
+    "pembacaan",
+    1,
+    "25.01"
+   ],
+   [
+    "sebelum_adjustment",
+    "H2S",
+    "pembacaan",
+    2,
+    "24.98"
+   ],
+   [
+    "sebelum_adjustment",
+    "H2S",
+    "pembacaan",
+    3,
+    "24.98"
+   ],
+   [
+    "sebelum_adjustment",
+    "CH4",
+    "pembacaan",
+    1,
+    "49.98"
+   ],
+   [
+    "sebelum_adjustment",
+    "CH4",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "sebelum_adjustment",
+    "CH4",
+    "pembacaan",
+    3,
+    "50.01"
+   ],
+   [
+    "sebelum_adjustment",
+    "O2",
+    "pembacaan",
+    1,
+    "17.92"
+   ],
+   [
+    "sebelum_adjustment",
+    "O2",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "sebelum_adjustment",
+    "O2",
+    "pembacaan",
+    3,
+    "17.91"
+   ],
+   [
+    "sesudah_adjustment",
+    "CO",
+    "pembacaan",
+    1,
+    "101.03"
+   ],
+   [
+    "sesudah_adjustment",
+    "CO",
+    "pembacaan",
+    2,
+    "101.01"
+   ],
+   [
+    "sesudah_adjustment",
+    "CO",
+    "pembacaan",
+    3,
+    "101.03"
+   ],
+   [
+    "sesudah_adjustment",
+    "H2S",
+    "pembacaan",
+    1,
+    "24.94"
+   ],
+   [
+    "sesudah_adjustment",
+    "H2S",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "H2S",
+    "pembacaan",
+    3,
+    "24.97"
+   ],
+   [
+    "sesudah_adjustment",
+    "CH4",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "CH4",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "sesudah_adjustment",
+    "CH4",
+    "pembacaan",
+    3,
+    "49.98"
+   ],
+   [
+    "sesudah_adjustment",
+    "O2",
+    "pembacaan",
+    1,
+    "17.93"
+   ],
+   [
+    "sesudah_adjustment",
+    "O2",
+    "pembacaan",
+    2,
+    "17.93"
+   ],
+   [
+    "sesudah_adjustment",
+    "O2",
+    "pembacaan",
+    3,
+    "17.91"
+   ]
+  ]
+ }
+}

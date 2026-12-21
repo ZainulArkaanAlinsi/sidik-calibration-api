@@ -1,0 +1,798 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "hydrometer",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Hydrometer",
+  "t": "Calibration Worksheet - Hydrometer",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Photon-B",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     169,
+     329,
+     180,
+     425
+    ]
+   },
+   {
+    "k": "alat_model",
+    "raw": "M-693",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     169,
+     667,
+     181,
+     724
+    ]
+   },
+   {
+    "k": "alat_serial_number",
+    "raw": "SN-94999",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     196,
+     328,
+     209,
+     418
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "09/12/2026",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     193,
+     672,
+     209,
+     768
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "22.4",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     220,
+     330,
+     233,
+     366
+    ],
+    "sv": ""
+   },
+   {
+    "k": "suhu_akhir",
+    "raw": "22.9",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     222,
+     375,
+     233,
+     408
+    ]
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "60",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     220,
+     673,
+     232,
+     691
+    ]
+   },
+   {
+    "k": "spesifikasi_alat.hydrometer.massa_udara",
+    "raw": "75.3",
+    "st": "terbaca",
+    "cf": 0.99,
+    "cr": false,
+    "bb": [
+     245,
+     673,
+     259,
+     711
+    ]
+   },
+   {
+    "k": "tekanan_akhir",
+    "raw": "4.12",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     274,
+     330,
+     286,
+     368
+    ]
+   }
+  ],
+  "tb": [
+   {
+    "k": "hydro_diameter",
+    "j": "D (Diameter Stem)",
+    "h": [
+     "Titik",
+     "Nilai 1",
+     "Nilai 2",
+     "Nilai 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Nilai 1",
+      "r": "D Stem",
+      "n": 1,
+      "ri": 1,
+      "raw": "70.6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       360,
+       340,
+       372,
+       374
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 2",
+      "r": "D Stem",
+      "n": 2,
+      "ri": 1,
+      "raw": "72.5",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       360,
+       576,
+       372,
+       610
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Nilai 3",
+      "r": "D Stem",
+      "n": 3,
+      "ri": 1,
+      "raw": "72.6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       359,
+       813,
+       372,
+       847
+      ]
+     }
+    ]
+   },
+   {
+    "k": "hydro_massa",
+    "j": "a. Weight",
+    "h": [
+     "Titik",
+     "Weight of Hydro 1",
+     "Weight of Hydro 2",
+     "Weight of Hydro 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Weight of Hydro 1",
+      "r": "Titik 1",
+      "n": 1,
+      "ri": 1,
+      "raw": "71.3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       445,
+       342,
+       457,
+       374
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Weight of Hydro 2",
+      "r": "Titik 1",
+      "n": 2,
+      "ri": 1,
+      "raw": "72.8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       445,
+       577,
+       457,
+       610
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Weight of Hydro 3",
+      "r": "Titik 1",
+      "n": 3,
+      "ri": 1,
+      "raw": "72.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       445,
+       812,
+       457,
+       843
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Weight of Hydro 1",
+      "r": "Titik 2",
+      "n": 1,
+      "ri": 2,
+      "raw": "73.7",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       471,
+       340,
+       484,
+       375
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Weight of Hydro 2",
+      "r": "Titik 2",
+      "n": 2,
+      "ri": 2,
+      "raw": "72.4",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       471,
+       577,
+       483,
+       611
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Weight of Hydro 3",
+      "r": "Titik 2",
+      "n": 3,
+      "ri": 2,
+      "raw": "73.0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       471,
+       812,
+       483,
+       847
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Weight of Hydro 1",
+      "r": "Titik 3",
+      "n": 1,
+      "ri": 3,
+      "raw": "72.5",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       497,
+       340,
+       509,
+       373
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Weight of Hydro 2",
+      "r": "Titik 3",
+      "n": 2,
+      "ri": 3,
+      "raw": "72.6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       498,
+       578,
+       509,
+       611
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Weight of Hydro 3",
+      "r": "Titik 3",
+      "n": 3,
+      "ri": 3,
+      "raw": "73.9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       497,
+       812,
+       509,
+       847
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Weight of Hydro 1",
+      "r": "Titik 4",
+      "n": 1,
+      "ri": 4,
+      "raw": "73.1",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       524,
+       340,
+       537,
+       374
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Weight of Hydro 2",
+      "r": "Titik 4",
+      "n": 2,
+      "ri": 4,
+      "raw": "71.6",
+      "st": "dicoret_diganti",
+      "cf": 0.95,
+      "cr": true,
+      "bb": [
+       525,
+       718,
+       536,
+       756
+      ],
+      "sv": "71.4"
+     },
+     {
+      "c": "pembacaan",
+      "h": "Weight of Hydro 3",
+      "r": "Titik 4",
+      "n": 3,
+      "ri": 4,
+      "raw": "71.5",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       524,
+       812,
+       537,
+       845
+      ]
+     }
+    ]
+   },
+   {
+    "k": "hydro_suhu",
+    "j": "b. Temperature",
+    "h": [
+     "Titik",
+     "Temperature 1",
+     "Temperature 2",
+     "Temperature 3"
+    ],
+    "c": [
+     {
+      "c": "pembacaan",
+      "h": "Temperature 1",
+      "r": "Titik 1",
+      "n": 1,
+      "ri": 1,
+      "raw": "72.5",
+      "st": "dicoret_diganti",
+      "cf": 0.95,
+      "cr": true,
+      "bb": [
+       610,
+       378,
+       623,
+       412
+      ],
+      "sv": "72.8"
+     },
+     {
+      "c": "pembacaan",
+      "h": "Temperature 2",
+      "r": "Titik 1",
+      "n": 2,
+      "ri": 1,
+      "raw": "71.9",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       610,
+       578,
+       622,
+       610
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Temperature 3",
+      "r": "Titik 1",
+      "n": 3,
+      "ri": 1,
+      "raw": "72.0",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       610,
+       811,
+       622,
+       846
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Temperature 1",
+      "r": "Titik 2",
+      "n": 1,
+      "ri": 2,
+      "raw": "75.2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       642,
+       340,
+       655,
+       375
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Temperature 3",
+      "r": "Titik 2",
+      "n": 3,
+      "ri": 2,
+      "raw": "75.2",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       642,
+       811,
+       655,
+       847
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Temperature 1",
+      "r": "Titik 3",
+      "n": 1,
+      "ri": 3,
+      "raw": "73.6",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       669,
+       340,
+       682,
+       374
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Temperature 3",
+      "r": "Titik 3",
+      "n": 3,
+      "ri": 3,
+      "raw": "73.3",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       668,
+       811,
+       681,
+       846
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Temperature 1",
+      "r": "Titik 4",
+      "n": 1,
+      "ri": 4,
+      "raw": "72.7",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       695,
+       340,
+       708,
+       374
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Temperature 2",
+      "r": "Titik 4",
+      "n": 2,
+      "ri": 4,
+      "raw": "72.8",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       695,
+       577,
+       708,
+       610
+      ]
+     },
+     {
+      "c": "pembacaan",
+      "h": "Temperature 3",
+      "r": "Titik 4",
+      "n": 3,
+      "ri": 4,
+      "raw": "72.7",
+      "st": "terbaca",
+      "cf": 0.99,
+      "cr": false,
+      "bb": [
+       694,
+       811,
+       707,
+       847
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "harapan": {
+  "f": {
+   "alat_merk": "Photon-B",
+   "alat_model": "M-693",
+   "alat_serial_number": "SN-94999",
+   "tanggal_kalibrasi": "09/12/2026",
+   "kelembaban_awal": "60",
+   "pemilik_nama": null,
+   "spesifikasi_alat.hydrometer.massa_udara": "75.3",
+   "tekanan_akhir": "4.12"
+  },
+  "t": [
+   [
+    "hydro_diameter",
+    "D Stem",
+    "pembacaan",
+    1,
+    "70.6"
+   ],
+   [
+    "hydro_diameter",
+    "D Stem",
+    "pembacaan",
+    2,
+    "72.5"
+   ],
+   [
+    "hydro_diameter",
+    "D Stem",
+    "pembacaan",
+    3,
+    "72.6"
+   ],
+   [
+    "hydro_massa",
+    "Titik 1",
+    "pembacaan",
+    1,
+    "71.3"
+   ],
+   [
+    "hydro_massa",
+    "Titik 1",
+    "pembacaan",
+    2,
+    "72.8"
+   ],
+   [
+    "hydro_massa",
+    "Titik 1",
+    "pembacaan",
+    3,
+    "72.1"
+   ],
+   [
+    "hydro_massa",
+    "Titik 2",
+    "pembacaan",
+    1,
+    "73.7"
+   ],
+   [
+    "hydro_massa",
+    "Titik 2",
+    "pembacaan",
+    2,
+    "72.4"
+   ],
+   [
+    "hydro_massa",
+    "Titik 2",
+    "pembacaan",
+    3,
+    "73.0"
+   ],
+   [
+    "hydro_massa",
+    "Titik 3",
+    "pembacaan",
+    1,
+    "72.5"
+   ],
+   [
+    "hydro_massa",
+    "Titik 3",
+    "pembacaan",
+    2,
+    "72.6"
+   ],
+   [
+    "hydro_massa",
+    "Titik 3",
+    "pembacaan",
+    3,
+    "73.9"
+   ],
+   [
+    "hydro_massa",
+    "Titik 4",
+    "pembacaan",
+    1,
+    "73.1"
+   ],
+   [
+    "hydro_massa",
+    "Titik 4",
+    "pembacaan",
+    2,
+    "71.6"
+   ],
+   [
+    "hydro_massa",
+    "Titik 4",
+    "pembacaan",
+    3,
+    "71.5"
+   ],
+   [
+    "hydro_suhu",
+    "Titik 1",
+    "pembacaan",
+    1,
+    "72.5"
+   ],
+   [
+    "hydro_suhu",
+    "Titik 1",
+    "pembacaan",
+    2,
+    "71.9"
+   ],
+   [
+    "hydro_suhu",
+    "Titik 1",
+    "pembacaan",
+    3,
+    "72.0"
+   ],
+   [
+    "hydro_suhu",
+    "Titik 2",
+    "pembacaan",
+    1,
+    "75.2"
+   ],
+   [
+    "hydro_suhu",
+    "Titik 2",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "hydro_suhu",
+    "Titik 2",
+    "pembacaan",
+    3,
+    "75.2"
+   ],
+   [
+    "hydro_suhu",
+    "Titik 3",
+    "pembacaan",
+    1,
+    "73.6"
+   ],
+   [
+    "hydro_suhu",
+    "Titik 3",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "hydro_suhu",
+    "Titik 3",
+    "pembacaan",
+    3,
+    "73.3"
+   ],
+   [
+    "hydro_suhu",
+    "Titik 4",
+    "pembacaan",
+    1,
+    "72.7"
+   ],
+   [
+    "hydro_suhu",
+    "Titik 4",
+    "pembacaan",
+    2,
+    "72.8"
+   ],
+   [
+    "hydro_suhu",
+    "Titik 4",
+    "pembacaan",
+    3,
+    "72.7"
+   ]
+  ]
+ }
+}

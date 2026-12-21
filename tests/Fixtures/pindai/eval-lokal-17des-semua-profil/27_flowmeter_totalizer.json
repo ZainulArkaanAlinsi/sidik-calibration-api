@@ -1,0 +1,394 @@
+{
+ "catatan": "Jawaban mentah model (gemini-3.5-flash-lite) atas foto SINTETIS, nama fiktif. Sintetis, belum terukur pada foto asli.",
+ "kode_profil": "flowmeter_totalizer",
+ "daftar_field": null,
+ "jawaban": {
+  "bk": false,
+  "a": "Flow Meter Cairan (Totalizer)",
+  "t": "SIDIK-FM-CAL (sintetis)",
+  "f": [
+   {
+    "k": "alat_merk",
+    "raw": "Photon B",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     189,
+     337,
+     205,
+     431
+    ]
+   },
+   {
+    "k": "alat_model",
+    "raw": "M-196",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     192,
+     679,
+     206,
+     739
+    ]
+   },
+   {
+    "k": "tanggal_kalibrasi",
+    "raw": "06/10/2026",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     220,
+     680,
+     237,
+     790
+    ]
+   },
+   {
+    "k": "suhu_awal",
+    "raw": "24,6",
+    "st": "dicoret_diganti",
+    "cf": 0.95,
+    "cr": true,
+    "bb": [
+     249,
+     376,
+     264,
+     414
+    ],
+    "sv": "24,1"
+   },
+   {
+    "k": "kelembaban_awal",
+    "raw": "60",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     250,
+     678,
+     263,
+     702
+    ]
+   },
+   {
+    "k": "pemilik_nama",
+    "raw": "PT Contoh satu",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     274,
+     337,
+     293,
+     495
+    ]
+   },
+   {
+    "k": "spesifikasi_alat.rentang_ukur",
+    "raw": "T-20",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     280,
+     677,
+     294,
+     721
+    ]
+   },
+   {
+    "k": "spesifikasi_alat.flowmeter.volume_pipa_l",
+    "raw": "23,20",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     307,
+     336,
+     322,
+     391
+    ]
+   },
+   {
+    "k": "#2",
+    "raw": "36,4",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     406,
+     510,
+     420,
+     547
+    ]
+   },
+   {
+    "k": "#4",
+    "raw": "35,4",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     498,
+     342,
+     514,
+     379
+    ]
+   },
+   {
+    "k": "#5",
+    "raw": "35,1",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     500,
+     509,
+     514,
+     545
+    ]
+   },
+   {
+    "k": "#6",
+    "raw": "35,1",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     499,
+     674,
+     514,
+     710
+    ]
+   },
+   {
+    "k": "#7",
+    "raw": "35,5",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     592,
+     341,
+     607,
+     379
+    ]
+   },
+   {
+    "k": "#8",
+    "raw": "36,4",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     592,
+     507,
+     607,
+     544
+    ]
+   },
+   {
+    "k": "#9",
+    "raw": "38,0",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     592,
+     672,
+     607,
+     709
+    ]
+   },
+   {
+    "k": "#10",
+    "raw": "38,3",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     624,
+     340,
+     638,
+     376
+    ]
+   },
+   {
+    "k": "#12",
+    "raw": "36,2",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     623,
+     673,
+     637,
+     709
+    ]
+   },
+   {
+    "k": "#13",
+    "raw": "36,6",
+    "st": "terbaca",
+    "cf": 0.95,
+    "cr": false,
+    "bb": [
+     654,
+     340,
+     668,
+     377
+    ]
+   },
+   {
+    "k": "#14",
+    "raw": "35,9",
+    "st": "dicoret_diganti",
+    "cf": 0.95,
+    "cr": true,
+    "bb": [
+     654,
+     543,
+     668,
+     580
+    ],
+    "sv": "35,2"
+   },
+   {
+    "k": "#15",
+    "raw": "34,4",
+    "st": "dicoret_diganti",
+    "cf": 0.95,
+    "cr": true,
+    "bb": [
+     654,
+     709,
+     668,
+     744
+    ],
+    "sv": "34,7"
+   }
+  ],
+  "tb": []
+ },
+ "harapan": {
+  "f": {
+   "alat_model": "M-196",
+   "alat_serial_number": null,
+   "tanggal_kalibrasi": "06/10/2026",
+   "suhu_awal": "24,6",
+   "kelembaban_awal": "60",
+   "spesifikasi_alat.rentang_ukur": "T-20",
+   "spesifikasi_alat.flowmeter.volume_pipa_l": "23,20"
+  },
+  "t": [
+   [
+    "pipa_diameter",
+    "Diameter Luar",
+    "pembacaan",
+    1,
+    null
+   ],
+   [
+    "pipa_diameter",
+    "Diameter Luar",
+    "pembacaan",
+    2,
+    "36,4"
+   ],
+   [
+    "pipa_diameter",
+    "Diameter Luar",
+    "pembacaan",
+    3,
+    null
+   ],
+   [
+    "pipa_ketebalan",
+    "Ketebalan",
+    "pembacaan",
+    1,
+    "35,4"
+   ],
+   [
+    "pipa_ketebalan",
+    "Ketebalan",
+    "pembacaan",
+    2,
+    "35,1"
+   ],
+   [
+    "pipa_ketebalan",
+    "Ketebalan",
+    "pembacaan",
+    3,
+    "35,1"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 1",
+    "pembacaan",
+    1,
+    "35,5"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 1",
+    "pembacaan",
+    2,
+    "36,4"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 1",
+    "pembacaan",
+    3,
+    "38,0"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 2",
+    "pembacaan",
+    1,
+    "38,3"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 2",
+    "pembacaan",
+    2,
+    null
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 2",
+    "pembacaan",
+    3,
+    "36,2"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 3",
+    "pembacaan",
+    1,
+    "36,6"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 3",
+    "pembacaan",
+    2,
+    "35,9"
+   ],
+   [
+    "flow_uut_pembacaan",
+    "Set Point 3",
+    "pembacaan",
+    3,
+    "34,4"
+   ]
+  ]
+ }
+}
