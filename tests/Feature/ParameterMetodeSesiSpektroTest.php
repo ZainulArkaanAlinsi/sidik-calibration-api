@@ -45,6 +45,8 @@ class ParameterMetodeSesiSpektroTest extends TestCase
 
     private const KUNCI = 'spectrophotometer.max_stdev_holmium';
 
+    private const TANGGAL_SESI_LAMA = '2026-11-20';
+
     private const UC_EXCEL = 0.1359196779955751;
 
     private User $teknisi;
@@ -256,11 +258,11 @@ class ParameterMetodeSesiSpektroTest extends TestCase
     public function test_sesi_lama_tidak_bergeser_saat_penetapan_digeser_ke_belakang_harinya(): void
     {
         // Sesi dihitung dengan bawaan, SEBELUM ada penetapan apa pun.
-        $lama = $this->simpan($this->hariIni(9));
+        $lama = $this->simpan(self::TANGGAL_SESI_LAMA);
         $sebelum = $this->ucTersimpan($lama);
 
-        // Penetapan baru berlaku mulai 5 hari lalu: sesi 9 hari lalu di luar jangkauannya.
-        $this->pakaiPenetapan(self::KUNCI, 'tanpa_titik_pertama', $this->hariIni(5));
+        // Penetapan baru berlaku 1 Des 2026: sesi 20 Nov 2026 di luar jangkauannya. Tanggal tetap, bukan relatif ke hari ini: keputusan pemilik 10 Des 2026 di registri sudah berlaku dan tidak boleh membuat test ini bergantung pada kalender.
+        $this->pakaiPenetapan(self::KUNCI, 'tanpa_titik_pertama', '2026-12-01');
 
         $this->assertNotContains('hitung_ulang_beda', $this->kodeTemuan($lama), 'validator tidak boleh menganggap sesi lama berubah');
 
