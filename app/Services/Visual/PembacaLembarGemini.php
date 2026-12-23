@@ -1626,7 +1626,15 @@ class PembacaLembarGemini
         }
 
         try {
-            return ['data' => PembacaSemantik::olah($jawaban, $skema, $profil), 'sebab' => null] + $token;
+            $data = PembacaSemantik::olah($jawaban, $skema, $profil);
+            // Alat evaluasi: teks respons model apa adanya (sebelum diolah), supaya "model tak mengisi" bisa dibedakan dari
+            // "sel dibuang saat parsing". Hanya muncul di respons bila env GEMINI_PINDAI_SERTAKAN_JAWABAN_MENTAH=true (bawaan mati);
+            // tidak disimpan di server dan tidak mengubah hasil pembacaan.
+            if (config('services.gemini.pindai_sertakan_jawaban_mentah', false) === true) {
+                $data['jawaban_mentah'] = $this->teksJawaban($resp);
+            }
+
+            return ['data' => $data, 'sebab' => null] + $token;
         } catch (Throwable $e) {
             report($e);
 
@@ -1793,6 +1801,19 @@ class PembacaLembarGemini
         }
 
         return $data;
+    }
+
+    /** Teks respons model (bagian bukan-pikiran) apa adanya. */
+    private function teksJawaban(Response $resp): string
+    {
+        $teks = '';
+        foreach ((array) $resp->json('candidates.0.content.parts', []) as $bagian) {
+            if (is_array($bagian) && ($bagian['thought'] ?? false) !== true) {
+                $teks .= (string) ($bagian['text'] ?? '');
+            }
+        }
+
+        return $teks;
     }
 
     /** @return array<string, mixed>|null JSON jawaban apa adanya (tanpa syarat kunci `tb`). */

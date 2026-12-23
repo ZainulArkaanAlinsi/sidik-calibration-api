@@ -75,4 +75,24 @@ class DumpJawabanMentahAmanTest extends TestCase
         }
         $this->assertCount(2, $this->berkas());
     }
+
+    private function olahSemantik(): array
+    {
+        $resp = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], json_encode([
+            'candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => '{"f":[],"tb":[]}']]]]],
+        ])));
+        $skema = ['profil' => 'uji', 'field' => [], 'tabel' => []];
+        $m = new \ReflectionMethod(PembacaLembarGemini::class, 'olahSemantik');
+
+        return $m->invoke(app(PembacaLembarGemini::class), $resp, $skema, null);
+    }
+
+    public function test_jawaban_mentah_di_respons_hanya_bila_env_menyala(): void
+    {
+        config(['services.gemini.pindai_sertakan_jawaban_mentah' => false]);
+        $this->assertArrayNotHasKey('jawaban_mentah', $this->olahSemantik()['data']);
+
+        config(['services.gemini.pindai_sertakan_jawaban_mentah' => true]);
+        $this->assertSame('{"f":[],"tb":[]}', $this->olahSemantik()['data']['jawaban_mentah']);
+    }
 }
