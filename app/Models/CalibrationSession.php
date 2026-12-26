@@ -65,6 +65,9 @@ class CalibrationSession extends Model
      */
     use Diaudit, HasFactory, SoftDeletes;
 
+    /** Metadata server; tidak ikut `toArray()`/JSON model mana pun. */
+    protected $hidden = ['cmc_snapshot'];
+
     public const STATUS_DRAFT = 'draft';
 
     public const STATUS_MENUNGGU_APPROVAL = 'menunggu_approval';
@@ -237,6 +240,8 @@ class CalibrationSession extends Model
             // rentangnya (Tmax − Tmin), dihitung ulang tiap kali, bukan
             // disimpan jadi.
             'titik_es' => 'array',
+            // Snapshot baris CMC kemampuan yang dipakai hitungan (`App\Support\SnapshotCmc`); null = sesi lama.
+            'cmc_snapshot' => 'array',
         ];
     }
 

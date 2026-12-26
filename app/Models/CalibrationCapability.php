@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Exceptions\KemampuanLintasOrganisasi;
 use App\Models\Concerns\Diaudit;
+use App\Support\SnapshotCmc;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -31,6 +32,11 @@ class CalibrationCapability extends Model
 
     protected static function booted(): void
     {
+        // Rekam/putar ulang snapshot CMC sesi (`SnapshotCmc`); tanpa lingkup aktif tidak melakukan apa pun.
+        static::retrieved(static function (self $k): void {
+            SnapshotCmc::saatDibaca($k);
+        });
+
         static::updating(function (self $k): void {
             if ($k->getOriginal('sumber') === self::SUMBER_MASTER && ! $k->isDirty('sumber')
                 && $k->isDirty(['range_min', 'range_max', 'range_note', 'satuan', 'ketidakpastian_terbaik', 'satuan_ketidakpastian',
