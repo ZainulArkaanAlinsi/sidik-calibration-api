@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Studio\Workbook\PengecualianLembar;
 use App\Services\Studio\Workbook\PetaProfilWorkbook;
+use Illuminate\Support\Facades\Process;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -98,12 +99,17 @@ class WorkbookPetaDanPengecualianTest extends TestCase
      */
     public function test_folder_csv_repo_terpetakan(): void
     {
-        $akar = base_path('Project-PT-Sidik/alat-alat-Pt-Sidik');
+        // Hanya berkas yang dilacak git. Folder yang di-gitignore (Piston & Pressure
+        // di mesin pengembang) bukan bagian repo dan tidak boleh mengubah hasil tes.
+        $dilacak = Process::path(base_path())
+            ->run(['git', 'ls-files', '-z', '--', 'Project-PT-Sidik/alat-alat-Pt-Sidik'])
+            ->throw()
+            ->output();
         $folder = [];
 
-        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($akar, \FilesystemIterator::SKIP_DOTS)) as $f) {
-            if (strtolower($f->getExtension()) === 'csv') {
-                $folder[basename($f->getPath())] = true;
+        foreach (explode("\0", $dilacak) as $berkas) {
+            if (strtolower(pathinfo($berkas, PATHINFO_EXTENSION)) === 'csv') {
+                $folder[basename(dirname($berkas))] = true;
             }
         }
 

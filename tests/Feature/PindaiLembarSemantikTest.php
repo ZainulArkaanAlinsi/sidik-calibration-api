@@ -760,6 +760,26 @@ class PindaiLembarSemantikTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_live_berhenti_sebelum_gemini_bila_skema_profil_tak_terbangun(): void
+    {
+        // Database belum termigrasi: skema profil null. Dulu live() tetap mengirim ke Gemini tanpa bagian semantik
+        // sehingga akurasinya 0% tanpa galat. Sekarang harus berhenti sebelum panggilan pertama.
+        $this->mock(SkemaLembarPindai::class, fn ($m) => $m->shouldReceive('dariProfil')->andReturnNull());
+        Http::fake();
+
+        $galat = null;
+        try {
+            app(JalurEvaluasi::class)->live(1, app(PembacaLembarGemini::class));
+        } catch (\Throwable $e) {
+            $galat = $e;
+        }
+
+        $this->assertNotNull($galat, 'live() harus melempar galat bila skema profil null.');
+        $this->assertInstanceOf(\RuntimeException::class, $galat);
+        $this->assertStringContainsString('Skema profil tidak terbangun', $galat->getMessage());
+        Http::assertNothingSent();
+    }
+
     public function test_perintah_evaluasi_simulasi_berhasil_tanpa_jaringan(): void
     {
         Http::fake();

@@ -45,6 +45,7 @@ class JalurEvaluasi
 
     /**
      * Pembacaan SUNGGUHAN ke Gemini (biaya nyata). Pemanggil wajib sudah memastikan kunci ada.
+     * Melempar RuntimeException bila skema profil tidak terbangun, sebelum panggilan pertama ke Gemini.
      *
      * @return array<string, mixed>
      */
@@ -52,7 +53,8 @@ class JalurEvaluasi
     {
         $lembar = $this->pembuat->buat($benih, $opsi);
         $profil = $this->registry->untukKode($lembar['label']['profil']);
-        $hasil = $pembaca->baca($lembar['png'], 'image/png', null, $this->skema->dariProfil($profil), $profil);
+        $skema = $this->skema->dariProfil($profil) ?? throw new \RuntimeException('Skema profil tidak terbangun (butuh database yang termigrasi).');
+        $hasil = $pembaca->baca($lembar['png'], 'image/png', null, $skema, $profil);
         $semantik = $hasil['data']['semantik'] ?? null;
 
         return PenilaiPindai::nilai($lembar['label'], is_array($semantik) ? $semantik : ['tabel' => [], 'bidang' => []])
