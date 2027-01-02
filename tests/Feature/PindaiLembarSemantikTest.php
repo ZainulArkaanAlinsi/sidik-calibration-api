@@ -8,6 +8,7 @@ use App\Services\Calibration\CalibrationProfileRegistry;
 use App\Services\Visual\BacaUlangNilai;
 use App\Services\Visual\Evaluasi\JalurEvaluasi;
 use App\Services\Visual\Evaluasi\PembuatLembarSintetis;
+use App\Services\Visual\Evaluasi\PenilaiPindai;
 use App\Services\Visual\PembacaLembarGemini;
 use App\Services\Visual\SkemaLembarPindai;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -760,10 +761,232 @@ class PindaiLembarSemantikTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_live_berhenti_sebelum_gemini_bila_skema_profil_tak_terbangun(): void
+    {
+        // Database belum termigrasi: skema profil null. Dulu live() tetap mengirim ke Gemini tanpa bagian semantik
+        // sehingga akurasinya 0% tanpa galat. Sekarang harus berhenti sebelum panggilan pertama.
+        $this->mock(SkemaLembarPindai::class, fn ($m) => $m->shouldReceive('dariProfil')->andReturnNull());
+        Http::fake();
+
+        $galat = null;
+        try {
+            app(JalurEvaluasi::class)->live(1, app(PembacaLembarGemini::class));
+        } catch (\Throwable $e) {
+            $galat = $e;
+        }
+
+        $this->assertNotNull($galat, 'live() harus melempar galat bila skema profil null.');
+        $this->assertInstanceOf(\RuntimeException::class, $galat);
+        $this->assertStringContainsString('Skema profil tidak terbangun', $galat->getMessage());
+        Http::assertNothingSent();
+    }
+
     public function test_perintah_evaluasi_simulasi_berhasil_tanpa_jaringan(): void
     {
         Http::fake();
         $this->artisan('pindai:evaluasi', ['--n' => 3])->assertSuccessful();
         Http::assertNothingSent();
+    }
+
+    public function test_perintah_evaluasi_live_dengan_semantik_mati_berhenti_sebelum_gemini(): void
+    {
+        // Tanpa lapisan semantik tidak ada yang dinilai. Dulu panggilan utama tetap dikirim dan hasilnya 0% tanpa galat.
+        config(['services.gemini.pindai_semantik' => false]);
+        $this->fakeGemini($this->jawabanSemantik(), []);
+        $this->artisan('pindai:evaluasi', ['--live' => true, '--n' => 1])->assertFailed();
+        Http::assertNothingSent();
+    }
+
+    public function test_live_semantik_gagal_mode_banyak_panggilan_tidak_lolos_sebagai_nol_persen(): void
+    {
+        // Utama terbaca, semantik HTTP 400. Dulu data.semantik null, semua sel "hilang", akurasi 0% dengan exit 0.
+        $this->fakeGemini(null, null);
+        $this->artisan('pindai:evaluasi', ['--live' => true, '--n' => 1])->assertFailed();
+    }
+
+    public function test_live_gagal_mode_satu_pass_tidak_lolos_sebagai_nol_persen(): void
+    {
+        // Jalur 1-pass (bawaan produksi): galat Gemini menjadi PembacaAwanGagal, dulu dihitung gagal tanpa membuat exit gagal.
+        config(['services.gemini.pindai_satu_pass' => true]);
+        Http::fake(['*' => Http::response('', 400)]);
+        $this->artisan('pindai:evaluasi', ['--live' => true, '--n' => 1])->assertFailed();
+    }
+
+    public function test_live_satu_pass_jawaban_rusak_tidak_lolos_sebagai_nol_persen(): void
+    {
+        // 1-pass, Gemini menjawab 200 tapi isinya bukan JSON. Dulu jawabanKosong -> semantik null -> 0% dengan exit 0.
+        config(['services.gemini.pindai_satu_pass' => true]);
+        Http::fake(['*' => Http::response(['candidates' => [['content' => ['role' => 'model', 'parts' => [['text' => '{"a": ']]], 'finishReason' => 'STOP']],
+            'usageMetadata' => ['promptTokenCount' => 1000, 'candidatesTokenCount' => 200]])]);
+        $this->artisan('pindai:evaluasi', ['--live' => true, '--n' => 1])
+            ->expectsOutputToContain('0 lembar gagal dan 1 tanpa bacaan semantik')
+            ->assertFailed();
+    }
+
+    public function test_perintah_evaluasi_live_skema_tak_terbangun_berhenti_tanpa_panggilan_gemini(): void
+    {
+        // Database belum termigrasi: live() melempar RuntimeException sebelum panggilan pertama. Command tidak menangkapnya,
+        // jadi galat naik sebagai exception dan CLI keluar non-0 (bukan 0% diam-diam). Tes ini mengunci perilaku HEAD.
+        $this->mock(SkemaLembarPindai::class, fn ($m) => $m->shouldReceive('dariProfil')->andReturnNull());
+        Http::fake();
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Skema profil tidak terbangun');
+        try {
+            $this->artisan('pindai:evaluasi', ['--live' => true, '--n' => 1])->run();
+        } finally {
+            Http::assertNothingSent();
+        }
+    }
+
+    public function test_live_semantik_tanpa_sel_cocok_label_tidak_lolos_sebagai_nol_persen(): void
+    {
+        // Semantik terbentuk (bukan null), tetapi tidak ada satu pun sel yang cocok dengan label: semua sel berisi "hilang".
+        // Dulu bacaan seperti ini masuk akurasi sebagai 0% dengan exit 0. Sekarang lembar dihitung "tidak terbaca" dan exit gagal.
+        $this->fakeGemini([
+            'f' => [],
+            'tb' => [['k' => 'tabel_tak_dikenal', 'j' => 'Tabel Lain', 'h' => ['Kolom Asing'], 'c' => [
+                ['c' => 'kolom_asing', 'h' => 'Kolom Asing', 'r' => '1', 'n' => 1, 'raw' => '12,3', 'st' => 'terbaca', 'cf' => 0.95, 'bb' => [300, 200, 340, 280]],
+            ]]],
+        ], []);
+        $this->artisan('pindai:evaluasi', ['--live' => true, '--n' => 1])
+            ->expectsOutputToContain('1 tanpa bacaan semantik')
+            ->assertFailed();
+    }
+
+    public function test_perintah_evaluasi_simulasi_salah_tanpa_ragu_membuat_exit_gagal(): void
+    {
+        // Nilai keluar beda dari label tanpa ditandai ragu = jawaban diam-diam salah. Exit gagal walau halusinasi nol.
+        $this->mock(JalurEvaluasi::class, fn ($m) => $m->shouldReceive('simulasi')->once()->andReturn($this->metrikSimulasi(salah: 1, salahDiam: 1)));
+        $this->artisan('pindai:evaluasi', ['--n' => 1])
+            ->expectsOutputToContain('1 salah tanpa ragu')
+            ->assertFailed();
+    }
+
+    public function test_perintah_evaluasi_simulasi_salah_yang_ditandai_ragu_tetap_lolos(): void
+    {
+        // Jawaban salah yang model tandai ragu tidak menggagalkan exit: ketidakyakinannya sudah tercatat.
+        $this->mock(JalurEvaluasi::class, fn ($m) => $m->shouldReceive('simulasi')->once()->andReturn($this->metrikSimulasi(salah: 1, salahDiam: 0)));
+        $this->artisan('pindai:evaluasi', ['--n' => 1])->assertSuccessful();
+    }
+
+    /**
+     * Hasil satu lembar dalam bentuk [JalurEvaluasi::simulasi]: tiga sel berisi, satu kosong; `salah` sel berisi beda dari label.
+     *
+     * @return array<string, mixed>
+     */
+    private function metrikSimulasi(int $salah, int $salahDiam, int $halusinasiDiam = 0): array
+    {
+        return [
+            'jumlah' => 4, 'berisi' => 3, 'benar' => 3 - $salah, 'salah' => $salah, 'salah_diam' => $salahDiam,
+            'hilang' => 0, 'kosong' => 1, 'kosong_benar' => 1 - $halusinasiDiam, 'halusinasi' => $halusinasiDiam, 'halusinasi_diam' => $halusinasiDiam,
+            'akurasi' => round(100 * (3 - $salah) / 3, 1), 'rincian' => [], 'semantik' => [], 'tata' => [],
+        ];
+    }
+
+    public function test_perintah_evaluasi_simulasi_halusinasi_tanpa_ragu_membuat_exit_gagal(): void
+    {
+        // Nilai di sel berlabel kosong tanpa ditandai ragu = jawaban diam-diam salah, sama beratnya dengan salah tanpa ragu.
+        $this->mock(JalurEvaluasi::class, fn ($m) => $m->shouldReceive('simulasi')->once()->andReturn($this->metrikSimulasi(salah: 0, salahDiam: 0, halusinasiDiam: 1)));
+        $this->artisan('pindai:evaluasi', ['--n' => 1])
+            ->expectsOutputToContain('1 halusinasi tanpa ragu')
+            ->assertFailed();
+    }
+
+    public function test_perintah_evaluasi_live_salah_tanpa_ragu_membuat_exit_gagal_walau_lembar_terbaca(): void
+    {
+        // Gerbang salah_diam berlaku juga di --live: lembar yang terbaca tetap gagal bila ada jawaban diam-diam salah.
+        $this->mock(JalurEvaluasi::class, fn ($m) => $m->shouldReceive('live')->once()->andReturn(
+            $this->metrikSimulasi(salah: 1, salahDiam: 1) + ['semantik_terbaca' => true, 'token_masuk' => 0, 'token_keluar' => 0],
+        ));
+        $this->artisan('pindai:evaluasi', ['--live' => true, '--n' => 1])
+            ->expectsOutputToContain('1 salah tanpa ragu')
+            ->assertFailed();
+    }
+
+    public function test_penilai_keluaran_tanpa_sel_label_dihitung_halusinasi(): void
+    {
+        // Label hanya punya satu sel berisi. Keluaran menambah nilai di pengulangan 5, di tabel lain, dan di bidang yang
+        // tidak ada di label. Dulu ketiganya tidak pernah dinilai, jadi lembar seperti ini lolos dengan exit 0.
+        $label = ['profil' => 'ph_meter', 'tabel' => 'sebelum_adjustment', 'bidang' => [], 'sel' => [
+            ['kolom' => 'pembacaan', 'titik' => 4.0, 'n' => 1, 'raw' => '4,01', 'bbox' => null],
+        ]];
+        $sel = fn (int $n, string $teks): array => [
+            'kolom' => 'pembacaan', 'titik_ukur' => 4.0, 'pengulangan' => $n, 'raw_text' => $teks, 'nilai' => (float) str_replace(',', '.', $teks), 'ragu' => false,
+        ];
+        $semantik = [
+            'tabel' => [
+                ['key' => 'sebelum_adjustment', 'sel' => [$sel(1, '4,01'), $sel(5, '9,99')]],
+                ['key' => 'sesudah_adjustment', 'sel' => [$sel(1, '4,00')]],
+            ],
+            'bidang' => ['suhu_awal' => ['raw_text' => '25,0', 'nilai' => 25.0, 'ragu' => false]],
+        ];
+
+        $h = PenilaiPindai::nilai($label, $semantik);
+
+        $this->assertSame(1, $h['benar']);
+        $this->assertSame(3, $h['halusinasi']);
+        $this->assertSame(3, $h['halusinasi_diam']);
+    }
+
+    public function test_penilai_keluaran_tanpa_sel_label_yang_ditandai_ragu_bukan_halusinasi_diam(): void
+    {
+        $label = ['profil' => 'ph_meter', 'tabel' => 'sebelum_adjustment', 'bidang' => [], 'sel' => []];
+        $semantik = ['tabel' => [['key' => 'sebelum_adjustment', 'sel' => [
+            ['kolom' => 'pembacaan', 'titik_ukur' => 4.0, 'pengulangan' => 1, 'raw_text' => '4,01', 'nilai' => 4.01, 'ragu' => true],
+        ]]], 'bidang' => []];
+
+        $h = PenilaiPindai::nilai($label, $semantik);
+
+        $this->assertSame(1, $h['halusinasi']);
+        $this->assertSame(0, $h['halusinasi_diam']);
+    }
+
+    public function test_penilai_jawaban_ganda_untuk_satu_sel_kelebihannya_dihitung_halusinasi(): void
+    {
+        // Satu sel label dijawab dua kali. Satu jawaban ikut dinilai; jawaban kelebihan tidak boleh hilang tanpa jejak.
+        $label = ['profil' => 'ph_meter', 'tabel' => 'sebelum_adjustment', 'bidang' => [], 'sel' => [
+            ['kolom' => 'pembacaan', 'titik' => 4.0, 'n' => 1, 'raw' => '4,01', 'bbox' => null],
+        ]];
+        $sel = ['kolom' => 'pembacaan', 'titik_ukur' => 4.0, 'pengulangan' => 1, 'raw_text' => '4,01', 'nilai' => 4.01, 'ragu' => false];
+        $semantik = ['tabel' => [['key' => 'sebelum_adjustment', 'sel' => [$sel, $sel]]], 'bidang' => []];
+
+        $h = PenilaiPindai::nilai($label, $semantik);
+
+        $this->assertSame(1, $h['benar']);
+        $this->assertSame(1, $h['halusinasi']);
+        $this->assertSame(1, $h['halusinasi_diam']);
+    }
+
+    public function test_live_hanya_bidang_terjawab_tanpa_sel_tabel_tidak_dihitung_terbaca(): void
+    {
+        // Dulu jawaban bidang saja (suhu_awal) membuat lembar "terbaca" walau seluruh tabel kosong: lembar masuk akurasi
+        // sebagai hampir 0% dengan exit 0. Sekarang lembar yang punya sel tabel berisi wajib menjawab minimal satu sel tabel.
+        ['benih' => $benih, 'label' => $label] = $this->benihBerisiSuhuDanTabel();
+        $this->fakeGemini(['f' => [['k' => 'suhu_awal', 'raw' => (string) $label['bidang']['suhu_awal']['raw'], 'st' => 'terbaca', 'cf' => 0.95, 'bb' => [100, 300, 130, 420]]], 'tb' => []], []);
+        $this->artisan('pindai:evaluasi', ['--live' => true, '--n' => 1, '--seed' => $benih])
+            ->expectsOutputToContain('1 tanpa bacaan semantik')
+            ->assertFailed();
+    }
+
+    /**
+     * Benih pertama (dari 1) yang label-nya punya suhu awal DAN minimal satu sel tabel berisi.
+     *
+     * @return array{benih: int, label: array<string, mixed>}
+     */
+    private function benihBerisiSuhuDanTabel(): array
+    {
+        $pembuat = app(PembuatLembarSintetis::class);
+        for ($benih = 1; $benih <= 20; $benih++) {
+            $label = $pembuat->buat($benih)['label'];
+            $adaSel = false;
+            foreach ($label['sel'] as $s) {
+                $adaSel = $adaSel || $s['raw'] !== null;
+            }
+            if ($label['bidang']['suhu_awal']['raw'] !== null && $adaSel) {
+                return ['benih' => $benih, 'label' => $label];
+            }
+        }
+
+        throw new \RuntimeException('Tidak ada benih 1-20 dengan suhu awal dan sel tabel terisi.');
     }
 }

@@ -201,7 +201,7 @@ Env (bawaan hidup; tiap satu menambah SATU panggilan Gemini per foto): `GEMINI_P
 `database/data/pindai-sinonim.json`).
 
 Evaluasi: `php artisan pindai:evaluasi --n=15` (simulasi, tanpa kunci) atau `--live` (Gemini sungguhan, hanya bila
-`GEMINI_API_KEY` ada di env; maks 30 lembar). Lembar sintetis ≠ tulisan tangan teknisi: angka dunia nyata belum terukur.
+`GEMINI_API_KEY` ada di env; maks 30 lembar). Lembar sintetis ≠ tulisan tangan teknisi: angka dunia nyata belum terukur. `--live` berhenti sebelum panggilan pertama bila lapisan semantik mati. Exit gagal di kedua mode bila ada jawaban diam-diam salah (salah tanpa ragu atau halusinasi tanpa ragu). `--live` juga gagal bila ada lembar gagal atau tanpa bacaan semantik (hasil tidak lengkap). Bacaan dianggap terbaca bila model menjawab minimal satu sel tabel berisi di label; jawaban bidang saja (mis. `suhu_awal`) tidak cukup. Lembar tanpa sel tabel berisi: satu bidang berisi yang terjawab sudah cukup; lembar tanpa isi sama sekali dianggap terbaca. Keluaran tabel atau bidang yang tidak punya pasangan di label (tabel lain, bidang selain `suhu_awal`, atau sel yang tidak tercetak di lembar sintetis) dihitung `halusinasi` bila berisi nilai. Nilai yang tidak terpetakan ke skema dicatat di `sel_tak_terpetakan` (teks persis) dan tidak ikut dinilai. Angka hanya dari lembar yang terbaca; lembar yang tidak terbaca tidak masuk angka, dan `--live` tetap gagal.
 
 ### Biaya lapisan semantik (netral terhadap baca ganda)
 

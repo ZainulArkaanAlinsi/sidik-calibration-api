@@ -38,6 +38,11 @@ class FolderManagerTest extends TestCase
     {
         parent::setUp();
 
+        // Jam dibekukan di tengah bulan. Fixture memakai now()->subDay(), yang di
+        // tanggal 1 jatuh ke bulan/tahun sebelumnya dan bikin asersi folder tahun
+        // dan bulan meleset.
+        $this->travelTo(now()->startOfMonth()->addDays(14)->setTime(12, 0));
+
         Organization::factory()->create();
         $this->admin = User::factory()->admin()->create();
         $this->teknisi = User::factory()->create();
