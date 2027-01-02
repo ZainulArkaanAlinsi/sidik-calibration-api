@@ -56,8 +56,31 @@ class JalurEvaluasi
         $skema = $this->skema->dariProfil($profil) ?? throw new \RuntimeException('Skema profil tidak terbangun (butuh database yang termigrasi).');
         $hasil = $pembaca->baca($lembar['png'], 'image/png', null, $skema, $profil);
         $semantik = $hasil['data']['semantik'] ?? null;
+        $semantik = is_array($semantik) ? $semantik : null;
+        $metrik = PenilaiPindai::nilai($lembar['label'], $semantik ?? ['tabel' => [], 'bidang' => []]);
 
-        return PenilaiPindai::nilai($lembar['label'], is_array($semantik) ? $semantik : ['tabel' => [], 'bidang' => []])
-            + ['token_masuk' => $hasil['input_tokens'], 'token_keluar' => $hasil['output_tokens'], 'tata' => $lembar['tata']];
+        return $metrik
+            + ['semantik_terbaca' => $this->semantikTerbaca($semantik, $metrik), 'token_masuk' => $hasil['input_tokens'], 'token_keluar' => $hasil['output_tokens'], 'tata' => $lembar['tata']];
+    }
+
+    /**
+     * Menentukan apakah bacaan semantik satu lembar boleh masuk akurasi. Lembar yang tidak terbaca tetap dibayar, tapi tidak dinilai.
+     *
+     * @param  array<string, mixed>|null  $semantik  `data.semantik` dari pembaca; null = gagal atau jawaban rusak
+     * @param  array<string, mixed>  $metrik  hasil [PenilaiPindai::nilai] untuk lembar yang sama
+     */
+    private function semantikTerbaca(?array $semantik, array $metrik): bool
+    {
+        // Terbaca = ada bacaan DAN model menjawab minimal satu sel tabel berisi (bidang saja tidak cukup).
+        // Lembar tanpa sel tabel berisi memakai bidang: satu jawaban berisi cukup. Bacaan tanpa jawaban sama sekali
+        // tidak dihitung 0%: ditandai tidak terbaca (exit gagal).
+        if ($semantik === null) {
+            return false;
+        }
+        if ($metrik['berisi_tabel'] > 0) {
+            return $metrik['hilang_tabel'] < $metrik['berisi_tabel'];
+        }
+
+        return $metrik['berisi'] === 0 || $metrik['hilang'] < $metrik['berisi'];
     }
 }
