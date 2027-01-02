@@ -45,6 +45,7 @@ class PindaiEvaluasi extends Command
         $token = ['masuk' => 0, 'keluar' => 0];
         $gagal = 0;
         $tidakTerbaca = 0;
+        $rincian = [];
         for ($i = 0; $i < $n; $i++) {
             try {
                 $h = $live ? $jalur->live($seed + $i, $pembaca) : $jalur->simulasi($seed + $i);
@@ -64,6 +65,12 @@ class PindaiEvaluasi extends Command
             foreach (array_keys($total) as $k) {
                 $total[$k] += $h[$k];
             }
+            // Hanya sel keliru yang dicetak; `lembar` = benih, untuk membuat ulang lembar yang sama.
+            foreach ($h['rincian'] ?? [] as $r) {
+                if (! in_array($r['hasil'], ['benar', 'kosong_benar'], true)) {
+                    $rincian[] = ['lembar' => $seed + $i] + $r;
+                }
+            }
         }
 
         $this->table(['metrik', 'nilai'], [
@@ -80,6 +87,12 @@ class PindaiEvaluasi extends Command
             ['halusinasi tanpa ragu', $total['halusinasi_diam']],
             ['token masuk / keluar', $token['masuk'].' / '.$token['keluar']],
         ]);
+        if ($rincian !== []) {
+            $this->table(['lembar', 'sel', 'hasil', 'label', 'keluar'], array_map(
+                fn (array $r): array => [$r['lembar'], $r['sel'], $r['hasil'], $r['label'] ?? '-', $r['keluar'] ?? '-'],
+                $rincian,
+            ));
+        }
         $this->line('Catatan: lembar sintetis, bukan tulisan tangan teknisi; akurasi dunia nyata belum terukur.');
 
         if ($live && $gagal + $tidakTerbaca > 0) {
